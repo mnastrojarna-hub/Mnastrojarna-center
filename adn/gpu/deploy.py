@@ -1,0 +1,250 @@
+#!/usr/bin/env python3
+"""Controls a rented machine with a graphics card at Runpod through its public interface (REST API v2).
+
+    python adn/gpu/deploy.py check                 the balance and the cards on offer with their prices
+    python adn/gpu/deploy.py up [hours=20] [cap=0.95] [card=...] [cloud=...]
+                                                   creates the machine and starts the series G1 in it
+    python adn/gpu/deploy.py status                where the series is and what the machine costs
+    python adn/gpu/deploy.py pull                  copies the finished results and logs here
+    python adn/gpu/deploy.py extend hours=6        moves the time of the automatic stop
+    python adn/gpu/deploy.py down yes              copies the results, then deletes the machine for good
+
+The state (which machine, what was already copied) is kept in the folder named by G1_STATE (default ./g1_state).
+The key is neither in this file nor in the repository.  In the cloud session the proxy adds it to the requests;
+elsewhere it is read from the variable RUNPOD_API_KEY.
+Safety: the machine is created with a time of automatic stop (the provider stops it then by itself), the series
+stops the machine by itself when it is done and the results were copied, and nothing here turns on automatic payments.
+"""
+import base64, gzip, json, os, subprocess, sys, time, urllib.error, urllib.request, uuid
+
+API = os.environ.get("G1_API", "https://api.runpod.io/v2")      # G1_API: a stand-in for tests
+NAME = "adn-g1"
+IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
+REPO = "mnastrojarna-hub/Mnastrojarna-center"
+WORK = "/workspace/g1"
+PREFER = ["RTX 4090", "RTX 5090", "L40S", "RTX 6000 Ada", "RTX A6000", "A40", "RTX 3090", "RTX A5000"]   # 24 GB or more
+STATE = os.environ.get("G1_STATE", "g1_state")
+CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
+
+
+def call(method, path, body=None, headers=None, ok=(200, 201, 204), tries=4):
+    """One request.  Returns (status, parsed body).  Waits and repeats on 429, 502, 503, 504 and on network errors."""
+    data = None if body is None else json.dumps(body).encode()
+    for attempt in range(tries):
+        req = urllib.request.Request(API + path, data=data, method=method)
+        req.add_header("Accept", "application/json")
+        if data is not None: req.add_header("Content-Type", "application/json")
+        if os.environ.get("RUNPOD_API_KEY"): req.add_header("Authorization", "Bearer " + os.environ["RUNPOD_API_KEY"])
+        for k, v in (headers or {}).items(): req.add_header(k, v)
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r: status, raw, head = r.status, r.read(), r.headers
+        except urllib.error.HTTPError as e: status, raw, head = e.code, e.read(), e.headers
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if attempt == tries - 1: raise
+            time.sleep(5 * (attempt + 1)); continue
+        try: parsed = json.loads(raw) if raw else None
+        except ValueError: parsed = {"raw": raw[:500].decode("utf-8", "replace")}
+        if status in (429, 502, 503, 504) or (status == 409 and head.get("Retry-After")):
+            if attempt < tries - 1:
+                time.sleep(min(60, float(head.get("Retry-After") or 5 * (attempt + 1)))); continue
+        if ok is not None and status not in ok:
+            raise SystemExit(f"{method} {path} answered {status}: {json.dumps(parsed)[:600]}")
+        return status, parsed
+
+
+def load():
+    try: return json.load(open(f"{STATE}/state.json"))
+    except FileNotFoundError: return {}
+
+
+def save(state):
+    os.makedirs(STATE, exist_ok=True)
+    json.dump(state, open(f"{STATE}/state.json.tmp", "w"), indent=1); os.replace(f"{STATE}/state.json.tmp", f"{STATE}/state.json")
+
+
+def options(args, **defaults):
+    for a in args:
+        k, _, v = a.partition("=")
+        if k not in defaults: raise SystemExit(f"unknown option {k}; known: {', '.join(defaults)}")
+        defaults[k] = type(defaults[k])(v) if defaults[k] is not None else v
+    return defaults
+
+
+def stamp(hours): return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + hours * 3600))
+
+
+def balance(): return call("GET", "/billing/balance")[1]["balanceAmount"]
+
+
+def pods(): return [p for p in (call("GET", "/pods")[1] or {}).get("pods", []) if p.get("name") == NAME and p.get("status") != "TERMINATED"]
+
+
+def offers(min_ram=30):
+    """Cards with 24 GB or more that can be had now: (rank in PREFER, price, cloud, id, memory, availability)."""
+    found = []
+    for cloud in ("COMMUNITY", "SECURE"):
+        _, d = call("GET", f"/catalog/gpus?include=AVAILABILITY&product=POD&cloud={cloud}&minRamPerGpu={min_ram}")
+        for g in d.get("gpus", []):
+            if g.get("memory", 0) < 24 or g.get("manufacturer") != "NVIDIA" or g.get("availability", "NONE") == "NONE": continue
+            if not g.get(cloud.lower()): continue
+            rank = next((i for i, p in enumerate(PREFER) if p in g["id"] or p in g.get("name", "")), None)
+            found.append((rank if rank is not None else 99, g["price"][cloud.lower()], cloud, g["id"], g["memory"], g["availability"]))
+    return sorted(found)
+
+
+def run(pod, script, seconds=20, must=True):
+    """Runs a shell script in the machine and returns its output.  Long work must be started detached."""
+    _, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", script], "timeoutSeconds": seconds}, tries=6)
+    if must and (r.get("timedOut") or r.get("exitCode") not in (0,)):
+        raise SystemExit(f"command in the machine failed (exit {r.get('exitCode')}, timed out {r.get('timedOut')}):\n{r.get('stdout', '')[-800:]}\n{r.get('stderr', '')[-800:]}")
+    return r.get("stdout", "")
+
+
+# What runs in the machine.  The two script files are taken at one exact commit, so it is known what was run.
+# At the end: wait until the results were copied from outside (at most 90 minutes), then stop this machine.
+STARTER = r"""
+set -u
+mkdir -p %(work)s /workspace/code && cd /workspace/code
+for f in g1.py run.sh; do curl -fsSL --retry 5 -o $f https://raw.githubusercontent.com/%(repo)s/%(commit)s/adn/gpu/$f || exit 1; done
+echo "code at commit %(commit)s: $(sha256sum g1.py run.sh | cut -c1-16 | tr '\n' ' ')"
+cat > /workspace/code/whole.sh <<'EOS'
+#!/bin/bash
+bash /workspace/code/run.sh %(work)s; echo "run.sh ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
+for i in $(seq 1 540); do [ -f %(work)s/picked_up ] && break; sleep 10; done
+echo "stopping this machine (results copied: $([ -f %(work)s/picked_up ] && echo yes || echo no))"
+curl -s -m 60 -X POST "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" -H "Authorization: Bearer $RUNPOD_API_KEY" \
+     -H "Content-Type: application/json" -d '{"action":"stop"}' | head -c 300
+EOS
+nohup setsid bash /workspace/code/whole.sh > /workspace/g1.out 2>&1 < /dev/null &
+echo started
+"""
+
+
+def up(args):
+    o = options(args, hours=20.0, cap=0.95, card=None, cloud=None, disk=15, volume=60, commit=None)
+    state = load()
+    have = pods()
+    if have: raise SystemExit(f"a machine named {NAME} already exists: {have[0]['id']} ({have[0]['status']}). Use status, or down yes.")
+    commit = o["commit"] or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    if urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/adn/gpu/g1.py", timeout=30).status != 200:
+        raise SystemExit("the commit is not on GitHub yet - push first")
+    money = balance()
+    cards = [c for c in offers() if c[1] <= o["cap"] and (o["card"] is None or o["card"] in c[3]) and (o["cloud"] is None or o["cloud"] == c[2])]
+    if not cards: raise SystemExit(f"no card with 24 GB or more is on offer now under {o['cap']} USD per hour")
+    print(f"balance {money:.2f} USD; cards on offer (best first):")
+    for c in cards[:8]: print(f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {c[1]:.2f} USD/h  availability {c[5]}")
+    created = None
+    for rank, price, cloud, gpu, memory, _ in cards:
+        worst = price * o["hours"] + (o["disk"] + o["volume"]) * 0.10 / 30 / 24 * o["hours"]
+        if worst > money:
+            print(f"   skip {gpu}: {o['hours']:.0f} h would cost up to {worst:.2f} USD, the balance is {money:.2f}"); continue
+        body = {"name": NAME, "image": IMAGE, "cloud": cloud, "gpu": {"id": gpu, "count": 1}, "disk": o["disk"],
+                "mounts": {"persistent": {"size": o["volume"], "path": "/workspace"}}, "stopAt": stamp(o["hours"])}
+        key = state.get("keys", {}).get(gpu + cloud) or str(uuid.uuid4())
+        state.setdefault("keys", {})[gpu + cloud] = key; save(state)
+        status, pod = call("POST", "/pods", body, headers={"Idempotency-Key": key}, ok=None)
+        if status == 201:
+            created = pod; state.update(pod=pod["id"], card=gpu, cloud=cloud, price=pod.get("cost", price), commit=commit, created=stamp(0), stop_at=body["stopAt"], fetched={}); save(state)
+            print(f"created {pod['id']}: {gpu} ({cloud}), {state['price']} USD/h, stops by itself at {body['stopAt']}"); break
+        print(f"   {gpu} ({cloud}) was refused: {status} {json.dumps(pod)[:300]}")
+    if not created: raise SystemExit("no machine could be created")
+    pod = created["id"]
+    began = time.time()
+    while True:
+        _, p = call("GET", f"/pods/{pod}")
+        if p["status"] == "RUNNING": break
+        if p["status"] in ("ERROR", "EXITED", "TERMINATED") or time.time() - began > 1500:
+            raise SystemExit(f"the machine did not start ({p['status']} after {int(time.time() - began)} s). It still exists: run `down yes` to delete it.")
+        time.sleep(20)
+    print(f"running after {int(time.time() - began)} s")
+    time.sleep(10)
+    print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
+    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
+    state["started"] = stamp(0); save(state)
+
+
+LOOK = rf"""
+cd {WORK} 2>/dev/null || {{ echo "no results folder yet"; tail -5 /workspace/g1.out; exit 0; }}
+echo "== done: $(ls *.done 2>/dev/null | sed 's/.done//' | tr '\n' ' ')"
+echo "== main log:"; tail -n 12 /workspace/g1.out
+now=$(ls -t *.log 2>/dev/null | head -1); [ -n "$now" ] && {{ echo "== $now:"; tail -n 3 "$now" | cut -c1-300; }}
+echo "== card: $(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader)"
+echo "== disk: $(df -h /workspace | tail -1)"
+[ -f series.ended ] && echo "== SERIES ENDED at $(cat series.ended)"
+exit 0
+"""
+
+
+def status(args):
+    state = load(); pod = state.get("pod") or (pods() or [{}])[0].get("id")
+    if not pod: raise SystemExit("no machine")
+    _, p = call("GET", f"/pods/{pod}", ok=(200, 404))
+    if not p or p.get("status") is None: raise SystemExit(f"machine {pod} no longer exists")
+    print(f"machine {pod}: {p['status']}, {p.get('cost')} USD/h, automatic stop at {p.get('stopAt')}, balance {balance():.2f} USD")
+    if p["status"] == "RUNNING": print(run(pod, LOOK, must=False).strip())
+
+
+def fetch(pod, path):
+    """Copies one file from the machine (gzip, then base64 in pieces that fit the limit of one call)."""
+    size = int(run(pod, f"gzip -c {path} > /tmp/out.gz && stat -c %s /tmp/out.gz").strip())
+    parts = []
+    for i in range((size + CHUNK - 1) // CHUNK or 1):
+        parts.append(base64.b64decode(run(pod, f"dd if=/tmp/out.gz bs={CHUNK} skip={i} count=1 2>/dev/null | base64 -w0")))
+    data = b"".join(parts)
+    if len(data) != size: raise SystemExit(f"{path}: got {len(data)} bytes of {size}")
+    return gzip.decompress(data)
+
+
+def pull(args):
+    state = load(); pod = state.get("pod")
+    if not pod: raise SystemExit("no machine in the state")
+    out = f"{STATE}/results"; os.makedirs(out, exist_ok=True)
+    listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' res_*.json g1.csv *.log /workspace/g1.out 2>/dev/null; true")
+    fetched, new = state.setdefault("fetched", {}), []
+    for line in listing.splitlines():
+        name, size, changed = line.rsplit(" ", 2)
+        if fetched.get(name) == [size, changed]: continue
+        open(f"{out}/{os.path.basename(name)}", "wb").write(fetch(pod, name if name.startswith("/") else f"{WORK}/{name}"))
+        fetched[name] = [size, changed]; new.append(os.path.basename(name)); save(state)
+    done = run(pod, f"cd {WORK} && ls *.done series.ended 2>/dev/null; true").split()
+    for d in done: open(f"{out}/{d}", "w").close()
+    print(f"copied {len(new)} files: {' '.join(new) or '-'}\ndone steps: {' '.join(x[:-5] for x in done if x.endswith('.done'))}")
+    if "series.ended" in done:
+        run(pod, f"touch {WORK}/picked_up"); print("the series has ended and everything is copied; the machine was told it may stop")
+    return "series.ended" in done
+
+
+def extend(args):
+    o = options(args, hours=6.0); state = load()
+    call("PATCH", f"/pods/{state['pod']}", {"stopAt": stamp(o["hours"])}); state["stop_at"] = stamp(o["hours"]); save(state)
+    print(f"automatic stop moved to {state['stop_at']}")
+
+
+def down(args):
+    if args[:1] != ["yes"]: raise SystemExit("this deletes the machine and everything on it for good: say `down yes`")
+    state = load(); pod = state.get("pod") or (pods() or [{}])[0].get("id")
+    if not pod: raise SystemExit("no machine")
+    _, p = call("GET", f"/pods/{pod}", ok=(200, 404))
+    if p and p.get("status") == "RUNNING":
+        try: pull([])
+        except SystemExit as e:
+            if args[1:] != ["force"]: print(f"copying failed ({e}); not deleting. Say `down yes force` to delete anyway."); raise
+    call("DELETE", f"/pods/{pod}", ok=(200, 202, 204, 404))
+    time.sleep(5)
+    left = [x["id"] for x in pods()]
+    print(f"deleted {pod}; machines named {NAME} left: {left or 'none'}; balance {balance():.2f} USD")
+    state["deleted"] = stamp(0); save(state)
+
+
+def check(args):
+    _, a = call("GET", "/account")
+    print(f"the key works (account {a['id']}); balance {balance():.2f} USD")
+    have = pods()
+    print("machines:", [(p["id"], p["status"], p.get("cost")) for p in have] or "none")
+    for c in offers()[:12]: print(f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {c[1]:.2f} USD/h  availability {c[5]}")
+
+
+if __name__ == "__main__":
+    commands = dict(check=check, up=up, status=status, pull=pull, extend=extend, down=down)
+    if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
+    commands[sys.argv[1]](sys.argv[2:])

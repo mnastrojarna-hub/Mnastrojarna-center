@@ -5,7 +5,11 @@
 # A step that fails does not stop the ones after it.  At the end the table of results is printed between two marks.
 WORK=${1:-/workspace/g1}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
 export HF_HOME=${HF_HOME:-$WORK/hf}   # the models (about 25 GB) are kept beside the results
-pip install -q -U "transformers>=4.45" accelerate pandas pyarrow scikit-learn scipy huggingface_hub 2>&1 | tail -1
+command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
+NEED='transformers>=4.45 accelerate pandas pyarrow scikit-learn scipy huggingface_hub'
+# a system Python that refuses installs (Ubuntu 24.04) gets the flag that allows them: the machine is thrown away afterwards
+python -m pip install -q -U $NEED 2>&1 | tail -1
+python -c "import transformers, pandas, pyarrow, sklearn, scipy, huggingface_hub" 2> /dev/null || python -m pip install -q -U --break-system-packages $NEED 2>&1 | tail -1
 python -c "import torch; print('torch', torch.__version__, '| card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
 step() {  # step NAME g1.py-arguments...
   name=$1; shift

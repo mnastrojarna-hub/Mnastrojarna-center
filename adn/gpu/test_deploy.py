@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Tries deploy.py against a stand-in of the provider's interface, without a key and without a real machine.
+
+    python adn/gpu/test_deploy.py OPENAPI_JSON     (the provider's own description: https://api.runpod.io/v2/openapi.json)
+
+What the stand-in does: every request body is checked against the provider's published schema; the commands that
+deploy.py sends into "the machine" are really run, in a temporary folder that stands for /workspace, with stand-ins
+for curl, nvidia-smi and the series itself (which only writes result files, one of them bigger than one call can carry).
+What it cannot show: how the real service behaves where its description says nothing.
+"""
+import hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time
+import jsonschema, referencing, referencing.jsonschema
+
+doc = json.load(open(sys.argv[1]))
+registry = referencing.Registry().with_resource("urn:api", referencing.Resource(contents=doc, specification=referencing.jsonschema.DRAFT202012))
+box = tempfile.mkdtemp(prefix="g1_standin_")
+seen = dict(bodies=[], idempotency=[], inside_stop=0, deleted=0, bad=[])
+pod = dict(id="standin01", name="adn-g1", status="PROVISIONING", cost=0.34, stopAt=None, asked=0)
+exists = [False]
+
+
+def check(schema, body):
+    errors = list(jsonschema.Draft202012Validator({"$ref": f"urn:api#/components/schemas/{schema}"}, registry=registry).iter_errors(body))
+    for e in errors: seen["bad"].append(f"{schema}: {e.message[:200]}")
+
+
+os.makedirs(f"{box}/bin")
+stand_ins = {
+    "nvidia-smi": '#!/bin/bash\necho "Stand-in RTX 4090, 24564 MiB"\n',
+    # curl: the two script files get fake contents, the call to the provider from inside the machine is recorded
+    "curl": f'''#!/bin/bash
+out=""; url=""; while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift;; http*) url="$1";; esac; shift; done
+case "$url" in
+  *raw.githubusercontent.com*run.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+     'head -c 2300000 /dev/urandom | base64 > res_big_tiers.json; echo "{{}}" > res_small.json; touch tune_big.done; echo "line" > tune_big.log' \\
+     'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
+  *raw.githubusercontent.com*) echo "print(1)" > "$out";;
+  *api.runpod.io*action*) echo "$RUNPOD_POD_ID $RUNPOD_API_KEY" >> {box}/inside_stop; echo '{{"ok":true}}';;
+  *) echo "unexpected url $url" >&2; exit 1;;
+esac
+''',
+    "sleep": '#!/bin/bash\n/bin/sleep 0.2\n',      # the wait for the pickup, shortened
+}
+for name, text in stand_ins.items():
+    open(f"{box}/bin/{name}", "w").write(text); os.chmod(f"{box}/bin/{name}", 0o755)
+
+
+class Handler(http.server.BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+    def answer(self, status, body=None):
+        raw = json.dumps(body).encode() if body is not None else b""
+        self.send_response(status); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+
+    def body(self):
+        n = int(self.headers.get("Content-Length") or 0); return json.loads(self.rfile.read(n)) if n else None
+
+    def do_GET(self):
+        path = self.path.split("?")[0]
+        if path == "/v2/account": return self.answer(200, {"id": "user_standin", "email": None})
+        if path == "/v2/billing/balance": return self.answer(200, {"balanceAmount": 25.0, "billingMode": "PREPAID"})
+        if path == "/v2/pods": return self.answer(200, {"pods": [pod] if exists[0] else []})
+        if path == "/v2/catalog/gpus":
+            if "include=AVAILABILITY" not in self.path or "product=POD" not in self.path: return self.answer(400, {"detail": "include and product"})
+            gpus = [dict(id="NVIDIA GeForce RTX 4090", name="RTX 4090", pool="ADA_24", manufacturer="NVIDIA", memory=24, secure=True, community=True, price=dict(secure=0.69, community=0.34), maxCount=dict(secure=8, community=4), availability="HIGH"),
+                    dict(id="NVIDIA RTX A4000", name="RTX A4000", pool=None, manufacturer="NVIDIA", memory=16, secure=True, community=True, price=dict(secure=0.25, community=0.17), maxCount=dict(secure=8, community=4), availability="HIGH"),
+                    dict(id="NVIDIA GeForce RTX 3090", name="RTX 3090", pool=None, manufacturer="NVIDIA", memory=24, secure=True, community=True, price=dict(secure=0.43, community=0.22), maxCount=dict(secure=8, community=4), availability="NONE")]
+            for g in gpus: check("GpuType", g)
+            return self.answer(200, {"gpus": gpus})
+        if path == f"/v2/pods/{pod['id']}":
+            if not exists[0]: return self.answer(404, {"title": "Not Found"})
+            pod["asked"] += 1
+            if pod["asked"] >= 2 and pod["status"] == "PROVISIONING": pod["status"] = "RUNNING"
+            return self.answer(200, pod)
+        self.answer(404, {"title": "no such path in the stand-in", "path": self.path})
+
+    def do_POST(self):
+        body = self.body(); seen["bodies"].append((self.path, body))
+        if self.path == "/v2/pods":
+            check("CreatePodRequest", body); seen["idempotency"].append(self.headers.get("Idempotency-Key"))
+            exists[0] = True; pod.update(stopAt=body.get("stopAt"), status="PROVISIONING", asked=0)
+            return self.answer(201, pod)
+        if self.path == f"/v2/pods/{pod['id']}/exec":
+            check("PodExecRequest", body)
+            if pod["status"] != "RUNNING": return self.answer(409, {"title": "Pod is not running"})
+            script = body["command"][-1].replace("/workspace", f"{box}/workspace").replace("/tmp/out.gz", f"{box}/out.gz")
+            env = dict(os.environ, PATH=f"{box}/bin:" + os.environ["PATH"], RUNPOD_POD_ID=pod["id"], RUNPOD_API_KEY="pod-scoped-standin")
+            r = subprocess.run(body["command"][:-1] + [script], capture_output=True, env=env, timeout=body.get("timeoutSeconds", 20))
+            out = r.stdout.decode("utf-8", "replace").replace(f"{box}/workspace", "/workspace")     # paths back as the machine would print them
+            result = dict(stdout=out[:1 << 20], stderr=r.stderr.decode("utf-8", "replace")[:1 << 20], exitCode=r.returncode, timedOut=False, truncated=len(out) > 1 << 20, durationMs=1)
+            check("PodExecResult", result)
+            return self.answer(200, result)
+        self.answer(404, {"title": "no such path in the stand-in"})
+
+    def do_PATCH(self):
+        body = self.body(); seen["bodies"].append((self.path, body)); check("UpdatePodRequest" if "UpdatePodRequest" in doc["components"]["schemas"] else "CreatePodRequest", body)
+        pod["stopAt"] = body.get("stopAt"); self.answer(200, pod)
+
+    def do_DELETE(self):
+        seen["deleted"] += 1; exists[0] = False; pod["status"] = "TERMINATED"; self.answer(204)
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+here = os.path.dirname(os.path.abspath(__file__))
+env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
+env.pop("RUNPOD_API_KEY", None)
+
+
+def deploy(*args, expect=0):
+    r = subprocess.run([sys.executable, f"{here}/deploy.py", *args], capture_output=True, text=True, env=env, cwd=os.path.dirname(os.path.dirname(here)))
+    print(f"--- deploy.py {' '.join(args)}  (exit {r.returncode})\n{(r.stdout + r.stderr).strip()[:1500]}")
+    assert (r.returncode == 0) == (expect == 0), "unexpected exit"
+    return r.stdout + r.stderr
+
+
+failures = []
+def must(condition, what):
+    print(("ok   " if condition else "FAIL ") + what)
+    if not condition: failures.append(what)
+
+
+deploy("check")
+out = deploy("up", "hours=20")
+create = next(b for p, b in seen["bodies"] if p == "/v2/pods")
+must(create["gpu"]["id"] == "NVIDIA GeForce RTX 4090" and create["cloud"] == "COMMUNITY", "the cheapest offered card with 24 GB was chosen, the 16 GB one and the sold-out one were not")
+must(re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", create["stopAt"] or "") is not None, "the machine is created with a time of automatic stop")
+must(bool(seen["idempotency"][0]), "the create request carries a key that makes a repeat safe")
+must("started" in out, "the series was started in the machine")
+deploy("up", expect=1)
+must(sum(1 for p, _ in seen["bodies"] if p == "/v2/pods") == 1, "a second `up` does not create a second machine")
+time.sleep(3)
+deploy("status")
+out = deploy("pull")
+big = f"{box}/state/results/res_big_tiers.json"
+same = os.path.exists(big) and hashlib.sha256(open(big, "rb").read()).hexdigest() == hashlib.sha256(open(f"{box}/workspace/g1/res_big_tiers.json", "rb").read()).hexdigest()
+must(same and os.path.getsize(big) > 3_000_000, f"a result file of {os.path.getsize(big) if os.path.exists(big) else 0} bytes arrived whole, in pieces")
+must(all(os.path.exists(f"{box}/state/results/{f}") for f in ("g1.csv", "res_small.json", "data.log", "g1.out", "data.done")), "the table, the small results, the logs and the done marks arrived")
+must("may stop" in out and os.path.exists(f"{box}/workspace/g1/picked_up"), "after the series ended and all was copied, the machine was told it may stop")
+out = deploy("pull")
+must("copied 0 files" in out or "copied 1 files: g1.out" in out, "a second pull copies nothing again (only a log that grew)")
+time.sleep(4)
+must(os.path.exists(f"{box}/inside_stop") and open(f"{box}/inside_stop").read().split()[:2] == ["standin01", "pod-scoped-standin"], "the machine then asked the provider to stop it, with its own id and its own key")
+deploy("extend", "hours=3")
+deploy("down", expect=1)
+must(seen["deleted"] == 0, "`down` without `yes` deletes nothing")
+deploy("down", "yes")
+must(seen["deleted"] == 1, "`down yes` deletes the machine")
+must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
+print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
+sys.exit(1 if failures else 0)

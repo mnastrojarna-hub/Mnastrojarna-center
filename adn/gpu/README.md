@@ -21,6 +21,38 @@ stačí pustit stejný příkaz znovu. Výsledky jsou ve složce `/workspace/g1`
 |---|---|
 | `g1.py` | data, neupravený model, doučení ve čtyřech variantách, hrubé váhy, tabulka; použití v hlavičce |
 | `run.sh` | celá série jedním příkazem |
+| `deploy.py` | ovládá pronajatý stroj u poskytovatele Runpod přes jeho veřejné rozhraní: vytvoří stroj, spustí v něm sérii, průběžně kopíruje výsledky, stroj smaže |
+| `test_deploy.py` | zkouška `deploy.py` nanečisto proti náhradě rozhraní (bez klíče, bez stroje, bez peněz) |
 
 Vyzkoušeno na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty): všechny kroky
 proběhly. Na kartě samotné to vyzkoušené není.
+
+## Ovládání stroje na dálku (`deploy.py`)
+
+Majitel udělá jen tři věci: založí účet u poskytovatele, dobije kredit a vytvoří klíč, který uloží do
+zabezpečeného formuláře cloudové relace. Klíč není v repozitáři ani v tomto skriptu; k požadavkům ho přidává
+zprostředkovatel relace (mimo cloudovou relaci se čte z proměnné `RUNPOD_API_KEY`).
+
+```
+python adn/gpu/deploy.py check        # zůstatek a nabídka karet s cenami
+python adn/gpu/deploy.py up           # vytvoří stroj a spustí sérii
+python adn/gpu/deploy.py status       # kde série je a kolik stroj stojí
+python adn/gpu/deploy.py pull         # zkopíruje hotové výsledky a výpisy
+python adn/gpu/deploy.py down yes     # zkopíruje výsledky a stroj smaže
+```
+
+Pojistky proti utrácení:
+
+- Stroj se zakládá s časem automatického zastavení (výchozí 20 hodin od založení). Zastaví ho poskytovatel sám,
+  i kdyby relace, která ho řídí, přestala existovat.
+- Stroj se nezaloží, když by zůstatek nestačil na celou dobu do automatického zastavení.
+- Karta dražší než 0,95 dolaru za hodinu se nevybere (`cap=`).
+- Po skončení série stroj počká nejvýš 90 minut na zkopírování výsledků a pak požádá o své zastavení.
+- Skript nikde nezapíná automatické dobíjení; utratit jde jen předem vložený kredit.
+- Kód, který na stroji běží, se bere z jednoho přesného commitu (zapisuje se do stavu i do výpisu).
+
+Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
+`https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 12 kontrol. Proti skutečné službě to
+vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
+klíčem), ukáže až první ostré spuštění.
