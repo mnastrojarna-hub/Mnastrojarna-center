@@ -325,6 +325,7 @@ zkrat v uzlu {0} ({1}) nemá co vypnout: v cestě od zdroje není jistič ani po
 zkrat v uzlu {0} ({1}) vypne {2} {3}, dovoleno {4}	the short circuit at node {0} ({1}) is cleared by {2} {3}, allowed {4}
 zkrat v uzlu {0} ({1}) vypne {2} do {3}	the short circuit at node {0} ({1}) is cleared by {2} within {3}
 zkrat: vodič se zkratem ohřeje nejvýš na {0} °C bez odvodu tepla, vypnutí do {1}{2}	short circuit: the cable heats up to at most {0} °C without heat loss, tripping within {1}{2}
+ověř, že rozběh je kratší	check that starting takes less
 #!dynamic
 elektrický obvod nevyhovuje: {0}	the electric circuit does not meet the requirement: {0}
 elektrický obvod – pozor: {0}	electric circuit – caution: {0}

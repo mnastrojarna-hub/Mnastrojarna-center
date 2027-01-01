@@ -69,7 +69,7 @@ export function motorText(m: Result["motors"][number]): string {
 export const balanceText = (r: Result): string => {
   const e = r.run?.balance;
   return e
-    ? tr("Bilance energie: zdroje dodaly {0}, teplo {1}, hřídel {2}, v zásobnících přibylo {3}; rozdíl {4} %", eng(e.source, "J"), eng(e.heat, "J"), eng(e.shaft, "J"), eng(e.stored, "J"), n3(e.err * 100))
+    ? tr("Bilance energie: zdroje dodaly {0}, teplo {1}, hřídel {2}, v zásobnících přibylo {3}; rozdíl {4} %", eng(e.source, "J"), eng(e.heat, "J"), eng(e.shaft, "J"), eng(e.stored, "J"), n3(Math.round(e.err * 1e5) / 1e3))
     : tr("Bilance výkonu: zdroje dodávají {0}, spotřebiče a vedení berou {1}", eng(r.balance.source, "W"), eng(r.balance.load, "W"));
 };
 export const circuitLimits = (): string =>

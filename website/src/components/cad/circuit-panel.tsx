@@ -7,7 +7,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { eng } from "@/cad/w28obvody/fmt";
-import { CHOICES, example, exampleName, formLine, KINDS, newRow, rowValue, type ExampleId, type FormKind, type Row, type Setup } from "@/cad/w28obvody/form";
+import { CHOICES, example, exampleName, formLine, KINDS, newRow, rowText, type ExampleId, type FormKind, type Row, type Setup } from "@/cad/w28obvody/form";
 import { CircuitError } from "@/cad/w28obvody/net";
 import { parseCircuitLine } from "@/cad/w28obvody/parse";
 import { schemeSvg, waveSvg } from "@/cad/w28obvody/picture";
@@ -111,7 +111,7 @@ export function CircuitPanel({ run, onClose }: { run: (line: string) => unknown;
                 <button type="button" aria-expanded={open === r.id} title={KINDS[r.kind].label()} className="flex min-h-9 min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left max-sm:min-h-[44px]" onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <b className="w-7 shrink-0">{r.name}</b>
                   <span className="shrink-0 text-[#5b6776]">{r.nodes.join(" – ")}</span>
-                  <span className="min-w-0 flex-1 truncate text-right">{rowValue(r)}</span>
+                  <span className="min-w-0 flex-1 truncate text-right">{rowText(r)}</span>
                   <span aria-hidden className="shrink-0 text-[#8a95a3]">{open === r.id ? "▴" : "▾"}</span>
                 </button>
                 <button type="button" aria-label={tr("Odebrat {0}", r.name)} className="min-w-9 shrink-0 text-[15px] text-[#6b7785] hover:text-brand max-sm:min-w-[44px]" onClick={() => (setSent(false), setRows((q) => q.filter((x) => x.id !== r.id)))}>×</button>

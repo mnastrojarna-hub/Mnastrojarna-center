@@ -325,6 +325,7 @@ zkrat v uzlu {0} ({1}) nemá co vypnout: v cestě od zdroje není jistič ani po
 zkrat v uzlu {0} ({1}) vypne {2} {3}, dovoleno {4}	den Kurzschluss an Knoten {0} ({1}) schaltet {2} {3} ab, zulässig {4}
 zkrat v uzlu {0} ({1}) vypne {2} do {3}	den Kurzschluss an Knoten {0} ({1}) schaltet {2} binnen {3} ab
 zkrat: vodič se zkratem ohřeje nejvýš na {0} °C bez odvodu tepla, vypnutí do {1}{2}	Kurzschluss: die Leitung erwärmt sich ohne Wärmeabgabe höchstens auf {0} °C, Abschaltung binnen {1}{2}
+ověř, že rozběh je kratší	prüfen, ob der Anlauf kürzer ist
 #!dynamic
 elektrický obvod nevyhovuje: {0}	der Stromkreis erfüllt die Anforderung nicht: {0}
 elektrický obvod – pozor: {0}	Stromkreis – Achtung: {0}

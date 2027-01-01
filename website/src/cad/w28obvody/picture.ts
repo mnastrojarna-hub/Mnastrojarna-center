@@ -92,7 +92,7 @@ export function valueText(e: El): string {
     case "F": return `${e.type}${e.type === "gG" ? " " : ""}${n3(e.In)}`;
     case "W": return `${n3(e.len)} m ${n3(e.S)} mm²`;
     case "T": return `${n3(e.n)} : 1`;
-    case "M": return tr("dc");
+    case "M": return "";
     case "A": return eng(e.p, "W");
   }
 }

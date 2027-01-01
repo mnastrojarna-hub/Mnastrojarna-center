@@ -10927,6 +10927,7 @@ export const DE: Record<string, string> = {
  "ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)": "die genannte Stelle prüfen: Werkstoffwerte bei Temperatur, längere Zeit oder feineres Netz (síť h)",
  "ověř příkazem /mcp": "mit dem Befehl /mcp prüfen",
  "ověř příkazem /mcp, začni /mcad-start": "mit dem Befehl /mcp prüfen, mit /mcad-start beginnen",
+ "ověř, že rozběh je kratší": "prüfen, ob der Anlauf kürzer ist",
  "Ověření": "Überprüfung",
  "Ověření pohybu": "Bewegungsprüfung",
  "ověření pohybu: kritérium říká, co má z pohybu vyjít (zdvih = vzdálenost krajních poloh dílu, natočení = součet natočení); ověřit studii přepočítá i s polovičním krokem a vypíše dosažené hodnoty, největší chybu vazeb, rozdíl obou výpočtů a změnu energie. Bez kritéria nebo po změně sestavy zůstává pohyb neověřený: J physics=unchecked a verified=0; strojově = … motion.proof physics= got= mate.err= step.diff=": "Bewegungsprüfung: das Kriterium sagt, was die Bewegung ergeben soll (Hub = Abstand der Endlagen des Teils, Drehung = Summe der Drehung); prüfen berechnet die Studie auch mit halbem Schritt und gibt erreichte Werte, größten Verknüpfungsfehler, Differenz beider Berechnungen und Energieänderung aus. Ohne Kriterium oder nach einer Änderung der Baugruppe bleibt die Bewegung ungeprüft: J physics=unchecked und verified=0; maschinenlesbar = … motion.proof physics= got= mate.err= step.diff=",

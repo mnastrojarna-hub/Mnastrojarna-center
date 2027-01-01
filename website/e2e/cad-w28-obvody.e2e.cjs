@@ -90,7 +90,7 @@ async function circuit(b, name, opts, tap) {
   await p.waitForTimeout(600);
   const c = await volt(p, 'B');
   ok(Math.abs(c / (24 * (1 - Math.exp(-5))) - 1) < 0.001, `${name}: kondenzátor po 50 ms má 23,84 V (${c})`);
-  ok((await p.locator('[data-circuit-chart] svg').count()) === 1 && (await p.locator('[data-circuit-scheme] svg').count()) === 1, `${name}: schéma a graf`);
+  ok((await p.locator('[data-circuit-chart] svg polyline, [data-circuit-chart] svg path').count()) > 0 && (await p.locator('[data-circuit-scheme] svg').count()) === 1, `${name}: schéma a graf`);
   // přidat klikáním druhý odpor B–0: dělič 24·100/200 = 12 V
   await p.locator(`${P} select[aria-label="Přidat prvek"]`).selectOption('R');
   await p.waitForTimeout(300);
@@ -123,7 +123,7 @@ async function circuit(b, name, opts, tap) {
     await p.screenshot({ path: `${S}${name}-${ex}.png` });
   }
   const t = await run(p, 'obvod U1 A 0 24 V; R1 A B 100; R2 B 0 300');
-  ok(/B:18/.test(t) && !/^✗/m.test(t), `${name}: totéž textem`);
+  ok(/NEPOSOUZENO/.test(t) && /18 V/.test(t) && !/^✗/m.test(t), `${name}: totéž textem (${t.slice(0, 300).replace(/\n/g, ' ')})`);
   ok(!p.errs.length, `${name}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
 }

@@ -265,7 +265,7 @@ export function solveCircuit(net: Net, o: { ms?: number } = {}): Result {
       const now = e.type !== "gG" && i >= MAGNETIC[e.type][0] * e.In;
       const sure = b.slow <= 0.1;
       if (sure || now) checks.push({ id: `start.${e.name}`, state: sure ? "bad" : "warn", text: sure ? tr("{0} při rozběhu motoru vypne: záběr {1}", fuseName(e), eng(i, "A")) : tr("{0} může při rozběhu motoru vypnout: záběr {1}", fuseName(e), eng(i, "A")) });
-      else checks.push({ id: `start.${e.name}`, state: b.fast < 2 ? "warn" : "ok", text: tr("{0} vydrží rozběh se záběrem {1} aspoň {2}", fuseName(e), eng(i, "A"), duration(b.fast)) });
+      else checks.push({ id: `start.${e.name}`, state: b.fast < 2 ? "warn" : "ok", text: tr("{0} vydrží rozběh se záběrem {1} aspoň {2}", fuseName(e), eng(i, "A"), duration(b.fast)) + (b.fast < 2 ? ` – ${tr("ověř, že rozběh je kratší")}` : "") });
     }
   }
 

@@ -10927,6 +10927,7 @@ export const EN: Record<string, string> = {
  "ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)": "check the named place: material properties at temperature, a longer time or a finer mesh (síť h)",
  "ověř příkazem /mcp": "check with the /mcp command",
  "ověř příkazem /mcp, začni /mcad-start": "check with the /mcp command, begin with /mcad-start",
+ "ověř, že rozběh je kratší": "check that starting takes less",
  "Ověření": "Verification",
  "Ověření pohybu": "Motion verification",
  "ověření pohybu: kritérium říká, co má z pohybu vyjít (zdvih = vzdálenost krajních poloh dílu, natočení = součet natočení); ověřit studii přepočítá i s polovičním krokem a vypíše dosažené hodnoty, největší chybu vazeb, rozdíl obou výpočtů a změnu energie. Bez kritéria nebo po změně sestavy zůstává pohyb neověřený: J physics=unchecked a verified=0; strojově = … motion.proof physics= got= mate.err= step.diff=": "motion verification: the criterion says what the motion should give (stroke = distance between the end positions of the part, rotation = sum of rotation); verify recomputes the study with half the step as well and prints the values reached, the largest mate error, the difference between both computations and the energy change. Without a criterion or after an assembly change the motion stays unverified: J physics=unchecked and verified=0; machine-readable = … motion.proof physics= got= mate.err= step.diff=",

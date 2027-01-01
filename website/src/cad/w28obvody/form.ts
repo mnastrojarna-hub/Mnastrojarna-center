@@ -73,6 +73,12 @@ export function rowValue(r: Row): string {
     case "A": return `async ${s(v.p)} kW ${s(v.u)} V ${s(v.i)} A ${s(v.n)} rpm cos ${s(v.cos)}${v.pct === 100 ? "" : ` ${say("zátěž")} ${s(v.pct)} %`}${v.start ? ` ${say("rozběh")} ${s(v.start)}` : ""}`;
   }
 }
+/** hodnota pro seznam v okně: značky a desetinná čárka místo zápisu příkazu */
+export const rowText = (r: Row): string => {
+  const t = rowValue(r).replace(/mm2/g, "mm²").replace("kgcm2", "kg·cm²").replace("uF", "µF").replace("rpm", "1/min").replace(/2x(?=\d)/, "2×");
+  const u = r.kind === "R" ? `${t} Ω` : t;
+  return getLang() === "en" ? u : u.replace(/(\d)\.(\d)/g, "$1,$2");
+};
 /** celý příkaz v jazyce programu */
 export function formLine(rows: readonly Row[], c: Setup): string {
   const seg = rows.map((r) => `${r.name} ${r.nodes.map((n) => n.trim().replace(/[\s;]+/g, "") || "?").join(" ")} ${rowValue(r)}`);
