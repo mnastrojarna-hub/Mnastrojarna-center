@@ -3,6 +3,7 @@ import { tr } from "../../i18n";
 import { breathe } from "../../w28rychlost/breathe";
 import { checkCraft } from "../../w28drak/check";
 import type { Craft } from "../../w28drak/craft";
+import { outfit } from "../../w28drak/outfit";
 import { parseCraft } from "../../w28drak/parse";
 import { buildCraft } from "../../w28drak/solids";
 import { airframeKv, airframeLines, judge, setLastReport, type Report } from "../../w28drak/text";
@@ -17,11 +18,14 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const r = runOf(ctx);
   const { cmd } = op;
   let craft: Craft | undefined;
+  let notes: string[] = [];
   const { clash } = cmd;
   if (cmd.op === "build") {
     craft = cmd.craft;
     checkCraft(craft);
-    const doc = buildCraft(craft);
+    const more = outfit(craft);
+    notes = more.notes;
+    const doc = buildCraft(craft, more);
     await flush(ctx);
     r.currentBody = null;
     const st = await startRunDoc(ctx, doc, { origin: "new" });
@@ -37,7 +41,7 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const leaves = await ensureLeaves(ctx.ws, ctx.host.kernel, d, hooks);
   await breathe();
   const w = weigh(leaves, (k) => ctx.ws.asm.cache.get(k));
-  const rep: Report = { craft, w, clash: null };
+  const rep: Report = { craft, w, clash: null, ...(notes.length ? { notes } : {}) };
   if (clash) {
     await breathe();
     const c = await checkClashes(ctx.ws, ctx.host.kernel, d, docKeyOf(ctx), ctx.line, { pairs: ctx.host.pairs });

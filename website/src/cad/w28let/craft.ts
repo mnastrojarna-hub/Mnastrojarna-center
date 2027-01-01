@@ -12,6 +12,7 @@ import { parseCraft } from "../w28drak/parse";
 import type { Weight } from "../w28drak/weigh";
 import { fold } from "../w28potrubi/units";
 import { G0, isa } from "./atmos";
+import { deckOf, readCycle } from "./cycle";
 import { joinAero, type AeroSource } from "./join";
 import { easySpeed, parseFlightLine, shares, type FlightCmd } from "./parse";
 import { FlightError, type Engine, type Leg, type Plane, type Source, type Tank, type V3 } from "./plane";
@@ -95,12 +96,16 @@ export function craftPlane(c: Craft, w: Drawn["w"], o: { h: number; /** Machovo 
   if (Object.keys(more).length) say("drag", "estimate", tr("podle Raymera, kap. 12: klapky o 30° přidají {0}, podvozek {1} k součiniteli odporu", n3((more.CDdf ?? 0) * (Math.PI / 6)), n3(more.CDg ?? 0)));
   say("controls", "model", tr("rozsah kormidel z draku, rychlost přestavení {0}°/s je odhad", "40"));
 
+  const cycle = c.engines && readCycle(c.engines.text).cycle;
+  const deck = cycle && deckOf(cycle);
   const engines: Engine[] = c.pods.filter((p) => p.engine > 0).flatMap((p) => {
     const at = m(p.at);
     const T = PULL * G0 * p.engine;
-    return at[1] ? [fan([at[0], -at[1], at[2]], T), fan(at, T)] : [fan(at, T)];
+    const one = (q: V3): Engine => (deck && cycle ? { ...fan(q, deck.T0), idle: deck.idle, sfc: deck.sfc, cycle } : fan(q, T));
+    return at[1] ? [one([at[0], -at[1], at[2]]), one(at)] : [one(at)];
   });
-  if (engines.length) say("engine", "estimate", tr("poloha z draku, tah {0} kN na motor je odhad: {1}násobek tíhy motoru; přepiš ho: motor 360 kN", n3(engines[0].T0 / 1000), String(PULL)));
+  if (engines.length && deck) say("engine", "given", tr("poloha z draku, tah {0} kN a spotřeba z oběhu motoru v zadání draku", n3(deck.T0 / 1000)));
+  else if (engines.length) say("engine", "estimate", tr("poloha z draku, tah {0} kN na motor je odhad: {1}násobek tíhy motoru; přepiš ho: motor 360 kN", n3(engines[0].T0 / 1000), String(PULL)));
   else say("engine", "given", tr("drak nemá gondolu s motorem, letadlo klouže; doplň: motor 3 kN v 0.3 0 0 m vrtule 120 kW"));
 
   const gear: Leg[] = c.gears.filter((g) => !g.up).flatMap((g) => {

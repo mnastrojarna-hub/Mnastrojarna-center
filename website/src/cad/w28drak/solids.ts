@@ -6,11 +6,12 @@ import { emptyAssembly, eulerXYZ, partComponent } from "../assembly";
 import { tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
+import { docOf, drill, outfit, type Outfit } from "./outfit";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
 /** skupina dílů ve výpisu hmotností; zapíše se ke komponentě */
-export type Group = "body" | "wing" | "tail" | "ctrl" | "pod" | "engine" | "gear" | "mass";
-export const groupName = (g: Group): string => ({ body: tr("Trup"), wing: tr("Křídlo"), tail: tr("Ocasní plochy"), ctrl: tr("Kormidla a klapky"), pod: tr("Gondoly a stojiny"), engine: tr("Motory"), gear: tr("Podvozek"), mass: tr("Zadané hmoty") })[g];
+export type Group = "body" | "wing" | "tail" | "ctrl" | "pod" | "engine" | "gear" | "sys" | "cabin" | "mass";
+export const groupName = (g: Group): string => ({ body: tr("Trup"), wing: tr("Křídlo"), tail: tr("Ocasní plochy"), ctrl: tr("Kormidla a klapky"), pod: tr("Gondoly a stojiny"), engine: tr("Motory"), gear: tr("Podvozek"), sys: tr("Soustavy"), cabin: tr("Kabina"), mass: tr("Zadané hmoty") })[g];
 /** id prvku, který dělá dutinu: co odebral, by v plném dílu zůstalo (výpis plné a skutečné hmotnosti) */
 export const HOLLOW = "dutina";
 
@@ -185,14 +186,14 @@ function placeCtrl(x: Ctrl, h: Hinge, m: 1 | -1): Placement {
 const alongWing = (c: Craft, f: Surf, y: number) => Math.abs(y) - f.at[1];
 
 
-const lerp = (t: [number, number][], x: number): number => {
+export const lerp = (t: [number, number][], x: number): number => {
   let i = 1;
   while (i < t.length - 1 && t[i][0] < x) i++;
   return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
 };
 const podRings = (p: Pod, list: [number, number][], at: V3 = [0, 0, 0]): Ring[] => list.map(([s, r]) => ({ x: at[0] + s * p.len, w: r * p.d, h: r * p.d, z: at[2] }));
 const COWL: [number, number][] = [[0, 0.86], [0.04, 0.93], [0.12, 0.98], [0.3, 1], [0.5, 0.97], [0.75, 0.86], [1, 0.7]];
-const DUCT: [number, number][] = [[0, 0.79], [0.06, 0.76], [0.2, 0.78], [0.5, 0.78], [0.75, 0.72], [1, 0.64]];
+export const DUCT: [number, number][] = [[0, 0.79], [0.06, 0.76], [0.2, 0.78], [0.5, 0.78], [0.75, 0.72], [1, 0.64]];
 const loftRings = (k: Maker, rs: Ring[], grow: number, mode: "new" | "add" | "cut", name: string, cy = 0, hollow = false) => k.loft(rs.map((r) => ringSketch(k, r, grow, cy)), mode, name, undefined, hollow);
 
 function podDoc(p: Pod): Feature[] {
@@ -323,6 +324,12 @@ function ctrlDoc(c: Craft, x: Ctrl, m: 1 | -1): Feature[] {
   return k.f;
 }
 
+/** dlouhé pásy trupu rozdělené po 4 m: malý otvor v pásu dlouhém 33 m jádro nenajde */
+const fine = (b: Body): Body => ({ ...b, rings: b.rings.flatMap((r, i) => {
+  const q = b.rings[i + 1];
+  const n = q ? Math.ceil((q.x - r.x) / 4000) : 1;
+  return [r, ...Array.from({ length: n - 1 }, (_, k) => ringAt(b, r.x + ((q.x - r.x) * (k + 1)) / n))];
+}) });
 /** dutý trup: vnější a vnitřní obrysy po stejných řezech */
 function bodyDoc(b: Body): Feature[] {
   const k = new Maker();
@@ -383,7 +390,7 @@ function wheelDoc(g: Craft["gears"][0]): Feature[] {
 const BALL = 100;
 
 /** celý drak jako sestava */
-export function buildCraft(c: Craft): CadDoc {
+export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
   const comps: AsmComponent[] = [];
   const put = (name: string, features: Feature[], group: Group, o: { color?: string; material?: string; massEach?: number; at?: Partial<Placement>; free?: boolean } = {}) => {
     const id = `k${comps.length + 1}`;
@@ -391,10 +398,10 @@ export function buildCraft(c: Craft): CadDoc {
     comps.push({ ...partComponent(doc, o.at ?? {}, { fixed: !o.free, color: o.color, group: groupName(group) }), id });
   };
   const side = (m: 1 | -1, base0: string) => (m > 0 ? tr("{0} – pravá strana", base0) : tr("{0} – levá strana", base0));
-  if (c.body) put(tr("Trup"), bodyDoc(c.body), "body", { color: "#dfe3e8" });
+  if (c.body) put(tr("Trup"), [...bodyDoc(more.holes.body.length ? fine(c.body) : c.body), ...drill(more.holes.body)], "body", { color: "#dfe3e8" });
   const label = { wing: tr("Křídlo"), htail: tr("Vodorovná ocasní plocha"), vtail: tr("Svislá ocasní plocha") };
   const sides = (f: { kind: string }): (1 | -1)[] => (f.kind === "vtail" ? [1] : [1, -1]);
-  for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), surfDoc(c, f, m), f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
+  for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), [...surfDoc(c, f, m), ...drill(more.holes.surf[`${f.kind}${m}`] ?? [])], f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
   for (const x of c.ctrls) {
     const h = hingeOf(c, x);
     for (const m of sides({ kind: x.on })) put(x.on === "vtail" ? nameOf(x.id) : side(m, nameOf(x.id)), ctrlDoc(c, x, m), "ctrl", { color: "#e03930", at: placeCtrl(x, h, m), free: true });
@@ -402,7 +409,7 @@ export function buildCraft(c: Craft): CadDoc {
   for (const p of c.pods) {
     const ys = p.at[1] ? [p.at[1], -p.at[1]] : [0];
     const cowl = podDoc(p);
-    const core = p.engine ? engineDoc(p) : null;
+    const core = p.engine && !c.engines ? engineDoc(p) : null;
     for (const y of ys) {
       const at = { position: [p.at[0], y, p.at[2]] as Vec3 };
       put(tr("Gondola {0}", p.id), cowl, "pod", { color: "#9aa7b5", at });
@@ -419,6 +426,11 @@ export function buildCraft(c: Craft): CadDoc {
       const rows = g.n / 2;
       for (let i = 0; i < rows; i++) for (const s of [1, -1]) put(tr("Kolo {0}", nameOf(g.id)), wheel, "gear", { massEach: g.wheelKg, material: "pryz", color: "#272425", at: { position: [g.at[0] + (i - (rows - 1) / 2) * g.d * 1.12, y + s * (g.leg / 2 + 30 + g.w / 2), g.at[2]] } });
     }
+  }
+  // stejný díl se staví jednou: lopatky sdílejí tvar
+  for (const p of more.parts) {
+    const doc = docOf(p, c.material);
+    comps.push({ ...partComponent(doc, p.at ?? {}, { fixed: true, color: p.color, group: groupName(p.group) }), id: `k${comps.length + 1}` });
   }
   const points: Mass[] = [...c.masses, ...c.gears.filter((g) => g.up).map((g) => ({ id: tr("Podvozek {0} zasunutý", nameOf(g.id)), kg: (g.legKg || 0) + g.n * g.wheelKg, at: g.at, pair: g.at[1] !== 0 }))];
   for (const q of points) for (const y of q.pair && q.at[1] ? [q.at[1], -q.at[1]] : [q.at[1]]) {
