@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isMainThread, workerData } from "node:worker_threads";
 import { getLang, setLang, tr } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE } from "../engine/protocol";
+import { recordRun } from "../w28behy/run-archive";
 import type { RunReport } from "../engine/protocol-types";
 import { parseArgs, usageText, UsageError, type CliArgs, type ReportArgs, type RunArgs, type SelftestArgs } from "./args";
 import { CliFileSink, prepareOutDir } from "./file-sink";
@@ -156,10 +157,10 @@ export const fmtEvent = (e: ThreadEvent): string | null => {
 /** Dokončení výstupu běhu: stručný protokol, přebytek do `protocol-full.txt`, relace; vrací text pro stdout. */
 export function finishOutput(o: Outcome & { report: RunReport }, a: Pick<RunArgs, "budget" | "notes" | "full" | "json">, sink: CliFileSink | null, io: Io, session?: Uint8Array): string {
   const fin = finalizeReport(o.report, { budget: a.budget, notes: a.notes, full: a.full });
-  if (fin.overflow && sink) {
+  if (sink) {
     try {
-      const p = sink.writeFixed(OVERFLOW_FILE, formatFull(fin) + "\n");
-      fin.overflow = { ...fin.overflow, file: p };
+      const { full } = recordRun(sink, fin, !!fin.overflow); // AU28-01: každý běh má svůj záznam, starší plný protokol se neplete
+      if (full && fin.overflow) fin.overflow = { ...fin.overflow, file: full };
     } catch (e) {
       io.stderr(tr("mcad: {0} se nepodařilo zapsat: {1}", OVERFLOW_FILE, (e as Error).message));
     }

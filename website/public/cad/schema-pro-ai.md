@@ -5006,6 +5006,13 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
 - Mnoho souborů a málo místa ve stručném protokolu: místo jednotlivých řádků F jeden souhrnný
   `F <formát|mixed> "*" <bajty>B files=<n> formats=… [check=ok|fail|unchecked] [run=fail]`; jednotlivé soubory jsou v
   `protocol-full.txt` a v JSON `files`.
+- **Stav každého souboru zvlášť.** `run=fail` = běh jako celek neprošel (✗ kdekoli). `own=` mluví o samotném souboru: `own=ok`
+  = prošel svou kontrolou a jeho dokument nemá žádné ✗, `own=open` = soubor je zapsaný, ale ✗ je v jeho dokumentu, `own=fail` =
+  neprošel kontrolou. Bez `own` nejde ✗ přiřadit dokumentu. Vyžádaný soubor, který nevznikl, zůstává v soupisu:
+  `F pdf "vyber.pdf" 0B written=no at=L10 why=drawing.dims-incomplete` – oprav řádek L10 a export zopakuj; JSON `unwritten`.
+- **Záznam každého běhu** (CLI, `mcad mcp`, `mcad serve`): `<out>/.mcad-behy/posledni.json` = poslední dokončený běh (číslo, stav, soubory
+  s otiskem a revizí, soubory, které nevznikly, odkazy, `full_protocol` = název plného protokolu, nebo `null`); starší běhy jsou vedle pod
+  svým číslem. `protocol-full.txt` je vždy jen z posledního běhu, a když ho běh nemá, ve složce není.
 
 ```
 nový díl Deska

@@ -38,6 +38,7 @@ import http from "node:http";
 import path from "node:path";
 import { CAD_LANGS, getLang, setLang, tr, type CadLang } from "../i18n";
 import { finalizeReport, formatFull, OVERFLOW_FILE, ReportBuilder } from "../engine/protocol";
+import { recordRun } from "../w28behy/run-archive";
 import { safeFileName, sha256Hex } from "../engine/host";
 import type { OutFile, RunReport } from "../engine/protocol-types";
 import { parseFormats, parseStrict, UsageError, type ServeArgs, type StrictOpt } from "./args";
@@ -415,10 +416,10 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
         const full = new TextEncoder().encode(formatFull(fin) + "\n");
         const o: OutFile = { name: OVERFLOW_FILE, format: "txt", bytes: full.length, sha256: await sha256Hex(full), doc: "" };
         // pevný soubor přes FileSink CLI: rename nahradí případný symbolický odkaz, jeho cíl se nepřepíše
-        if (outDir) o.path = CliFileSink.create(sessionOutDir(outRoot!, path.basename(outDir))).writeFixed(OVERFLOW_FILE, full);
+        if (outDir) o.path = recordRun(CliFileSink.create(sessionOutDir(outRoot!, path.basename(outDir))), fin, true).full ?? undefined;
         else o.base64 = Buffer.from(full).toString("base64");
         outFiles.push(o);
-      }
+      } else if (outDir) recordRun(CliFileSink.create(sessionOutDir(outRoot!, path.basename(outDir))), fin, false); // AU28-01
       const report: RunReport = { ...fin, files: outFiles };
       // vlna 25 kolo 9 (r24m): text předávací zprávy MCADu (jako predani.txt v CLI a odpověď MCP run)
       const handover = (await import("../w25r24m/serve-handover")).serveHandover(outcome.report, outDir, outRoot ?? null);
