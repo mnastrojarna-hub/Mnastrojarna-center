@@ -138,12 +138,33 @@ export default {
     cmd: "strömung öl 46 40 einlass 1 durchfluss 20 l/min auslass 2",
     note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
   },
+  circuit: {
+    what: "Berechnet einen Stromkreis: Spannungen, Ströme, Leistungen, Zeitverläufe, Spannungsfall, Absicherung, Motoren, Elektronik, Regler und Steuerprogramm.",
+    when: "Beim Auslegen von Maschinenspeisung, Formheizung, Antrieb oder Steuerung: Reicht der Querschnitt, löst der Schutz aus, wie verhält sich Verstärker oder Regler?",
+    steps: ["Beispiel wählen oder Quelle und weitere Elemente hinzufügen.", "Knoten und Werte eingeben; gleicher Knotenname = verbunden, Knoten 0 ist Masse.", "Beharrungszustand, Zeitverlauf oder Frequenz wählen – das Ergebnis sagt, was nicht passt und wo."],
+    cmd: "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; zeit 50 ms",
+    note: "Es ist eine Berechnung, keine freigegebene Planung. Schaltung und Schutz prüft eine Elektrofachkraft.",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",
     steps: ["Medium wählen und Durchfluss eingeben.", "Für jeden Abschnitt Innendurchmesser und Länge eingeben und Bögen, Ventile und weitere Widerstände hinzufügen.", "Zulässigen Verlust eingeben – das Ergebnis sagt, was nicht passt und wo."],
     cmd: "rohrleitung wasser durchfluss 50 durchmesser 25 länge 12",
     note: "Ein Teil ist nicht nötig. Die Maße lassen sich aus einem gebogenen Rohr im Teil übernehmen.",
+  },
+  hydro: {
+    what: "Berechnet einen Hydraulikzylinder über der Zeit, Positionsservo, Speicher, Druckstoß und eine Folge von Zylindern.",
+    when: "Beim Entwurf von Presse, Spannung oder Antrieb: Reicht der Takt, wie hoch sind Druckspitzen, Leistung und Wärme?",
+    steps: ["Zylinder, Servo, Speicher, Druckstoß oder Schritte wählen.", "Maße, Pumpendruck und -durchfluss und den Ventildurchfluss aus dem Katalog eingeben.", "Zulässige Zeit oder zulässigen Druck eingeben – das Urteil sagt, ob es reicht, das Diagramm zeigt den Verlauf."],
+    cmd: "hydraulik druckstoß rohr 12 länge 10 durchfluss 40 druck 100",
+    note: "Ein Teil ist nicht nötig. Kraft und Tempo ohne Zeitverlauf stehen im Fenster Rohrleitung und Hydraulik.",
+  },
+  pneu: {
+    what: "Berechnet einen Pneumatikzylinder über der Zeit: Aus- und Einfahrzeit, Tempo, Aufprall, Drücke und Luftverbrauch.",
+    when: "Beim Entwurf von Vorrichtung oder Automat: Welcher Zylinder, welches Ventil, reicht der Takt, halten die Anschläge?",
+    steps: ["Zylinder, Auslegung, Behälter oder Schritte wählen.", "Maße, Druck, Masse und den Ventilleitwert C aus dem Katalog eingeben.", "Die zulässige Zeit eingeben – das Urteil sagt, ob der Zylinder sie schafft, das Diagramm zeigt den Verlauf."],
+    cmd: "pneumatik zylinder 50/20 hub 200 druck 6 ventil C 5",
+    note: "Ein Teil ist nicht nötig. Die Reibung weicht an der Maschine ab, daher steht auch die Streuung der Zeit dabei.",
   },
   dfm: {
     what: "Findet Stellen am Teil, die schwer herzustellen sind: tiefe Bohrungen, scharfe Innenecken, dünne Wände, Bohrungen an Biegungen, enge Toleranzen.",

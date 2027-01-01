@@ -138,12 +138,33 @@ export default {
     cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
   },
+  circuit: {
+    what: "Spočítá elektrický obvod: napětí, proudy, průběhy v čase, jištění, motory, elektroniku i řídicí program.",
+    when: "Při návrhu napájení, topení formy, pohonu nebo řízení: stačí průřez, vypne jistič, jak se chová regulátor?",
+    steps: ["Vyberte ukázku, nebo přidejte zdroj a další prvky.", "U prvku zadejte uzly a hodnoty; stejné jméno uzlu = spojeno, uzel 0 je zem.", "Zvolte ustálený stav, průběh v čase, nebo frekvenci – závěr řekne, co nevyhovuje a kde."],
+    cmd: "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms",
+    note: "Je to výpočet, ne schválený návrh. Zapojení a ochrany kontroluje elektrikář s oprávněním.",
+  },
   flow: {
     what: "Spočítá tlakovou ztrátu potrubí s vodou, olejem nebo vzduchem, čerpadlo a sílu i rychlost hydraulického válce.",
     when: "Při návrhu chlazení, rozvodu oleje či vzduchu a hydrauliky formy nebo přípravku.",
     steps: ["Zvolte kapalinu a zadejte průtok.", "U každého úseku zadejte vnitřní průměr, délku a přidejte kolena, ventily a další odpory.", "Zadejte dovolenou ztrátu – závěr řekne, co nevyhovuje a kde."],
     cmd: "potrubí voda průtok 50 průměr 25 délka 12 koleno 3",
     note: "Díl k výpočtu není potřeba. Rozměry umí převzít z ohýbané trubky v dílu.",
+  },
+  hydro: {
+    what: "Spočítá hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz a sled více válců.",
+    when: "Při návrhu lisu, upínání nebo pohonu: stihne to takt, jaké budou tlakové špičky, příkon a teplo?",
+    steps: ["Zvolte Válec, Servo, Akumulátor, Ráz nebo Kroky.", "Zadejte rozměry, tlak a průtok čerpadla a průtok ventilu z katalogu.", "Zadejte dovolenou dobu nebo tlak – závěr řekne, jestli to vyhoví, a graf ukáže průběh."],
+    cmd: "hydraulika ráz trubka 12 délka 10 průtok 40 tlak 100",
+    note: "Díl k výpočtu není potřeba. Síla a rychlost bez pohybu v čase jsou v okně Potrubí a hydraulika.",
+  },
+  pneu: {
+    what: "Spočítá pneumatický válec v čase: doba vysunutí a zasunutí, rychlost, dopad na doraz, tlaky a spotřeba vzduchu.",
+    when: "Při návrhu přípravku nebo automatu: jaký válec a rozvodič zvolit, stihne to takt, vydrží dorazy?",
+    steps: ["Zvolte Válec, Návrh, Nádobu nebo Kroky.", "Zadejte rozměry, tlak, hmotnost a průtok rozvodiče C z katalogu.", "Zadejte dovolenou dobu – závěr řekne, jestli ji válec stihne, a graf ukáže průběh."],
+    cmd: "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5",
+    note: "Díl k výpočtu není potřeba. Tření se na stroji liší, proto výsledek uvádí i rozptyl doby.",
   },
   dfm: {
     what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",

@@ -44,6 +44,19 @@ describe("výchozí pomocný prvek z GUI se postaví bez výběru", () => {
   });
 });
 
+describe("Umístit k mezi prvním a druhým kliknutím", () => {
+  const place = (pairs: unknown) => F({ type: "ext", ext: "body.place", data: { body: "Čep", pairs } });
+  it("rozdělaná dvojice je chybějící výběr a nehlásí se; úplná a ztracená ano", () => {
+    expect(featureMissingInput(place([{ a: null, b: null }]))).toMatch(/^1\./);
+    expect(featureMissingInput(place([{ a: FACE, b: null }]))).toMatch(/^2\./);
+    expect(featureMissingInput(place([{ a: FACE, b: EDGE }, { a: FACE, b: NOF }]))).toMatch(/^2\./);
+    expect(featureMissingInput(place([{ a: FACE, b: EDGE }]))).toBeNull();
+    const report = (pairs: unknown) => guiBuildReport({ ...emptyDoc(), features: [place(pairs)] }, { status: [{ id: "x", ok: false, error: "nejde" }], metrics: undefined } as unknown as BuildResult, new Set());
+    expect(report([{ a: FACE, b: null }])).toBeNull();
+    expect(report([{ a: FACE, b: EDGE }])).not.toBeNull();
+  });
+});
+
 describe("datumMissingInput – rozepsaný pomocný prvek bez výběru", () => {
   it.each([
     ["rovina od plochy", datum({ kind: "face", ref: NOF, offset: 0 }), /Plocha \/ pomocná rovina/],

@@ -52,6 +52,12 @@ describe("hlášení chyb akcí GUI", () => {
     const again = await go({ action: "import", format: "Jiny-Nazev.step", phase: "nacteni" });
     expect(again.repeated).toBe(1);
     expect(sent).toHaveLength(3);
+    // ověření souboru: kód a čísla kontroly ano, věta s názvem dílu ne
+    const c = { code: "out.reload-invalid", volumeDiffPct: 0.01234, bboxDiff: 0, solidsOk: true, validCheck: "exact", line: "✗ kontrola Tajny dil" };
+    await go({ action: "export", format: "brep", phase: "overeni", check: c });
+    const last = sent.pop()!;
+    expect(last.p_report.operation).toContain("check=out.reload-invalid valid=exact solids=same dVolPct=0.0123 dBox=0");
+    expect(JSON.stringify(last)).not.toContain("Tajny");
     // jiný formát = jiný otisk
     await go({ action: "import", format: "x.dxf", phase: "nacteni" });
     expect(sent).toHaveLength(4);

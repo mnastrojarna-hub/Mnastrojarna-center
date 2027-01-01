@@ -12,7 +12,7 @@ export const UNITS = {
   size: { mm: 1e-3, m: 1, cm: 1e-2, in: 0.0254, '"': 0.0254 },
   force: { n: 1, kn: 1e3 },
   power: { w: 1, kw: 1e3 },
-  time: { s: 1, min: 60, h: 3600 },
+  time: { s: 1, ms: 1e-3, min: 60, h: 3600 },
   density: { "kg/m3": 1, "g/cm3": 1000 },
   /** dynamická Pa·s */
   mu: { cp: 1e-3, "mpa.s": 1e-3, "mpa·s": 1e-3, mpas: 1e-3, "pa.s": 1, "pa·s": 1, pas: 1 },
@@ -26,6 +26,15 @@ export const UNITS = {
   lambda: { "w/mk": 1, "w/(mk)": 1, "w/m/k": 1, "w/(m·k)": 1, "w/m·k": 1 },
   cp: { "j/kgk": 1, "j/(kgk)": 1, "j/(kg·k)": 1, "j/kg·k": 1, "kj/kgk": 1e3 },
   flux: { "w/m2": 1, "kw/m2": 1e3, "w/cm2": 1e4, "w/mm2": 1e6 },
+  /** pneumatika: objem, vodivost podle ISO 6358, hmotnost, četnost */
+  volume: { l: 1e-3, dm3: 1e-3, m3: 1, cm3: 1e-6, ml: 1e-6 },
+  conduct: { "dm3/(s·bar)": 1e-8, "dm3/(sbar)": 1e-8, "dm3/(s*bar)": 1e-8, "dm3/s/bar": 1e-8, "l/(s·bar)": 1e-8, "l/s/bar": 1e-8, "m3/(s·pa)": 1, "m3/(spa)": 1 },
+  mass: { kg: 1, g: 1e-3, t: 1000 },
+  angle: { "°": 1, deg: 1 },
+  rate: { "/min": 1, "1/min": 1, "/h": 1 / 60, "/s": 60 },
+  /** řízení: frekvence, zesílení smyčky */
+  freq: { hz: 1 },
+  gain: { "1/s": 1 },
   none: {} as Record<string, number>,
 } satisfies Record<string, Record<string, number>>;
 

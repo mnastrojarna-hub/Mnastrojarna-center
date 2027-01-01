@@ -83,6 +83,23 @@ describe("VE28-13: řada děr jedním řezem", () => {
     expect(text.filter((t) => /Neznámý závit/.test(t))).toHaveLength(1);
   }, 120_000);
 
+  it("deska se zahloubením, velkými i malými otvory a závity: pořadí ploch i STEP jako po jedné", async () => {
+    n = 0;
+    const at = (x: number, y: number, d: number, more: Partial<Hole> = {}) => hole(x, y, d, { ...more, position: [x, y, 30] });
+    const list = [
+      ...[30, 90].flatMap((y) => [15, 55, 85, 115, 145, 185].map((x) => at(x, y, 11, { kind: "counterbore", cbDiameter: 17.5, cbDepth: 10.5 }))),
+      ...[45, 75].flatMap((y) => [40, 70, 100, 130, 160].map((x) => at(x, y, 20.4))),
+      at(25, 60, 8.02),
+      at(175, 60, 8.02),
+      ...[10, 110].flatMap((y) => [40, 160].map((x) => at(x, y, 6.8, { kind: "tapped", thread: "M8", depth: 15 }))),
+    ];
+    const doc = part(base({ size: [200, 120, 30] } as never), ...list);
+    const one = await snap(doc, false);
+    const all = await snap(doc, true);
+    same(one, all);
+    expect(all.stepText).toBe(one.stepText);
+  }, 120_000);
+
   it("odebrané válce v řadě: stejný výsledek jako po jednom, i přes okraj, do kapsy, se dnem a na povrchu", async () => {
     n = 0;
     const round = (x: number, y: number, z: number, height: number, radius = 4, more = {}) => ({ id: `v${++n}`, name: `Válec ${n}`, type: "cylinder", radius, height, position: [x, y, z], axis: "Z", mode: "cut", ...more }) as unknown as Feature;
@@ -157,7 +174,7 @@ describe("VE28-13: řada děr jedním řezem", () => {
     const spy = vi.spyOn(fastbool, "cutAll").mockImplementation((b, t, o) => real(b, t.slice(1), o));
     try {
       same(one, await snap(doc, true));
-      expect(spy).toHaveBeenCalledTimes(1);
+      expect(spy).toHaveBeenCalledTimes(2);
     } finally {
       spy.mockRestore();
     }

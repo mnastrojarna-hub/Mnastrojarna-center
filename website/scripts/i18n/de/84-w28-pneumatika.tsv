@@ -1,0 +1,214 @@
+{0} l/min	{0} l/min
+{0} trvá {1} z dovolených {2} (rezerva {3} %)	{0} dauert {1} von zulässigen {2} (Reserve {3} %)
+{0} trvá {1} z dovolených {2}, ale nejistota sahá do {3}	{0} dauert {1} von zulässigen {2}, die Unsicherheit reicht aber bis {3}
+{0} trvá {1}, dovoleno je {2}	{0} dauert {1}, zulässig sind {2}
+{0}: dopad {1} m/s ({2} J), dovoleno {3} m/s	{0}: Aufprall {1} m/s ({2} J), zulässig {3} m/s
+{0}: píst narazí na doraz rychlostí {1} m/s ({2} J) – přiškrťte ho nebo nastavte tlumení a ověřte dovolenou energii v katalogu	{0}: der Kolben trifft mit {1} m/s ({2} J) auf den Anschlag – drosseln oder Dämpfung einstellen und die zulässige Energie im Katalog prüfen
+{0}: píst se v tlumení odrazí zpět – povolte jehlu tlumení	{0}: der Kolben prallt in der Dämpfung zurück – Dämpfungsnadel öffnen
+{0}: píst se v tlumení před koncem vrátí o {1} mm	{0}: der Kolben läuft in der Dämpfung vor dem Ende um {1} mm zurück
+{0}: po povelu v {1} mm válec zastavil na {2} mm (přejezd {3} mm)	{0}: nach dem Befehl bei {1} mm hielt der Zylinder bei {2} mm (Nachlauf {3} mm)
+{0}: při větším tření nebo menší vodivosti se válec nemusí rozjet	{0}: bei mehr Reibung oder kleinerem Leitwert läuft der Zylinder eventuell nicht an
+{0}: tlak v brzdicí komoře vyskočí na {1} bar, běžné válce jsou na 10 bar	{0}: der Druck in der bremsenden Kammer steigt auf {1} bar, übliche Zylinder sind für 10 bar
+{0}: válec zůstal stát na {1} mm z {2} mm	{0}: der Zylinder blieb bei {1} mm von {2} mm stehen
++ další válec	+ weiterer Zylinder
++ vysunout {0}	+ {0} ausfahren
++ zasunout {0}	+ {0} einfahren
+3/2, jednočinný válec s pružinou	3/2, einfachwirkender Zylinder mit Feder
+5/2, dvojčinný válec	5/2, doppeltwirkender Zylinder
+5/3, střed odvětraný	5/3, Mitte entlüftet
+5/3, střed pod tlakem	5/3, Mitte belüftet
+5/3, střed zavřený	5/3, Mitte geschlossen
+Bez doladění šroubem na stroji vyjde zdvih mezi {0} a {1}	Ohne Nachstellen an der Maschine dauert der Hub zwischen {0} und {1}
+bez škrticích ventilů – rychlost omezuje jen rozvodič	ohne Drosselventile – nur das Wegeventil begrenzt das Tempo
+Bezpečnost proti vzpěru	Knicksicherheit
+Břemeno je vedené (kratší vzpěrná délka)	Die Last ist geführt (kürzere Knicklänge)
+cílový tlak nezadaný, počítá se do 95 % rozdílu tlaku ({0})	kein Zieldruck angegeben, gerechnet bis 95 % der Druckdifferenz ({0})
+Cyklus {0} trvá {1}	Zyklus {0} dauert {1}
+Cyklus trvá {0}	Der Zyklus dauert {0}
+cyklus trvá {0} s z dovolených {1} s	der Zyklus dauert {0} s von zulässigen {1} s
+cyklus trvá {0} s, dovoleno je {1} s	der Zyklus dauert {0} s, zulässig sind {1} s
+čas {0}	Zeit {0}
+čas {0} s nejde stihnout ani s velkým rozvodičem – hmota je na tento průměr moc velká	die Zeit {0} s ist auch mit großem Ventil nicht zu schaffen – die Masse ist für diesen Durchmesser zu groß
+čas {0} s s touto hadicí nejde stihnout – zvolte větší vnitřní průměr nebo kratší hadici	die Zeit {0} s ist mit diesem Schlauch nicht zu schaffen – größeren Innendurchmesser oder kürzeren Schlauch wählen
+čas zdvihu nezadaný – rozvodič, škrcení a tlumení se nenavrhují	keine Hubzeit angegeben – Ventil, Drosselung und Dämpfung werden nicht ausgelegt
+Délka hadice	Schlauchlänge
+Délka tlumení válce (0 = nezadáno)	Dämpfungslänge des Zylinders (0 = keine Angabe)
+dlouhá hadice: tlaková vlna se v ní zdrží přes 10 % času zdvihu	langer Schlauch: die Druckwelle braucht darin über 10 % der Hubzeit
+Doba od povelu	Zeit ab Befehl
+doba přestavení rozvodiče nezadaná, počítá se 0	keine Schaltzeit des Ventils angegeben, gerechnet mit 0
+Doba zdvihu (0 = nezadáno)	Hubzeit (0 = keine Angabe)
+dojezd {1} m/s s energií {0} J: válec potřebuje nastavitelné tlumení dlouhé aspoň {2} mm	Endgeschwindigkeit {1} m/s mit Energie {0} J: der Zylinder braucht eine einstellbare Dämpfung von mindestens {2} mm
+Dopad bez tlumení	Aufprall ohne Dämpfung
+Dopad na doraz	Aufprall am Anschlag
+Dovolená doba cyklu (0 = nezadáno)	Zulässige Zykluszeit (0 = keine Angabe)
+Dovolená doba zdvihu (0 = nezadáno)	Zulässige Hubzeit (0 = keine Angabe)
+Dovolený čas (0 = nezadáno)	Zulässige Zeit (0 = keine Angabe)
+Dovolený dopad (0 = nezadáno)	Zulässiger Aufprall (0 = keine Angabe)
+Dvojzdvihů za minutu	Doppelhübe pro Minute
+Graf pneumatiky	Pneumatikdiagramm
+hadice nezadaná – rozvodič se bere přímo na válci	kein Schlauch angegeben – das Ventil sitzt rechnerisch direkt am Zylinder
+Hadice, škrcení a přestavení	Schlauch, Drosselung und Schaltzeit
+Hadice, tlumení a cykly	Schlauch, Dämpfung und Zyklen
+Hadice, vnitřní ⌀ (0 = bez)	Schlauch, innen ⌀ (0 = ohne)
+hmota břemene nezadaná, počítá se jen hmota pístu s pístnicí	keine Lastmasse angegeben, gerechnet wird nur mit Kolben und Kolbenstange
+hmota břemene nezadaná, pohybuje se jen píst s pístnicí ({0} kg)	keine Lastmasse angegeben, es bewegt sich nur der Kolben mit Stange ({0} kg)
+Hmotnost břemene	Lastmasse
+chybí objem nádoby (10 l)	das Behältervolumen fehlt (10 l)
+chybí průchod vzduchu: tryska 2, C 1 b 0,3, nebo hadice 6 délka 2	der Luftdurchgang fehlt: düse 2, C 1 b 0.3 oder schlauch 6 länge 2
+chybí průměr pístu a pístnice (50/20)	Kolben- und Stangendurchmesser fehlt (50/20)
+chybí průtok rozvodiče z katalogu (rozvodič C 5 b 0,3, nebo rozvodič Qn 750 l/min)	der Ventildurchfluss aus dem Katalog fehlt (ventil C 5 b 0.3 oder ventil Qn 750 l/min)
+chybí síla (síla 500 N) nebo hmotnost břemene	Kraft (kraft 500 N) oder Lastmasse fehlt
+chybí sled kroků (A+ B+ B- A-)	die Schrittfolge fehlt (A+ B+ B- A-)
+chybí tlak (tlak 6 bar)	der Druck fehlt (druck 6 bar)
+chybí válce (válec A 50/20 zdvih 200)	die Zylinder fehlen (zylinder A 50/20 hub 200)
+chybí zdvih (zdvih 200)	der Hub fehlt (hub 200)
+jehlu tlumení nastavil výpočet: C {0} při vysouvání, {1} při zasouvání (dm³/(s·bar))	die Berechnung hat die Dämpfungsnadel eingestellt: C {0} beim Ausfahren, {1} beim Einfahren (dm³/(s·bar))
+Kritický poměr b	Kritisches Verhältnis b
+krok {0} ({1}) se nedokončí: válec {2} stojí na {3} mm	Schritt {0} ({1}) wird nicht fertig: Zylinder {2} steht bei {3} mm
+krok {0}: začátek {1}, konec {2}, trvá {3}	Schritt {0}: Beginn {1}, Ende {2}, dauert {3}
+Kroky	Schritte
+Meze výpočtu: ideální plyn, průtok podle ISO 6358, stěna má 20 °C. Rozptyl zahrnuje výměnu tepla se stěnou a vodivost ±10 %. Ověřeno proti vzorcům a zveřejněnému měření dvou nádob.	Grenzen der Berechnung: ideales Gas, Durchfluss nach ISO 6358, Wand bei 20 °C. Die Streuung umfasst den Wärmeaustausch mit der Wand und den Leitwert ±10 %. Geprüft an Formeln und einer veröffentlichten Messung zweier Behälter.
+Meze výpočtu: krok začíná povelem hned po dojezdu předchozího (koncový snímač bez zpoždění), prodlevu řízení zadejte slovem prodleva. Čas má stejnou nejistotu jako jednotlivý válec, zhruba ±15 %.	Grenzen der Berechnung: ein Schritt beginnt sofort nach Ankunft des vorigen (Endschalter ohne Verzögerung); die Steuerungsverzögerung mit dem Wort pause angeben. Die Zeit ist so unsicher wie beim Einzelzylinder, etwa ±15 %.
+Meze výpočtu: vzduch jako ideální plyn do 10 bar, průtok podle ISO 6358, tlak v komoře všude stejný. Rozptyl času zahrnuje výměnu tepla (bez ní až stálá teplota, jmenovitě {0} W/(m²·K)), tření a vodivost ±10 %. Ověřeno proti vzorcům, ne měřením vašeho válce.	Grenzen der Berechnung: Luft als ideales Gas bis 10 bar, Durchfluss nach ISO 6358, überall gleicher Druck in der Kammer. Die Zeitstreuung umfasst Wärmeaustausch (ohne bis konstante Temperatur, nominal {0} W/(m²·K)), Reibung und Leitwert ±10 %. Geprüft an Formeln, nicht durch Messung Ihres Zylinders.
+mimo ověřený rozsah je výsledek jen orientační: {0}	außerhalb des geprüften Bereichs ist das Ergebnis nur ein Richtwert: {0}
+místo zastavení je za koncem zdvihu	die Haltestelle liegt hinter dem Hubende
+na konci cyklu zůstává vysunutý válec {0}	am Zyklusende bleibt Zylinder {0} ausgefahren
+Nádoba	Behälter
+napište plnění, nebo vyprázdnění	füllen oder entleeren angeben
+napište, co počítat: válec, nádoba, návrh, nebo kroky	angeben, was berechnet wird: zylinder, behälter, auslegung oder schritte
+Návrh	Auslegung
+Návrh pro sílu {0} N, zdvih {1}, tlak {2}	Auslegung für Kraft {0} N, Hub {1}, Druck {2}
+návrh válce podle úlohy: průměr z řady ISO 15552 nebo ISO 6432 s rezervou síly, vzpěr pístnice, potřebné C rozvodiče, nastavení škrcení na zadaný čas, tlumení a spotřeba vzduchu; výsledek rovnou projde výpočtem v čase	Zylinderauslegung nach Aufgabe: Durchmesser aus der Reihe ISO 15552 oder ISO 6432 mit Kraftreserve, Knickung der Kolbenstange, nötiger Ventilleitwert C, Drosseleinstellung für die Zeit, Dämpfung und Luftverbrauch; das Ergebnis wird gleich über der Zeit nachgerechnet
+Návrh, ne katalogový výběr: tření 10 % síly, rozvodič 5/2 s b 0,3 a přestavením 20 ms, škrcení odvodu. Vodivost rozvodiče má rezervu 50 %, síla a vzpěr podle zadání. Dovolenou energii, boční síly a životnost ověřte v katalogu válce.	Auslegung, keine Katalogauswahl: Reibung 10 % der Kraft, 5/2-Ventil mit b 0,3 und 20 ms Schaltzeit, Abluftdrosselung. Der Ventilleitwert hat 50 % Reserve, Kraft und Knickung nach Vorgabe. Zulässige Energie, Querkräfte und Lebensdauer im Zylinderkatalog prüfen.
+nejmenší vhodná	kleinste passende
+Největší průtok	Größter Durchfluss
+Největší rychlost	Höchstes Tempo
+Objem nádoby	Behältervolumen
+Odebrat válec {0}	Zylinder {0} entfernen
+Ověřeno výpočtem v čase: {0}	Über der Zeit nachgerechnet: {0}
+pístnice na vzpěr nestačí: bezpečnost {0}, požadováno {1} – zkraťte zdvih, veďte břemeno nebo zvolte silnější pístnici	die Kolbenstange knickt: Sicherheit {0}, gefordert {1} – Hub kürzen, Last führen oder dickere Stange wählen
+Plnění	Füllen
+Plnění nádoby {0} na {1} ze zdroje {2}	Füllen des Behälters {0} auf {1} aus der Quelle {2}
+plnění nebo vyprázdnění nádoby a vzdušníku přes trysku, ventil nebo hadici: čas s rozptylem, největší průtok, spotřeba a teplota vzduchu; bez slova do končí na 95 % rozdílu tlaku	Füllen oder Entleeren eines Behälters über Düse, Ventil oder Schlauch: Zeit mit Streuung, größter Durchfluss, Luftmenge und Temperatur; ohne das Wort auf endet es bei 95 % der Druckdifferenz
+Pneumatický válec {0}/{1} mm, zdvih {2}, tlak {3}, rozvodič C {4} (Qn {5} l/min), b {6}	Pneumatikzylinder {0}/{1} mm, Hub {2}, Druck {3}, Ventil C {4} (Qn {5} l/min), b {6}
+pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců	Pneumatikzylinder über der Zeit, Auslegung von Zylinder und Ventil, Behälterfüllung, Schrittfolge mehrerer Zylinder
+pneumatický válec v čase: doba vysunutí a zasunutí s rozptylem, rychlost, dopad na doraz, tlaky v komorách a spotřeba vzduchu. Průměry a zdvih v mm, tlak je přetlak, vodivost C v dm³/(s·bar) z katalogu (nebo průtok Qn), škrcení je škrticí ventil se zpětným na odvodu, tlumení bez C si jehlu seřídí samo; závěr řekne, jestli se zdvih stihne, a když válec stojí, proč	Pneumatikzylinder über der Zeit: Aus- und Einfahrzeit mit Streuung, Tempo, Aufprall am Anschlag, Kammerdrücke und Luftverbrauch. Durchmesser und Hub in mm, Druck ist Überdruck, Leitwert C in dm³/(s·bar) aus dem Katalog (oder Durchfluss Qn), drossel ist ein Drosselrückschlagventil in der Abluft, dämpfung ohne C stellt die Nadel selbst ein; das Urteil sagt, ob die Hubzeit reicht und warum ein Zylinder stehen bleibt
+pneumatika	pneumatik
+Pneumatika	Pneumatik
+pneumatika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 6 bar rozvodič C 5 b 0.3 válec A 50/20 zdvih 200 válec B 32/12 zdvih 100 [dovoleno 3 s] [graf]	pneumatik schritte A+ B+ [pause 0.2 s] B- A- druck 6 bar ventil C 5 b 0.3 zylinder A 50/20 hub 200 zylinder B 32/12 hub 100 [zulässig 3 s] [diagramm]
+pneumatika nádoba 10 l plnění|vyprázdnění tlak 6 bar [z 0.5 bar] [do 5 bar] tryska 2 | C 1 b 0.3 [hadice 6 délka 2] [dovoleno 10 s] [graf]	pneumatik behälter 10 l füllen|entleeren druck 6 bar [von 0.5 bar] [auf 5 bar] düse 2 | C 1 b 0.3 [schlauch 6 länge 2] [zulässig 10 s] [diagramm]
+pneumatika návrh síla 500 N [tahem] zdvih 200 čas 0.5 s tlak 6 bar [hmotnost 20] [sklon 90] [rezerva 30] [řada 15552] [průměr 50] [vedené] [hadice 6 délka 2] [tlumení 20] [cykly 20/min] [graf]	pneumatik auslegung kraft 500 N [ziehend] hub 200 zeit 0.5 s druck 6 bar [masse 20] [neigung 90] [reserve 30] [reihe 15552] [durchmesser 50] [geführt] [schlauch 6 länge 2] [dämpfung 20] [zyklen 20/min] [diagramm]
+pneumatika válec 50/20 zdvih 200 tlak 6 bar rozvodič C 5 b 0.3 [přestavení 20 ms] [hmotnost 20] [sklon 90] [síla 300 N [tahem]] [hadice 6 délka 2] [škrcení 1] [tlumení 20] [vzdušník 5 l přívod C 2] [dovoleno 0.6 s] [graf]	pneumatik zylinder 50/20 hub 200 druck 6 bar ventil C 5 b 0.3 [schaltzeit 20 ms] [masse 20] [neigung 90] [kraft 300 N [ziehend]] [schlauch 6 länge 2] [drossel 1] [dämpfung 20] [behälter 5 l zuluft C 2] [zulässig 0.6 s] [diagramm]
+pneumatika: krok {0} – válec {1} není zadaný	pneumatik: Schritt {0} – Zylinder {1} ist nicht angegeben
+pneumatika: krok {0} – válec {1} už v té poloze je	pneumatik: Schritt {0} – Zylinder {1} ist schon in dieser Stellung
+pneumatika: pístnice musí být tenčí než píst	pneumatik: die Kolbenstange muss dünner als der Kolben sein
+pneumatika: průměr {0} mm v řadě není	pneumatik: den Durchmesser {0} mm gibt es in der Reihe nicht
+pneumatika: tlak v nádobě nemůže z {0} dojít na {1} (zdroj nebo okolí má {2})	pneumatik: der Behälterdruck kann nicht von {0} auf {1} gehen (Quelle oder Umgebung hat {2})
+pneumatika: tlumení je delší než zdvih	pneumatik: die Dämpfung ist länger als der Hub
+pohyb je moc pomalý nebo ho drží tlak v druhé komoře	die Bewegung ist zu langsam oder der Druck der anderen Kammer hält sie auf
+Potřebná síla	Nötige Kraft
+Potřebné tlumení	Nötige Dämpfung
+Prodleva mezi kroky	Pause zwischen den Schritten
+průchod C {0}, b {1}	Durchgang C {0}, b {1}
+Průchod vzduchu	Luftdurchgang
+Průměr trysky	Düsendurchmesser
+průměrná rychlost pod 30 mm/s – pohyb může být trhavý	mittleres Tempo unter 30 mm/s – die Bewegung kann ruckeln
+Průtok rozvodiče zadán	Ventildurchfluss gegeben als
+průtokem Qn	Durchfluss Qn
+pružina nezadaná, počítá se {0} N zasunuto a {1} N vysunuto (10 a 15 % síly pístu)	keine Feder angegeben, gerechnet mit {0} N eingefahren und {1} N ausgefahren (10 und 15 % der Kolbenkraft)
+pružina tření a zátěž nepřetlačí	die Feder überwindet Reibung und Last nicht
+Pružina vysunuto	Federkraft ausgefahren
+Pružina zasunuto (0 = 10 % síly)	Federkraft eingefahren (0 = 10 % der Kraft)
+Přestavení rozvodiče	Schaltzeit des Ventils
+Přetlak na konci (0 = 95 %)	Überdruck am Ende (0 = 95 %)
+Přetlak na začátku	Überdruck am Anfang
+Přetlak v nádobě	Überdruck im Behälter
+Přetlak zdroje	Überdruck der Quelle
+při 20 °C a 1 bar	bei 20 °C und 1 bar
+Přidat současně s posledním krokem	Zusammen mit dem letzten Schritt hinzufügen
+Přidejte první krok tlačítkem nahoře.	Den ersten Schritt mit der Taste oben hinzufügen.
+Přívod do vzdušníku C	Zuluft zum Behälter C
+Rezerva síly	Kraftreserve
+rezerva síly nezadaná, počítá se 30 %	keine Kraftreserve angegeben, gerechnet mit 30 %
+Rozjezd za	Läuft an nach
+Rozptyl doby	Streuung der Zeit
+Rozvodič 5/2	5/2-Ventil
+Rozvodič C	Ventil C
+Rozvodič Qn	Ventil Qn
+rychlost nad 3 m/s	Tempo über 3 m/s
+rychlost pístu	Kolbentempo
+řada je 15552, nebo 6432	die Reihe ist 15552 oder 6432
+Řada válců	Zylinderreihe
+síla {0} N při {1} bar nestačí ani s průměrem {2} mm (využití {3} %, dovoleno {4} %)	Kraft {0} N bei {1} bar ist auch für Durchmesser {2} mm zu viel (Ausnutzung {3} %, zulässig {4} %)
+Síla proti pohybu	Kraft gegen die Bewegung
+Síla působí proti zasouvání	Die Kraft wirkt gegen das Einfahren
+Síla vysouvání / zasouvání	Kraft Ausfahren / Einfahren
+síla vzduchu {0} N nestačí na {1} N (zátěž, tíha, tření při rozjezdu)	Luftkraft {0} N reicht nicht für {1} N (Last, Gewicht, Losbrechreibung)
+síle by stačil průměr {0} mm, větší je kvůli vzpěru pístnice	für die Kraft würde Durchmesser {0} mm reichen, größer ist er wegen der Knickung der Kolbenstange
+Sklon (90 = vysouvá nahoru)	Neigung (90 = fährt nach oben aus)
+Sled kroků	Schrittfolge
+Smazat poslední krok	Letzten Schritt löschen
+součinitel	Beiwert
+Spotřeba {0} vzduchu na cyklus (při 20 °C a 1 bar), nejnižší tlak zdroje {1}	Verbrauch {0} Luft pro Zyklus (bei 20 °C und 1 bar), niedrigster Quelldruck {1}
+Spotřeba {0} vzduchu na dvojzdvih	Verbrauch {0} Luft pro Doppelhub
+Spotřeba {0} vzduchu na zdvih	Verbrauch {0} Luft pro Hub
+střední polohu má jen rozvodič 5/3	nur ein 5/3-Ventil hat eine Mittelstellung
+škrcení je nastavené na jmenovité tření; na stroji ho doladíte šroubem, rozvodič má na to rezervu	die Drossel ist für die nominale Reibung eingestellt; an der Maschine mit der Schraube nachstellen, das Ventil hat dafür Reserve
+Škrcení při vysouvání (0 = bez)	Drossel beim Ausfahren (0 = ohne)
+Škrcení při zasouvání (0 = bez)	Drossel beim Einfahren (0 = ohne)
+Škrcení vysouvání / zasouvání	Drosselung Ausfahren / Einfahren
+Teplota vzduchu na konci	Lufttemperatur am Ende
+tlak nad 10 bar	Druck über 10 bar
+tlak nad 12 bar	Druck über 12 bar
+Tlak v brzdicí komoře	Druck in der bremsenden Kammer
+tlak ve vzdušníku klesne na {0} bar – zvětšete vzdušník nebo přívod	der Behälterdruck fällt auf {0} bar – Behälter oder Zuluft vergrößern
+tlumení {0} mm nestačí, potřeba je {1} mm	die Dämpfung von {0} mm reicht nicht, nötig sind {1} mm
+tlumení {0} mm stačí, potřeba je {1} mm	die Dämpfung von {0} mm reicht, nötig sind {1} mm
+Tlumení v konci (0 = bez)	Endlagendämpfung (0 = ohne)
+tlumení ve válci energii {0} J nepohltí – použijte vnější tlumič	die Dämpfung im Zylinder kann {0} J nicht aufnehmen – externen Stoßdämpfer verwenden
+Trvá	Dauer
+trvá {0} z dovolených {1}	dauert {0} von zulässigen {1}
+trvá {0} z dovolených {1}, ale nejistota sahá do {2}	dauert {0} von zulässigen {1}, die Unsicherheit reicht aber bis {2}
+trvá {0}, dovoleno je {1}	dauert {0}, zulässig sind {1}
+tryska nebo otvor	Düse oder Bohrung
+tření nezadáno, počítá se 5 % síly pístu a dalších 5 % na každých 0,3 m/s	keine Reibung angegeben, gerechnet mit 5 % der Kolbenkraft und weiteren 5 % je 0,3 m/s
+Typ rozvodiče	Ventilart
+u kroků zadejte tlumení i s jehlou (tlumení 20 C 0,2)	bei Schritten die Dämpfung mit Nadel angeben (dämpfung 20 C 0.2)
+u pístnice	Stangenseite
+Uložit i graf jako obrázek	Auch das Diagramm als Bild speichern
+v mezích nejistoty {0} až {1}	in der Unsicherheit {0} bis {1}
+válec {0}	Zylinder {0}
+Válec {0}	Zylinder {0}
+válec {0} je zadaný dvakrát	Zylinder {0} ist doppelt angegeben
+válec {0}/{1} mm využije {2} % síly (dovoleno {3} %)	Zylinder {0}/{1} mm nutzt {2} % der Kraft (zulässig {3} %)
+ventil s vodivostí C	Ventil mit Leitwert C
+více válců za sebou: A+ vysune, A- zasune, A+&B+ najednou; každý krok začne po dojezdu předchozího. Údaje před prvním slovem válec platí pro všechny; výsledkem je doba kroků a cyklu, krokový diagram a nejnižší tlak zdroje	mehrere Zylinder nacheinander: A+ fährt aus, A- fährt ein, A+&B+ zugleich; jeder Schritt beginnt nach Ankunft des vorigen. Angaben vor dem ersten Wort zylinder gelten für alle; Ergebnis sind Schritt- und Zykluszeiten, ein Schrittdiagramm und der niedrigste Quelldruck
+vnější tlumič	externer Stoßdämpfer
+Vodivost C	Leitwert C
+vodivostí C	Leitwert C
+Vyprázdnění	Entleeren
+Vyprázdnění nádoby {0} z {1} na {2}	Entleeren des Behälters {0} von {1} auf {2}
+vysunutí	Ausfahren
+Výtokový součinitel	Ausflussbeiwert
+výtokový součinitel trysky nezadaný, počítá se 0,8 (ostrá hrana 0,6–0,85, zaoblená až 0,97)	kein Ausflussbeiwert angegeben, gerechnet mit 0,8 (scharfe Kante 0,6–0,85, gerundet bis 0,97)
+Využití vysouvání / zasouvání	Ausnutzung Ausfahren / Einfahren
+Vzduch ze zdroje	Luft aus der Quelle
+Vzdušník (0 = stálý tlak)	Behälter (0 = konstanter Druck)
+vzdušník se nedoplňuje	der Behälter wird nicht nachgefüllt
+vzpěr pístnice má bezpečnost {0} (požadováno {1})	die Knicksicherheit der Kolbenstange ist {0} (gefordert {1})
+vzpěrná délka = dvojnásobek zdvihu (volný konec pístnice nebo kyvné uložení)	Knicklänge = doppelter Hub (freies Stangenende oder schwenkbare Lagerung)
+za „{0}“ chybí označení válce (A, B)	nach „{0}“ fehlt der Zylindername (A, B)
+za „{0}“ chybí průtok: C 5 (dm³/(s·bar)), Qn 750 l/min, nebo tryska 2	nach „{0}“ fehlt der Durchfluss: C 5 (dm³/(s·bar)), Qn 750 l/min oder düse 2
+za pístem	Kolbenseite
+Zastavit v poloze (0 = nezastavit)	Anhalten bei (0 = nicht anhalten)
+zastavit v poloze umí jen rozvodič 5/3	in einer Stellung anhalten kann nur ein 5/3-Ventil
+zasunutí	Einfahren
+Zátěž, vzdušník a meze	Last, Behälter und Grenzen
+zdvih {0}	Hub {0}
+zdvih podle výpočtu v čase trvá {0} s, zadáno {1} s	der Hub dauert laut Zeitberechnung {0} s, gefordert sind {1} s
+#!dynamic
+pneumatika nevyhovuje: {0}	die Pneumatik erfüllt die Anforderung nicht: {0}
+pneumatika – pozor: {0}	Pneumatik – Achtung: {0}
+Pneumatika (pneumatika válec | nádoba | návrh | kroky)	Pneumatik (pneumatik zylinder | behälter | auslegung | schritte)
+větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí	größerer Zylinderdurchmesser, höherer Druck oder größerer Ventildurchfluss, weiter geöffnete Drossel oder kleinere Last – das Urteil sagt, was wo nicht reicht
+doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce	den im Urteil genannten Wert ergänzen (Dämpfung, Drossel, Reibung) und die zulässige Aufprallenergie im Zylinderkatalog prüfen

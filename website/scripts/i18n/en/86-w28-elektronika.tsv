@@ -1,0 +1,277 @@
+{0} {1}: výstup {2}, rozdíl vstupů {3}	{0} {1}: output {2}, input difference {3}
+{0} je na mezi výstupu ({1}), nezesiluje	{0} is at its output limit ({1}) and does not amplify
+{0} je přetížený proudem: {1}, smí {2}	{0} is overloaded by current: {1}, allowed {2}
+{0} se přehřívá: ztráta {1}, smí {2}	{0} overheats: loss {1}, allowed {2}
+{0} v obvodu není	{0} is not in the circuit
+{0}: nad 1 A rozhoduje odpor přívodů a čipu a pokles zesílení, model je nezahrnuje	{0}: above 1 A the lead and chip resistance and the drop in gain decide, the model does not include them
+{0}: nad 1 A rozhoduje odpor přívodů a čipu, zadej ho (Rs)	{0}: above 1 A the lead and chip resistance decides, enter it (Rs)
+{0}: napětí Ugs je jen {1} nad prahem, kvadratický model tam neplatí	{0}: Ugs is only {1} above the threshold, the square-law model does not hold there
+{0}: proud {1}, smí {2}	{0}: current {1}, allowed {2}
+{0}: střídavý signál {1} (špička) už není malý, zkreslí se; přesně ho spočítá průběh v čase	{0}: the AC signal {1} (peak) is no longer small and gets distorted; a run over time calculates it exactly
+{0}: vstup {1} má {2}, to není ani 0, ani 1	{0}: input {1} has {2}, which is neither 0 nor 1
+{0}: výstup dává {1}, číslicový výstup obvykle snese nejvýš 25 mA	{0}: the output supplies {1}, a digital output usually withstands 25 mA at most
+{0}: ztráta {1}, smí {2}	{0}: loss {1}, allowed {2}
++ zdroj, odpor, vodič, motor, dioda, zesilovač…	+ source, resistor, cable, motor, diode, amplifier…
+0 = bez složky	0 = no such term
+Akční výstup	Controller output
+Anoda	Anode
+B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA rozsah 0 10 hodnota 4	B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA range 0 10 value 4
+Báze B	Base B
+bipolární tranzistor	bipolar transistor
+Bit {0}	Bit {0}
+celkem {0} přechodů	{0} transitions in total
+Citlivost	Sensitivity
+citlivost [mV/V]	sensitivity [mV/V]
+Časovač	Timer
+čekám dva kmitočty, od menšího k většímu	two frequencies are expected, from lower to higher
+čekám dva stavy a podmínku	two states and a condition are expected
+Číslicová část a regulace	Digital part and control
+číslicová část nemá klidový stav, kmitá	the digital part has no steady state, it oscillates
+číslicová část nemá klidový stav, na začátku kmitá	the digital part has no steady state, it oscillates at the start
+číslicová část se překlápí příliš často	the digital part switches too often
+číslicové bloky: vstupy, výstupy a druh. Hradla H and or nand nor xor xnor not buf; klopné obvody KO dko (D, hodiny), tko (T, hodiny), jkko (J, K, hodiny), rsko (S, R); čítač CT (hodiny, nulování, bity od nejnižšího); časovače CS ton tof tp; převodníky AD1 X ad 10 bit 5 V vzorek 1 ms a DA1 D0 D1 D2 D3 Y da 5 V. Úroveň 5 V jde změnit: mez 24 V	digital blocks: inputs, outputs and type. Gates H and or nand nor xor xnor not buf; flip-flops KO dko (D, clock), tko (T, clock), jkko (J, K, clock), rsko (S, R); counter CT (clock, reset, bits from the lowest); timers CS ton tof tp; converters AD1 X ad 10 bit 5 V sample 1 ms and DA1 D0 D1 D2 D3 Y da 5 V. The 5 V level can be changed: limit 24 V
+číslicové vstupy: 1 nad 60 %, 0 pod 40 % rozsahu; převodníky, regulátor a program pracují jen při vzorku	digital inputs: 1 above 60 %, 0 below 40 % of the range; converters, the controller and the program work only at samples
+číslicový blok	digital block
+číslicový blok se střídavým zdrojem potřebuje průběh v čase	a digital block with an AC source needs a run over time
+Čítač	Counter
+D, T nebo S	D, T or S
+D1 A K, D1 A K 0,7 V 10 mA, nebo D1 K A zener 5,1 V 5 mA	D1 A K, D1 A K 0.7 V 10 mA, or D1 K A zener 5.1 V 5 mA
+dej mezi ně odpor, nebo bloku zadej výstupní odpor: Ro 50	put a resistor between them, or give the block an output resistance: Ro 50
+Derivační čas Td	Derivative time Td
+dioda	diode
+Dioda	Diode
+Do kmitočtu	To frequency
+Do stavu	To state
+Dolní mez výstupu	Lower output limit
+dolní mezní kmitočet (−3 dB) {0}	lower cut-off frequency (−3 dB) {0}
+dovolená ztráta	allowed loss
+dovolený proud	allowed current
+Dovolený proud	Allowed current
+drží Zenerovo napětí	holds the Zener voltage
+Dvoupolohová regulace programem	On/off control by a program
+Dynamický odpor Rz	Dynamic resistance Rz
+Earlyho napětí	Early voltage
+Elektronika ověřena proti přesným řešením a učebnicovým příkladům při 27 °C: dioda, Zenerova dioda, tranzistory, zesilovače, hradla, převodníky a regulátor PID. Skutečná součástka má velký rozptyl hodnot, jiné teploty a proudy blízko jejích mezí ber jako orientační.	Electronics verified against exact solutions and textbook examples at 27 °C: diode, Zener diode, transistors, amplifiers, gates, converters and the PID controller. Real parts vary widely; treat other temperatures and currents near their limits as indicative.
+Emitor E	Emitter E
+Enkodér A/B	Encoder A/B
+fáze [°]	phase [°]
+frekvence	sweep
+Frekvence	Frequency
+frekvenční charakteristika se počítá bez času	the frequency response is calculated without time
+frekvenční charakteristika: zesílení a fáze mezi vstupním zdrojem a výstupním uzlem, mezní kmitočty a graf. Počítá se malý signál kolem stejnosměrného pracovního bodu; bez slova frekvence vyjde totéž pro jediný kmitočet zdroje. Na velký signál zadej čas	frequency response: gain and phase between the input source and the output node, cut-off frequencies and a chart. A small signal around the DC operating point is calculated; without the word sweep you get the same for the single source frequency. For a large signal enter a time
+Generátor s komparátorem	Oscillator with a comparator
+H1 A B Y nand, KO1 D CLK Q QN dko, CT1 CLK R Q0 Q1 čítač, CS1 IN OUT ton 10 ms	H1 A B Y nand, KO1 D CLK Q QN dko, CT1 CLK R Q0 Q1 counter, CS1 IN OUT ton 10 ms
+Hodiny	Clock
+Hodiny, nebo R	Clock, or R
+hodnota {0} je mimo rozsah {1} až {2}	value {0} is outside the range {1} to {2}
+horní mez musí být větší než dolní	the upper limit must be greater than the lower one
+Horní mez výstupu	Upper output limit
+horní mezní kmitočet (−3 dB) {0}	upper cut-off frequency (−3 dB) {0}
+Hradlo	Gate
+chybí čas časovače	the timer time is missing
+chybí druh bloku	the block type is missing
+chybí druh snímače	the sensor type is missing
+chybí jméno stavu	the state name is missing
+chybí strmost K, nebo odpor v sepnutém stavu (Ron 0,1 při 10 V)	the transconductance factor K or the on-resistance (Ron 0.1 at 10 V) is missing
+impulz TP	pulse TP
+impulzů na otáčku	pulses per revolution
+Impulzů na otáčku	Pulses per revolution
+Integrační čas Ti	Integral time Ti
+Invertující zesilovač 10×	Inverting amplifier 10×
+Jméno stavu	State name
+jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť, D dioda, OZ zesilovač, H hradlo, B snímač	start the name with the type letter: U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G mains, D diode, OZ amplifier, H gate, B sensor
+kanál N	N-channel
+kanál P	P-channel
+Kapacita Cbc	Capacitance Cbc
+Kapacita Cbe	Capacitance Cbe
+Kapacita Cgs	Capacitance Cgs
+Katoda	Cathode
+Klopný obvod	Flip-flop
+kód {0}	code {0}
+Kolektor C	Collector C
+Komparátor	Comparator
+kondenzátor je přímo na výstupu bloku, nabíjecí proud by byl nekonečný	the capacitor is directly on the block output, the charging current would be infinite
+Konstanta B	Constant B
+Krok programu	Program step
+LED	LED
+M1 D G S nmos Uth 2 V K 0,5	M1 D G S nmos Uth 2 V K 0.5
+Měřená hodnota	Measured value
+mez výstupu	output limit
+MOSFET	MOSFET
+na dolní mezi	at the lower limit
+na horní mezi	at the upper limit
+na konci	at the end
+na zadaný čas připadá přes 50 000 vzorků	the entered time contains more than 50 000 samples
+nad 1 MHz rozhodují kapacity součástek, zadej je (C, Cbe, Cbc, Cgs, Cgd) a ber výsledek jako odhad	above 1 MHz the part capacitances decide, enter them (C, Cbe, Cbc, Cgs, Cgd) and treat the result as an estimate
+nahraď ho spínačem, tranzistorem nebo blokem	replace it with a switch, a transistor or a block
+Napájení +	Supply +
+Napájení −	Supply −
+napětí diody je na zadané n moc velké	the diode voltage is too high for the given n
+napětí v propustném směru	forward voltage
+Napětí v propustném směru	Forward voltage
+napiš třeba: {0} 10 Hz 100 kHz výstup B	write for example: {0} 10 Hz 100 kHz output B
+napiš třeba: frekvence 10 Hz 100 kHz vstup {0}	write for example: sweep 10 Hz 100 kHz input {0}
+napiš třeba: frekvence 10 Hz 100 kHz výstup {0}	write for example: sweep 10 Hz 100 kHz output {0}
+napiš třeba: přechod KLID BEH když U(A) > 3 a t > 10 ms	write for example: transition IDLE RUN if U(A) > 3 and t > 10 ms
+napiš třeba: stav {0} Y1=0	write for example: state {0} Y1=0
+napiš třeba: stav KLID {0}=0	write for example: state IDLE {0}=0
+napiš třeba: stav KLID Y1=0	write for example: state IDLE Y1=0
+Nastaví výstupy	Sets outputs
+nemá žádný stav	it has no state
+není jasné, který zdroj je vstup	it is not clear which source is the input
+nerozumím podmínce „{0}“	condition "{0}" is not understood
+nevede	does not conduct
+Nulování	Reset
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť, D dioda, Q tranzistor, OZ zesilovač, H hradlo, PID regulátor, B snímač; uzel 0 = zem	circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [time 50 ms]; [chart] – element = name, nodes, value; U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G three-phase mains, D diode, Q transistor, OZ amplifier, H gate, PID controller, B sensor; node 0 = ground
+Od kmitočtu	From frequency
+Odpor diody Rs	Diode resistance Rs
+Odpor při 25 °C	Resistance at 25 °C
+odpor Rs sebere celé napětí diody	the resistance Rs takes the whole diode voltage
+Odpor sepnutý Ron	On-resistance Ron
+Odpor větve	Arm resistance
+Odpory, spínače, vedení, motory	Resistors, switches, cables, motors
+Opačný výstup	Inverted output
+Operační zesilovač	Operational amplifier
+operační zesilovač OZ: uzly vstup +, vstup −, výstup; mez = největší výstupní napětí (jedno číslo souměrně, dvě dolní a horní). Komparátor: KOMP1 P M Y mez 0 5 V. Snímače: B1 A B pt100 80 °C, pt1000, ntc 10k 3950 80 °C, 4-20mA rozsah 0 10 hodnota 4, tenzo 350 2 mV/V 50 % (čtyři uzly), enkodér 100 600 ot/min	operational amplifier OZ: nodes input +, input −, output; limit = highest output voltage (one number symmetrical, two lower and upper). Comparator: KOMP1 P M Y limit 0 5 V. Sensors: B1 A B pt100 80 °C, pt1000, ntc 10k 3950 80 °C, 4-20mA range 0 10 value 4, strain 350 2 mV/V 50 % (four nodes), encoder 100 600 rpm
+Ostatní	Other
+otáčky	speed
+PID1 MER AKCE pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms	PID1 MEAS OUT pid setpoint 3 V Kp 2 Ti 10 ms limit 0 24 V sample 1 ms
+počet bitů	number of bits
+Počet bitů	Number of bits
+Počítá do (modulo)	Counts to (modulo)
+počítej průběh v čase, třeba: čas 20 ms	calculate a run over time, for example: time 20 ms
+Polovodiče a zesilovače	Semiconductors and amplifiers
+polovodiče při 27 °C a bez vlastního ohřevu; kapacity jen zadané; průraz jen u Zenerovy diody	semiconductors at 27 °C without self-heating; only entered capacitances; breakdown only for a Zener diode
+polovodiče: dioda D a LED (anoda, katoda; napětí při proudu, nebo Is a n), Zenerova dioda, tranzistor Q1 C B E npn beta 100 (i pnp), MOSFET M1 D G S nmos Uth 2 V K 0.5, nebo Ron 0.1 při 10 V (i pmos); max = dovolený proud nebo ztráta. Vrátí pracovní bod, stav a ztrátu každé součástky; když se bod nenajde nebo není stabilní, číslo nedá	semiconductors: diode D and LED (anode, cathode; voltage at a current, or Is and n), Zener diode, transistor Q1 C B E npn beta 100 (also pnp), MOSFET M1 D G S nmos Uth 2 V K 0.5, or Ron 0.1 at 10 V (also pmos); max = allowed current or loss. Returns the operating point, state and loss of each part; if the point is not found or is not stable, it gives no number
+pracovní bod se nepodařilo najít, výsledek proto není	the operating point could not be found, so there is no result
+pracuje v čase a ustálený stav nemá	it works in time and has no steady state
+Prahové napětí Uth	Threshold voltage Uth
+prázdné = poslední	empty = last
+Program: {0}	Program: {0}
+Program: přechod	Program: transition
+Program: stav	Program: state
+Proud stejnosměrný	DC current
+překlápí se	is switching
+Přenos {0} → {1}: největší zesílení {2} ({3} dB) při {4}, fáze {5}°	Transfer {0} → {1}: highest gain {2} ({3} dB) at {4}, phase {5}°
+Převodník AD (pro program)	A/D converter (for the program)
+Převodník DA, 4 bity	D/A converter, 4 bits
+převodník má {0} výstupů, ale {1} bitů	the converter has {0} outputs but {1} bits
+při proudu	at current
+při Ugs	at Ugs
+přidej do smyčky kondenzátor nebo nulovací vstup	add a capacitor or a reset input to the loop
+připoj ho přes odpor k uzlu {0} nebo ke zdroji	connect it through a resistor to node {0} or to a source
+Regulátor PID	PID controller
+regulátor PID se vzorkováním: uzly měřená hodnota a akční výstup; žádaná smí být i uzel; integrace se na mezi zastaví	sampled PID controller: nodes measured value and controller output; the setpoint may also be a node; integration stops at the limit
+Rozsah	Range
+Rozsah do	Range to
+Rozsah od	Range from
+rychlost přeběhu	slew rate
+Rychlost přeběhu	Slew rate
+rychlost přeběhu nestačí: výstup potřebuje {0}, má {1}	the slew rate is not enough: the output needs {0}, it has {1}
+řídicí program: stavy nastaví výstupy, přechody platí při splněné podmínce (napětí uzlu, kód převodníku AD1, t = čas ve stavu; a, nebo). Začíná prvním stavem, podmínky se čtou jednou za krok programu	control program: states set outputs, transitions apply when the condition is met (node voltage, converter code AD1, t = time in the state; and, or). It starts in the first state, conditions are read once per program step
+sepnutý (nasycený)	on (saturated)
+sepnutý (odporová oblast)	on (ohmic region)
+snímač {0}: {1} → {2}	sensor {0}: {1} → {2}
+Snímač 4–20 mA	4–20 mA sensor
+Snímače	Sensors
+stav {0} není zadaný	state {0} is not defined
+stav čítače {0}	count {0}
+stav je zadaný dvakrát	the state is defined twice
+stejnosměrná a střídavá složka se počítají zvlášť a sčítají; výkon je jejich součet	the DC and AC parts are calculated separately and added; power is their sum
+Stejnosměrně	DC
+Stopa A	Track A
+Stopa B	Track B
+Střídavě (ef.)	AC (rms)
+střídavé hodnoty platí pro malý signál kolem stejnosměrného pracovního bodu	AC values hold for a small signal around the DC operating point
+Střídavě I	AC I
+Střídavě U	AC U
+střídavý signál {0} (špička) je na malosignálový výpočet velký	the AC signal {0} (peak) is too large for a small-signal calculation
+Šířka pásma GBW	Gain bandwidth GBW
+Tenzometrický můstek	Strain-gauge bridge
+Teploměr NTC	NTC thermometer
+Teploměr Pt100, Pt1000	Pt100, Pt1000 thermometer
+Tranzistor bipolární	Bipolar transistor
+Tranzistor MOSFET	MOSFET transistor
+Tranzistorový zesilovač, frekvenční charakteristika	Transistor amplifier, frequency response
+třeba H1 A B C Y nand	e.g. H1 A B C Y nand
+třeba U(T) > 12 a t > 2 ms	e.g. U(T) > 12 and t > 2 ms
+třeba Y1=24	e.g. Y1=24
+tyristory a integrované obvody výpočet zatím neumí	thyristors and integrated circuits are not supported yet
+u tranzistoru chybí druh: npn, pnp, nmos, pmos	the transistor type is missing: npn, pnp, nmos, pmos
+Úroveň logické 1	Logic 1 level
+Usměrňovač a stabilizátor 5 V	Rectifier and 5 V regulator
+ustálený stav tu není stabilní: obvod se překlopí nebo kmitá	the steady state is not stable here: the circuit flips over or oscillates
+v podmínce smí být uzel, převodník AD a t (čas ve stavu)	a condition may use a node, an AD converter and t (time in the state)
+v zadaném rozsahu zesílení neklesne o 3 dB	in the given range the gain does not drop by 3 dB
+ve frekvenční charakteristice být nemůže	it cannot be part of a frequency response
+Vlastní zápis prvku	Custom element text
+Vstup +	Input +
+Vstup −	Input −
+Vstup 1	Input 1
+Vstup 2	Input 2
+vstup prvku {0} nemá stejnosměrnou cestu k nule, jeho napětí není určené	the input of element {0} has no DC path to node 0, its voltage is undefined
+vstupy {0}	inputs {0}
+vynech ho, nebo počítej průběh v čase	leave it out, or calculate a run over time
+výpočet začíná ze stejnosměrného pracovního bodu	the calculation starts from the DC operating point
+výstup {0}	output {0}
+výstup {0} v obvodu není	output {0} is not in the circuit
+Výstup +	Output +
+Výstup −	Output −
+výstup nemá program, který by ho řídil	the output has no program to control it
+Výstup programu	Program output
+Výstup Q	Output Q
+výstup zesilovače by narazil na mez {0} až {1}, malosignálový výpočet neplatí	the amplifier output would hit the limit {0} to {1}, the small-signal calculation does not hold
+Výstupní uzel	Output node
+výstupní uzel {0} v obvodu není, nebo je to nula	output node {0} is not in the circuit, or it is node 0
+výstupy {0}	outputs {0}
+vzorek	sample
+Vzorkování	Sampling
+Y1 OUT výstup 24 V	Y1 OUT output 24 V
+zadej silovou část zvlášť	enter the power part separately
+zadej větší n, třeba n 2 až 4	enter a larger n, for example n 2 to 4
+Zápis jako v příkazu	Text as in the command
+zatížení	load
+Zatížení	Load
+zdroj {0} v obvodu není	source {0} is not in the circuit
+Zdroje	Sources
+Ze stavu	From state
+Zenerova dioda	Zener diode
+Zenerovo napětí	Zener voltage
+zesílení [dB]	gain [dB]
+zesílení 1 při {0}	gain 1 at {0}
+Zesílení Kp	Gain Kp
+Zesílení β (hFE)	Gain β (hFE)
+zesilovač	amplifier
+zesilovače: zisk, mez výstupu, jeden pól a rychlost přeběhu; vstupy bez proudu a posunutí; napájení se nekreslí (nezadáno: zisk 100 000, mez ±12 V, 1 MHz, 0,5 V/µs)	amplifiers: gain, output limit, one pole and slew rate; inputs without current and offset; the supply is not drawn (not entered: gain 100 000, limit ±12 V, 1 MHz, 0.5 V/µs)
+zesiluje	amplifies
+zesiluje (aktivní oblast)	amplifies (active region)
+zisk	gain
+Zisk bez vazby	Open-loop gain
+zkontroluj polaritu a hodnoty součástek, k zesilovači zadej mez výstupu, nebo počítej v čase: čas 20 ms	check the polarity and values of the parts, give the amplifier an output limit, or calculate over time: time 20 ms
+zkrať čas výpočtu, nebo zadej delší zpoždění bloků	shorten the calculation time, or enter a longer block delay
+zkrat se posuzuje jen v silovém obvodu bez elektroniky	a short circuit is assessed only in a power circuit without electronics
+změn výstupu {0}	output changes {0}
+zmenši střídavý zdroj, nebo počítej průběh v čase: čas {0}	reduce the AC source, or calculate a run over time: time {0}
+zpožděné vypnutí TOF	off-delay TOF
+zpožděné zapnutí TON	on-delay TON
+zpoždění	delay
+ztráta {0}	loss {0}
+ztráta průměrně {0}, špička {1}	loss average {0}, peak {1}
+žádaná hodnota	setpoint
+Žádaná hodnota	Setpoint
+obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	the circuit flips over in a jump; a wiring capacitance of {0} is added at the semiconductor nodes so that the transition has a finite speed
+Napětí U	Voltage U
+Odpor R	Resistance R
+El. obvod	Circuit
+Podmínka přechodu	Transition condition
+Prvek obvodu	Element
+Vstup bloku	Block input
+Výstup bloku	Block output
+vede proud	conducts
+rozsah snímače	sensor range
+stejnosměrný posun	DC offset
+Nejmenší hodnota	Lowest
+Největší hodnota	Highest
+Stav spínače	Switch state
+Otáčky hřídele	Shaft speed
+blok {0}: počet uzlů {1} nesedí	block {0}: the number of nodes {1} does not fit

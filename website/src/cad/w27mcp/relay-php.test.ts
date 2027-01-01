@@ -159,7 +159,8 @@ describe.skipIf(!PHP)("předání /mcp přes PHP", () => {
   it("limit z jedné sítě: 429 s dobou čekání", async () => {
     const url = await php({ MN_MCP_TARGET: "http://127.0.0.1:9/", MN_MCP_LIMIT: "3", MN_MCP_DATA: path.join(tmp, "data2") });
     const st: number[] = [];
-    for (let i = 0; i < 5; i++) st.push((await post(rpc("ping"), {}, url)).status);
+    // limit platí na celou minutu: i když sada padne na její přelom, aspoň do jedné minuty přijdou víc než tři
+    for (let i = 0; i < 7; i++) st.push((await post(rpc("ping"), {}, url)).status);
     expect(st.filter((x) => x === 429).length).toBeGreaterThanOrEqual(1);
     expect(st[0]).toBe(503);
   });

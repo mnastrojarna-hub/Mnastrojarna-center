@@ -66,6 +66,14 @@ export function featureMissingInput(f: Feature, o: { noBody?: boolean } = {}): s
     case "datumPoint":
     case "csys":
       return datumMissingInput(f, o);
+    // Umístit k: mezi prvním a druhým kliknutím je dvojice rozdělaná, ne vadná (hlášení z provozu 1. 1. 2027)
+    case "ext": {
+      if (f.ext !== "body.place") return sketchMissing(f);
+      const pairs = (f.data.pairs as { a?: Ref | null; b?: Ref | null }[] | undefined) ?? [];
+      const open = (r: Ref | null | undefined) => !r || isPlaceholder(r);
+      if (!pairs.length || pairs.some((p) => open(p.a))) return tr("1. Klikněte na plochu nebo osu dílu, který se má posunout");
+      return pairs.some((p) => open(p.b)) ? tr("2. Klikněte, kam má přijít – plocha nebo osa na jiném tělese") : null;
+    }
     // OP28: náčrt nebo jeho křivky vybírá uživatel až v operaci
     default:
       return sketchMissing(f);

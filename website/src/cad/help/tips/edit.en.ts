@@ -138,12 +138,33 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  circuit: {
+    what: "Calculates an electric circuit: voltages, currents, curves over time, protection, motors, electronics and a control program.",
+    when: "When designing a supply, mould heating, a drive or controls: is the cable thick enough, does the breaker trip, how does the controller behave?",
+    steps: ["Choose an example, or add a source and other elements.", "Enter nodes and values; the same node name = connected, node 0 is ground.", "Choose steady state, a run over time or frequency – the conclusion says what fails and where."],
+    cmd: "circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; time 50 ms",
+    note: "It is a calculation, not an approved design. A licensed electrician checks the wiring and protection.",
+  },
   flow: {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",
     steps: ["Choose the fluid and enter the flow.", "For each section enter the inner diameter and length and add elbows, valves and other fittings.", "Enter the allowed loss – the conclusion says what fails and where."],
     cmd: "pipe water flow 50 diameter 25 length 12 elbow 3",
     note: "No part is needed. Dimensions can be taken from a bent tube in the part.",
+  },
+  hydro: {
+    what: "Calculates a hydraulic cylinder over time, a position servo, an accumulator, pressure surge and a sequence of cylinders.",
+    when: "When designing a press, clamping or drive: does it meet the cycle, how high are the pressure peaks, power and heat?",
+    steps: ["Choose Cylinder, Servo, Accumulator, Surge or Steps.", "Enter the dimensions, pump pressure and flow and the valve flow from the catalogue.", "Enter the allowed time or pressure – the conclusion says whether it passes and the chart shows the course."],
+    cmd: "hydraulics surge tube 12 length 10 flow 40 pressure 100",
+    note: "No part is needed. Force and speed without motion over time are in the Piping and hydraulics window.",
+  },
+  pneu: {
+    what: "Calculates a pneumatic cylinder over time: extend and retract time, speed, end impact, pressures and air consumption.",
+    when: "When designing a fixture or machine: which cylinder and valve to choose, does it meet the cycle, will the stops hold?",
+    steps: ["Choose Cylinder, Design, Tank or Steps.", "Enter the dimensions, pressure, mass and the valve conductance C from the catalogue.", "Enter the allowed time – the conclusion says whether the cylinder makes it and the chart shows the motion."],
+    cmd: "pneumatics cylinder 50/20 stroke 200 pressure 6 valve C 5",
+    note: "No part is needed for the calculation. Friction differs on the machine, so the result also gives the spread of the time.",
   },
   dfm: {
     what: "Finds places on the part that will be hard to make: deep holes, sharp inside corners, thin walls, holes near bends, tight tolerances.",
