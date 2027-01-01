@@ -18,7 +18,6 @@ export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřenéh
   const [mat, setMat] = useState("EN AW-7075-T6");
   const [files, setFiles] = useState(false);
   const [at, setAt] = useState<number | null>(null);
-  const [whole, setWhole] = useState(false);
   const [busy, setBusy] = useState<"load" | "part" | "fea" | null>(null);
   const [fail, setFail] = useState<string | null>(null);
   const [res, setRes] = useState<{ rep: LoadReport; line: string; craft: string } | null>(null);
@@ -38,7 +37,7 @@ export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřenéh
   }, [res, fea]);
   const go = async (kind: "load" | "part") => {
     setBusy(kind), setFail(null), setFea(null), setLastLoad(null);
-    const l = kind === "load" ? `${line}${files ? " tabulka obrázek" : ""}` : `${line} díl${at === null ? "" : ` ${at} %`}${whole ? " celý" : ""}`;
+    const l = kind === "load" ? `${line}${files ? " tabulka obrázek" : ""}` : `${line} díl${at === null ? "" : ` ${at} %`}`;
     const t = String(await run(l));
     const rep = lastLoad();
     setBusy(null);
@@ -99,7 +98,6 @@ export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřenéh
                 <b className="text-[12px]">{tr("Nosník do výpočtu pevnosti")}</b>
                 <Toggle label={tr("Nejvíc namáhané místo")} checked={at === null} onChange={(on) => setAt(on ? null : 30)} />
                 {at !== null && <Num label={tr("Místo od trupu ke konci")} suffix="%" length={false} step={5} min={0} value={at} onChange={setAt} />}
-                <Toggle label={tr("Celá výška nosníku (pevnost pak počítá několik minut)")} checked={whole} onChange={setWhole} />
                 {text !== null && <Btn className="mt-1 w-full" disabled={!!busy} onClick={() => void go("part")}>{busy === "part" ? tr("Vyrábím díl…") : tr("Vytvořit díl pro pevnost")}</Btn>}
                 {spar && (
                   <>

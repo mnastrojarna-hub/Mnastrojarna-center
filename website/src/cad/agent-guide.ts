@@ -5255,7 +5255,7 @@ v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
 | \`přistání 165 t\`, \`klesání 3 m/s\`, \`zdvih 560 mm\` | přistávací hmotnost, rychlost dosednutí, stlačení tlumiče |
 | \`lety 40000\`, \`vrub 3\`, \`povrch válcovaný\` | žádaný život a údaje pro odhad únavy |
 | \`tabulka\`, \`obrázek\` | CSV průběhů všech případů, obrázek obálky a průběhů |
-| \`díl\`, \`díl 30 %\`, \`díl celý\` | vyrobí pásnici s částí stojiny z nejvíc namáhaného místa (nebo v 30 % délky od trupu), \`celý\` = celou výšku nosníku; vypíše řádek \`pevnost …\` |
+| \`díl\`, \`díl 30 %\` | vyrobí pásnici s částí stojiny z nejvíc namáhaného místa (nebo v 30 % délky od trupu) a vypíše řádek \`pevnost …\` |
 
 \`\`\`
 drak ukázka; nosníky 15 60 stojina 14 pásnice 420 50 konec 110 12 žebra 900 9 podélníky 220 1900

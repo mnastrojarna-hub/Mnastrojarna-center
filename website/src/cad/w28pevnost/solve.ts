@@ -9,7 +9,7 @@ import type { TetMesh, V3 } from "./mesh";
 export type Mat = { E: number; nu: number; /** kg/m³ */ rho: number; /** 1/K */ alpha?: number };
 export type Loads = {
   /** síla [N] rozložená rovnoměrně na plochu */
-  force?: { faces: number[]; f: V3 }[];
+  force?: { faces: number[]; f: V3; /** skutečné těžiště ploch (job.ts) */ at?: V3 }[];
   /** tlak [MPa] kolmo na plochu; kladný tlačí do materiálu */
   pressure?: { faces: number[]; p: number }[];
   /** krouticí / ohybový moment (N·mm) rozložený po plochách tečným tlakem úměrným vzdálenosti od těžiště ploch */
@@ -273,12 +273,22 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
     if (!hit) throw new SolveError("face");
   };
   for (const p of l.pressure ?? []) surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] -= p.p * N[i] * n[k] * w))));
+  const moments = [...(l.moment ?? [])];
   for (const p of l.force ?? []) {
     let area = 0;
-    surf(p.faces, (_n, N, w) => (area += Math.hypot(...N) * w));
+    const c = [0, 0, 0];
+    surf(p.faces, (n, N, w, ids) => {
+      const dA = Math.hypot(...N) * w;
+      area += dA;
+      for (let i = 0; i < 3; i++) c[i] += ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0) * dA;
+    });
     surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += (p.f[i] / area) * Math.hypot(...N) * n[k] * w))));
+    if (!p.at) continue;
+    // síť u tenkých stěn srazí hrany zatížené plochy a těžiště se posune; výslednice má projít skutečným těžištěm plochy
+    const d = p.at.map((v, i) => v - c[i] / area);
+    if (Math.hypot(...d) > 1e-4 * Math.sqrt(area)) moments.push({ faces: p.faces, m: [d[1] * p.f[2] - d[2] * p.f[1], d[2] * p.f[0] - d[0] * p.f[2], d[0] * p.f[1] - d[1] * p.f[0]] });
   }
-  for (const p of l.moment ?? []) {
+  for (const p of moments) {
     // napětí t = a × (x − c); a z momentu setrvačnosti ploch, aby ∫ (x − c) × t dA = M a výsledná síla byla nulová
     const c = [0, 0, 0];
     let area = 0;

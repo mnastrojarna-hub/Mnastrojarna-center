@@ -20,7 +20,6 @@ body jsou dvojice x z, zadáno {0} čísel	Punkte sind Paare x z, angegeben sind
 Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět	Punkte x z (Tiefe = 1): von der Hinterkante oben zur Vorderkante und unten zurück
 Celkem {0}: z modelu {1}, zadáno {2}	Gesamt {0}: aus dem Modell {1}, eingegeben {2}
 čekám číslo, je tu „{0}“	eine Zahl wird erwartet, gefunden „{0}“
-čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, beispiel
 Délka přídě	Länge des Bugs
 Délka zádě	Länge des Hecks
 díly do sebe nezasahují	die Teile durchdringen sich nicht
@@ -283,6 +282,144 @@ změny náběhu α̇c/2V	Anstellwinkeländerung α̇c/2V
 {0} bez paliva: {1} zvážené z modelu, {2} zadané hmoty	{0} ohne Kraftstoff: {1} aus dem Modell gewogen, {2} angegebene Massen
 {0} z hmot draku s názvem palivo	{0} aus Flugwerkmassen namens Kraftstoff
 Údaj	Angabe
+, podélníky {0} mm² po {1} mm	, Stringer {0} mm² alle {1} mm
+{0} mil.	{0} Mio.
+{0}, bez paliva	{0}, ohne Kraftstoff
+✓ díl „{0}“ pro výpočet pevnosti je otevřený; zadání pevnosti je o pár řádků výš	✓ Teil „{0}“ für die Festigkeitsberechnung ist geöffnet; die Festigkeitseingabe steht ein paar Zeilen höher
+23 – malá letadla (znění 2011)	23 – kleine Flugzeuge (Fassung 2011)
+25 – velká letadla	25 – große Flugzeuge
+Cestovní VC	Reise-VC
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, holme, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, beispiel
+Článek	Artikel
+Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}	Teil für die Festigkeit: {0}, {1} m von der Flugzeugmitte, Gurt {2} × {3} mm, Steg {4} mm, Teilhöhe {5} mm von {6} mm Holm, Länge {7} mm; maßgebend ist Fall {8}
+Drak nemá hlavní podvozek na křídle ani na trupu mimo osu; přistání se nepočítalo.	Das Flugwerk hat kein Hauptfahrwerk am Flügel oder seitlich am Rumpf; die Landung wurde nicht berechnet.
+drak: mezi nosníky nezbývá místo na žebra; zúži pásnice	Flugwerk: Zwischen den Holmen ist kein Platz für Rippen; Gurte schmaler machen
+drak: pásnice nosníku {0} mm se do profilu na {1} % délky křídla nevejdou; zmenši jejich tloušťku na konci	Flugwerk: Holmgurte mit {0} mm passen bei {1} % der Flügellänge nicht ins Profil; Dicke am Ende verringern
+konec křídla {0} m	Flügelspitze {0} m
+Konec křídla se prohne o {0} mm ({1} % délky) a zkroutí o {2}°	Die Flügelspitze biegt sich um {0} mm ({1} % der Länge) und verdreht sich um {2}°
+Krut	Torsion
+Krut kN·m	Torsion kN·m
+Křídlo nemá nosníky; spočítá se jen s potahem. Nosníky přidáte v okně Drak letadla u křídla.	Der Flügel hat keine Holme; gerechnet wird nur mit der Haut. Holme fügen Sie im Fenster Flugwerk beim Flügel hinzu.
+křídlo nemá zadané nosníky; za skříň se bere potah mezi 15 a 60 % hloubky se stojinami z potahu	der Flügel hat keine Holme; als Kasten gilt die Haut zwischen 15 und 60 % Tiefe mit Stegen in Hautdicke
+křídlo neunese {0}	der Flügel trägt {0} nicht
+letoun nemá výškovku, síly nejsou vyvážené v klopení	das Flugzeug hat kein Höhenruder, die Kräfte sind im Nicken nicht ausgeglichen
+Materiál {0}: Re {1}, Rm {2} MPa; početní zatížení se proti pevnosti násobí {3} (25.303, 23.303)	Werkstoff {0}: Re {1}, Rm {2} MPa; für die Festigkeit wird die sichere Last mit {3} multipliziert (25.303, 23.303)
+Materiál křídla	Werkstoff des Flügels
+mez kluzu při početním zatížení	Streckgrenze bei sicherer Last
+Místo od trupu ke konci	Stelle vom Rumpf zur Spitze
+modře rozhodující případ ({0}), šedě ostatní	blau der maßgebende Fall ({0}), grau die übrigen
+Napětí MPa	Spannung MPa
+nejhorší je {0}, n = {1}: rezerva {2} ({3}), {4} m od osy letadla, největší napětí {5} MPa	am schlimmsten ist {0}, n = {1}: Sicherheit {2} ({3}), {4} m von der Flugzeugmitte, größte Spannung {5} MPa
+Největší vztlak CLmax	Größter Auftrieb CLmax
+nejvíc namáhá {0}, n = {1}: {2} MPa ve vzdálenosti {3} m od osy letadla	am stärksten belastet {0}, n = {1}: {2} MPa bei {3} m von der Flugzeugmitte
+Nejvíc namáhané místo	Am stärksten belastete Stelle
+neomezeně	unbegrenzt
+Nosník	Holm
+Nosník do výpočtu pevnosti	Holm für die Festigkeitsberechnung
+Nosníky a žebra (stavba pak trvá několikrát déle)	Holme und Rippen (der Aufbau dauert dann ein Mehrfaches)
+nosníky patří do křídla; zadej nejdřív křídlo	Holme gehören zum Flügel; zuerst den Flügel eingeben
+obálka násobků a poryvů, síla, ohyb a krut po křídle, napětí, průhyb a únava; nosník jako díl pro pevnost	Umhüllende aus Lastvielfachen und Böen, Kraft, Biegung und Torsion am Flügel, Spannung, Durchbiegung und Ermüdung; Holm als Teil für die Festigkeit
+Obálka násobků: obraty plně, poryvy čárkovaně	Umhüllende der Lastvielfachen: Manöver durchgezogen, Böen gestrichelt
+obrat při {0}	Manöver bei {0}
+Obrázek zatížení	Lastbild
+Od osy m	Ab Mitte m
+odhad únavy {0} letů je méně než žádaných {1}	die Ermüdungsschätzung von {0} Flügen liegt unter den geforderten {1}
+Ohyb	Biegung
+Ohyb {0}	Biegung {0}
+Ohyb u trupu {0}	Biegung am Rumpf {0}
+Otevřený dokument není drak. Postavte ho v okně Drak letadla a u křídla zapněte nosníky a žebra.	Das geöffnete Dokument ist kein Flugwerk. Bauen Sie es im Fenster Flugwerk auf und schalten Sie beim Flügel Holme und Rippen ein.
+Pásnice na konci: šířka	Gurt am Ende: Breite
+Pásnice na konci: tloušťka	Gurt am Ende: Dicke
+Pásnice u trupu: šířka	Gurt am Rumpf: Breite
+Pásnice u trupu: tloušťka	Gurt am Rumpf: Dicke
+pevnost při 1,5násobku	Festigkeit bei 1,5-facher Last
+Pevnost se nespočítala; důvod je v protokolu.	Die Festigkeit wurde nicht berechnet; der Grund steht im Protokoll.
+Plocha podélníku	Stringerfläche
+Počítám pevnost…	Festigkeit wird berechnet…
+Počítám zatížení…	Lasten werden berechnet…
+podle hmotnosti letadla	nach Flugzeugmasse
+Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; v rozích vetknutí výpočet ukáže víc	Nach der Balkentheorie in der Teilmitte oben {0} und unten {1} MPa und eine Endverschiebung von {2} mm erwarten; in den Ecken der Einspannung zeigt die Berechnung mehr
+poryv {0} m/s při {1}	Böe {0} m/s bei {1}
+Poryv: zmírnění Kg {0} (Prattův vzorec, 23.341), sklon vztlaku {1} 1/rad z mříže	Böe: Abminderung Kg {0} (Pratt-Formel, 23.341), Auftriebsanstieg {1} 1/rad aus dem Gitter
+Posouvající síla	Querkraft
+Posouvající síla ani smykový tok stojiny v dílu nejsou; smyk je v tabulce po rozpětí.	Querkraft und Schubfluss des Stegs sind im Teil nicht enthalten; der Schub steht in der Tabelle über die Spannweite.
+potah nebo stojina se začne vlnit už při {0} % zatížení; pevnost po zvlnění výpočet nemá, pomohou hustší žebra, podélníky nebo silnější plech	Haut oder Steg beult schon bei {0} % der Last; eine Tragfähigkeit nach dem Beulen kennt die Berechnung nicht; engere Rippen, Stringer oder dickeres Blech helfen
+pro materiál „{0}“ program nezná mez kluzu a pevnosti; bez nich vypíše jen napětí, zadej materiál nebo Re= a Rm=	für den Werkstoff „{0}“ kennt das Programm Streckgrenze und Zugfestigkeit nicht; ohne sie gibt es nur Spannungen aus, Werkstoff oder Re= und Rm= eingeben
+Profil nosníku	Holmprofil
+Průběh po rozpětí, {0}, n = {1}:	Verlauf über die Spannweite, {0}, n = {1}:
+Průhyb mm	Durchbiegung mm
+Přední dolní pásnice	Vorderer Untergurt
+Přední horní pásnice	Vorderer Obergurt
+Přední nosník	Vorderholm
+Přední nosník (podíl hloubky)	Vorderholm (Anteil der Tiefe)
+Předpis	Vorschrift
+Předpis {0}: hmotnost {1}, násobky {2} až {3}, pádová rychlost {4}, VA {5}, VC {6}, VD {7} m/s (ekvivalentní), výška {8} m	Vorschrift {0}: Masse {1}, Lastvielfache {2} bis {3}, Überziehgeschwindigkeit {4}, VA {5}, VC {6}, VD {7} m/s (äquivalent), Höhe {8} m
+Případ	Fall
+přistání	Landung
+přistání se vzletovou hmotností	Landung mit Startmasse
+Přistávací hmotnost {0} t = vzletová bez 70 % paliva; jinou zadejte slovem přistání.	Landemasse {0} t = Startmasse ohne 70 % des Kraftstoffs; eine andere mit dem Wort landung eingeben.
+Rezerva	Sicherheit
+Rozteč podélníků	Stringerabstand
+Rozteč žeber	Rippenabstand
+Rychlost VC {0} m/s je odhad z plošného zatížení (33·√(W/S) uzlů, 23.335), VD = VC/0,8; pro posouzení zadejte vlastní.	Die Geschwindigkeit VC {0} m/s ist aus der Flächenbelastung geschätzt (33·√(W/S) Knoten, 23.335), VD = VC/0,8; für eine Beurteilung eigene Werte eingeben.
+rychlost VD je Mach {0}, nad odhadem kritického {1}: rázové vlny a změnu rozložení vztlaku výpočet nemá	die Geschwindigkeit VD ist Mach {0}, über dem geschätzten kritischen Wert {1}: Stoßwellen und eine geänderte Auftriebsverteilung kennt die Berechnung nicht
+Síla kN	Kraft kN
+Síla u trupu kN	Kraft am Rumpf kN
+Skříň: jen potah {0} mm mezi 15 a 60 % hloubky	Kasten: nur die Haut {0} mm zwischen 15 und 60 % Tiefe
+Skříň: nosníky v {0} a {1} % hloubky, potah {2} mm, stojina {3} mm, pásnice {4} × {5} až {6} × {7} mm, žebra po {8} mm{9}	Kasten: Holme bei {0} und {1} % Tiefe, Haut {2} mm, Steg {3} mm, Gurte {4} × {5} bis {6} × {7} mm, Rippen alle {8} mm{9}
+Smyk MPa	Schub MPa
+Spočítat pevnost dílu	Festigkeit des Teils berechnen
+Spočítat zatížení	Lasten berechnen
+Stlačení tlumiče s pneumatikou {0} mm je odhad z průměru kola.	Der Federweg von Dämpfer und Reifen {0} mm ist aus dem Raddurchmesser geschätzt.
+Střemhlavá VD	Sturzflug-VD
+Tabulka zatížení	Lasttabelle
+Tah MPa	Zug MPa
+Tlak MPa	Druck MPa
+Tloušťka žebra	Rippendicke
+u trupu {0} m	am Rumpf {0} m
+Uložit i tabulku (CSV) a obrázek	Auch Tabelle (CSV) und Bild speichern
+Únava je jen odhad: poryvové spektrum je zapsané po paměti podle TWIST (NLR TR 73029) a proti originálu ověřené není; šíření trhlin se nepočítá.	Die Ermüdung ist nur eine Schätzung: Das Böenspektrum ist aus dem Gedächtnis nach TWIST (NLR TR 73029) notiert und nicht mit dem Original verglichen; Rissfortschritt wird nicht berechnet.
+Únava se nespočítala: chybí pevnost materiálu, údaje o únavě nebo tah ve spodním potahu.	Die Ermüdung wurde nicht berechnet: Es fehlen Werkstofffestigkeit, Ermüdungsdaten oder Zug in der unteren Haut.
+Únava spodní strany, {0} m od osy: odhad {1} letů po dělení rozptylem {2}; cyklus země–vzduch–země dělá {3} % poškození, napětí v klidném letu {4} MPa, vrub {5}	Ermüdung der Unterseite, {0} m von der Mitte: Schätzung {1} Flüge nach Teilung durch die Streuung {2}; der Boden-Luft-Boden-Zyklus macht {3} % der Schädigung, Spannung im Reiseflug {4} MPa, Kerbe {5}
+v případu {0} je místní vztlak {1} nad 1,2: proud se může odtrhávat a rozložení vztlaku se změní	im Fall {0} liegt der örtliche Auftrieb {1} über 1,2: Die Strömung kann abreißen und die Auftriebsverteilung ändert sich
+v případu {0} je výškovka vychýlená o {1}°, nad 15° mříž účinek přeceňuje	im Fall {0} ist das Höhenruder um {1}° ausgeschlagen, über 15° überschätzt das Gitter die Wirkung
+víc než {0} mil.	mehr als {0} Mio.
+Vrubový součinitel	Kerbfaktor
+Výpočet z parametrů draku: vyvážený let, tuhé křídlo, poryv jako ustálený násobek (ne dynamický výpočet s pružným drakem). Skříň se počítá jako uzavřený nosník bez otvorů, spojů, nádrží a tažných sil podvozku; podélníky jsou jen ve výpočtu, v modelu nejsou. Je to vývojový a výukový výpočet, ne podklad k provozu nebo schválení letadla.	Berechnung aus den Flugwerksparametern: ausgetrimmter Flug, starrer Flügel, Böe als stationäres Lastvielfaches (keine dynamische Rechnung mit elastischem Flugwerk). Der Kasten wird als geschlossener Balken ohne Ausschnitte, Verbindungen, Tanks und Widerstandskräfte des Fahrwerks gerechnet; Stringer sind nur in der Rechnung, nicht im Modell. Dies ist eine Entwicklungs- und Lehrrechnung, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.
+Vyrábím díl…	Teil wird erzeugt…
+Vytvořit díl pro pevnost	Teil für die Festigkeit erzeugen
+Vzdušné síly celého letounu dávají násobek × tíha s odchylkou do {0} %; na pravém křídle je {1} hmot, které ho odlehčují	Die Luftkräfte des ganzen Flugzeugs ergeben Lastvielfaches × Gewicht mit einer Abweichung bis {0} %; am rechten Flügel sitzen {1} Masse, die ihn entlasten
+Zadání pro pevnost: {0}	Eingabe für die Festigkeit: {0}
+Zadat návrhové rychlosti (jinak odhad)	Auslegungsgeschwindigkeiten eingeben (sonst geschätzt)
+Zadní dolní pásnice	Hinterer Untergurt
+Zadní horní pásnice	Hinterer Obergurt
+Zadní nosník	Hinterholm
+Zadní nosník (podíl hloubky)	Hinterholm (Anteil der Tiefe)
+zadní nosník musí být aspoň o 10 % hloubky za předním	der Hinterholm muss mindestens 10 % der Tiefe hinter dem Vorderholm liegen
+zadní nosník s pásnicí zasahuje na {0} % délky křídla do místa pro klapku; posuň ho nejvýš na {1} % hloubky	der Hinterholm mit Gurt ragt bei {0} % der Flügellänge in den Raum für die Klappe; auf höchstens {1} % Tiefe verschieben
+Zatížení křídla	Flügellasten
+Zatížení křídla otevřeného draku: obálka násobků a poryvů podle předpisu, posouvající síla, ohyb a krut po rozpětí, přistání, napětí ve skříni, průhyb a únava po letech; z nosníku vyrobí díl pro výpočet pevnosti.	Flügellasten des geöffneten Flugwerks: Umhüllende aus Lastvielfachen und Böen nach Vorschrift, Querkraft, Biegung und Torsion über die Spannweite, Landung, Spannungen im Kasten, Durchbiegung und Ermüdung in Flügen; erzeugt aus dem Holm ein Teil für die Festigkeitsberechnung.
+Zatížení se nespočítalo; důvod je v protokolu.	Die Lasten wurden nicht berechnet; der Grund steht im Protokoll.
+zatížení: {0} {1} je mimo rozsah {2} až {3}	lastannahme: {0} {1} liegt außerhalb des Bereichs {2} bis {3}
+zatížení: díl jde vyrobit jen z nosníku; přidej do draku část nosníky	lastannahme: Ein Teil lässt sich nur aus einem Holm erzeugen; dem Flugwerk Holme hinzufügen
+zatížení: drak má neplatné díly ({0}); oprav je v zadání draku	lastannahme: Das Flugwerk hat ungültige Teile ({0}); in der Flugwerkseingabe korrigieren
+zatížení: drak nemá křídlo	lastannahme: Das Flugwerk hat keinen Flügel
+zatížení: jednotka „{0}“ sem nepatří	lastannahme: Die Einheit „{0}“ passt hier nicht
+zatížení: neplatná hodnota „{0}“	lastannahme: ungültiger Wert „{0}“
+zatížení: otevřený dokument není drak; nejdřív ho postav, třeba: drak ukázka; nosníky	lastannahme: Das geöffnete Dokument ist kein Flugwerk; zuerst eines aufbauen, zum Beispiel: flugwerk beispiel; holme
+zatížení: povrch je leštěný, broušený, obráběný, válcovaný nebo kovaný	lastannahme: Die Oberfläche ist poliert, geschliffen, bearbeitet, gewalzt oder geschmiedet
+zatížení: pro materiál „{0}“ nejsou údaje; zadej E=, Re= a Rm=	lastannahme: Für den Werkstoff „{0}“ gibt es keine Daten; E=, Re= und Rm= eingeben
+zatížení: předpis je 25 (velká letadla) nebo 23 (malá letadla)	lastannahme: Die Vorschrift ist 25 (große Flugzeuge) oder 23 (kleine Flugzeuge)
+zatížení: rychlost {0} m/s dává Machovo číslo {1}; počítá se jen podzvuk do 0,95	lastannahme: Die Geschwindigkeit {0} m/s ergibt Machzahl {1}; gerechnet wird nur Unterschall bis 0,95
+zatížení: rychlost VD {0} m/s musí být větší než VC {1} m/s	lastannahme: Die Geschwindigkeit VD {0} m/s muss größer als VC {1} m/s sein
+zatížení: slovu „{0}“ nerozumím; použij předpis, VC, VD, výška, CLmax, násobek, materiál, přistání, klesání, zdvih, lety, vrub, tabulka, obrázek, díl	lastannahme: Das Wort „{0}“ ist unbekannt; möglich sind vorschrift, VC, VD, höhe, CLmax, lastvielfaches, werkstoff, landung, sinken, hub, flüge, kerbe, tabelle, bild, teil
+zatížení: vztlaku CL {0} letoun v rozsahu do 30° nedosáhne; zvětši rychlost	lastannahme: Den Auftrieb CL {0} erreicht das Flugzeug bis 30° nicht; Geschwindigkeit erhöhen
+zatížení: za slovem „{0}“ čekám číslo	lastannahme: Nach „{0}“ wird eine Zahl erwartet
+zatížení: za slovem „{0}“ čekám označení materiálu	lastannahme: Nach „{0}“ wird eine Werkstoffbezeichnung erwartet
+Zvlnění při násobku	Beulen bei Lastvielfachem
+Žádaný počet letů	Geforderte Flugzahl
+Žebra	Rippen
+Žebro {0}	Rippe {0}
 #!dynamic
 {0} t	{0} t
 příďový	Bug
@@ -300,3 +437,8 @@ součinitele – pozor: {0}	Beiwerte – Achtung: {0}
 zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu	den im Ergebnis genannten Anstellwinkel, die Geschwindigkeit oder den Ausschlag verkleinern; bei Instabilität Massen nach vorn setzen oder das Leitwerk vergrößern und die Beiwerte neu berechnen
 Součinitele letounu (součinitele …)	Flugzeugbeiwerte (beiwerte …)
 Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad.	Flug des gezeichneten Flugwerks: Masse, Schwerpunkt und Trägheit aus dem vermessenen Modell, Beiwerte aus dem Wirbelgitter; der Bericht nennt, welche Daten aus dem Modell stammen und welche geschätzt sind.
+zatížení nevyhovuje: {0}	Lasten nicht erfüllt: {0}
+zatížení – pozor: {0}	lastannahme – Achtung: {0}
+v zadání draku zesil část, kterou závěr jmenuje (pásnice, stojina, stěna křídla, hustší žebra nebo podélníky), nebo zvol pevnější materiál a spočítej zatížení znovu	in der Flugwerkseingabe das im Ergebnis genannte Teil verstärken (Gurte, Steg, Flügelhaut, engere Rippen oder Stringer) oder einen festeren Werkstoff wählen und die Lasten neu berechnen
+doplň údaj, který závěr jmenuje (materiál, Re=, Rm=, nosníky), nebo sniž rychlost VD do ověřeného rozsahu a spočítej zatížení znovu	den im Ergebnis genannten Wert ergänzen (Werkstoff, Re=, Rm=, Holme) oder die Geschwindigkeit VD in den geprüften Bereich senken und die Lasten neu berechnen
+Zatížení křídla z letu (zatížení …)	Flügellasten aus dem Flug (lastannahme …)

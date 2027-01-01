@@ -51,7 +51,7 @@ export function loadKv({ r, spar }: LoadReport): string {
     ["root.case", t.c.id], ["root.V", num(t.r[0].V / 1000, 1, "kN")], ["root.M", num(t.r[0].M / 1000, 1, "kN.m")], ["root.T", num(t.r[0].T / 1000, 1, "kN.m")],
     ["tip", num(t.tip, 0, "mm")], ["twist", num((t.twist * 180) / Math.PI, 3, "deg")], ["sum.err", num(Math.max(...r.cases.map((q) => Math.abs(q.sum))) * 100, 4, "%")],
     ["life", r.life ? fin(r.life.safe, 0) : "none"], ["life.by", r.life ? "estimate" : "none"],
-    ...(spar ? ([["spar.y", num(spar.y * 1000, 0, "mm")], ["spar.case", spar.case], ["spar.N", num(spar.N / 1000, 1, "kN")], ["spar.V", num(spar.V / 1000, 1, "kN")], ["spar.M", num(spar.M / 1e6, 1, "kN.m")], ["spar.top", num(spar.top, 1, "MPa")], ["spar.bottom", num(spar.bottom, 1, "MPa")], ["spar.move", num(spar.move, 4, "mm")]] as const) : []),
+    ...(spar ? ([["spar.y", num(spar.y * 1000, 0, "mm")], ["spar.case", spar.case], ["spar.N", num(spar.N / 1000, 1, "kN")], ["spar.M", num(spar.M / 1e6, 4, "kN.m")], ["spar.top", num(spar.top, 1, "MPa")], ["spar.bottom", num(spar.bottom, 1, "MPa")], ["spar.move", num(spar.move, 4, "mm")]] as const) : []),
     ["verdict", loadJudge(r).state],
   ]);
 }
@@ -72,8 +72,8 @@ export const loadLimits = (): string =>
 export function sparLines(s: SparCut): string[] {
   return [
     tr("Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}", partName(s).toLowerCase(), nf(s.y, 1), nf(s.w, 0), nf(s.h, 1), nf(s.web, 1), nf(s.tall, 0), nf(s.H, 0), nf(s.L, 0), s.case),
-    tr("Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa, u vetknutí {2} a {3} MPa, posun konce {4} mm", nf(s.top, 0), nf(s.bottom, 0), nf(s.root[0], 0), nf(s.root[1], 0), nf(s.move)),
-    ...(s.whole ? [] : [tr("Posouvající síla se do pásnice nepřenáší; celou výšku nosníku i s ní dá volba celý, výpočet pak trvá několikrát déle.")]),
+    tr("Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; v rozích vetknutí výpočet ukáže víc", nf(s.top, 0), nf(s.bottom, 0), nf(s.move, 3)),
+    tr("Posouvající síla ani smykový tok stojiny v dílu nejsou; smyk je v tabulce po rozpětí."),
     tr("Zadání pro pevnost: {0}", s.line),
   ];
 }

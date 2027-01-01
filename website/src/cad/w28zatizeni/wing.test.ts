@@ -147,14 +147,11 @@ describe("křídlo jako nosník", { timeout: 300_000 }, () => {
   });
 
   it("kus nosníku: napětí z jeho sil se rovná napětí skříně", () => {
-    const all = sparCut(r, undefined, true);
-    near(all.N / all.A + (all.M * all.H) / 2 / all.I, all.bottom, 1e-9);
-    near(all.N / all.A - (all.M * all.H) / 2 / all.I, all.top, 1e-9);
-    expect(all.top).toBeLessThan(0);
-    expect(all.V).toBeGreaterThan(0);
     const s = sparCut(r);
-    // pásnice: síla je součet napětí po průřezu; stejné krajní vlákno jako u celého nosníku
-    near(s.up ? s.top : s.bottom, s.up ? all.top : all.bottom, 1e-9);
+    // krajní vlákno pásnice je těsně pod potahem, který je dál od osy; síla je součet napětí po průřezu pásnice se stojinou
+    const k = r.axis.findIndex((a) => a.p[1] === s.y);
+    const q = r.cases.find((x) => x.c.id === s.case)!;
+    near(s.up ? -s.top : s.bottom, s.up ? -q.s[k].sc : q.s[k].st, 0.1);
     const slope = (s.top - s.bottom) / s.tall;
     const sum = (z0: number, z1: number, b: number) => b * ((z1 - z0) * s.bottom + (slope * (z1 * z1 - z0 * z0)) / 2);
     near(s.N, s.up ? sum(0, s.tall - s.h, s.web) + sum(s.tall - s.h, s.tall, s.w) : sum(0, s.h, s.w) + sum(s.h, s.tall, s.web), 1e-9);

@@ -168,6 +168,22 @@ function cleanMesh(s: Surface, h: number, planes: readonly V3[], p: V3): TetMesh
 /** výsek souměrného dílu: čísla rovin řezu, kolikrát je výsek v dílu, povrch bez řezů */
 type SectorJob = { sym: Sector; cuts: number[]; normals: V3[]; parts: number; h?: number; area: number };
 
+/** těžiště zadaných ploch tělesa z trojúhelníků povrchu */
+function centreOf(s: Surface, faces: readonly number[]): V3 {
+  const F = new Set(faces);
+  const c: V3 = [0, 0, 0];
+  let all = 0;
+  for (let i = 0; i < s.f.length; i++) {
+    if (!F.has(s.f[i])) continue;
+    const [a, b, d] = [0, 1, 2].map((k) => [0, 1, 2].map((j) => s.v[3 * s.t[3 * i + k] + j]));
+    const [u, v] = [b, d].map((q) => q.map((z, j) => z - a[j]));
+    const A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    all += A;
+    for (let j = 0; j < 3; j++) c[j] += (A * (a[j] + b[j] + d[j])) / 3;
+  }
+  return c.map((v) => v / (all || 1)) as V3;
+}
+
 /** výpočet nad povrchem dílu (bez jádra – testy) */
 export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void, sector?: SectorJob): StrengthOut {
   const t0 = Date.now();
@@ -179,7 +195,8 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   const first = req.size ?? sector?.h ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
   let m: TetMesh | null = null;
   // tah lopatek je zadaný pro celý díl
-  const loads = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
+  const own = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
+  const loads = own?.force ? { ...own, force: own.force.map((q) => ({ ...q, at: centreOf(s, q.faces) })) } : own;
   /** jemnější síť se nevejde: pro srovnání se spočítá hrubší, výsledek zůstává z jemnější (runs jde vždy od hrubé k jemné) */
   const coarser = (part: SectorJob) => {
     const h = 1.4 * out.runs[0].h;

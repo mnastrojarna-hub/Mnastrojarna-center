@@ -2,6 +2,7 @@
 import * as r from "replicad";
 import { beforeAll, describe, expect, it } from "vitest";
 import { realKernel } from "../w26drobnosti/real-run";
+import { strengthOf } from "./job";
 import { tetMesh, vol6, type Surface, type TetMesh, type V3 } from "./mesh";
 import { solveModes } from "./modes";
 import { solveStatic, type Mat } from "./solve";
@@ -134,5 +135,25 @@ describe("pevnost", { timeout: 120_000 }, () => {
     expect(free.free).toBe(true);
     expect(free.modes[0].f / beam(4.73, 6)).toBeGreaterThan(0.975);
     expect(free.modes[0].f / beam(4.73, 6)).toBeLessThan(1.01);
+  });
+});
+
+describe("síla na tenkostěnnou plochu", () => {
+  it("výslednice jde skutečným těžištěm: pásnice se stojinou se jen protáhne", { timeout: 120_000 }, () => {
+    // T průřez 50 × 8 + 2 × 24 mm, délka 60 mm; bez příčného smršťování je posun N·L/(E·A)
+    const o: [number, number][] = [[-25, 0], [-1, 0], [1, 0], [25, 0], [25, 8], [1, 8], [1, 32], [-1, 32], [-1, 8], [-25, 8]];
+    const v = [0, 60].flatMap((x) => o.flatMap(([a, b]) => [x, a, b]));
+    const t: number[] = [];
+    const f: number[] = [];
+    for (const [a, b, c] of [[0, 1, 8], [0, 8, 9], [1, 2, 5], [1, 5, 8], [2, 3, 4], [2, 4, 5], [8, 5, 6], [8, 6, 7]]) t.push(a, c, b, 10 + a, 10 + b, 10 + c), f.push(0, 1);
+    for (let i = 0; i < 10; i++) {
+      const j = (i + 1) % 10;
+      t.push(i, j, 10 + j, i, 10 + j, 10 + i);
+      const q = i < 3 ? 2 : i;
+      f.push(q, q);
+    }
+    const r = strengthOf({ v, t, f, volume: 448 * 60, area: 2 * 448 + 164 * 60 }, { mat: { E: 70_000, nu: 0, rho: 2700 }, supports: [{ faces: [0] }], loads: { force: [{ faces: [1], f: [34_286, 0, 0] }] }, size: 3 } as never);
+    const u = (34_286 * 60) / (70_000 * 448);
+    expect(Math.abs(r.stat!.u.v / u - 1)).toBeLessThan(0.1);
   });
 });

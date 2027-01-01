@@ -6,16 +6,16 @@ import { loadDefaults, type LoadSet } from "./wing";
 
 const HEAD = ["zatizeni", "airload", "airloads", "lastannahme", "lastannahmen"];
 export const LOAD_COMMANDS = [
-  { cmd: 'zatížení [předpis 25] [VC 160 m/s] [VD 200 m/s] [výška 0 m] [materiál "EN AW-7075-T6"] [přistání 165 t] [lety 40000] [tabulka] [obrázek] [díl [30 %] [celý]]', en: 'airload [rule 25] [VC 160 m/s] [VD 200 m/s] [altitude 0 m] [material "EN AW-7075-T6"] [landing 165 t] [flights 40000] [table] [picture] [part [30 %] [whole]]', de: 'lastannahme [vorschrift 25] [VC 160 m/s] [VD 200 m/s] [höhe 0 m] [werkstoff "EN AW-7075-T6"] [landung 165 t] [flüge 40000] [tabelle] [bild] [teil [30 %] [ganz]]', desc: tr("Zatížení křídla otevřeného draku: obálka násobků a poryvů podle předpisu, posouvající síla, ohyb a krut po rozpětí, přistání, napětí ve skříni, průhyb a únava po letech; z nosníku vyrobí díl pro výpočet pevnosti.") },
+  { cmd: 'zatížení [předpis 25] [VC 160 m/s] [VD 200 m/s] [výška 0 m] [materiál "EN AW-7075-T6"] [přistání 165 t] [lety 40000] [tabulka] [obrázek] [díl 30 %]', en: 'airload [rule 25] [VC 160 m/s] [VD 200 m/s] [altitude 0 m] [material "EN AW-7075-T6"] [landing 165 t] [flights 40000] [table] [picture] [part 30 %]', de: 'lastannahme [vorschrift 25] [VC 160 m/s] [VD 200 m/s] [höhe 0 m] [werkstoff "EN AW-7075-T6"] [landung 165 t] [flüge 40000] [tabelle] [bild] [teil 30 %]', desc: tr("Zatížení křídla otevřeného draku: obálka násobků a poryvů podle předpisu, posouvající síla, ohyb a krut po rozpětí, přistání, napětí ve skříni, průhyb a únava po letech; z nosníku vyrobí díl pro výpočet pevnosti.") },
 ];
 const WORDS: Record<string, string[]> = {
   rule: ["predpis", "rule", "vorschrift"], h: ["vyska", "altitude", "hohe"], VC: ["vc"], VD: ["vd"], cl: ["clmax"], n: ["nasobek", "factor", "lastvielfaches"], mat: ["material", "werkstoff"],
   land: ["pristani", "landing", "landung"], sink: ["klesani", "sink", "sinken"], stroke: ["zdvih", "stroke", "hub"], eta: ["ucinnost", "efficiency", "wirkungsgrad"], notch: ["vrub", "notch", "kerbe"],
-  flights: ["lety", "letu", "flights", "fluge"], surface: ["povrch", "surface", "oberflache"], table: ["tabulka", "table", "tabelle"], pic: ["obrazek", "picture", "bild"], part: ["dil", "part", "teil"], whole: ["cely", "whole", "ganz"],
+  flights: ["lety", "letu", "flights", "fluge"], surface: ["povrch", "surface", "oberflache"], table: ["tabulka", "table", "tabelle"], pic: ["obrazek", "picture", "bild"], part: ["dil", "part", "teil"],
 };
 const SURF: Record<SurfaceKind, string[]> = { polished: ["lesteny", "polished", "poliert"], ground: ["brouseny", "ground", "geschliffen"], machined: ["obrabeny", "machined", "bearbeitet"], rolled: ["valcovany", "rolled", "gewalzt"], forged: ["kovany", "forged", "geschmiedet"] };
 /** `part` = vyrobit díl nosníku; číslo = místo v % délky od trupu, jinak nejvíc namáhané */
-export type LoadCmd = { set: LoadSet; table: boolean; picture: boolean; part?: number | "worst"; /** celá výška nosníku místo pásnice */ whole?: boolean };
+export type LoadCmd = { set: LoadSet; table: boolean; picture: boolean; part?: number | "worst" };
 
 const SPEED = { "m/s": 1, "km/h": 1 / 3.6 };
 /** null = jiný příkaz */
@@ -73,8 +73,7 @@ export function parseLoadLine(line: string): LoadCmd | null {
     } else if (k === "table") cmd.table = true;
     else if (k === "pic") cmd.picture = true;
     else if (k === "part") cmd.part = /^\d/.test(t[i] ?? "") ? num(word, 0, 95, { "%": 1 }) : "worst";
-    else if (k === "whole") cmd.whole = true, cmd.part ??= "worst";
-    else throw new Error(tr("zatížení: slovu „{0}“ nerozumím; použij předpis, VC, VD, výška, CLmax, násobek, materiál, přistání, klesání, zdvih, lety, vrub, tabulka, obrázek, díl, celý", word));
+    else throw new Error(tr("zatížení: slovu „{0}“ nerozumím; použij předpis, VC, VD, výška, CLmax, násobek, materiál, přistání, klesání, zdvih, lety, vrub, tabulka, obrázek, díl", word));
   }
   return cmd;
 }

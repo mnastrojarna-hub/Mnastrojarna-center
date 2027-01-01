@@ -23,17 +23,13 @@ it("drak s nosníky → zatížení → díl → pevnost", { timeout: 900_000 },
   expect(val(kv, "buckle")).toBeLessThan(1);
   expect(kv).toMatch(/reliable=no/);
   expect(a.doc).toMatchObject({ materialName: "EN AW-2024-T3" });
-  // pásnice a celý nosník: posun konce a krajní napětí proti teorii nosníku
-  for (const part of ["", " celý"]) {
-    const plan = part ? await run([`${PLANE}; bez kolizí`, LOAD + part]) : a;
-    const own = plan.r.entries.map((e) => `${e.text} ${(e as { kv?: string }).kv ?? ""}`).find((t) => /root\.M=/.test(t))!;
-    const line = /pevnost podpora -X síla.*$/m.exec(plan.txt)![0].trim();
-    const b = await run([`${PLANE}; bez kolizí`, LOAD + part, line]);
-    expect(b.errors).toEqual([]);
-    const fea = b.r.entries.map((e) => e.text).find((t) => /vm\.clear=/.test(t))!;
-    expect(Math.abs(val(fea, "u.max") / val(own, "spar.move") - 1)).toBeLessThan(0.12);
-    const edge = Math.max(Math.abs(val(own, "spar.top")), Math.abs(val(own, "spar.bottom")));
-    expect(val(fea, "vm.clear") / edge).toBeGreaterThan(0.93);
-    expect(val(fea, "vm.clear") / edge).toBeLessThan(1.25);
-  }
+  const line = /pevnost podpora -X síla.*$/m.exec(a.txt)![0].trim();
+  const b = await run([`${PLANE}; bez kolizí`, LOAD, line]);
+  expect(b.errors).toEqual([]);
+  const fea = b.r.entries.map((e) => e.text).find((t) => /vm\.clear=/.test(t))!;
+  // posun konce a krajní napětí proti teorii nosníku; v rozích vetknutí je napětí vyšší
+  expect(Math.abs(val(fea, "u.max") / val(kv, "spar.move") - 1)).toBeLessThan(0.12);
+  const edge = Math.max(Math.abs(val(kv, "spar.top")), Math.abs(val(kv, "spar.bottom")));
+  expect(val(fea, "vm.clear") / edge).toBeGreaterThan(0.95);
+  expect(val(fea, "vm.clear") / edge).toBeLessThan(1.4);
 });
