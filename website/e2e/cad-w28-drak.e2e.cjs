@@ -76,6 +76,7 @@ async function airframe(b, name, opts, tap) {
   await p.waitForTimeout(600);
   ok((await state(p)) === 'ready' && (await p.locator('[data-airframe-preview] svg path').count()) > 20, `${name}: okno s náhledem ukázkového letounu`);
   ok(await fits(p, P), `${name}: okno se vejde na šířku`);
+  ok((await p.evaluate(() => [...document.querySelectorAll('[data-ribbon] svg path')].filter((e) => !/^(none|rgba\(0, 0, 0, 0\))$/.test(getComputedStyle(e).fill)).length)) > 10, `${name}: náhled nemění barvy ikon stránky`);
   await p.screenshot({ path: `${S}${name}-zadani.png` });
   // chybné zadání: klapka přes zlom křídla
   await openRow(p, 'ctrls:Klapka vnitřní', tap);

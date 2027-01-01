@@ -46,6 +46,8 @@ export function setAt<T extends object>(o: T, k: string, v: number): T {
   return { ...o, [a]: b === undefined ? v : (r[a] as number[]).map((x, i) => (i === Number(b) ? v : x)) } as T;
 }
 
+// vzhled přímo na čarách: <style> uvnitř SVG by v okně přebarvil ikony celé stránky
+const LOOK: Record<string, string> = { b: 'fill="#eef1f4"', w: 'fill="#dfe6ee" fill-opacity=".7"', c: 'fill="#e03930" fill-opacity=".35" stroke="#e03930"', p: 'fill="#c9d1da"', g: 'stroke="#6c6d6f"' };
 /** náhled: půdorys, bokorys a čelní pohled v jednom měřítku */
 export function previewSvg(c: Craft, width = 420): string {
   type L = { p: [number, number][]; cls: string; close?: boolean };
@@ -106,11 +108,11 @@ export function previewSvg(c: Craft, width = 420): string {
   const draw = (ls: L[], e: number[], label: string): string => {
     const h = (e[3] - e[2]) * k;
     const x0 = (width - (e[1] - e[0]) * k) / 2;
-    const s = ls.map((l) => `<path class="${l.cls}" d="${l.p.map((p, i) => `${i ? "L" : "M"}${(x0 + (p[0] - e[0]) * k).toFixed(1)} ${(y + (e[3] - p[1]) * k).toFixed(1)}`).join("")}${l.close ? "Z" : ""}"/>`).join("");
-    const t = `<text x="6" y="${(y + 9).toFixed(1)}">${label}</text>`;
+    const s = ls.map((l) => `<path ${LOOK[l.cls]} d="${l.p.map((p, i) => `${i ? "L" : "M"}${(x0 + (p[0] - e[0]) * k).toFixed(1)} ${(y + (e[3] - p[1]) * k).toFixed(1)}`).join("")}${l.close ? "Z" : ""}"/>`).join("");
+    const t = `<text x="6" y="${(y + 9).toFixed(1)}" font-family="Roboto,sans-serif" font-size="10" stroke="none" fill="#5b6776">${label}</text>`;
     y += h + 14;
     return s + t;
   };
   const body = draw(top, T, tr("shora")) + draw(side, S, tr("z boku")) + draw(front, F, tr("zepředu"));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y.toFixed(0)}" width="${width}" height="${y.toFixed(0)}" role="img"><style>path{fill:none;stroke:#26303b;stroke-width:1}.b{fill:#eef1f4}.w{fill:#dfe6ee;fill-opacity:.7}.c{fill:#e03930;fill-opacity:.35;stroke:#e03930}.p{fill:#c9d1da}.g{stroke:#6c6d6f}text{font:10px Roboto,sans-serif;fill:#5b6776}</style>${body}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${y.toFixed(0)}" width="${width}" height="${y.toFixed(0)}" role="img" fill="none" stroke="#26303b" stroke-width="1">${body}</svg>`;
 }
