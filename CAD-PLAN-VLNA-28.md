@@ -799,8 +799,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | --- | --- | --- | --- |
 | AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B |
 | AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B |
-| AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní |
-| AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní |
+| AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní – HOTOVO (vydání 26) |
+| AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní – HOTOVO (vydání 26) |
 | AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A |
 | AU28-06 | Závit v pomocném pohledu a plný vnější závit ztrácejí označení | šikmý M14×1,25, šroub se závitem po celé délce | A |
 | AU28-07 | Doporučená oprava nález neodstraní | oprava se sama přepočte, jinak program přizná, že to neumí | A |
@@ -815,20 +815,40 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich | B |
 | AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba | B |
 | AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní |
-| AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní |
-| AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní |
+| AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
+| AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |
 | AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
 | AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A |
 | AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A |
 | AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku | B |
 | AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A |
-| AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní |
-| AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní |
-| AU28-28 | Díra začínající uvnitř materiálu bere i zpět | hláška uvede skutečný rozsah úběru | hlavní |
-| AU28-29 | Kontrolní náhled i pro díl | PDF „neúplné – jen pro kontrolu“ se seznamem | hlavní |
-| AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní |
+| AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní – HOTOVO (vydání 26) |
+| AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní – HOTOVO (vydání 26) |
+| AU28-28 | Díra začínající uvnitř materiálu bere i zpět | hláška uvede skutečný rozsah úběru | hlavní – HOTOVO (vydání 26) |
+| AU28-29 | Kontrolní náhled i pro díl | PDF „neúplné – jen pro kontrolu“ se seznamem | hlavní – HOTOVO (vydání 26) |
+| AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní – HOTOVO (vydání 26) |
 | AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
+
+## Zpětná vazba pro agenty i lidi (ZV28, zadání majitele 1. 1. 2027)
+
+Pravidlo pro celý program: kdo čeká nebo narazí, dostane odpověď od MCADu a nemusí ji zkoumat. Platí stejně v okně, v textu, v CLI i v pluginu.
+
+**Dlouhá práce** řekne, co dělá, kolik procent je hotovo, kolik času nejspíš zbývá a jestli má smysl čekat. Odhad se opírá o změřený průběh, jinak se napíše „neznámo“.
+**Chyba** řekne co, kde (díl, plocha nebo kóta, souřadnice), o kolik, nejspíš proč a co s tím; totéž místo jde v modelu nebo na výkrese označit. Nejistá příčina se napíše jako „nejspíš“.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| ZV28-01 | Soupis všech prací nad 2 s a všech kódů chyb: co z pravidla dnes chybí | tabulka kód × kde, o kolik, proč, co s tím; hlídá ji zkouška, nový kód bez místa neprojde | |
+| ZV28-02 | Vadný STEP: místo vadné plochy, dotykový bod a rada | hláška obsahuje souřadnice, zkouška | **hotovo**, vydání 26 |
+| ZV28-03 | Jeden průběh pro všechny práce: krok, procenta, uplynulo, zbývá, čekat ano/ne | stejná data v okně, CLI, `mcad mcp` i vzdáleném pluginu | |
+| ZV28-04 | Plugin: průběh během volání (oznámení MCP), u práce delší než limit číslo úlohy a dotaz na stav | agent se dozví „62 %, zbývá 40 s“, práce se neztratí | |
+| ZV28-05 | Kolize a přesahy: dvojice dílů, plochy, souřadnice, hloubka, objem, nejspíš příčina, o kolik a kam posunout | zkouška na deseti typických chybách sestavy; po provedení rady kolize zmizí | |
+| ZV28-06 | Vazby a pohyb: která vazba brání, při jaké poloze se zasekne, které díly drhnou | zkouška na zaseklém mechanismu | |
+| ZV28-07 | Výkres: překryté kóty a texty s názvem listu, pohledu a polohou; obrázek s vyznačením | agent dostane souřadnice i obrázek | |
+| ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | |
+| ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | |
+| ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | |
 
 ## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
 

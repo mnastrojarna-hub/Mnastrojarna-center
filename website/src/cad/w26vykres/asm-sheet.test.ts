@@ -81,7 +81,7 @@ describe("příkazy", () => {
 describe("seznam náhledu", () => {
   it("dlouhý seznam přejde na další stranu a nic nevynechá", () => {
     const parts = Array.from({ length: 90 }, (_, i) => ({ name: `Díl ${i + 1}`, qty: 1, state: "missing" as const, inSub: false, pos: i + 1 }));
-    const p = listPages("S", parts, ["bod"]);
+    const p = listPages("S", true, parts, ["bod"]);
     expect(p.length).toBeGreaterThan(1);
     const all = p.flatMap((x) => x.texts.map((t) => t.s));
     expect(parts.every((x) => all.includes(x.name))).toBe(true);

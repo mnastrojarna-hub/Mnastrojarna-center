@@ -207,7 +207,7 @@ export async function renderSheet(doc: CadDoc, idx: number, compute: DrawingComp
   const od = has ? sheetOutdated(doc, s) : null;
   const moved = od ? pendingOf(res.views, anns).moved : [];
   // ruční kóty, které po změně modelu neodpovídají geometrii – export je ohlásí (vlna 22, bod 20 – cad/drawing-dim-attach.ts)
-  const det = has ? dimAttachText(userDimAttach(res.views, anns), o) : null;
+  const det = has ? dimAttachText(userDimAttach(res.views, anns), o, res.views) : null;
   // vynechané Chytré kóty („vynecháno: …“ – výkres stav je hlásí ⚠) jsou otevřený bod výstupu (kolo 4, R21 / REG-1-2)
   // (šikmá díra / kužel, které list sám kryje – pomocný pohled podél osy, M1-18 – nejsou vynechané)
   const skipped = has ? smartSkippedText(s.annotations, res, o, skipCovered(res.smart?.report, res.views, anns, dc)) : null;

@@ -93,6 +93,11 @@ function linCircle(v: PlacedView, a: DimA): Circ | null {
     // osa → kraj kulatého obrysu (poloha osy od hlavy zubu)
     const radial = !exact && !outline && ((Math.abs(lo - cu) <= tol && edge(hi) && hi <= cu + k.r + tol && hi - cu >= 0.8 * k.r) || (Math.abs(hi - cu) <= tol && edge(lo) && lo >= cu - k.r - tol && cu - lo >= 0.8 * k.r));
     if (!exact && !outline && !radial) continue;
+    // výseč (jediný oblouk bez vrcholu na kraji): šířka 34,64 vede do jeho konce a z R40 neplyne – kus chybějící k vrcholu je
+    // povolený jen hlavové kružnici ozubení, kterou tvoří řada oblouků
+    const end = radial ? (Math.abs(lo - cu) <= tol ? hi : lo) : NaN;
+    const short = radial ? Math.abs(Math.abs(end - cu) - k.r) > tol : outline;
+    if (short && k.arcs.length < 3) continue;
     const ends = radial ? [Math.abs(lo - cu) <= tol ? hi : lo] : [lo, hi];
     if (ends.some((x) => flatAt(v, u, x))) continue;
     if (!best || k.r > best.r) best = { c: k.c, r: k.r };
@@ -204,6 +209,39 @@ function sideDiaKeys(v: PlacedView, a: DimA): string[] {
   return [`D:${other}:${k}:${r3(Math.min(x0, x1))}:${r3(Math.max(x0, x1))}`];
 }
 
+/** popis slepé díry (hloubka ↧, ne „skrz“) */
+const BLIND_RE = /↧/;
+/** strana dílu, na kterou se pohled dívá (osa modelu a znaménko) */
+const sideOf = (v: PlacedView): string | null => {
+  const d = v.cam ? axisOf(v.cam.d) : null;
+  return d ? `${d.k}${d.s > 0 ? "+" : "-"}` : null;
+};
+/** hrot popisu leží na díře pohledu – i na velkém průměru závitu „M6 ↧22“, kterému pohled nese jen kružnici vrtáku (Ø5) */
+const onCircle = (v: PlacedView, tip: Vec2): boolean => circlesOf(v).some((k) => {
+  const d = Math.hypot(tip[0] - k.c[0], tip[1] - k.c[1]) / k.r;
+  return d > 0.98 && d < 1.3;
+});
+/** kružnice kóty platí z obou stran i jen pro stranu svého pohledu (shoda s popisem slepé díry) */
+const bySide = (v: PlacedView, k: string): string[] => {
+  const s = k.startsWith("O:") ? sideOf(v) : null;
+  return s ? [k, `${k}~${s}`] : [k];
+};
+
+/**
+ * Řada stejných radiálních děr rovnoměrně po obvodu popsaná z boku („9× M8 ↧16 rovnoměrně“ na stěně díry v řezu): dvě řady ve dvou
+ * rovinách dílu mají stejný text, ale jsou to jiné díry. Rovinu řady určuje stěna, na kterou ukazuje odkaz.
+ */
+const rowPlane = (v: PlacedView, tip: Vec2): string => {
+  for (const e of v.ents ?? []) {
+    if (e.t !== "line" || e.hidden) continue;
+    for (const i of [0, 1] as const) {
+      const j = 1 - i;
+      if (Math.abs(e.a[i] - e.b[i]) < 1e-3 && Math.abs(e.a[i] - tip[i]) < 0.05 && tip[j] > Math.min(e.a[j], e.b[j]) - 0.05 && tip[j] < Math.max(e.a[j], e.b[j]) + 0.05) return `@${v.key}:${i}:${r3(e.a[i])}`;
+    }
+  }
+  return "";
+};
+
 /** klíče významu kóty (prázdné = kóta se neporovnává) */
 export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotation): string[] {
   const v = views.find((x) => x.key === a.view);
@@ -218,22 +256,27 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     // TXT-11: Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty)
     if (isRadialDim(a)) {
       const c = { c: a.c, r: a.r };
-      keys.push(...circleKeys(v, c, a.kind === "diameter"));
+      keys.push(...circleKeys(v, c, a.kind === "diameter").flatMap((k) => bySide(v, k)));
       if (a.kind === "radius") keys.push(...torusKeys(views, v, c));
       return keys;
     }
     const lc = linCircle(v, a);
-    if (lc) keys.push(...circleKeys(v, lc, true));
+    if (lc) keys.push(...circleKeys(v, lc, true).flatMap((k) => bySide(v, k)));
     else keys.push(...sideDiaKeys(v, a));
     return keys;
   }
   if (a.type === "callout") {
     const c = v ? calloutCircle(v, a) : null;
     // stejné díry rovnoměrně na dvou roztečných kružnicích (20× Ø18 a 12× Ø18) jsou dvě skupiny – popis patří své kružnici
-    const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : "";
-    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`);
+    const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : v && !c && EQS_RE().test(a.lines[0] ?? "") ? rowPlane(v, a.tip) : "";
+    const text = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`;
+    // slepé díry z protilehlých stran (2× M6 ↧22 shora a 2× M6 ↧22 zespodu) jsou různé díry, i když leží proti sobě: popis platí
+    // jen pro stranu, ze které se pohled dívá; popis mimo kružnici stranu neurčuje, a proto se porovná se všemi
+    const blind = BLIND_RE.test(a.lines.join(" "));
+    const side = blind && v && (c || a.circle || onCircle(v, a.tip)) ? sideOf(v) : null;
+    keys.push(...(!blind ? [text] : side ? [`${text}@${side}`] : ["0+", "0-", "1+", "1-", "2+", "2-"].map((x) => `${text}@${x}`)));
     if (v && c) {
-      keys.push(...circleKeys(v, c, !c.rad));
+      keys.push(...circleKeys(v, c, !c.rad).flatMap((k) => (!k.startsWith("O:") ? [k] : side ? [`${k}~${side}`] : bySide(v, k))));
       if (c.rad) keys.push(...torusKeys(views, v, c));
     }
   }

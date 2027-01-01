@@ -16,7 +16,8 @@ type Dim = Extract<DrawingAnnotation, { type: "dim" }>;
 const own = (a: DrawingAnnotation): a is Dim => a.type === "dim" && (!!a.auto || !!a.filled) && !a.text && !isAuxDim(a) && !dimTolOf(a) && !(a as { ord?: unknown }).ord;
 /** hodnota, kterou konstruktér zadá (celé a půl milimetry) */
 const plain = (v: number) => Math.abs(v * 2 - Math.round(v * 2)) < 1e-3;
-const asAux = (a: Dim): DrawingAnnotation => ({ ...a, prefix: `(${a.prefix ?? ""}`, suffix: `${a.suffix ?? ""})` });
+// `paren` = závorku dal program nebo uživatel, ne Chytré kóty – přežije přegenerování po změně rozvržení listu
+const asAux = (a: Dim): DrawingAnnotation => ({ ...a, prefix: `(${a.prefix ?? ""}`, suffix: `${a.suffix ?? ""})`, ...(a.auto ? { paren: true } : {}) });
 
 export type Freed = { anns: DrawingAnnotation[]; r: DimCompleteResult; /** původní id → kóta v závorce */ made: DrawingAnnotation[] };
 /** `chains(anns)` = uzavřené délkové řetězce (id členů); `mine` = kóty doplněné právě teď (značku „doplněno“ dostanou až potom) */
@@ -25,6 +26,8 @@ export function openChains(views: readonly PlacedView[], anns0: readonly Drawing
   let r = r0;
   const made: DrawingAnnotation[] = [];
   const free = (a: DrawingAnnotation) => own(mine.has(a.id) ? ({ ...a, filled: true } as DrawingAnnotation) : a);
+  /** řetězec smí otevřít i kóta, kterou zapsal agent: kontrola mu dřív radila přesně tuto úpravu (kóty člověka zůstanou) */
+  const byAgent = (a: DrawingAnnotation) => free(a) || (a.by === "agent" && own({ ...a, filled: true } as DrawingAnnotation));
   const val = (a: DrawingAnnotation) => dimValue([...views], a as Dim);
   const over = (x: DimCompleteResult, l: readonly DrawingAnnotation[]) => (x.overdet?.length ?? 0) + chains(l).length;
   const attempt = (a: DrawingAnnotation): boolean => {
@@ -49,7 +52,7 @@ export function openChains(views: readonly PlacedView[], anns0: readonly Drawing
   }
   for (let guard = 0; guard < 12; guard++) {
     const hit = chains(anns).some((ids) => {
-      const l = anns.filter((a) => ids.includes(a.id) && free(a)).sort((a, b) => Number(plain(val(a))) - Number(plain(val(b))) || val(b) - val(a));
+      const l = anns.filter((a) => ids.includes(a.id) && byAgent(a)).sort((a, b) => Number(free(b)) - Number(free(a)) || Number(plain(val(a))) - Number(plain(val(b))) || val(b) - val(a));
       return l.some(attempt);
     });
     if (!hit) break;

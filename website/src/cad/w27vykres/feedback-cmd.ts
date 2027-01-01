@@ -4,6 +4,7 @@
  */
 import type { RawTok } from "../agent-drawing";
 import type { DrawingOptions, DrawingResult } from "../drawing";
+import { closeChains } from "../w28hlaseni/close-chains";
 import { annLabel, dimValue, shortId, resolveAnns } from "../drawing-marks";
 import { tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation, DrawingDoc } from "../types";
@@ -66,9 +67,12 @@ export async function applyFeedback(ctx: { doc: CadDoc; sheet: () => DrawingDoc;
     }
     const r = arrangeAnns(res, ctx.sheet().annotations, o, true);
     if (r.moved.length) ctx.put({ ...ctx.sheet(), annotations: r.anns });
+    const ch = closeChains(ctx.doc, res, ctx.sheet().annotations, ctx.sheet().options as Partial<DrawingOptions>);
+    if (ch.made.length) ctx.put({ ...ctx.sheet(), annotations: ch.anns });
+    const aux = ch.made.length ? [tr("  do závorky (rozměr určují i jiné kóty, R18b): {0}", ch.made.map((a) => annLabel(res.views, a)).join(" · "))] : [];
     const left = overlapsOn(res, ctx.sheet().annotations).total;
-    if (!before && !left && !r.moved.length) return { log: [tr("ℹ na listu se nic nepřekrývá")], changed: false };
-    return { log: [tr("✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}", before, left, [...(views ? [tr("pohledy")] : []), ...r.moved.map(ref)].join(", ") || "0"), ...(left ? [tr("⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)")] : [])], changed: true };
+    if (!before && !left && !r.moved.length && !aux.length) return { log: [tr("ℹ na listu se nic nepřekrývá")], changed: false };
+    return { log: [tr("✓ list uspořádán: překryvů {0} → {1}, přesunuto {2}", before, left, [...(views ? [tr("pohledy")] : []), ...r.moved.map(ref)].join(", ") || "0"), ...(left ? [tr("⚠ zbylé překryvy: větší formát nebo menší měřítko (výkres auto, výkres A3)")] : []), ...aux], changed: true };
   }
   if (cmd.op === "changes") {
     const c = ctx.sheet().changes ?? [];

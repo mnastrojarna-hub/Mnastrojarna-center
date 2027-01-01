@@ -18,6 +18,7 @@
  * nekótují; hodnoty jsou z přesné geometrie (poloměr plochy, souřadnice roviny), ne z promítnutí. Co se z tělesa poznat
  * nedá (šikmé plochy, obecné kužely, plochy volného tvaru), výsledek vypíše jako „nezkontrolováno“ – nikdy ✓.
  */
+import { roundReqs } from "./w28audit/round-reqs";
 import { axisIndexOf } from "./w28rychlost/axis-index";
 import { textReq } from "./w28motor/text-req";
 import { derivedAngle, roundCorners } from "./w27vykres/angle-or-length";
@@ -234,9 +235,12 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   // koncové oblouky drážky ze skici: určuje je šířka drážky (položka z historie `arcEnds` – kóta šířky nebo R / Ø oblouku),
   // nejsou samostatné zaoblení „2× R“ (RES6-VD2-KAPSA: kóta šířky drážky jinak R nesplnila a Chytré kóty drážky neprošly)
   const slotArc = (c: GCyl) => !isFull(c) && hist.some((q) => !!q.arcEnds && eq(q.arcEnds.r, c.r) && Math.abs(Math.abs(dot(q.arcEnds.dir, c.dir)) - 1) < 1e-6 && q.arcEnds.centers.some((p) => axisDist(p, c.p, c.dir) < 0.01));
+  // čep s vnějším závitem: Ø určuje označení závitu, poloha osy čepu na dílu se ale kótovat musí (závitový čep na desce)
+  const shanks: GCyl[] = [];
   for (const c of g.cyls) {
     // vlna 26: souosá s dírou je jen vnitřní plocha (zahloubení); vnější oblouk oka R15 nebo Ø nálitku kolem díry se kótuje
     const covered = (!c.ext && coaxialHole(holes, c.p, c.dir)) || (c.ext && threads.some((t) => eq(t, 2 * c.r))) || slotArc(c);
+    if (covered && c.ext && isFull(c) && !shanks.some((a) => sameAxis(a, c))) shanks.push(c);
     if (covered) continue;
     if (zones.length && inTeeth(c, isFull(c))) continue;
     // KT28-10: zbytek obvodu trubky mezi spoji (souosý s jejím celým válcem téhož Ø) není zaoblení „3× R14“ – patří k Ø28
@@ -272,6 +276,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       }));
   for (const t of g.tori) {
     if (zones.length && inTeeth({ p: t.p, dir: t.dir, r: t.R, box: t.box }, false)) continue;
+    // prstenec, který jiný prvek rozdělil na úseky, má průřez jeden („R3“, ne „2× R3“)
+    if (t.tube && g.tori.some((x) => x !== t && x.tube && x.face < t.face && eq(x.r, t.r) && eq(x.R, t.R) && eq(x.t, t.t) && sameAxis(x, t))) continue;
     const key = fmt(t.r);
     const e = rounds.get(key) ?? { r: t.r, cyls: [], tori: [] };
     e.tori.push(t);
@@ -299,9 +305,13 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     const pt = add(t.p, mul(t.dir, t.t));
     reqs.push({ id, kind: "size", label: tr("poloha středu zápichu R{0} – Ø{1}", fmt(t.r), fmt(2 * t.R)), source: src([], [t.face]), dim: "dia", value: 2 * t.R, byValue: true, coneEnd: { c: pt, dir: t.dir, r: t.R }, status: "missing" });
   }
+  // AU28-26, AU28-30: kulové plochy a oříznuté prstence
+  const ownRound = roundReqs(g, box, facesText, (k, c) => histAt(k, c) || reqs.some((q) => q.kind === "pos" && q.axis === k && eq(q.value, c)), hist);
+  reqs.push(...ownRound.reqs);
   for (const [key, e] of rounds) {
     const faces = [...e.cyls.map((c) => c.face), ...e.tori.map((t) => t.face)];
-    const n = faces.length;
+    // oblouky jednoho válce rozděleného výřezem (okno klece otevřené dovnitř i ven) jsou jeden tvar, ne dva
+    const n = e.cyls.filter((c, i) => !e.cyls.slice(0, i).some((x) => x.ext === c.ext && coax(x, c))).length + e.tori.length;
     reqs.push({ id: `brep:round:${key}`, kind: "size", label: `${n > 1 ? `${n}× ` : ""}R${fmt(e.r)}`, source: src(named(names.fillet, e.r), faces), dim: "rad", value: e.r, entity: { t: "round", faces }, brepGeom: { cyls: e.cyls, tori: e.tori }, status: "missing" });
   }
   // obalový vnější válec (hlavy zubů kola, největší Ø hřídele / příruby): jeho Ø sahá na obou kolmých osách po kraj dílu –
@@ -336,10 +346,17 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       unchecked.push(tr("poloha šikmé osy Ø{0} ({1})", fmt(2 * e.r), facesText(faces)));
       continue;
     }
-    // poloha osy na obou kolmých osách (souřadnice kraje dílu = základna, nepožaduje se)
+    axisPos(axes, e.k, faces);
+  }
+  for (const c of shanks) {
+    const k = axisK(c.dir)?.k;
+    if (k !== undefined) axisPos([c], k, [c.face]);
+  }
+  // poloha osy na obou kolmých osách (souřadnice kraje dílu = základna, nepožaduje se)
+  function axisPos(axes: readonly GCyl[], ka: number, faces: number[]) {
     for (const a of axes)
       for (const k of [0, 1, 2] as const) {
-        if (k === e.k) continue;
+        if (k === ka) continue;
         const c = a.p[k];
         if (isBound(k, c) || histAt(k, c)) continue;
         if (reqs.some((q) => q.kind === "pos" && q.axis === k && eq(q.value, c))) continue;
@@ -655,7 +672,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   const sbArea = [...(names.setbackFaces ?? [])].reduce((t, fs) => t + fs.reduce((u, o) => u + o.area, 0), 0);
   // rovinné boky zubů kruhového pole (spline) určuje popis pole
   const ringFlats = (g.others ?? []).filter((o) => rings.covered.has(o.face));
-  const other = g.otherArea - sbArea - ringFlats.reduce((t, o) => t + o.area, 0);
+  const other = g.otherArea - sbArea - ownRound.area - ringFlats.reduce((t, o) => t + o.area, 0);
   if (other > 1e-6) unchecked.push(tr("plochy volného tvaru (spline, šroubovice) – {0} mm²", fmt(Math.round(other))));
   return { reqs, unchecked, ringFaces: rings.covered };
 }
@@ -964,11 +981,13 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
   const credit = (i: number, tol: string, faces: number[], count: number) => {
     o.take(q, i, tol);
     faces.forEach((x) => hitFaces.add(x));
-    counted += Math.max(count, faces.length);
+    counted += Math.max(count, faces.filter((x) => !twins.includes(x)).length);
   };
   const cylAxes: GCyl[] = [];
   for (const c of t === "cyl" ? (g.cyls ?? []) : []) if (!cylAxes.some((a) => sameAxis(a, c))) cylAxes.push(c);
-  const n = t === "cyl" ? cylAxes.length : q.entity!.faces.length;
+  // oblouky jednoho válce rozděleného výřezem jsou jeden kus (popis „12× R2,5“, ploch je 24)
+  const twins = t === "round" ? (g.cyls ?? []).filter((c, i, l) => l.slice(0, i).some((x) => x.ext === c.ext && eq(x.r, c.r) && sameAxis(x, c))).map((c) => c.face) : [];
+  const n = t === "cyl" ? cylAxes.length : q.entity!.faces.length - twins.length;
   if (t === "chamfer") {
     for (const x of f.cham) {
       const legsOk = (g.legs ?? []).some((l) => eq(l, x.value)) && (g.ang === undefined || Math.abs(x.ang - g.ang) < 0.6 || Math.abs(90 - x.ang - g.ang) < 0.6);
@@ -1007,7 +1026,7 @@ function matchSize(q: DimReq, f: Facts, views: readonly CheckView[], o: { baked:
     }
   }
   q.view ??= viewOf(q, views);
-  const have = Math.max(counted, hitFaces.size);
+  const have = Math.max(counted, [...hitFaces].filter((x) => !twins.includes(x)).length);
   q.have = Math.min(have, n);
   if (have >= n) {
     q.status = "ok";

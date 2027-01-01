@@ -242,14 +242,17 @@ export function balloonOrder(p: RbPage, views: Record<string, string> = {}): str
   return [...groups.values()].flatMap((g) => ringDisorder(g) ?? []).join(" · ") || null;
 }
 
+/** čáru kreslí program sám a list je spočítaný z nynějšího modelu – přepočet dá totéž, rada ho proto neposílá dokola (AU28-07) */
+const noCommand = (what: string): string => tr("čáru kreslí MCAD sám, příkazem ji opravit nejde – nahlaste: nahlásit \"{0}\"", what);
+
 export function normFinds(p: RbPage, x: NormInfo, dims: Parameters<typeof longChain>[0] = [], material: string | null = null, assembly = false): NormFind[] {
   const out: NormFind[] = [];
   const hw = hatchedWhole(p, x.whole ?? []);
   if (hw.length) out.push({ pts: 6, text: tr("součást šrafovaná v podélném řezu, ač se podélně neřeže (ISO 128): {0}", hw.join(", ")), fix: tr("sestava komponenta \"{0}\" řez ne", hw[0]) });
   const bt = bareThreads(p, x.threads ?? []);
-  if (bt.length) out.push({ pts: 6, text: tr("závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×", bt.length), fix: "výkres přepočítat" });
+  if (bt.length) out.push({ pts: 6, text: tr("závit bez tenké 3/4 kružnice druhého průměru (ISO 6410): {0}×", bt.length), fix: noCommand(tr("závit bez tenké kružnice")) });
   const ax = strayAxes(p);
-  if (ax) out.push({ pts: 6, text: tr("osa v plném materiálu řezu – díra, kterou řez neprochází: {0}×", ax), fix: "výkres přepočítat" });
+  if (ax) out.push({ pts: 6, text: tr("osa v plném materiálu řezu – díra, kterou řez neprochází: {0}×", ax), fix: noCommand(tr("osa v plném materiálu řezu")) });
   for (const d of (x.deepTaps ?? []).slice(0, 1)) out.push({ pts: 3, text: tr("{0}: závit až na dno díry {1} mm nejde vyříznout – chybí hloubka předvrtání (závit nejvýš asi {2})", d.name, d.depth, d.len), fix: `upravit "${d.name}" threadDepth=${d.len}` });
   if (x.missed) out.push({ pts: 2, text: tr("řez neukazuje díry: {0} – doplňte lomený nebo další řez", x.missed.what), fix: x.missed.cmd });
   const dv = inlineDevs(p);

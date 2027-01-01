@@ -12,7 +12,7 @@ export type GAxis = { /** jednotkový směr (největší složka kladná) */ dir
 export type GBox = [Vec3, Vec3];
 export type GCyl = GAxis & { r: number; t0: number; t1: number; /** vnější plocha (materiál uvnitř) */ ext: boolean; area: number; face: number; /** úhel plochy kolem osy [rad] z plochy (2π = celý válec; méně = zaoblení, konec drážky) */ sweep?: number; box?: GBox };
 export type GCone = GAxis & { t0: number; t1: number; r0: number; r1: number; ext: boolean; area: number; face: number; box?: GBox };
-export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox; /** toroidní drážka / výstupek (obě okrajové kružnice na stejném poloměru) – poloha podél osy se kótuje */ groove?: true };
+export type GTorus = GAxis & { /** střed (t podél osy) */ t: number; R: number; r: number; area: number; face: number; box?: GBox; /** toroidní drážka / výstupek (obě okrajové kružnice na stejném poloměru) – poloha podél osy se kótuje */ groove?: true; /** celý obvod průřezu (prstenec, ne zaoblení hrany) */ tube?: true; /** úhel prstence kolem osy [rad] */ sweep?: number };
 export type GPlane = { n: Vec3; c: Vec3; area: number; face: number; /** poloměry kruhových hran (střed, poloměr) */ circles: { c: Vec3; r: number }[]; box?: GBox };
 /**
  * Plocha mimo roviny, válce, kužele a anuloidy (sečtená v `otherArea`): druh plochy jádra (BSPLINE_SURFACE, BEZIER_SURFACE,
@@ -132,6 +132,37 @@ function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
   return [a[0] + s[0], a[1] + s[1], a[2] + s[2]];
 }
 
+/**
+ * Přesný anuloid z parametrů plochy (AU28-26). Z kruhových hran nejde, když prstenec ořízla rovina přes osu: zbyly jen kružnice
+ * průřezu a vyšel „R0“, nebo plocha skončila mezi volnými tvary. P(u, v) = O + (R + r·cos v)·(cos u·X + sin u·Y) + r·sin v·Z.
+ */
+function torusOf(f: r.Face): (GAxis & { t: number; R: number; r: number; tube: boolean; sweep: number }) | null {
+  type P = { X(): number; Y(): number; Z(): number; delete?(): void };
+  const oc = r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { Value(u: number, v: number): P; delete(): void } };
+  const ad = new oc.BRepAdaptor_Surface(f.wrapped, false);
+  const at = (u: number, v: number): Vec3 => {
+    const q = ad.Value(u, v);
+    const out = pnt(q);
+    q.delete?.();
+    return out;
+  };
+  try {
+    const [a, b, i, h] = [at(0, 0), at(Math.PI, 0), at(0, Math.PI), at(0, Math.PI / 2)];
+    const O = mul([a[0] + b[0], a[1] + b[1], a[2] + b[2]], 0.5);
+    const rr = len(sub(a, i)) / 2;
+    const R = len(sub(a, b)) / 2 - rr;
+    const mid = mul([a[0] + i[0], a[1] + i[1], a[2] + i[2]], 0.5);
+    if (!(rr > 1e-9) || !(R > 1e-9)) return null;
+    const ax = normAxis(O, mul(sub(h, mid), 1 / rr));
+    const uv = f.UVBounds;
+    return { ...ax, t: dot(sub(O, ax.p), ax.dir), R, r: rr, tube: uv.vMax - uv.vMin > 1.9 * Math.PI, sweep: uv.uMax - uv.uMin };
+  } catch (e) {
+    noteBug(e, "drawing-dims-geom.torus");
+    return null;
+  } finally {
+    ad.delete();
+  }
+}
 /** střed a poloměr kulové plochy */
 function ballOf(f: r.Face): Pick<GOther, "ball"> {
   const oc = r.getOC() as unknown as { BRepAdaptor_Surface: new (f: unknown, restr: boolean) => { Sphere(): { Radius(): number; Location(): { X(): number; Y(): number; Z(): number } }; delete(): void } };
@@ -227,6 +258,11 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
         return;
       }
       const { pts, circles } = edgeInfo(f);
+      const ring = type === "TORUS" ? torusOf(f) : null;
+      if (ring?.tube && ring.sweep < 2 * Math.PI - 1e-3) {
+        out.tori.push({ dir: ring.dir, p: ring.p, t: ring.t, R: ring.R, r: ring.r, area, face: index, tube: true, sweep: ring.sweep, ...(boxOf(pts) ? { box: boxOf(pts) } : {}) });
+        return;
+      }
       const mid = V(f.pointOnSurface(0.5, 0.5));
       const nrm = V(f.normalAt(f.pointOnSurface(0.5, 0.5)));
       const radialOf = (ax: GAxis, q: Vec3) => sub(sub(q, ax.p), mul(ax.dir, dot(sub(q, ax.p), ax.dir)));

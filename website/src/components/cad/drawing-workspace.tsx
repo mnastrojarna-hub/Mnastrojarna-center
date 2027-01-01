@@ -30,6 +30,7 @@ import { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants, type DimVariantKey } f
 import { DimValueDialog } from "./w26rodina/dim-value"; // R26-03
 import { sheetMemory } from "./w26rodina/view-memory"; // R26-01
 import { sheetsSig } from "@/cad/w26rodina/sheet-sig";
+import { reattachTo } from "@/cad/w28hlaseni/reattach";
 import { attachRef, rebindDim, settleDim, userDimAttach } from "@/cad/drawing-dim-attach";
 import { hasDrawnSprings, threadsOfDoc } from "@/cad/drawing-doc";
 import { gearTablesOf } from "@/cad/gears/data";
@@ -45,7 +46,7 @@ import { ReferencePanel } from "./reference-panel";
 import { JobLinks } from "./w26menu/job-links"; // vlna 26 (AU26-06): zdroje kót, ověření výstupu, předání
 import { refSource, refState } from "@/cad/reference/gate";
 import { DimRulesBlock } from "./dim-rules-block";
-import { annLabel, dimValue, patchAnn, shortId } from "@/cad/drawing-marks";
+import { makeManualDim, annLabel, dimValue, patchAnn, shortId } from "@/cad/drawing-marks";
 import { freezeAnnNos } from "@/cad/w25e/ann-ids";
 import { CenterCheckBlock } from "./center-check-block";
 import { centerMarkAnn, pickArc } from "@/cad/drawing-centers-cmd";
@@ -65,6 +66,7 @@ import { cn } from "@/lib/cn";
 import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, VIEW_TOOLS, ViewToolActive, ViewToolsOverlay, ViewToolsSection, type ViewTool } from "./drawing-views-panel";
+import { closeChains } from "@/cad/w28hlaseni/close-chains";
 import { arrangeAnns, arrangeViews, layoutSig, settleAnn } from "@/cad/w27vykres/arrange";
 import { blockedText, roomForRows, roomText, rowHits, slideTexts, smartKeys, takeOver } from "@/cad/w27vykres/neat";
 import { DrawingBar, type BarItem } from "./w27vykres/bar"; // vlna 27 (VM27-09): pás výkresu a okna nastavení
@@ -916,7 +918,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       return flash(tr("Pohledy by ležely přes sebe – postaveny na volné místo. Tažením je posunete jinam."));
     }
     const r = arrangeAnns(res, ann, opts, true);
-    if (r.moved.length) (setAnn(r.anns), markDirty());
+    const ch = closeChains(doc, res, r.anns, opts); // uzavřený řetězec: nadbytečná kóta do závorky
+    if (r.moved.length || ch.made.length) (setAnn(ch.anns), markDirty());
     flash(!r.before ? tr("Na listu se nic nepřekrývá.") : r.after ? tr("Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.", r.after) : tr("Hotovo, na listu se nic nepřekrývá (přesunuto {0}).", r.moved.length));
   };
   /** stav kót a poznámek vůči aktuální geometrii (ztracená hrana / kružnice, pohled mimo list) */
@@ -934,6 +937,23 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   const od = useMemo(() => (mid && saved ? sheetOutdated(doc, saved, mid) : null), [doc, mid, saved]);
   /** osiřelé kóty: geometrie po změně modelu zanikla – červeně a v seznamu s „Připojit jinam“ */
   const orphans = useMemo(() => (res ? orphanDims(res.views, ann) : []), [res, ann]);
+  /** AU28-09: tlačítko „Připojit k …“ – totéž, co radí text příkazem `výkres kóta … místo aN` */
+  const orphanOffer = (x: (typeof orphans)[number]) => {
+    const r = res ? reattachTo(res.views.find((v) => v.key === x.ann.view), x.ann, attachRef(x), 1)[0] : undefined;
+    if (!res || !r) return undefined;
+    return {
+      label: r.label,
+      apply: () => {
+        try {
+          const nb = rebindDim(x.ann, { ...(makeManualDim(res, opts, r.dim).ann as DimAnn), id: x.ann.id });
+          setAnn((l) => l.map((a) => (a.id === x.ann.id ? nb : a)));
+          markDirty();
+        } catch (e) {
+          flash(e instanceof Error ? e.message : String(e));
+        }
+      },
+    };
+  };
   const recomputeNow = (how: "user" | "auto" = "user") => {
     if (!res || !mid || !fresh.current || !onDrawingsChange) return;
     const r = recomputeSheet(sheetDoc(), res.views, mid, doc);
@@ -2060,7 +2080,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       {!autoRc && <OutdatedBanner strip od={od} busy={busy} onRecompute={onDrawingsChange ? () => recomputeNow("user") : undefined} />}
       {/* R15b: osiřelé kóty (geometrie po změně modelu zanikla) – červeně, „Připojit jinam“ / „Smazat“ */}
       <OrphanStrip
-        items={orphans.map((x) => ({ id: x.ann.id, ref: attachRef(x), label: dimLabel(x.ann, x.was), view: annViewName(x.ann.view, opts) }))}
+        items={orphans.map((x) => ({ id: x.ann.id, ref: attachRef(x), label: dimLabel(x.ann, x.was), view: annViewName(x.ann.view, opts), offer: orphanOffer(x) }))}
         picking={repickDim}
         onAttach={startRepick}
         onDelete={(id) => {

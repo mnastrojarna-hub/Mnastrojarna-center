@@ -20,6 +20,8 @@ import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 import { badFaceFeatures } from "./w28nalezy/bad-face-owner";
+import { badPlaces, touchPlaces } from "./w28audit/bad-places";
+import { exactSound, soundOf } from "./w28audit/heal";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /**
@@ -66,6 +68,9 @@ export type KernelShapeStats = {
   devSamples?: number;
   /** soubor: prvky dílu, které vytvořily vadné plochy (MT28-18) */
   badFeatures?: string[];
+  /** soubor: kde vadné plochy leží; model: body, kde se plochy jen dotýkají (ZV28-02) */
+  badPlaces?: string[];
+  touchPlaces?: string[];
   /** soubor STEP: zpřesnění p-křivek při zápisu (hlavička, formats/step-pcurves.ts) – hran, p-křivek, odchylka před / po [mm] */
   refinedEdges?: number;
   refinedPcurves?: number;
@@ -308,7 +313,15 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
   let body: r.AnyShape | null = await shapeOfDoc(doc);
   if (!body) throw new Error(tr("Model je prázdný."));
   // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
-  const modelStats = shapeStats(body, true, full, exactMax);
+  let modelStats = shapeStats(body, true, full, exactMax);
+  if (modelStats.validExact === false && exactSound(body).valid) {
+    const sound = soundOf(body);
+    if (sound) {
+      free(body);
+      body = sound;
+      modelStats = shapeStats(body, true, full, exactMax);
+    }
+  }
   try {
     modelStats.maxTol = maxTolerance(body);
   } catch (bug0) {
@@ -332,6 +345,7 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     if (rt && fileStats.badFaceIds?.length) {
       const at = await badFaceFeatures(doc, file, fileStats.badFaceIds);
       if (at.length) fileStats.badFeatures = at;
+      fileStats.badPlaces = badPlaces(file, fileStats.badFaceIds);
     }
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
     if (fileStats.validExact === false) {
@@ -341,7 +355,10 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
           free(file);
           file = null;
           body = await shapeOfDoc(doc);
-          if (body) Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+          if (body) {
+            Object.assign(modelStats, { devMax: edgeDeviation(body, rt.dev.n).max, devSamples: rt.dev.n });
+            fileStats.touchPlaces = touchPlaces(body);
+          }
         }
       } catch (bug0) {
         noteBug(bug0, "export-verify.exportStats.2");

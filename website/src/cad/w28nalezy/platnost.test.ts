@@ -1,10 +1,16 @@
 /** MT28-17 a MT28-21: „platné“ až po přesné kontrole; zesílení ostře zalomené plochy se odmítne hned. */
 import fs from "node:fs";
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { levelsText } from "../feature-levels";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
+
+// Sedlo s dutinou stavba od AU28-27 sama zpřesní (w28audit/heal.test.ts). Tady jde o hlášení tělesa, které opravit nejde – oprava je vypnutá.
+vi.mock("../w28audit/heal", async () => {
+  const { exactCheck } = await import("../check");
+  return { exactSound: exactCheck, soundOf: () => null };
+});
 
 const sample = (n: string) => fs.readFileSync(path.join(__dirname, "vzorky", n), "utf8");
 type Run = Awaited<ReturnType<typeof runReal>>;

@@ -50,6 +50,7 @@ import { connectionDims } from "./asm";
 import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
 import { detailLetters } from "../w28vykresy2/letters";
+import { closeChains } from "../w28hlaseni/close-chains";
 import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
@@ -138,7 +139,7 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
       }
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
   } else if (fill) {
-    anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
+    anns = closeChains(doc, res, connectionDims(doc, res, sheetOptions(sheet), anns).anns, sheetOptions(sheet)).anns;
     sheet = { ...sheet, annotations: anns };
   }
   // zbylé překryvy (delší text s tolerancí mezi vynášecími čarami, N22-10): kóty se přesunou do volných poloh
@@ -243,8 +244,10 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   const o0 = sheetOptions(s0);
   // vlastní poznámky uživatele a úpravy vygenerovaných kót (tolerance, text) zůstávají; ostatní vygenerované a doplněné
   // kóty se rozmístí znovu – kóty starého listu by jinak volbu pohledů a měřítka ovlivnily (list z menu ≠ list z příkazu)
-  const own = s0.annotations.filter((a) => !(a as { filled?: true }).filled && !isProposal(a) && (!a.auto || userEdited(a))).map((a) => {
-    if (!a.auto || !a.placed) return a;
+  // doplněná kóta (dokótování) s tolerancí nebo textem už je předpis, ne jen výplň listu (AU28-19: „8 JS9“ se změnilo na „8“)
+  const filled = (a: DrawingAnnotation) => !!(a as { filled?: true }).filled;
+  const own = s0.annotations.filter((a) => !isProposal(a) && ((!a.auto && !filled(a)) || userEdited(filled(a) ? { ...a, placed: undefined } : a))).map((a) => {
+    if ((!a.auto && !filled(a)) || !a.placed) return a;
     const { placed: _p, ...q } = a; // poloha patří ke starému rozmístění; tolerance a text kóty zůstávají
     void _p;
     return q as DrawingAnnotation;

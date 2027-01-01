@@ -6,7 +6,8 @@
 import type { PartLookup } from "../asm-refresh";
 import type { DrawingResult, DText } from "../drawing";
 import { exportSheets, renderSheet } from "../drawing-export";
-import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
+import { sheetOptions, type DrawingCompute, type DrawingExtras } from "../drawing-agent";
+import { sheetDimCheck } from "../drawing-dimcheck";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import { docLevel, levelExtras } from "../w26podsestavy/bom-level";
@@ -14,7 +15,7 @@ import { partSheets, sheetStateText, type PartSheet } from "./attach";
 
 type Page = Pick<DrawingResult, "sheet" | "polys" | "texts" | "warnings"> & { frameRect?: DrawingResult["frameRect"] };
 export const PREVIEW_UNIT = "state:preview";
-export const previewStamp = (missing: number): string => (missing ? tr("JEN PRO KONTROLU – NENÍ PRO VÝROBU · díly bez platného výkresu: {0} (seznam na konci)", missing) : tr("JEN PRO KONTROLU – NENÍ PRO VÝROBU"));
+export const previewStamp = (missing: number, incomplete = false): string => (incomplete ? tr("NEÚPLNÉ – JEN PRO KONTROLU, NENÍ PRO VÝROBU (seznam na konci)") : missing ? tr("JEN PRO KONTROLU – NENÍ PRO VÝROBU · díly bez platného výkresu: {0} (seznam na konci)", missing) : tr("JEN PRO KONTROLU – NENÍ PRO VÝROBU"));
 
 function stamped<T extends Page>(p: T, text: string): T {
   const fr = p.frameRect ?? { x: 20, y: 10, w: p.sheet.w - 30, h: p.sheet.h - 20 };
@@ -42,7 +43,7 @@ function wrap(s: string, w: number, size: number): string[] {
 }
 
 /** strany A4 na výšku: díly bez platného výkresu (pozice, název, číslo, ks, stav) a ostatní otevřené body */
-export function listPages(title: string, parts: readonly (PartSheet & { pos?: number })[], open: readonly string[]): Page[] {
+export function listPages(title: string, asm: boolean, parts: readonly (PartSheet & { pos?: number })[], open: readonly string[]): Page[] {
   const [W, H, L, R, T, B] = [210, 297, 20, 200, 10, 287];
   const pages: Page[] = [];
   let p!: Page;
@@ -61,8 +62,10 @@ export function listPages(title: string, parts: readonly (PartSheet & { pos?: nu
     if (y + h > B - 4) open1();
   };
   open1();
-  text(L + 4, parts.length ? tr("Díly bez platného výkresu ({0})", parts.length) : tr("Všechny vyráběné díly mají platný výkres."), { bold: true, size: 3.5 });
-  y += 6;
+  if (asm) {
+    text(L + 4, parts.length ? tr("Díly bez platného výkresu ({0})", parts.length) : tr("Každý vyráběný díl má výkres ze stejné geometrie."), { bold: true, size: 3.5 });
+    y += 6;
+  } else if (!open.length) text(L + 4, tr("Bez otevřených bodů."), { bold: true, size: 3.5 });
   const col = [L + 4, L + 14, L + 66, L + 104, L + 114];
   if (parts.length) {
     [tr("Poz."), tr("Název"), tr("Číslo výkresu"), tr("Ks"), tr("Stav")].forEach((s, i) => text(col[i], s, { size: 2.5, bold: true }));
@@ -99,9 +102,9 @@ export type CheckPreview = { sheets: Page[]; missing: PartSheet[]; open: string[
 
 /** listy sestavy s razítkem + seznam; výrobní kontroly se neobcházejí – co by export odmítl, je v seznamu otevřených bodů */
 export async function checkPreview(d: CadDoc, compute: DrawingCompute, extras: DrawingExtras, partOf?: PartLookup): Promise<CheckPreview> {
-  if (d.kind !== "assembly") throw new Error(tr("kontrolní náhled je jen u sestavy – list dílu exportujte příkazem výkres export pdf"));
-  if (!d.drawings?.length) throw new Error(tr("sestava nemá list – nejdřív výkres auto"));
-  const missing = partSheets(d, partOf, extras.subOf).filter((x) => x.state !== "ok");
+  const asm = d.kind === "assembly";
+  if (!d.drawings?.length) throw new Error(asm ? tr("sestava nemá list – nejdřív výkres auto") : tr("díl nemá list – nejdřív výkres auto"));
+  const missing = (asm ? partSheets(d, partOf, extras.subOf) : []).filter((x) => x.state !== "ok");
   const posOf = new Map((levelExtras(extras, docLevel(d)).bom ?? []).map((r) => [r.name, r.pos]));
   const open: string[] = [];
   const sheets: Page[] = [];
@@ -109,8 +112,11 @@ export async function checkPreview(d: CadDoc, compute: DrawingCompute, extras: D
   for (const i of idx) {
     const s = await renderSheet(d, i, compute, extras, {});
     sheets.push(s.out);
-    for (const w of s.warnings) open.push(idx.length > 1 ? `${s.name}: ${w}` : w);
+    // AU28-29: u dílu každý chybějící rozměr zvlášť a celým jménem, ne jen zkrácený souhrn
+    const miss = asm ? [] : (sheetDimCheck(d, s.out, s.anns, sheetOptions(d.drawings![i]))?.items ?? []).filter((q) => q.status === "missing" || q.status === "partial");
+    const gaps = miss.map((q) => tr("chybí kóta: {0}", q.label) + (q.why ? ` (${q.why})` : ""));
+    for (const w of [...s.warnings, ...gaps]) open.push(idx.length > 1 ? `${s.name}: ${w}` : w);
   }
-  const list = listPages(d.name, missing.map((m) => ({ ...m, ...(posOf.has(m.name) ? { pos: posOf.get(m.name) } : {}) })).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9)), [...new Set(open)]);
-  return { sheets: [...sheets, ...list].map((p) => stamped(p, previewStamp(missing.length))), missing, open: [...new Set(open)] };
+  const list = listPages(d.name, asm, missing.map((m) => ({ ...m, ...(posOf.has(m.name) ? { pos: posOf.get(m.name) } : {}) })).sort((a, b) => (a.pos ?? 1e9) - (b.pos ?? 1e9)), [...new Set(open)]);
+  return { sheets: [...sheets, ...list].map((p) => stamped(p, previewStamp(missing.length, !asm && open.length > 0))), missing, open: [...new Set(open)] };
 }

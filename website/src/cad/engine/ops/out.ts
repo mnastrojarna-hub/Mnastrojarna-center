@@ -146,9 +146,13 @@ async function saveProject(ctx: OpCtx, e: Emit, cmd: { name?: string; deliver?: 
   if (!f) return;
   f.modelRev = p.modelRev; // revize modelu v souboru i v řádku F (vlna 22, bod 12)
   if (!cmd.deliver) ctx.host.ui?.saved?.(d);
+  const names = await import("../../w28audit/file-names");
+  names.rememberFile(ctx.ws, p.name, d.name);
   const check = tr("  ✓ kontrola: projekt jde znovu otevřít – „{0}“, {1} {2}", p.docName, p.count, p.asm ? tr("komponent") : tr("prvků"));
   e.console(check);
   e.ok(check.trim().replace(/^✓\s*/, ""));
+  const other = names.otherNameText(p.name, d.name);
+  if (other) e.console(`  ${other}`);
   if (p.lost.length) e.code("out.lost-imports", { args: [p.lost.join(", ")] });
 }
 
@@ -293,7 +297,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   const d = runOf(ctx).doc;
   assertDrawable(d); // 2D výkres / prázdný model → ✗ s důvodem
   // PNG je rastr přes canvas – jen v prohlížeči
-  if (cmd.format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres export png")] });
+  if (cmd.format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres export png – v příkazovém řádku vyexportujte list jako PDF, SVG nebo DXF (výkres export pdf)")] });
   // „vše“ u sestavy s výkresy dílů v komponentách = všechny listy dokumentu (files.ts `sheetScope`)
   const scope = sheetScope(d, cmd.sheet);
   // nálezy tohoto exportu od prvního řádku: i ⚠ výchozího listu (22c kolo 7 – oponentura: dřív se `before` bralo až za ním,
@@ -419,7 +423,8 @@ async function checkPreviewCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind:
   const base = (cmd.name ?? `${d.name}`).replace(/\.pdf$/i, "");
   const f: Out = { name: outFileName(`${base}_JEN-PRO-KONTROLU`, "nahled", ["pdf"]), mime: "application/pdf", data: new Uint8Array(await blob.arrayBuffer()), format: "pdf-check" };
   if (!(await deliver(ctx, e, f, tr("kontrolní náhled, listů {0}", p.sheets.length), tr("PDF jen pro kontrolu – není pro výrobu"), cmd.deliver ?? "file", "note"))) return;
-  e.code("msg.note", { text: p.missing.length ? tr("díly bez platného výkresu ({0}): {1}", p.missing.length, p.missing.map((m) => `${m.name} – ${sheetStateText(m)}`).join("; ")) : tr("všechny vyráběné díly mají platný výkres") });
+  if (d.kind !== "assembly") return void e.code("msg.note", { text: p.open.length ? tr("otevřených bodů {0} – seznam je na konci PDF", p.open.length) : tr("bez otevřených bodů – výrobní PDF udělá výkres export pdf") });
+  e.code("msg.note", { text: p.missing.length ? tr("díly bez platného výkresu ({0}): {1}", p.missing.length, p.missing.map((m) => `${m.name} – ${sheetStateText(m)}`).join("; ")) : tr("každý vyráběný díl má výkres ze stejné geometrie; jestli jsou ty výkresy úplné, řekne výkres stav vše") });
 }
 
 type OutSheet = number | string | "all" | "doc";
