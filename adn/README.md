@@ -137,6 +137,7 @@ znovu.
 | 10 | **Pyramida učená v jedné síti: lehké otázky vyřídí vnořená malá část, těžké celek. Kolik výpočtu to ušetří při kvalitě celku?** (návrh majitele v naučené podobě) | vnořená rodina 0,5 / 1,5 / 3 mld. vah dorovná modely učené zvlášť (E1); malá část sama je o 5 až 10 bodů slabší; předání nikdo nezměřil (díra E-4) | pyramida jako úspora výpočtu beze ztráty; potom totéž ve 4 bitech | série G7 |
 | 11 | **Řešitel s malým učeným hodnotitelem proti jednomu většímu modelu stejné celkové velikosti; jak často hodnotitel přijme chybu vlastního řešitele** (návrh majitele v naučené podobě) | učený hodnotitel zvedá přesnost a šetří výpočet (E6); srovnání se stejně velkým jedním modelem chybí (díry E-6, E-7) | odborník a hodnotitel jako náhrada většího modelu | série G8 |
 | 12 | Dvě sítě učené tak, aby se doplňovaly (druhá se učí na chybách první a je trestána za stejné chyby), proti jedné síti stejné velikosti | +0,1 až +0,5 bodu u doučených modelů (E10); překryv chyb nikdo neuvádí (díra E-1) | hemisféry jako dvě sítě | série G9 |
+| 13 | **Organický růst: když je síť plná, zvětší se, místo aby přemazávala staré** (požadavek majitele pro finální model, 1. 1. 2027) | růst sítě do šířky a hloubky při zamčených starých vahách; signály plnosti v malých sítích (kapitola 5a) | růst přidáním vnějšího prstence kolem zamčeného jádra vnořené rodiny; signál plnosti v systému s pamětí; celá smyčka proti modelu, který měl konečnou velikost od začátku | série G10 |
 
 Pořadí práce po rešerši: běžící série G1 a G1b se dokončí. Potom série G2: hromada z převzatých dílů a na ní
 otázky 1 a 2. Potom jádro učené v hrubých vahách s pamětí (G3), samozdokonalování na skutečných otázkách (G4),
@@ -214,6 +215,40 @@ Z rešerše 1. 1. 2027 přebíráme navíc (dokument 16, oblast D):
 10. Systém se neučí proti hodnotiteli, který nezná správnou odpověď, a na vlastních výstupech bez vnější kontroly
     (slepé cesty D1 a D4).
 
+### Organický růst (požadavek majitele, 1. 1. 2027; platí pro finální model, ne pro dnešní zkoušky)
+
+Samozdokonalování nesmí skončit na velikosti, se kterou systém začal. **Když je paměť nebo síť plná, systém to musí
+sám poznat a zvětšit se**, místo aby novým učením přemazával staré znalosti. Malý model, který se dál učí a přitom
+zapomíná, je k ničemu. Růst má čtyři podoby: víc paměti faktů, víc výpočetního výkonu (další karta), širší síť,
+hlubší síť. Výzkumník zůstává u řízení: systém růst navrhne a doloží měřením, člověk ho schvaluje.
+
+| Co roste | Jak | Stav |
+|---|---|---|
+| Paměť faktů | přidá se místo; síť se nemění | plyne ze stavby: fakta jsou v paměti, ne ve vahách (prvek 2), takže nové znalosti staré nepřemazávají. Křivku přes velikost paměti měří série G4. |
+| Síť do šířky a do hloubky | nové váhy se přidají tak, aby síť po zvětšení počítala totéž co před ním; staré váhy se zamknou | existuje (rešerše 1. 1. 2027). Síť, která během učení od nuly roste do šířky i hloubky, dojde ke stejné chybě jako síť učená rovnou ve velké podobě s o 5 až 30 % menším výpočtem; staré váhy se přitom učí dál (modely do 0,76 mld. vah; [učení po stupních](https://arxiv.org/abs/2203.06211)). Rozšíření hotového modelu s 1 mld. vah při zamčených starých vahách: staré schopnosti zůstanou ([SCALE](https://arxiv.org/abs/2511.03270), [Grow, Don't Overwrite](https://arxiv.org/abs/2603.08647)); srovnání s modelem, který měl cílovou velikost od začátku, tam chybí. Růst z 253 na 857 mil. vah: [2607.14571](https://arxiv.org/abs/2607.14571) (čteno jen shrnutí). |
+| Kdy růst | signál „jsem plný“: nové učení začne stát staré znalosti, nebo se síť přestane umět učit | existuje v malém: sklon křivky chyby jako spouštěč růstu při učení od nuly (učení po stupních, do 0,76 mld. vah); dva signály plnosti a pauza po růstu ([NORACL](https://arxiv.org/abs/2604.27031), čteno jen shrnutí); skoky chyby ([LACE](https://arxiv.org/abs/2603.28611), malé umělé úlohy); [ztráta schopnosti učit se](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11338828/). Na jazykovém modelu s 1 mld. vah a víc žádná z nalezených prací spouštěč neověřila. |
+| Výkon | další karta, síť rozložená na víc karet | technika existuje; rozhoduje a platí člověk |
+| Stavba z menších dílů (návrh majitele, 1. 1. 2027) | systém jako schéma zapojení: menší místní sítě, každá se svou rychlou pamětí, propojené vrátky. Růst znamená přidat díl, ne přeučit celek. Zpětná vazba se nevrací celá: vrátí se jen část, které se kritika týká, a opravuje se jen ten díl. | nejblíž: směs odborníků s proměnným počtem odborníků (dokument 16, E3), výběr části sítě, paměť u dílu. Sedí na nový prvek 1 (jedna adresa vybere díl sítě i záznam v paměti). Rešerše k opravě jen kritizovaného dílu a k růstu po dílech se udělá před sérií. |
+
+Co je tu nové a co zkoumáme (otázka 13 v kapitole 4, série G10; po sériích G1 až G9):
+
+1. **Růst přidáním vnějšího prstence kolem zamčeného jádra** ve vnořené rodině ze série G7. Staré jádro zůstane beze
+   změny, takže staré znalosti přemazat nejde, a dál slouží jako rychlá malá část pyramidy. Otázka: dorovná takto
+   dorostlý model ten, který měl cílovou velikost od začátku? Autoři vnořené rodiny učili všechny části společně od
+   nuly; přidání části k hotové zamčené menší nezkoušeli ([2608.09703](https://arxiv.org/abs/2608.09703)).
+2. **Signál „jsem plný“ v systému s pamětí.** Fakta jdou do paměti, síť se plní jen dovednostmi a pravidly. Signál se
+   bere z pevné sady starých znalostí měřené po každém doučení.
+3. **Celá smyčka** plnit → poznat → zvětšit → pokračovat, proti modelu, který měl konečnou velikost hned, při
+   stejném výpočtu. Pro učení od nuly bez zamykání je výsledek známý (úspora 5 až 30 % výpočtu, viz tabulka); nové
+   je totéž se zamčeným jádrem, s pamětí a za provozu.
+
+Pojistky růstu (navazují na seznam výše):
+
+11. Systém si prostředky nebere sám. Růst navrhne a doloží měřením; novou kartu, paměť a změnu stavby schvaluje
+    člověk.
+12. Po každém růstu se změří sada starých znalostí. Když klesne, růst se vrátí (pojistka 7).
+13. Staré váhy se při růstu zamykají, dokud měření neukáže, že jim doučení neškodí.
+
 ## 5b. Plán stavby: ověřené díly, které se rovnou staví (majitel, 1. 1. 2027)
 
 Sem patří každý díl, který už někdo ověřil na skutečných modelech a který šetří (paměť, výpočet, počet vah,
@@ -253,6 +288,24 @@ výzkum (kapitola 4).
 naráz na skutečném modelu a změří se proti obyčejnému modelu (kvalita odpovědí, megabajty, rychlost). Potom se
 vždy jeden díl vyjme a měří se znovu: tak je vidět, jestli se zisky násobí, nebo se díly perou. Teprve na tuhle
 hromadu se přidávají naše nové prvky (kapitola 4), zase po jednom.
+
+## 5c. Po první verzi: jak se bude učit finální model (majitel, 1. 1. 2027)
+
+Až bude první silná verze (stavba z kapitoly 5b a nové prvky, které v sériích obstojí), postup je:
+
+1. **Základ se neučí od nuly.** Vezmou se veřejné váhy (pravidlo „ověřené přebíráme“) a doučí se s našimi díly: paměť
+   ve vrstvách jistoty, hrubé váhy, pyramida. Učení velkého modelu od nuly stojí desítky dní na nejdražších kartách
+   (vnořená rodina 0,5 / 1,5 / 3 mld. vah: podle autorů asi 52 dní jedné karty B200 na dvě rodiny) a pro první verzi
+   není potřeba.
+2. **Základní doučení** udělá výzkumník na pronajatých kartách (série G3 a G6).
+3. **Učitel.** Větší model odpovídá na otázky z provozu; jeho odpovědi plní paměť a opravují malý model (kolik to dá,
+   měří série G4). Učitel přes placené API má háček: podmínky Gemini API ve verzích z února až října 2025 zakazují
+   používat službu k vývoji modelů, které jí konkurují
+   ([znění z října 2025](https://ai.google.dev/gemini-api/terms-archive/terms_10_07_25)). Před tímto krokem se ověří
+   aktuální znění. Bez háčku je učitel s otevřenými vahami (velký Qwen, licence Apache 2.0).
+4. **Hodnotitel** učený spolu s řešitelem (série G8) a zapisovatel do nejjistější vrstvy paměti.
+5. **Provoz:** samozdokonalování a organický růst podle kapitoly 5a. Výzkum běží dál; každý nový díl, který obstojí,
+   se přidá do stavby.
 
 ## 6. Co je změřeno
 
@@ -318,9 +371,10 @@ nejde doučit Qwen.
 | G3 | Jádro na uvažování učené v hrubých vahách spolu s pamětí | nový prvek 3 | po G2 |
 | G4 | **Potřebuje malý model s rostoucí pamětí větší model čím dál méně?** Předzkouška bez učení (pravidlo 12): dva proudy skutečných otázek (dotazy z vyhledávače 50 tisíc, kvízové otázky 88 tisíc); paměť po N otázkách drží prvních N s odpověďmi; větší model Qwen3 se 14,8 mld. vah, studenti Qwen3 0,6 / 1,7 / 4 mld. vah přesní a se třemi hodnotami váhy. Při šesti velikostech paměti: kolik otázek si malý model vezme sám při stejné kvalitě celku. Čtyři varianty podle toho, co paměť drží: vlastní odpovědi potvrzené hodnotitelem (jen verdikt); odpovědi většího modelu (oprava); jen potvrzené odpovědi většího modelu (vrstva jistoty); správné odpovědi (strop). Kontroly: náhodné záznamy, nejbližší uložená odpověď doslova. Brána se volí s pamětí na zvláštních otázkách. Učený tvar (čtenář doučený na paměť) následuje jako G4b. | nový prvek 2b a otázky 5 a 7 z kapitoly 4; díry D-2, D-3, D-6, D-8 | připraveno a vyzkoušeno v malém ([run4.sh](gpu/run4.sh)); meze S1–S5 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 8; pouští se na dvou kartách zároveň (každý proud na své) |
 | G5 | Jedna adresa pro síť i paměť | nový prvek 1 | po G3 |
-| G7 | **Pyramida učená v jedné síti** (veřejná vnořená rodina 0,5 / 1,5 / 3 mld. vah): malá hlavička nad stavem nejmenší části rozhodne „stačí“ nebo „dopočítat zbytek“. Měří se podíl otázek a slov vyřízených malou částí při přesnosti celku (do 0,5 bodu); potom totéž ve 4 bitech. Kontroly: celek sám, stejná hlavička na dvou nezávislých modelech, práh bez učení (naše dřívější podoba), náhodné předání, dokonalé předání. | otázka 10 z kapitoly 4 | připravit po G4 |
+| G7 | **Pyramida učená v jedné síti** (veřejná vnořená rodina 0,5 / 1,5 / 3 mld. vah): malá hlavička nad stavem nejmenší části rozhodne „stačí“ nebo „dopočítat zbytek“. Měří se podíl otázek a slov vyřízených malou částí při přesnosti celku (do 0,5 bodu); potom totéž ve 4 bitech. Kontroly: celek sám, stejná hlavička na dvou nezávislých modelech, práh bez učení (naše dřívější podoba), náhodné předání, dokonalé předání. | otázka 10 z kapitoly 4 | připraveno a vyzkoušeno v malém 1. 1. 2027 ([run7.sh](gpu/run7.sh)); meze P1–P8 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 9. Čeká na volnou kartu. |
 | G8 | **Řešitel s malým učeným hodnotitelem** (Qwen3 se 4 mld. vah + hodnotitel s 1,7 mld., který při učení vidí vzorová řešení) proti jednomu Qwen3 s 8 mld. vah při stejném výpočtu. Měří se, jak často hodnotitel přijme chybu řešitele před učením a po něm. | otázka 11 z kapitoly 4 | připravit po G7 |
 | G9 | **Dvojče učené na chybách prvního** (dva Qwen3 s 0,6 mld. vah, druhý čte stav prvního a je trestán za stejné chyby) proti jednomu Qwen3 s 1,7 mld. vah; překryv chyb. | otázka 12 z kapitoly 4 | po G8 |
+| G10 | **Organický růst.** Nejdřív v umělém světě, kde jde plnost sítě nastavit: síť se plní, dokud signál neukáže, že nové učení stojí staré znalosti; potom dostane nový vnější prstenec kolem zamčeného jádra a pokračuje. Proti síti, která měla konečnou velikost od začátku, při stejném výpočtu. Potom totéž na vnořené rodině ze série G7. | otázka 13 z kapitoly 4 | připravit po G7; před tím podrobná rešerše (kapitola 5a) |
 | G6 | **Celek:** všechno, co v sériích G1 až G9 obstálo, naskládané na převzatou hromadu v jednom modelu. Jedno číslo kvality a megabajty proti neupravenému modelu; potom se vždy jeden díl vyjme, aby bylo vidět, jestli se zisky násobí, nebo perou. | ověření celku (majitel, 1. 1. 2027) | po G3 až G9 |
 
 První rozpočet majitele je 1000 Kč. Série G1 má čas učení omezený skriptem na nejvýš 11 hodin jedné karty s 24 GB;

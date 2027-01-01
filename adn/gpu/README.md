@@ -72,14 +72,19 @@ Pojistky proti utrácení:
   karta se 48 GB (`card=A40` nebo jiná se 48 GB). Na dvou strojích zároveň: `G4_PART=a bash adn/gpu/g4.sh …`
   (stroj `adn-g4a`, proud dotazů z vyhledávače) a `G4_PART=b bash adn/gpu/g4.sh …` (stroj `adn-g4b`, proud kvízových
   otázek). Tabulka a meze se spočítají pro každý proud z jeho složky výsledků.
+- Série G7 (pyramida učená v jedné síti: veřejná rodina tří modelů vložených do sebe a malá naučená hlavička, která
+  říká, kdy stačí nejmenší část) má skripty [run7.sh](run7.sh) a [g7.py](g7.py) a ovládá se přes
+  `bash adn/gpu/g7.sh …` (stroj `adn-g7`). Stačí karta s 24 GB; učí se jen malé hlavičky. Rodina si nese vlastní
+  soubor s kódem modelu: skript spustí jen ty dvě verze, které byly před během přečtené (pozná je podle otisku).
 - Část série jde zadat i jako první argument: `bash adn/gpu/g4.sh part=b up card=A40 hours=5` je totéž co
   `G4_PART=b bash adn/gpu/g4.sh up card=A40 hours=5` (stejně `g1.sh`, `g1b.sh`, `g2.sh`). Tvar s argumentem je
   potřeba kvůli pravidlu níže: pravidlo příkaz s proměnnou vpředu nepokryje.
 - Ovládací skripty karet smí relace spouštět bez potvrzování (majitel, 1. 1. 2027): v
   [.claude/settings.json](../../.claude/settings.json) je povolení jen pro `adn/gpu/g1.sh`, `g1b.sh`, `g2.sh` a
   `g4.sh` (ve tvaru `bash adn/gpu/g4.sh …` nebo `./adn/gpu/g4.sh …`, spouštěno z kořene repozitáře, jako samostatný
-  příkaz bez `cd … &&`). Nic dalšího povolené není; skript pro novou sérii se do seznamu přidá s ní. Peníze hlídá
-  dál to, co je popsané tady: jen předplacený kredit, strop ceny, automatické zastavení.
+  příkaz bez `cd … &&`). Nic dalšího povolené není, ani `g7.sh`: další skript se do seznamu přidá jen s výslovným
+  souhlasem majitele s tou konkrétní změnou. Peníze hlídá dál to, co je popsané tady: jen předplacený kredit, strop
+  ceny, automatické zastavení.
 - Příkaz `fleet` (přes kterýkoli z těch skriptů) jen čte: vypíše všechny stroje na účtu, i cizích sérií, a kolik
   stojí dohromady. Účet smí mít nejvýš 8 karet naráz.
 - Nový stroj může chvíli startovat (služba odpovídá 409). Skript na něj čeká asi 10 minut, teprve pak ho smaže a

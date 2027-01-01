@@ -905,3 +905,89 @@ sady) zavřené, že paměť plněná provozem nahradí větší model u otevře
 Série zatím neběžela. Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenší Qwen jako větší
 model i student, 1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými
 podíly (zisk 6 bodů a 19 % vyřízených otázek vyšly, jak měly). Odhad: čtyři až pět hodin jedné karty se 48 GB.
+
+## 9. Série G7: pyramida učená v jedné síti
+
+Otázka 10 plánu ([README](../README.md), kap. 4; návrh majitele v naučené podobě). Skripty [`g7.py`](../gpu/g7.py),
+[`run7.sh`](../gpu/run7.sh). Návrh a meze zapsány 1. 1. 2027 před prvním během na kartě.
+
+**Tvar (pravidlo 12 plánu):** pyramida je tu naučená. Tři modely vložené do sebe učili jejich autoři společně od
+nuly; my k nim učíme jen malou hlavičku, která rozhoduje o předání. Další stupeň naučeného tvaru (doučit celou
+rodinu i s hlavičkou, aby malá část lehké otázky opravdu převzala) přijde, když tahle série vyjde.
+
+### Co je převzaté a co nové
+
+- **Převzato, neměří se znovu** ([plán stavby](16-plan-stavby.md), E1 a E5): veřejná rodina tří modelů vložených do
+  sebe (0,5 / 1,5 / 3,2 mld. vah; [Godey a Artzi](https://arxiv.org/abs/2608.09703)). Každá velikost je do 0,5 bodu
+  od modelu téže velikosti učeného zvlášť (průměr sedmi zkoušek: 46,5 / 52,2 / 53,3 % proti 47,0 / 52,4 / 53,5 %).
+  Nejmenší část sama je tedy o 6,8 bodu slabší než celek. Uložených vah je 1,6× méně než u tří modelů zvlášť.
+- **Známé odjinud, použité, jak je:** naučený signál „tady stačí skončit dřív“ a „tuhle otázku předej většímu
+  modelu“ ([CALM](https://arxiv.org/abs/2207.07061), [LayerSkip](https://arxiv.org/abs/2404.16710), kaskády a
+  směrovače modelů), i signál učený ze shody s velkým modelem, ke kterému nejsou potřeba správné odpovědi.
+- **Nové, měří se** (díra E-4). Autoři rodiny měřili jen psaní napřed malou částí, které výstup celku nemění;
+  předání lehkých otázek malé části neměřili (ověřeno čtením práce 1. 1. 2027).
+  1. Kolik otázek vyřídí nejmenší část, když odpovědi celku zůstanou stejně dobré jako u plného modelu, a kolik
+     výpočtu to ušetří. Uvnitř vložené rodiny předaná otázka práci malé části využije; mezi dvěma modely učenými
+     zvlášť ne.
+  2. Jak podíl roste s provozem: hlavička se učí jen ze shody s celkem, tedy z toho, co systém sám vidí.
+  3. Tři úrovně proti dvěma.
+  4. Totéž se 4,5 bitu na váhu.
+  5. Kontrola: stejná hlavička mezi dvěma veřejnými modely učenými zvlášť (0,36 a 1,7 mld. vah).
+
+### Jak je to postavené
+
+- **Modely.** `m35`: rodina po 35 mld. slov učení (z ní jsou čísla autorů), připnutá na konkrétní verzi. `m35q`:
+  táž s 16 hodnotami na váhu v blocích po 32 vahách (4,5 bitu na váhu, zápis Q4_0 z llama.cpp). `m60`: táž rodina
+  učená déle (opakování). `pair`: SmolLM2 s 0,36 a 1,7 mld. vah, učené zvlášť.
+- **Rodina si nese vlastní soubor s kódem modelu.** Obě verze souboru jsem před během přečetl (čistý popis modelu,
+  žádná práce se soubory ani se sítí). Skript soubor s jiným otiskem odmítne spustit.
+- **Otázky:** šest veřejných sad s výběrem odpovědi (ARC lehká a těžká, SciQ, OpenBookQA, CommonsenseQA, QASC).
+  Každá má učební otázky pro hlavičku (35 881 dohromady), otázky pro volbu prahu (4 369) a zkušební otázky (7 195),
+  na kterých se nic nevolí. Model odpoví tou možností, které dá po „Question: … Answer:“ nejvyšší pravděpodobnost.
+- **Hlavička:** jedna skrytá vrstva o 256 jednotkách nad stavem malé části na konci otázky a nad pěti čísly její
+  odpovědi (odstup dvou nejlepších možností, rozptyl, nejvyšší pravděpodobnost, počet možností, překvapení otázkou).
+- **Brány:** odstup dvou nejlepších možností bez učení (naše dřívější podoba); hlavička učená na „malá část zvolila
+  totéž co celek“ (bez správných odpovědí; hlavní); hlavička učená na „malá část má pravdu“; hlavička jen nad pěti
+  čísly a jen nad stavem; hlavička učená z prvních 300, 1 000, 3 000 a 10 000 otázek provozu; hlavička učená bez
+  jedné sady a posuzovaná na ní. Kontroly: předání náhodou a předání, které ví, kde malá část chybuje a celek ne.
+- **Práh** každé brány je nejvolnější, při kterém je na otázkách pro volbu prahu celek nejvýš o půl bodu pod plným
+  modelem. Na zkušební otázky se použije beze změny.
+- **Výpočet** se počítá jako váhy násobené na jedno napsané slovo: vrstvy každé části, která běžela, a výstupní
+  tabulka každého východu, kterého se systém ptal. Plný model sám = 1.
+- **Běžný text** (encyklopedie): u každého slova, jestli malá část hádá další slovo stejně jako celek. Je to jen
+  odhad, kam by předání po slovech mohlo dojít; cena doplnění stavu u přeskočených slov se nepočítá.
+
+### Meze určené předem
+
+Platí pro `m35`, dvě úrovně (nejmenší část → celek), hlavičku učenou ze shody s celkem, všech šest sad dohromady.
+„Při kvalitě celku“ znamená: na zkušebních otázkách není celek pod plným modelem o víc než 1 bod.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| P1 | Malá část vyřídí velkou část otázek při kvalitě celku. | aspoň 40 % zkušebních otázek |
+| P2 | Naučená hlavička je lepší než práh bez učení. | podíl aspoň 1,25× větší než u prahu na odstupu dvou nejlepších možností, nebo aspoň o 10 bodů větší |
+| P3 | Hlavičce stačí shoda s celkem, správné odpovědi nepotřebuje. | podíl nejvýš o 5 bodů menší než u hlavičky učené ze správných odpovědí |
+| P4 | Pyramida šetří výpočet. | výpočet nejvýš 0,75 plného modelu |
+| P5 | Tři úrovně šetří víc než dvě. | výpočet aspoň o 0,05 menší než u dvou úrovní, při kvalitě celku |
+| P6 | Se 4,5 bitu na váhu to platí dál. | podíl `m35q` nejvýš o 5 bodů menší než u `m35` (proti vlastnímu plnému modelu) |
+| P7 | Hlavička funguje i na sadě, kterou neviděla. | na sadě vynechané z učení aspoň polovina podílu; celek nejvýš 1,5 bodu pod plným modelem |
+| P8 | Podíl roste s provozem. | hlavička učená ze všech otázek má podíl aspoň o 5 bodů větší než hlavička z prvních 1 000 |
+
+P3, P6 a P7 nedostanou verdikt, když hlavička nevezme o 5 bodů víc otázek než předání náhodou (pak není co
+srovnávat). Když P1 nevyjde, je v této konfiguraci (hotová rodina, hlavička nad stavem malé části, otázky s výběrem
+odpovědi) zavřené, že pyramida ušetří výpočet při kvalitě celku, a otázka přechází na doučení celé rodiny.
+
+### Co série říct může a co ne
+
+- Může říct, kolik otázek s výběrem odpovědi vyřídí šestina sítě a kolik výpočtu to ušetří u modelu s 3,2 mld. vah.
+- Neříká nic o dlouhých psaných odpovědích: tam se rozhoduje po slovech a přeskočeným slovům chybí stav vyšších
+  částí. Řádek „běžný text“ je jen horní odhad.
+- Rodina není učená na rozhovor a její zkoušky jsou jen o málo nad hádáním u těžších sad; rozdíl mezi částmi je
+  malý (6,8 bodu), takže půl bodu tolerance je přísná mez.
+- Výpočet je počet násobených vah, ne změřený čas na kartě.
+
+### Výsledky
+
+Série zatím neběžela. Zkouška v malém (náhodná malá rodina téže stavby se skutečným slovníkem, všechny kroky včetně
+4,5 bitu) prošla 1. 1. 2027; tabulka a meze jsou ověřené na vymyšlených výsledcích se známou odpovědí (přímý
+přepočet dal stejná čísla: podíl 55,5 %, výpočet 0,541).
