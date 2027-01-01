@@ -1,0 +1,29 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+15:46 start data   [0 min since the start]
+15:51:01 nq_closed 6 right 0.0 | pieces per second 67.0 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the band The W", "Iron Maiden"]]
+15:51:02 nq_word 6 right 50.0 | pieces per second 71.6 | e.g. [["when was womens water polo added to the olympics", "2000 Summer Olympics.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast is sung by Robert.", "Iron Maiden"]]
+15:51:03 nq_dense 6 right 50.0 | pieces per second 72.6 | e.g. [["when was womens water polo added to the olympics", "2000 Summer Olympics.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Bruce Dickinson.", "Iron Maiden"]]
+15:51:03 nq_gold 6 right 83.3 | pieces per second 69.5 | e.g. [["when was womens water polo added to the olympics", "2000 Summer Olympics.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden.", "Iron Maiden"]]
+15:51:04 hotpot_closed 6 right 16.7 | pieces per second 86.6 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "No.", "yes"], ["What government position was held by the woman who", "The woman portrayed Corliss Archer in the film *Ki", "Chief of Protocol"]]
+15:51:05 hotpot_given 6 right 16.7 | pieces per second 55.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "No.", "yes"], ["What government position was held by the woman who", "The woman who portrayed Corliss Archer in the film", "Chief of Protocol"]]
+15:51:11 gsm 6 right 33.3 | pieces per second 142.0 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+15:51:40 nq_dense 6 right 33.3 | pieces per second 136.8 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Bruce Dickinson", "Iron Maiden"]]
+15:51:46 nq_gold 6 right 83.3 | pieces per second 159.7 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden", "Iron Maiden"]]
+15:52:02 hotpot_given 6 right 83.3 | pieces per second 118.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes", "yes"], ["What government position was held by the woman who", "Chief of Protocol of the United States", "Chief of Protocol"]]
+15:52:29 nq_closed 6 right 0.0 | pieces per second 42.4 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The song \"666 the Number of the Beast\" was sung by", "Iron Maiden"]]
+15:52:30 nq_word 6 right 33.3 | pieces per second 55.3 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Revelation 13:18 appears as \"Here is wisdom, let h", "Iron Maiden"]]
+15:52:31 nq_dense 6 right 50.0 | pieces per second 54.2 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Bruce Dickinson.", "Iron Maiden"]]
+15:52:31 nq_gold 6 right 83.3 | pieces per second 85.6 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden.", "Iron Maiden"]]
+15:52:32 hotpot_closed 6 right 33.3 | pieces per second 41.9 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Assistant: The woman who portrayed Corliss Archer ", "Chief of Protocol"]]
+15:52:33 hotpot_given 6 right 66.7 | pieces per second 36.1 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Secretary of State for Constitutional Affairs.", "Chief of Protocol"]]
+15:52:45 gsm 6 right 50.0 | pieces per second 120.6 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+15:52 trial passed
+15:52 start run_q06   [7 min since the start]
+15:53:38 nq_closed 2000 right 3.8 | pieces per second 489.6 | e.g. [["when was womens water polo added to the 
+15:55:00 nq_word 2000 right 24.4 | pieces per second 203.7 | e.g. [["when was womens water polo added to the o
+15:56:45 nq_dense 2000 right 35.6 | pieces per second 154.7 | e.g. [["when was womens water polo added to the 
+15:58:02 nq_gold 2000 right 60.0 | pieces per second 197.9 | e.g. [["when was womens water polo added to the o
+15:58:25 hotpot_closed 1000 right 8.2 | pieces per second 440.1 | e.g. [["Were Scott Derrickson and Ed Wood of
+16:00:24 hotpot_given 1000 right 29.7 | pieces per second 70.4 | e.g. [["Were Scott Derrickson and Ed Wood of 
+16:03:10 gsm 500 right 55.2 | pieces per second 483.6 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She ea
+16:03 start run_occ06   [17 min since the start]
