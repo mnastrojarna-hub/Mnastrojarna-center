@@ -147,12 +147,19 @@ describe("křídlo jako nosník", { timeout: 300_000 }, () => {
   });
 
   it("kus nosníku: napětí z jeho sil se rovná napětí skříně", () => {
+    const all = sparCut(r, undefined, true);
+    near(all.N / all.A + (all.M * all.H) / 2 / all.I, all.bottom, 1e-9);
+    near(all.N / all.A - (all.M * all.H) / 2 / all.I, all.top, 1e-9);
+    expect(all.top).toBeLessThan(0);
+    expect(all.V).toBeGreaterThan(0);
     const s = sparCut(r);
-    near(s.N / s.A + (s.M * s.H) / 2 / s.I, s.bottom, 1e-9);
-    near(s.N / s.A - (s.M * s.H) / 2 / s.I, s.top, 1e-9);
-    expect(s.top).toBeLessThan(0);
+    // pásnice: síla je součet napětí po průřezu; stejné krajní vlákno jako u celého nosníku
+    near(s.up ? s.top : s.bottom, s.up ? all.top : all.bottom, 1e-9);
+    const slope = (s.top - s.bottom) / s.tall;
+    const sum = (z0: number, z1: number, b: number) => b * ((z1 - z0) * s.bottom + (slope * (z1 * z1 - z0 * z0)) / 2);
+    near(s.N, s.up ? sum(0, s.tall - s.h, s.web) + sum(s.tall - s.h, s.tall, s.w) : sum(0, s.h, s.w) + sum(s.h, s.tall, s.web), 1e-9);
     expect(Math.abs(s.at - (100 * (r.axis[r.worst.at].s - r.axis[0].s)) / (r.axis.at(-1)!.s - r.axis[0].s))).toBeLessThan(6);
-    expect(s.line).toMatch(/^pevnost podpora -X síla \+X -?\d+ 0 -?\d+ moment \+X 0 -?\d+ 0 E=70000 nu=0.33 Re=460 Rm=530$/);
+    expect(s.line).toMatch(/^pevnost podpora -X síla \+X -?\d+ 0 -?\d+ moment \+X 0 -?[\d.]+ 0 E=70000 nu=0.33 Re=460 Rm=530 síť [\d.]+$/);
   });
 
   it("únava: poškození jednoho bloku podle Minera, větší napětí a vrub život krátí", () => {

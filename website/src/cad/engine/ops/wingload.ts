@@ -24,7 +24,7 @@ export const wingLoadOp: OpHandler<"wingload"> = async (op, ctx) => {
   const w = weigh(await ensureLeaves(ctx.ws, ctx.host.kernel, doc, asmHooks(ctx)), (k) => ctx.ws.asm.cache.get(k));
   await breathe();
   const r = await wingLoads(craft, w, cmd.set);
-  const rep: LoadReport = { r, ...(cmd.part === undefined ? {} : { spar: sparCut(r, cmd.part === "worst" ? undefined : cmd.part) }) };
+  const rep: LoadReport = { r, ...(cmd.part === undefined ? {} : { spar: sparCut(r, cmd.part === "worst" ? undefined : cmd.part, cmd.whole) }) };
   setLastLoad(rep);
   sayKv(ctx, loadKv(rep), ...loadLines(rep));
   const v = loadJudge(r);

@@ -13,7 +13,7 @@ and issues a link. MCAD computes the model in the user's browser once the user o
 - `export_manufacturing_package` – part and drawing for production. Put the user's words into `brief` verbatim and the shape into
   `part` (mm), or several parts into `parts`. `brief` alone is enough for a plate, flange, stepped shaft, tube or sheet-metal angle.
 - `create_3d_cad_model` (no drawing), `create_manufacturing_drawing`, `create_assembly` (with a bill of materials).
-- `check_interferences`, `simulate_mechanism`, `repair_drawing` – take the MCAD `script`.
+- `check_interferences` (from `parts` with dimensions), `simulate_mechanism`, `repair_drawing` – take `code` = an earlier link, or `script`.
 
 They return the script and the link. `needs_input` lists the missing data: ask the user, complete it and call again. Tell the
 user the assumptions listed in the answer. Then continue with step 6 (`stav`).

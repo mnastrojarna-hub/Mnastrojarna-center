@@ -5255,7 +5255,7 @@ v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
 | \`přistání 165 t\`, \`klesání 3 m/s\`, \`zdvih 560 mm\` | přistávací hmotnost, rychlost dosednutí, stlačení tlumiče |
 | \`lety 40000\`, \`vrub 3\`, \`povrch válcovaný\` | žádaný život a údaje pro odhad únavy |
 | \`tabulka\`, \`obrázek\` | CSV průběhů všech případů, obrázek obálky a průběhů |
-| \`díl\` nebo \`díl 30 %\` | vyrobí kus nosníku z nejvíc namáhaného místa (nebo v 30 % délky od trupu) a vypíše řádek \`pevnost …\` |
+| \`díl\`, \`díl 30 %\`, \`díl celý\` | vyrobí pásnici s částí stojiny z nejvíc namáhaného místa (nebo v 30 % délky od trupu), \`celý\` = celou výšku nosníku; vypíše řádek \`pevnost …\` |
 
 \`\`\`
 drak ukázka; nosníky 15 60 stojina 14 pásnice 420 50 konec 110 12 žebra 900 9 podélníky 220 1900
@@ -5461,6 +5461,30 @@ let ukázka; výška 3 km; rychlost 150 m/s; řízení signál; knipl pulz 20 % 
 - Strojově: \`elevator.hinge\`, \`elevator.capacity\`, \`elevator.share\`, \`elevator.lag\`, \`circuitA.min\`, \`circuitA.fail\`, \`mode.dutch.zeta.damper\`, \`pilot.h.err\`, \`pilot.heading.err\`.
   Veličiny pro \`sleduj\` a \`mez\` navíc: tlak \`pA pB\`, závěsový moment \`Me Ma Mr\`, síla na řídidle \`Fe Fa Fr\`, povely \`ec ac rc\`.
 - Válce nemají vlastní kmit na oleji, klapky a podvozek mají pohon mimo okruhy, čerpadlo běží i po výpadku motoru.
+
+### Kabina a přístroje (\`kabina …\`)
+
+**\`kabina část; část; …\`** (EN i DE \`cockpit\`; v aplikaci Nástroje › Analýza › Výpočty › Kabina letadla) letí podle povelů pilota a ve
+zvolených časech vypíše přístroje. Letadlo, výška, rychlost, vítr, hydraulika a poruchy se píšou stejně jako v \`let\`; \`vzlet\` začíná stáním na dráze
+s brzdami a volnoběhem, \`přistání 300 m\` ustáleným klesáním z této výšky. **Pilot je v obou případech na vás, program sám neřídí.**
+
+- **Povely:** \`knipl 10 % v 1 s po 2 s\` (kladné = přitáhnout), \`volant\`, \`pedály\` (kladné = vpravo), \`vyvážení 2 % v 3 s\` (kladné = na ocas), \`plyn 80 % v 0 s\`,
+  \`brzda 0 % v 1 s\`, \`klapky 15° v 5 s\`, \`rušiče 30° v 5 s\`, \`podvozek zasunutý v 20 s\`. Řada hodnot: \`knipl průběh 1=20 1.5=35 2=0\` (čas=hodnota).
+- **Autopilot:** \`autopilot výška 3200 m kurz 90° rychlost 150 m/s v 10 s\`, co nenapíšete, drží z té chvíle; \`autopilot vypnout v 60 s\`.
+  Povel kniplem nebo volantem ho vypne, na zemi se nezapne.
+- **Výstup:** \`odečet 10 20 30 s\` dá za každý čas jeden strojový řádek, \`qnh 1020 hPa\` nastaví výškoměr, \`mez nz nejvýš 2.5\` přidá výstrahu i posouzení,
+  \`obraz\` uloží kresbu přístrojů, \`záznam\` celý let. \`jednotky letecké\` mění jen obraz a text, strojový řádek je vždy v SI.
+
+\`\`\`mcad
+kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; autopilot výška 3200 m kurz 90° v 10 s; odečet 5 30 60 s
+kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl průběh 35=30 39=8; podvozek zasunutý v 50 s; odečet 30 45 60 s; obraz; záznam
+\`\`\`
+
+- Strojový řádek: \`case=instruments t= ias= mach= alt= alt.std= agl= vs= hdg= pitch= roll= turn= slip= alpha= alpha.max= nz= eng1.power= eng1.thrust= fuel= fuel.last=
+  press.A= elevator= flaps= gear= autopilot= warn= reliable=\`. **\`?\` znamená bez údaje** (otáčky motorů výpočet nezná), nic se nedomýšlí.
+- V CLI jde na obrazovku první řádek, všechny časy jsou v \`protocol-full.txt\`. \`reliable=no\` = v tom čase je let mimo platnost součinitelů (odtržení, okolozvuk, velké vybočení).
+- Výstrahy \`warn\`: \`stall\`, \`stall.near\`, \`bound.…\`, \`pressure.A\`, \`fuel\`, \`fuel.low\`, \`engine.1\`, \`gear\`. Souhrn \`case=cockpit\` nese \`ended\` (\`time\`, \`crash\`), \`num.error\` a závěr.
+- Stejné povely dají stejný let jako živé řízení v okně; okno umí příkaz ze svého letu zkopírovat. Povely platí po taktech 0,05 s, nejdelší let je 30 minut.
 
 ## Potrubí a hydraulika (\`potrubí …\`, \`hydraulika válec …\`)
 

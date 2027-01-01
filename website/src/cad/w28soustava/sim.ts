@@ -251,12 +251,22 @@ export class Sim {
   }
   /** změní hodnotu vstupu zvenčí; platí od této chvíle */
   set(ref: string, v: number): void {
-    const e = this.sys.els.find((q) => id(q.name) === id(ref));
-    if (e?.k !== "input") throw new SysError(ref, tr("zvenčí jde měnit jen vstup"));
-    this.b.val[this.slot(ref)] = v;
+    this.put({ [ref]: v });
+  }
+  /** změní víc vstupů ve stejné chvíli */
+  put(vals: Record<string, number>): void {
+    for (const ref in vals) {
+      let e = this.ports.get(ref);
+      if (e === undefined) {
+        if (this.sys.els.find((q) => id(q.name) === id(ref))?.k !== "input") throw new SysError(ref, tr("zvenčí jde měnit jen vstup"));
+        this.ports.set(ref, (e = this.slot(ref)));
+      }
+      this.b.val[e] = vals[ref];
+    }
     this.flow.refresh();
     this.note(this.t, this.y);
   }
+  private ports = new Map<string, number>();
   advance(to: number): void {
     const { o } = this;
     if (!(to > this.t)) return;
