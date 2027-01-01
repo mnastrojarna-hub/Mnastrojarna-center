@@ -1,0 +1,7 @@
+nový díl "Vnější trubka vidlice"
+číslo "F04"
+materiál EN AW-7075
+barva #63656a
+skica XZ: čára 24.6 300 31 300 31 318 r 2 29.5 322 29.5 640 r 6 27 652 27 872 r 2 24.6 872 uzavřít
+rotovat osa Z
+stav

@@ -1,0 +1,6 @@
+nový díl "Vnitřní trubka vidlice Ø48"
+číslo "F03"
+materiál 25CrMo4
+barva #c8a24a
+trubka 48 40 560 v 0 0 60
+stav

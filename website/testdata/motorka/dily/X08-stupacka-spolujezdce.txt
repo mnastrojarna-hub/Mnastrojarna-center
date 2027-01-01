@@ -1,0 +1,11 @@
+nový díl "Stupačka spolujezdce"
+číslo "X08"
+materiál EN AW-6082
+barva #4a4d51
+# sklopená; osa Z podél stupačky
+válec 11.8 14 v 0 -14 0 osa Y
+skica XY odsazení -10: čára -12 0 r 5 12 0 r 5 12 20 r 5 -12 20 r 5 uzavřít
+vysunout 104
+kvádr 40 4 5 v -20 17 6 odebrat
+pole 8 rozteč 11 směr Z
+stav

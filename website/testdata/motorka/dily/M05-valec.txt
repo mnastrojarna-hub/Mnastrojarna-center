@@ -1,0 +1,19 @@
+nový díl "Válec motoru"
+číslo "M05"
+materiál AlSi9Cu3
+barva #6f7377
+# osa Z = osa válce, počátek v ose klikové hřídele
+skica XY odsazení 130.5: čára -70 -88 r 22 70 -88 r 22 70 88 r 22 -70 88 r 22 uzavřít
+vysunout 92
+skica XY odsazení 130.5: čára -74 -94 r 20 74 -94 r 20 74 94 r 20 -74 94 r 20 uzavřít
+vysunout 10
+skica XY odsazení 212: čára -74 -94 r 20 74 -94 r 20 74 94 r 20 -74 94 r 20 uzavřít
+vysunout 10.5
+skica XY odsazení 158: čára -73 -91 r 20 73 -91 r 20 73 91 r 20 -73 91 r 20 uzavřít
+vysunout 4
+skica XY odsazení 176: čára -73 -91 r 20 73 -91 r 20 73 91 r 20 -73 91 r 20 uzavřít
+vysunout 4
+skica XY odsazení 194: čára -73 -91 r 20 73 -91 r 20 73 91 r 20 -73 91 r 20 uzavřít
+vysunout 4
+válec 110 120 v 0 0 120 odebrat
+stav

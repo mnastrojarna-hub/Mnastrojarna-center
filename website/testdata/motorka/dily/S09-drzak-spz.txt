@@ -1,0 +1,9 @@
+nový díl "Držák registrační značky"
+číslo "S09"
+materiál PA6
+barva #4b4d51
+skica XZ odsazení -60: čára -60 884 r 6 -130 882 r 20 -210 866 r 10 -240 798 r 20 -284 728 r 4 -274 721 r 4 -214 806 r 20 -180 842 r 20 -110 862 r 20 -60 866 r 6 uzavřít
+vysunout 120
+skica YZ odsazení -300: čára -30 890 30 890 34 850 r 10 58 830 r 10 60 750 r 10 44 716 r 8 -44 716 r 8 -60 750 r 10 -58 830 r 10 -34 850 r 10 uzavřít
+vysunout 260 průnik
+stav

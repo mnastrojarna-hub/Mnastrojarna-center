@@ -1,0 +1,9 @@
+nový díl "Zátka vidlice s nastavením"
+číslo "F06"
+materiál EN AW-6082
+barva #e03930
+válec 53 6 v 0 0 872
+nhranol 6 26 9 v 0 0 878
+válec 12 5 v 0 0 887
+srazit 1 hrany kruhové horní
+stav

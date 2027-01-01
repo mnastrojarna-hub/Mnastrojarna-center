@@ -1,0 +1,9 @@
+nový díl "Průhledný kryt světel plexi"
+číslo "H04"
+materiál PC
+barva #cfd8dd
+skica XZ odsazení -170: čára 1506 1140 1521 1101 1577 946 1573.5 945 1517.5 1100 1502.5 1139 uzavřít
+vysunout 340
+skica YZ odsazení 1400: čára 58 946 r 8 90 948 r 8 158 1098 r 8 104 1118 r 8 98 1096 uzavřít; čára -58 946 r 8 -90 948 r 8 -158 1098 r 8 -104 1118 r 8 -98 1096 uzavřít
+vysunout 240 průnik
+stav

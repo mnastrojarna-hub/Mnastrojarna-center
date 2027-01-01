@@ -31,7 +31,7 @@ async function run(browser, locale, phone) {
   const full = (await sec.locator("canvas").screenshot()).toString("base64");
   const counts = await sec.locator("[aria-pressed] span").allTextContents();
   const sum = counts.reduce((a, c) => a + Number(c.replace(/\D/g, "")), 0);
-  ok(sum === 656 && counts.length === 12 && counts.every((c) => /[1-9]/.test(c)), `${id}: 12 částí, dohromady ${sum} kusů`);
+  ok(sum === 415 && counts.length === 12 && counts.every((c) => /[1-9]/.test(c)), `${id}: 12 částí, dohromady ${sum} kusů`);
   await sec.getByRole("button", { name: new RegExp(`^${engine} ·`) }).click();
   await page.waitForTimeout(400);
   const one = (await sec.locator("canvas").screenshot()).toString("base64");

@@ -1,0 +1,18 @@
+nový díl "Kryt ruky levý"
+číslo "G07"
+materiál PA6
+barva #54565b
+# souřadnice celé motorky; tenká skořepina 2,5 mm před páčkou s hranou v polovině výšky
+skica XY odsazení 1096: čára 1126 200 1142 262 r 40 1138 330 r 60 1112 394 r 50 1060 436 r 40 984 456 984 200 uzavřít
+skica XY odsazení 1170: čára 1148 200 1166 262 r 40 1162 330 r 60 1136 398 r 50 1080 444 r 40 984 462 984 200 uzavřít
+skica XY odsazení 1236: čára 1112 200 1126 262 r 40 1120 330 r 60 1094 384 r 50 1046 420 r 40 984 438 984 200 uzavřít
+prvek loft sketchIds=["Skica 1","Skica 2","Skica 3"] ruled=ano mode=new
+skica XY odsazení 1096: čára 1123.5 196 1139.5 262 r 40 1135.5 329.625 r 60 1110 392.5 r 50 1059 433.625 r 40 984 453.5 980 196 uzavřít
+skica XY odsazení 1170: čára 1145.5 196 1163.5 262 r 40 1159.5 329.625 r 60 1134 396.5 r 50 1079 441.625 r 40 984 459.5 980 196 uzavřít
+skica XY odsazení 1236: čára 1109.5 196 1123.5 262 r 40 1117.5 329.625 r 60 1092 382.5 r 50 1045 417.625 r 40 984 435.5 980 196 uzavřít
+prvek loft sketchIds=["Skica 4","Skica 5","Skica 6"] ruled=ano mode=cut
+skica YZ odsazení 900: čára 214 1168 r 8 264 1142 r 20 402 1108 r 16 470 1120 470 1178 424 1194 r 20 336 1224 r 20 264 1222 r 16 214 1202 r 8 uzavřít
+vysunout 300 průnik
+skica XZ odsazení -470: čára 990 1100 r 8 1300 1080 1300 1250 1030 1250 990 1176 r 10 uzavřít
+vysunout 300 průnik
+stav

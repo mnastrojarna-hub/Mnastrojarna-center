@@ -1,0 +1,7 @@
+nový díl "Víčko pístku třmenu"
+číslo "B02"
+materiál EN AW-6082
+barva #3c3f44
+skica YZ: čára 0 0 0 15.9 20 15.9 r 2 20 12 17 12 17 0 uzavřít
+rotovat osa Y
+stav

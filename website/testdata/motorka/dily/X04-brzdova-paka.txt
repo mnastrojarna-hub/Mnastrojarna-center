@@ -1,0 +1,9 @@
+nový díl "Brzdová páka"
+číslo "X04"
+materiál EN AW-6082
+barva #74767b
+skica XZ odsazení 153: čára 664 318 r 8 664 296 r 8 690 292 r 20 800 268 r 10 840 292 r 8 840 306 r 6 804 290 r 10 700 316 r 20 684 322 r 6 uzavřít
+vysunout 9
+válec 16 24 v 674 -152 307 osa -Y
+kvádr 34 28 10 v 812 -186 294
+stav

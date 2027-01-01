@@ -1,0 +1,9 @@
+nový díl "Regulátor útlumu"
+číslo "T12"
+materiál EN AW-6082
+barva #ff8a00
+válec 24 16
+kužel 24 18 4 v 0 0 16
+válec 3 30 v 12 0 -5 odebrat
+pole kruhové 12 osa Z
+stav

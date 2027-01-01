@@ -1,0 +1,8 @@
+nový díl "Kryt radaru"
+číslo "H06"
+materiál PA6
+barva #4b4d51
+skica YZ odsazení 1492: čára -52 922 r 6 52 922 r 6 62 872 r 8 34 848 r 8 -34 848 r 8 -62 872 r 8 uzavřít
+vysunout 40
+srazit 3 hrany +X
+stav

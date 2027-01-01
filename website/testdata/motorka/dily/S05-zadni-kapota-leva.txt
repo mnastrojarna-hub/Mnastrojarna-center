@@ -1,0 +1,11 @@
+nový díl "Zadní kapota levá"
+číslo "S05"
+materiál PP
+barva #5d5f64
+skica XZ odsazení -150: čára 16 912 r 6 6 890 r 6 60 872 r 40 236 824 r 40 300 786 r 10 326 800 r 6 294 826 r 20 120 880 r 60 uzavřít
+vysunout 3.5
+skica XZ odsazení -156: čára 26 902 22 891 62 880 r 40 236 832 r 40 292 798 r 3 300 804 r 2 280 822 r 20 120 872 r 60 uzavřít
+vysunout 7
+válec 10 40 v 70 130 883 osa Y odebrat
+válec 10 40 v 200 130 846 osa Y odebrat
+stav

@@ -1,0 +1,11 @@
+nový díl "Rukojeť"
+číslo "G01"
+materiál NBR
+barva #1a1b1d
+# osa řídítek = Z, ven od středu
+skica XZ: čára 11.2 125 21 125 21 129 r 1 16.6 131 16.6 250 r 2 11.2 250 uzavřít
+rotovat osa Z
+skica XZ: čára 16 138 18 138 18 139.6 16 139.6 uzavřít
+rotovat osa Z odebrat
+pole 26 rozteč 4.1 směr Z
+stav

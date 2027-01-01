@@ -590,7 +590,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, findCylFace(m.key, m.radius));
         break;
       case "export": {
-        if (m.format === "glb" && m.doc.kind === "assembly") {
+        // MT28-01: i samotný díl nese do GLB svou barvu (barvy ploch a těles), zapíše se jako sestava s jedním kusem
+        const colored = m.doc.kind !== "assembly" && !!(m.doc.color || Object.keys(m.doc.faceColors ?? {}).length || m.doc.bodies?.some((b) => b.color));
+        if (m.format === "glb" && (m.doc.kind === "assembly" || colored)) {
           const glb = (await assemblyGLB(m.doc)).buffer as ArrayBuffer;
           reply(post, m, glb, [glb]);
           break;

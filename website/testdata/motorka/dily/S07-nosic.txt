@@ -1,0 +1,14 @@
+nový díl "Nosič zavazadel"
+číslo "S07"
+materiál EN AW-6082
+barva #8b8f94
+skica XY odsazení 986: čára -196 -58 r 10 -176 -122 r 20 -80 -146 r 40 40 -157 r 40 172 -157 r 6 172 -132 r 6 70 -122 r 20 30 -62 r 16 30 62 r 16 70 122 r 20 172 132 r 6 172 157 r 6 40 157 r 40 -80 146 r 40 -176 122 r 20 -196 58 r 10 uzavřít
+vysunout 12
+skica XY odsazení 980: čára -160 -40 r 10 -40 -44 r 10 -40 44 r 10 -160 40 r 10 uzavřít
+vysunout 40 odebrat
+skica XY odsazení 980: čára -150 -62 r 8 -20 -68 r 8 10 -116 r 10 -150 -100 r 10 uzavřít
+vysunout 40 odebrat
+skica XY odsazení 980: čára -150 62 r 8 -20 68 r 8 10 116 r 10 -150 100 r 10 uzavřít
+vysunout 40 odebrat
+zaoblit 2 hrany horní
+stav

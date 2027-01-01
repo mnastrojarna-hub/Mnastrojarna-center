@@ -1,0 +1,36 @@
+otevřít "Sedlo řidiče.mcad"
+otevřít "Sedlo spolujezdce.mcad"
+otevřít "Boční kryt levý.mcad"
+otevřít "Boční kryt pravý.mcad"
+otevřít "Zadní kapota levá.mcad"
+otevřít "Zadní kapota pravá.mcad"
+otevřít "Nosič zavazadel.mcad"
+otevřít "Madlo spolujezdce levé.mcad"
+otevřít "Madlo spolujezdce pravé.mcad"
+otevřít "Koncové světlo.mcad"
+otevřít "Kryt koncového světla červený.mcad"
+otevřít "Držák registrační značky.mcad"
+otevřít "Směrovka.mcad"
+otevřít "Kryt směrovky oranžový.mcad"
+otevřít "Odrazka zadní červená.mcad"
+# souřadnice celé motorky
+nová sestava "Sedla a zadní díl"
+číslo "A10"
+vložit "Sedlo řidiče" v 0 0 0 ukotvit
+vložit "Sedlo spolujezdce" v 0 0 0
+vložit "Boční kryt levý" v 0 0 0
+vložit "Boční kryt pravý" v 0 0 0
+vložit "Zadní kapota levá" v 0 0 0
+vložit "Zadní kapota pravá" v 0 0 0
+vložit "Nosič zavazadel" v 0 0 0
+vložit "Madlo spolujezdce levé" v 0 0 0
+vložit "Madlo spolujezdce pravé" v 0 0 0
+vložit "Koncové světlo" v 0 0 0
+vložit "Kryt koncového světla červený" v 0 0 0
+vložit "Držák registrační značky" v 0 0 0
+vložit "Směrovka" v -190 56 846 jako "S10-1"
+vložit "Kryt směrovky oranžový" v -190 56 846 jako "S11-1"
+vložit "Směrovka" v -190 -56 846 otočení 0 0 180 jako "S10-2"
+vložit "Kryt směrovky oranžový" v -190 -56 846 otočení 0 0 180 jako "S11-2"
+vložit "Odrazka zadní červená" v -268 0 770 otočení 0 25 0
+stav

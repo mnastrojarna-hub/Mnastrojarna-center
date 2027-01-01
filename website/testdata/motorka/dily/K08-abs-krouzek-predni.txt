@@ -1,0 +1,9 @@
+nový díl "Snímací kroužek otáček"
+číslo "K08"
+materiál 1.4016
+barva #3a3c40
+skica XZ: kružnice 134; kružnice 118
+vysunout 1.5 symetricky
+kvádr 5 4 2.6 střed v 63 0 0 odebrat
+pole kruhové 48 osa Y
+stav
