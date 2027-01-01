@@ -1,0 +1,214 @@
+„{0}“ patří k akumulátoru	„{0}“ gehört zum Speicher
+{0} dvojzdvihů za minutu se nestihne, jeden trvá {1}	{0} Doppelhübe pro Minute sind nicht erreichbar, einer dauert {1}
+{0}; dovoleno je {1}	{0}; zulässig sind {1}
+{0}; dovoleno je {1}, ale nejistota sahá do {2}	{0}; zulässig sind {1}, aber die Unsicherheit reicht bis {2}
+{0}: akumulátor se vyprázdní, tlak klesne na {1} bar	{0}: der Speicher läuft leer, der Druck fällt auf {1} bar
+{0}: největší tlak ve válci {1} bar, dovoleno {2} bar	{0}: höchster Druck im Zylinder {1} bar, zulässig {2} bar
+{0}: píst narazí na doraz rychlostí {1} m/s ({2} J) – přidejte tlumení v konci nebo ubrzďte pohyb	{0}: der Kolben trifft mit {1} m/s ({2} J) auf den Anschlag – Endlagendämpfung ergänzen oder Bewegung abbremsen
+{0}: při větším tření nebo menším průtoku se válec nemusí rozjet	{0}: bei größerer Reibung oder kleinerem Durchfluss fährt der Zylinder womöglich nicht an
+{0}: rychlost pístu {1} m/s je nad 0,5 m/s, kterou snesou běžná těsnění	{0}: die Kolbengeschwindigkeit {1} m/s liegt über 0,5 m/s, die übliche Dichtungen vertragen
+{0}: tlak ve válci vyskočí na {1} bar, čerpadlo má {2} bar – ověřte, co válec a vedení snesou	{0}: der Druck im Zylinder steigt auf {1} bar, die Pumpe hat {2} bar – prüfen, was Zylinder und Leitungen aushalten
+{0}: v komoře vznikne podtlak {1} bar – olej nestačí dotékat a zpění; přidejte škrcení na odtoku nebo brzdicí ventil	{0}: in der Kammer entsteht ein Unterdruck von {1} bar – das Öl strömt nicht schnell genug nach und schäumt; Ablaufdrossel oder Senkbremsventil ergänzen
+4/2, dvojčinný válec	4/2, doppeltwirkender Zylinder
+4/3, střed zavřený	4/3, Mitte geschlossen
+Akumulátor	Speicher
+Akumulátor (0 = bez)	Speicher (0 = ohne)
+akumulátor {0}	Speicher {0}
+Akumulátor {0}, plnicí tlak {1}, z {2} na {3}	Speicher {0}, Vorfülldruck {1}, von {2} auf {3}
+Akumulátor a olej	Speicher und Öl
+akumulátor s dusíkem: kolik oleje vydá mezi dvěma tlaky (rychle bez výměny tepla i pomalu při stálé teplotě), za jak dlouho přes clonu, a jak velký má být pro požadovaný objem	Stickstoffspeicher: wie viel Öl er zwischen zwei Drücken abgibt (schnell ohne Wärmeaustausch und langsam bei konstanter Temperatur), wie lange es durch eine Blende dauert und wie groß er für das nötige Volumen sein muss
+akumulátor se při cyklu vyprázdní – zvětšete ho nebo přidejte průtok čerpadla	der Speicher läuft im Zyklus leer – vergrößern oder Pumpendurchfluss erhöhen
+akumulátor se vyprázdní už při {0} bar, níž tlak spadne naráz – snižte plnicí tlak	der Speicher ist schon bei {0} bar leer, darunter fällt der Druck schlagartig – Vorfülldruck senken
+akumulátor vydá {0}, potřeba je {1}	der Speicher gibt {0} ab, nötig sind {1}
+akumulátor vydá jen {0} z potřebných {1}; potřeba je alespoň {2}	der Speicher gibt nur {0} von nötigen {1} ab; nötig sind mindestens {2}
+clonou do nádrže	durch eine Blende in den Tank
+čerpadlo	Pumpe
+čerpadlo {0} s regulací na {1}	Pumpe {0}, druckgeregelt auf {1}
+čerpadlo {0}, přepouštěcí ventil {1}	Pumpe {0}, Druckbegrenzungsventil {1}
+Čerpadlo s regulací tlaku	Druckgeregelte Pumpe
+Čerpadlo vezme {0} na cyklus, nejnižší tlak rozvodu {1}	Die Pumpe braucht {0} je Zyklus, niedrigster Systemdruck {1}
+Délka vedení	Leitungslänge
+dlouhé vedení: tlaková vlna se v něm zdrží příliš dlouho, ráz spočítejte zvlášť (hydraulika ráz)	lange Leitung: die Druckwelle bleibt zu lange darin, den Druckstoß gesondert berechnen (hydraulik druckstoß)
+doba přestavení rozvaděče nezadaná, počítá se 0	Schaltzeit des Wegeventils nicht angegeben, es wird mit 0 gerechnet
+Doba zavření ventilu	Schließzeit des Ventils
+Dojezd do tolerance	Toleranz erreicht nach
+dovoleno	zulässig
+dusík nad 200 bar se nechová jako ideální plyn	Stickstoff verhält sich über 200 bar nicht wie ein ideales Gas
+dynamika ventilu nezadaná, počítá se {0} Hz s poměrným útlumem {1}	Ventildynamik nicht angegeben, es wird mit {0} Hz und Dämpfungsgrad {1} gerechnet
+Frekvence ventilu	Ventilfrequenz
+Graf hydrauliky	Hydraulikdiagramm
+hadice: počítá se s růstem objemu 3 % na 200 bar, přesnou hodnotu má výrobce	Schlauch: es wird mit 3 % Volumenzunahme je 200 bar gerechnet, den genauen Wert hat der Hersteller
+Hydraulický válec {0}/{1} mm, zdvih {2}, {3}	Hydraulikzylinder {0}/{1} mm, Hub {2}, {3}
+hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců	Hydraulikzylinder über der Zeit, Positionsservo, Speicher, Druckstoß, Folge mehrerer Zylinder
+hydraulický válec v čase: doba vysunutí a zasunutí s rozptylem, rychlost, dopad, tlaky v komorách a špičky, příkon čerpadla a teplo. Průtok ventilu je z katalogu při dané ztrátě na jedné hraně, tlaky jsou přetlaky; tlumení bez clony si jehlu seřídí samo. Ustálený výpočet zůstává, když zadání nemá čerpadlo, rozvaděč, hmotnost ani jiný údaj o pohybu (nebo napište v čase)	Hydraulikzylinder über der Zeit: Aus- und Einfahrzeit mit Streuung, Geschwindigkeit, Aufprall, Kammerdrücke und Spitzen, Pumpenleistung und Wärme. Der Ventildurchfluss ist aus dem Katalog beim angegebenen Druckabfall an einer Kante, Drücke sind Überdrücke; eine Dämpfung ohne Blende stellt ihre Nadel selbst ein. Die stationäre Rechnung bleibt, wenn die Eingabe weder Pumpe, Wegeventil, Masse noch eine andere Bewegungsangabe enthält (oder bei zeit schreiben)
+hydraulika akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar [clona 5 | průtok 60 l/min] [potřeba 2 l] [izotermicky|adiabaticky] [dovoleno 5 s] [graf]	hydraulik speicher 10 l vorfülldruck 90 bar von 160 bar auf 100 bar [blende 5 | durchfluss 60 l/min] [bedarf 2 l] [isotherm|adiabat] [zulässig 5 s] [diagramm]
+hydraulika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 160 bar čerpadlo 40 l/min válec A 63/36 zdvih 400 válec B 40/22 zdvih 200 [dovoleno 5 s] [graf]	hydraulik schritte A+ B+ [pause 0.2 s] B- A- druck 160 bar pumpe 40 l/min zylinder A 63/36 hub 400 zylinder B 40/22 hub 200 [zulässig 5 s] [diagramm]
+hydraulika ráz trubka 12 délka 10 [stěna 1.5] průtok 40 l/min tlak 100 bar [zavření 5 ms] [dovoleno 200 bar] [graf]	hydraulik druckstoß rohr 12 länge 10 [wand 1.5] durchfluss 40 l/min druck 100 bar [schließzeit 5 ms] [zulässig 200 bar] [diagramm]
+hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar [frekvence 60 Hz] z 100 na 300 zesílení 15 [přesnost 0.5] [hmotnost 500] [dovoleno 1 s] [graf]	hydraulik servo 63/36 hub 400 druck 160 bar pumpe 40 l/min ventil 40 l/min 70 bar [frequenz 60 Hz] von 100 auf 300 verstärkung 15 [toleranz 0.5] [masse 500] [zulässig 1 s] [diagramm]
+Hydraulika v čase	Hydraulik über der Zeit
+hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min [rozvaděč 60 l/min 5 bar] [hmotnost 500] [síla 30 kN [tahem]] [hadice 12 délka 3] [škrcení 20 l/min 10 bar] [tlumení 20] [akumulátor 10 l plnicí 90 bar] [dovoleno 2 s] [graf]	hydraulik zylinder 63/36 hub 400 druck 160 bar pumpe 40 l/min [wegeventil 60 l/min 5 bar] [masse 500] [kraft 30 kN [ziehend]] [schlauch 12 länge 3] [drossel 20 l/min 10 bar] [dämpfung 20] [speicher 10 l vorfülldruck 90 bar] [zulässig 2 s] [diagramm]
+hydraulika: k dovolené době zadejte, kudy olej odtéká (clona 5, nebo průtok 60 l/min)	hydraulik: zur zulässigen Zeit auch angeben, wie das Öl abfließt (blende 5 oder durchfluss 60 l/min)
+hydraulika: konečný tlak musí být nižší než tlak při nabití	hydraulik: der Enddruck muss unter dem Ladedruck liegen
+hydraulika: plnicí tlak dusíku musí být nižší než tlak při nabití	hydraulik: der Stickstoff-Vorfülldruck muss unter dem Ladedruck liegen
+hydraulika: poloha musí ležet ve zdvihu 0 až {0} mm	hydraulik: die Position muss im Hub 0 bis {0} mm liegen
+hydraulika: tlumení je delší než zdvih	hydraulik: die Dämpfung ist länger als der Hub
+hydraulika: válec už v žádané poloze je	hydraulik: der Zylinder steht schon in der Sollposition
+chybí objem akumulátoru (10 l)	Speichervolumen fehlt (10 l)
+chybí plnicí tlak dusíku (plnicí 90 bar)	Stickstoff-Vorfülldruck fehlt (vorfülldruck 90 bar)
+chybí potrubí (trubka 12 délka 10)	Leitung fehlt (rohr 12 länge 10)
+chybí průtok (průtok 40 l/min)	Durchfluss fehlt (durchfluss 40 l/min)
+chybí průtok čerpadla (čerpadlo 40 l/min)	Pumpendurchfluss fehlt (pumpe 40 l/min)
+chybí průtok ventilu z katalogu (ventil 40 l/min 70 bar)	Ventildurchfluss aus dem Katalog fehlt (ventil 40 l/min 70 bar)
+chybí tlak (tlak 100 bar)	Druck fehlt (druck 100 bar)
+chybí tlaky (z 160 bar na 100 bar)	Drücke fehlen (von 160 bar auf 100 bar)
+chybí válce (válec A 63/36 zdvih 400)	Zylinder fehlen (zylinder A 63/36 hub 400)
+chybí zdvih (zdvih 400)	Hub fehlt (hub 400)
+chybí zesílení smyčky (zesílení 15, v 1/s)	Kreisverstärkung fehlt (verstärkung 15, in 1/s)
+chybí žádaná poloha (na 300)	Sollposition fehlt (auf 300)
+jehlu tlumení nastavil výpočet: {0} l/min při 100 bar vysouvání, {1} zasouvání	die Rechnung hat die Dämpfungsnadel eingestellt: {0} l/min bei 100 bar beim Ausfahren, {1} beim Einfahren
+k zadanému tření se přičítá 1 % síly pístu na každých 0,3 m/s (olejový film)	zur angegebenen Reibung kommt 1 % der Kolbenkraft je 0,3 m/s hinzu (Ölfilm)
+když válec stojí, čerpadlo dál bere {0} a mění je přepouštěcím ventilem v teplo – odlehčete oběh nebo použijte čerpadlo s regulací	bei stehendem Zylinder nimmt die Pumpe weiter {0} auf und wandelt sie im Druckbegrenzungsventil in Wärme um – Umlauf entlasten oder druckgeregelte Pumpe verwenden
+Klesne na	Fällt auf
+krok {0} – válec {1} není zadaný	Schritt {0} – Zylinder {1} ist nicht angegeben
+krok {0} – válec {1} už v té poloze je	Schritt {0} – Zylinder {1} ist schon in dieser Stellung
+l/min při 10 bar	l/min bei 10 bar
+Meze a cykly	Grenzen und Zyklen
+Meze výpočtu: dusík jako ideální plyn do 200 bar, při nabití vyrovnaný na okolní teplotu. Skutečný výsledek leží mezi stavem bez výměny tepla a stálou teplotou.	Grenzen der Rechnung: Stickstoff als ideales Gas bis 200 bar, geladen und auf Umgebungstemperatur ausgeglichen. Das wirkliche Ergebnis liegt zwischen ohne Wärmeaustausch und konstanter Temperatur.
+Meze výpočtu: krok začíná povelem hned po dojezdu předchozího (koncový snímač bez zpoždění), prodlevu řízení zadejte slovem prodleva. Čas má zhruba stejnou nejistotu jako jednotlivý válec.	Grenzen der Rechnung: ein Schritt beginnt, sobald der vorige ankommt (Endschalter ohne Verzögerung), eine Steuerungsverzögerung mit dem Wort pause angeben. Die Zeit hat etwa dieselbe Unsicherheit wie ein einzelner Zylinder.
+Meze výpočtu: olej stlačitelný i s pohlceným vzduchem, tlak v komoře všude stejný, vedení jako jeden sloupec oleje. Rozptyl času zahrnuje vzduch v oleji (0,2 až 3 %), tření a průtoky z katalogu ±5 %. Ověřeno proti vzorcům, ne měřením vašeho stroje.	Grenzen der Rechnung: kompressibles Öl mit eingeschlossener Luft, überall gleicher Kammerdruck, Leitung als eine Ölsäule. Die Zeitstreuung umfasst Luft im Öl (0,2 bis 3 %), Reibung und Katalogdurchflüsse ±5 %. Gegen Formeln geprüft, nicht durch Messung an Ihrer Maschine.
+Meze výpočtu: regulátor jen se zesílením (P), snímač polohy bez zpoždění a šumu, ventil jako kmitavý článek 2. řádu s malou netěsností v nule. Ověřeno proti přesnému řešení smyčky 1. a 3. řádu.	Grenzen der Rechnung: Regler nur mit Verstärkung (P), Wegaufnehmer ohne Verzögerung und Rauschen, Ventil als Schwingungsglied 2. Ordnung mit kleiner Leckage in der Mitte. Gegen die exakte Lösung des Kreises 1. und 3. Ordnung geprüft.
+Meze výpočtu: stálý tlak na začátku potrubí, průřez ventilu klesá rovnoměrně, olej se za ventilem vrací bez tlaku. Nestacionární přídavné tření se nepočítá, skutečné doznívání je rychlejší. Ověřeno proti Žukovskému a vzorci pro pomalé zavření.	Grenzen der Rechnung: konstanter Druck am Leitungsanfang, der Ventilquerschnitt schließt gleichmäßig, das Öl hinter dem Ventil läuft drucklos zurück. Zusätzliche instationäre Reibung ist nicht enthalten, das wirkliche Abklingen ist schneller. Gegen Joukowsky und die Formel für langsames Schließen geprüft.
+modul oleje 1400 MPa	Ölmodul 1400 MPa
+na {0} mm dojede za {1}, zůstane {2} mm vedle (tolerance ±{3} mm)	erreicht {0} mm in {1} und bleibt {2} mm daneben (Toleranz ±{3} mm)
+Na polohu	Auf Position
+Nabito na	Geladen auf
+Návrat vlny	Rücklauf der Welle
+Nejkratší bezpečné zavření	Kürzestes sicheres Schließen
+Nejmenší akumulátor pro zadaný objem	Kleinster Speicher für das angegebene Volumen
+Nejmenší tlak	Niedrigster Druck
+Nejnižší tlak čerpadla	Niedrigster Pumpendruck
+Největší tlak ve válci	Höchster Druck im Zylinder
+Nejvyšší dovolený tlak (0 = nezadáno)	Höchster zulässiger Druck (0 = nicht angegeben)
+Nejvyšší tlak ve válci (0 = nezadáno)	Höchster Zylinderdruck (0 = nicht angegeben)
+netěsnost	Leckage
+Netěsnost pístu	Kolbenleckage
+Objem akumulátoru	Speichervolumen
+objem potrubí a stlačení oleje mimo akumulátor se nepočítá	Leitungsvolumen und Ölkompression außerhalb des Speichers sind nicht enthalten
+Obvyklá mez zesílení	Übliche Verstärkungsgrenze
+ocelová trubka	Stahlrohr
+ocelová trubka se stěnou {0} mm	Stahlrohr mit {0} mm Wand
+Odchylka na konci	Abweichung am Ende
+odražená vlna stáhne tlak pod nulu a sloupec oleje se odtrhne; skutečný ráz po jeho návratu může být vyšší	die reflektierte Welle zieht den Druck unter null und die Ölsäule reißt ab; der wirkliche Stoß nach ihrer Rückkehr kann höher sein
+odtok nezadaný (clona 5, nebo průtok 60 l/min), doba se nepočítá	Abfluss nicht angegeben (blende 5 oder durchfluss 60 l/min), die Zeit wird nicht berechnet
+Odtok oleje	Ölabfluss
+Olej ISO VG	Öl ISO VG
+olej nezadaný, počítá se ISO VG 46 při 40 °C	Öl nicht angegeben, es wird mit ISO VG 46 bei 40 °C gerechnet
+plnicí tlak {0} bar je nad 90 % nejnižšího tlaku {1} bar – vak nebo píst bude narážet na ventil	der Vorfülldruck {0} bar liegt über 90 % des niedrigsten Drucks {1} bar – Blase oder Kolben schlägt am Ventil an
+Plnicí tlak dusíku	Stickstoff-Vorfülldruck
+plnicí tlak dusíku musí být nižší než tlak čerpadla	der Stickstoff-Vorfülldruck muss unter dem Pumpendruck liegen
+Plný ráz podle Žukovského	Voller Stoß nach Joukowsky
+počítá se bez výměny tepla (adiabaticky, n 1,4), rychlé vydání do minuty	ohne Wärmeaustausch gerechnet (adiabat, n 1,4), schnelle Abgabe innerhalb einer Minute
+podle doby vydání	nach Abgabedauer
+pohlcený vzduch 1 %	eingeschlossene Luft 1 %
+poloha pístu	Kolbenposition
+poloha, zesílení a přesnost patří k hydraulika servo	Position, Verstärkung und Toleranz gehören zu hydraulik servo
+pomalejší zavření nestačí, zvětšete průměr potrubí	langsameres Schließen reicht nicht, Rohrdurchmesser vergrößern
+pomalu, stálá teplota	langsam, konstante Temperatur
+Poměrný útlum ventilu	Dämpfungsgrad des Ventils
+Potřebný objem (0 = nezadáno)	Nötiges Volumen (0 = nicht angegeben)
+protitlak musí být nižší než tlak čerpadla	der Gegendruck muss unter dem Pumpendruck liegen
+Protitlak v odpadu	Gegendruck im Rücklauf
+Průměr clony	Blendendurchmesser
+průměrná rychlost pod 10 mm/s – pohyb může být trhavý	mittlere Geschwindigkeit unter 10 mm/s – die Bewegung kann ruckeln
+Průtok čerpadla	Pumpendurchfluss
+Průtok před zavřením	Durchfluss vor dem Schließen
+Průtok rozvaděče (0 = neznámý)	Ventildurchfluss (0 = unbekannt)
+Průtok ventilu z katalogu	Ventildurchfluss laut Katalog
+pružina nezadaná, počítá se {0} N zasunuto a {1} N vysunuto	Feder nicht angegeben, es wird mit {0} N eingefahren und {1} N ausgefahren gerechnet
+přejede žádanou polohu o {0} mm – snižte zesílení	überfährt die Sollposition um {0} mm – Verstärkung senken
+Přejezd	Überschwingen
+přepouštěcí ventil	Druckbegrenzungsventil
+Přesnost polohy ±	Positionstoleranz ±
+Přestavení rozvaděče	Schaltzeit des Wegeventils
+při jiném množství vzduchu v oleji, tření nebo průtoku se válec může rozkmitat nebo nedojet do tolerance	bei anderem Luftanteil im Öl, anderer Reibung oder anderem Durchfluss kann der Zylinder schwingen oder die Toleranz verfehlen
+při spádu na obou hranách	bei Druckabfall an beiden Kanten
+při ztrátě na hraně	bei Druckabfall an einer Kante
+Příkon čerpadla za zdvih	Pumpenenergie je Hub
+Ráz	Druckstoß
+rozvaděč	Wegeventil
+rozvaděč nezadaný, počítá se ztráta 5 bar na hraně při průtoku čerpadla	Wegeventil nicht angegeben, es wird mit 5 bar je Kante beim Pumpendurchfluss gerechnet
+rozvaděč přímo na válci	Ventil direkt am Zylinder
+Rychle až pomalu	Schnell bis langsam
+rychle, bez výměny tepla	schnell, ohne Wärmeaustausch
+Rychlost oleje	Ölgeschwindigkeit
+rychlost oleje nad 10 m/s	Ölgeschwindigkeit über 10 m/s
+Rychlost tlakové vlny	Geschwindigkeit der Druckwelle
+rychlost vyjde z průtoku – zadejte čerpadlo 40 l/min	die Geschwindigkeit folgt aus dem Durchfluss – pumpe 40 l/min angeben
+Servo	Servo
+servo počítá jen dvojčinný válec	Servo rechnet nur mit doppeltwirkendem Zylinder
+Servo válec {0}/{1} mm z {2} na {3}, zesílení {4} 1/s, {5}	Servozylinder {0}/{1} mm von {2} auf {3}, Verstärkung {4} 1/s, {5}
+směr, zastavení, dopad, nejvyšší tlak a cykly patří k hydraulika válec	Richtung, Anhalten, Aufprall, Höchstdruck und Zyklen gehören zu hydraulik zylinder
+stálým průtokem	mit konstantem Durchfluss
+Stěna trubky (0 = neznámá)	Rohrwand (0 = unbekannt)
+stěna trubky nezadaná, bere se tuhá – ráz vyjde spíš vyšší	Rohrwand nicht angegeben, als starr angenommen – der Stoß fällt eher höher aus
+stlačitelnost: {0}	Kompressibilität: {0}
+střední polohu má jen rozvaděč 4/3	eine Mittelstellung hat nur ein 4/3-Wegeventil
+Střední příkon čerpadla {0}, do oleje jde {1} tepla – na tolik dimenzujte chladič	Mittlere Pumpenleistung {0}, ins Öl gehen {1} Wärme – danach den Kühler auslegen
+škrcení a tlumení	Drosselung und Dämpfung
+Teplo {0}: {1}	Wärme {0}: {1}
+Teplota dusíku	Stickstofftemperatur
+Teplota dusíku na konci	Stickstofftemperatur am Ende
+Teplota oleje	Öltemperatur
+tlak {0} bar nestačí, k rozjezdu je potřeba {1} bar – zvedněte tlak nebo zvětšete píst	{0} bar reichen nicht, zum Anfahren sind {1} bar nötig – Druck erhöhen oder Kolben vergrößern
+Tlak čerpadla	Pumpendruck
+tlak nad 350 bar	Druck über 350 bar
+Tlak před zavřením	Druck vor dem Schließen
+tlak při nabití je víc než čtyřnásobek plnicího – vakový akumulátor to běžně nesnese, ověřte v katalogu	der Ladedruck ist mehr als das Vierfache des Vorfülldrucks – ein Blasenspeicher verträgt das meist nicht, im Katalog prüfen
+tlak při zavření vystoupí na {0}, dovoleno je {1}	der Druck steigt beim Schließen auf {0}, zulässig sind {1}
+tlak u ventilu	Druck am Ventil
+tlakový ráz při zavření ventilu na konci potrubí (trubka, nebo hadice): rychlost vlny, největší a nejmenší tlak, doba návratu vlny; když je tlak nad dovoleným, řekne nejkratší bezpečnou dobu zavření	Druckstoß beim Schließen eines Ventils am Leitungsende (Rohr oder Schlauch): Wellengeschwindigkeit, höchster und niedrigster Druck, Rücklaufzeit der Welle; liegt der Druck über dem zulässigen, nennt sie die kürzeste sichere Schließzeit
+Tlakový ráz v potrubí ⌀{0} mm délky {1} m, průtok {2}, tlak {3}	Druckstoß in einer Leitung ⌀{0} mm, {1} m lang, Durchfluss {2}, Druck {3}
+tolerance polohy nezadaná, bere se ±{0} mm	Positionstoleranz nicht angegeben, es gilt ±{0} mm
+tření a doraz	Reibung und Anschlag
+tření nezadáno, počítá se 4 % síly pístu a 5 % při rozjezdu	Reibung nicht angegeben, es wird mit 4 % der Kolbenkraft und 5 % beim Losbrechen gerechnet
+Typ rozvaděče	Ventilart
+u kroků zadejte tlumení i s jehlou (tlumení 20 clona 1)	bei Schritten die Dämpfung mit Nadel angeben (dämpfung 20 blende 1)
+účinnost čerpadla nezadaná, počítá se objemová 95 % a mechanická 92 %; při nižším tlaku dodá o něco víc oleje	Pumpenwirkungsgrad nicht angegeben, es wird mit volumetrisch 95 % und mechanisch 92 % gerechnet; bei niedrigerem Druck fördert sie etwas mehr Öl
+v komoře vznikne podtlak {0} bar, olej se trhá	in der Kammer entsteht ein Unterdruck von {0} bar, das Öl reißt ab
+válec kolem polohy kmitá – snižte zesílení (vlastní frekvence válce je {0} Hz, obvyklá mez zesílení asi {1} 1/s)	der Zylinder schwingt um die Position – Verstärkung senken (Eigenfrequenz des Zylinders {0} Hz, übliche Verstärkungsgrenze etwa {1} 1/s)
+válec nedojede do tolerance ±{0} mm, zůstane o {1} mm vedle – zvyšte zesílení nebo zmenšete tření a zátěž	der Zylinder erreicht die Toleranz ±{0} mm nicht, er bleibt {1} mm daneben – Verstärkung erhöhen oder Reibung und Last verringern
+válec se servoventilem nebo proporcionálním ventilem a snímačem polohy: za jak dlouho dojede na polohu, jak přesně, jestli přejede nebo se rozkmitá; průtok ventilu je z katalogu při spádu na obou hranách dohromady (servo 70 bar, proporcionální 10 bar), zesílení je rychlost na odchylku v 1/s	Zylinder mit Servo- oder Proportionalventil und Wegaufnehmer: wie lange er bis zur Position braucht, wie genau, ob er überschwingt oder schwingt; der Ventildurchfluss ist aus dem Katalog beim Druckabfall an beiden Kanten zusammen (Servo 70 bar, proportional 10 bar), die Verstärkung ist Geschwindigkeit je Abweichung in 1/s
+vedení	Leitung
+Vedení a přestavení	Leitung und Schaltzeit
+Vedení a škrcení	Leitung und Drosselung
+Vedení k válci	Leitung zum Zylinder
+vedení nezadané – rozvaděč se bere přímo na válci	Leitung nicht angegeben – das Ventil sitzt direkt am Zylinder
+Ventil a vedení	Ventil und Leitung
+ventil zavře dřív, než se vlna vrátí ({0} ms) – ráz je plný podle Žukovského	das Ventil schließt, bevor die Welle zurückkehrt ({0} ms) – der Stoß ist voll nach Joukowsky
+ventil zavře náhle	das Ventil schließt schlagartig
+ventil zavře za {0} ms	das Ventil schließt in {0} ms
+více hydraulických válců za sebou na společném čerpadle: doba kroků a cyklu, krokový diagram, nejnižší tlak čerpadla; údaje před prvním slovem válec platí pro všechny	mehrere Hydraulikzylinder nacheinander an einer gemeinsamen Pumpe: Schritt- und Zykluszeit, Schrittdiagramm, niedrigster Pumpendruck; Angaben vor dem ersten Wort zylinder gelten für alle
+Vlastní frekvence válce na oleji	Eigenfrequenz des Zylinders auf der Ölsäule
+Vlastní frekvence válce na oleji uprostřed zdvihu {0} Hz	Eigenfrequenz des Zylinders auf der Ölsäule in Hubmitte {0} Hz
+vlna se vrátí za {0} ms, ventil zavírá déle a ráz je menší než plný {1}	die Welle kehrt in {0} ms zurück, das Ventil schließt langsamer und der Stoß ist kleiner als der volle {1}
+vnitřní netěsnost válce nezadaná, počítá se 0	innere Zylinderleckage nicht angegeben, es wird mit 0 gerechnet
+Vnitřní průměr vedení	Innendurchmesser der Leitung
+vydání oleje	Ölabgabe
+vydání trvá přes minutu, počítá se se stálou teplotou dusíku (izotermicky)	die Abgabe dauert über eine Minute, es wird mit konstanter Stickstofftemperatur (isotherm) gerechnet
+Vydaný olej	Abgegebenes Öl
+Vzduch v oleji	Luft im Öl
+Z polohy	Von Position
+Z toho teplo	Davon Wärme
+za slovem „{0}“ čekám válec, servo, akumulátor, ráz, kroky nebo kapalinu	nach dem Wort „{0}“ wird zylinder, servo, speicher, druckstoß, schritte oder ein Medium erwartet
+zadejte jen clonu, nebo jen průtok	entweder Blende oder Durchfluss angeben
+zastavit v poloze umí jen rozvaděč 4/3	in einer Position anhalten kann nur ein 4/3-Wegeventil
+zavírejte aspoň {0} ms, nebo dejte k ventilu akumulátor	mindestens {0} ms lang schließen oder einen Speicher am Ventil vorsehen
+zesílení je nad obvyklou mezí {0} 1/s, skutečný válec se může rozkmitat	die Verstärkung liegt über der üblichen Grenze {0} 1/s, ein wirklicher Zylinder kann schwingen
+Zesílení smyčky	Kreisverstärkung
+žádaná	Sollwert
+#!dynamic
+hydraulika nevyhovuje: {0}	Hydraulik genügt nicht: {0}
+hydraulika – pozor: {0}	Hydraulik – Achtung: {0}
+Hydraulika v čase (hydraulika válec | servo | akumulátor | ráz | kroky)	Hydraulik über der Zeit (hydraulik zylinder | servo | speicher | druckstoß | schritte)
+vyšší tlak, větší průtok čerpadla nebo ventilu, jiný průměr pístu, pomalejší zavření nebo nižší zesílení – závěr říká, co a kde nestačí	höherer Druck, größerer Pumpen- oder Ventildurchfluss, anderer Kolbendurchmesser, langsameres Schließen oder kleinere Verstärkung – das Urteil sagt, was wo nicht reicht
+doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic	die im Urteil genannte Angabe ergänzen (Dämpfung, Drossel, zulässiger Druck, Leitung) und zulässigen Druck und Geschwindigkeit im Zylinder- und Schlauchkatalog prüfen

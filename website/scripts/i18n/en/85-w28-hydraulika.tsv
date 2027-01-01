@@ -1,0 +1,214 @@
+„{0}“ patří k akumulátoru	"{0}" belongs to the accumulator
+{0} dvojzdvihů za minutu se nestihne, jeden trvá {1}	{0} double strokes per minute cannot be reached, one takes {1}
+{0}; dovoleno je {1}	{0}; {1} is allowed
+{0}; dovoleno je {1}, ale nejistota sahá do {2}	{0}; {1} is allowed, but the uncertainty reaches {2}
+{0}: akumulátor se vyprázdní, tlak klesne na {1} bar	{0}: the accumulator runs empty, the pressure drops to {1} bar
+{0}: největší tlak ve válci {1} bar, dovoleno {2} bar	{0}: highest pressure in the cylinder {1} bar, {2} bar allowed
+{0}: píst narazí na doraz rychlostí {1} m/s ({2} J) – přidejte tlumení v konci nebo ubrzďte pohyb	{0}: the piston hits the end stop at {1} m/s ({2} J) – add end cushioning or slow the motion down
+{0}: při větším tření nebo menším průtoku se válec nemusí rozjet	{0}: with higher friction or a smaller flow the cylinder may not start
+{0}: rychlost pístu {1} m/s je nad 0,5 m/s, kterou snesou běžná těsnění	{0}: the piston speed {1} m/s is above 0.5 m/s, which common seals withstand
+{0}: tlak ve válci vyskočí na {1} bar, čerpadlo má {2} bar – ověřte, co válec a vedení snesou	{0}: the cylinder pressure peaks at {1} bar, the pump has {2} bar – check what the cylinder and lines withstand
+{0}: v komoře vznikne podtlak {1} bar – olej nestačí dotékat a zpění; přidejte škrcení na odtoku nebo brzdicí ventil	{0}: an under-pressure of {1} bar occurs in the chamber – the oil cannot keep up and foams; add a throttle on the outlet or a counterbalance valve
+4/2, dvojčinný válec	4/2, double-acting cylinder
+4/3, střed zavřený	4/3, centre closed
+Akumulátor	Accumulator
+Akumulátor (0 = bez)	Accumulator (0 = none)
+akumulátor {0}	accumulator {0}
+Akumulátor {0}, plnicí tlak {1}, z {2} na {3}	Accumulator {0}, precharge pressure {1}, from {2} to {3}
+Akumulátor a olej	Accumulator and oil
+akumulátor s dusíkem: kolik oleje vydá mezi dvěma tlaky (rychle bez výměny tepla i pomalu při stálé teplotě), za jak dlouho přes clonu, a jak velký má být pro požadovaný objem	nitrogen accumulator: how much oil it delivers between two pressures (fast without heat exchange and slowly at constant temperature), how long it takes through an orifice, and how large it must be for the required volume
+akumulátor se při cyklu vyprázdní – zvětšete ho nebo přidejte průtok čerpadla	the accumulator runs empty during the cycle – enlarge it or add pump flow
+akumulátor se vyprázdní už při {0} bar, níž tlak spadne naráz – snižte plnicí tlak	the accumulator is already empty at {0} bar, below that the pressure drops at once – lower the precharge pressure
+akumulátor vydá {0}, potřeba je {1}	the accumulator delivers {0}, {1} is needed
+akumulátor vydá jen {0} z potřebných {1}; potřeba je alespoň {2}	the accumulator delivers only {0} of the required {1}; at least {2} is needed
+clonou do nádrže	through an orifice to the tank
+čerpadlo	pump
+čerpadlo {0} s regulací na {1}	pump {0} compensated to {1}
+čerpadlo {0}, přepouštěcí ventil {1}	pump {0}, relief valve {1}
+Čerpadlo s regulací tlaku	Pressure-compensated pump
+Čerpadlo vezme {0} na cyklus, nejnižší tlak rozvodu {1}	The pump takes {0} per cycle, lowest system pressure {1}
+Délka vedení	Line length
+dlouhé vedení: tlaková vlna se v něm zdrží příliš dlouho, ráz spočítejte zvlášť (hydraulika ráz)	long line: the pressure wave stays in it too long, calculate the surge separately (hydraulics surge)
+doba přestavení rozvaděče nezadaná, počítá se 0	valve switching time not given, 0 is used
+Doba zavření ventilu	Valve closing time
+Dojezd do tolerance	Reaches the tolerance in
+dovoleno	allowed
+dusík nad 200 bar se nechová jako ideální plyn	nitrogen above 200 bar does not behave as an ideal gas
+dynamika ventilu nezadaná, počítá se {0} Hz s poměrným útlumem {1}	valve dynamics not given, {0} Hz with a damping ratio of {1} is used
+Frekvence ventilu	Valve frequency
+Graf hydrauliky	Hydraulics chart
+hadice: počítá se s růstem objemu 3 % na 200 bar, přesnou hodnotu má výrobce	hose: a volume growth of 3 % per 200 bar is used, the manufacturer has the exact value
+Hydraulický válec {0}/{1} mm, zdvih {2}, {3}	Hydraulic cylinder {0}/{1} mm, stroke {2}, {3}
+hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců	hydraulic cylinder over time, position servo, accumulator, pressure surge, sequence of several cylinders
+hydraulický válec v čase: doba vysunutí a zasunutí s rozptylem, rychlost, dopad, tlaky v komorách a špičky, příkon čerpadla a teplo. Průtok ventilu je z katalogu při dané ztrátě na jedné hraně, tlaky jsou přetlaky; tlumení bez clony si jehlu seřídí samo. Ustálený výpočet zůstává, když zadání nemá čerpadlo, rozvaděč, hmotnost ani jiný údaj o pohybu (nebo napište v čase)	hydraulic cylinder over time: extend and retract time with its spread, speed, end impact, chamber pressures and peaks, pump power and heat. The valve flow is from the catalogue at the given drop over one edge, pressures are gauge pressures; a cushion without an orifice tunes its needle by itself. The steady calculation stays when the input has no pump, valve, mass or other motion value (or write in time)
+hydraulika akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar [clona 5 | průtok 60 l/min] [potřeba 2 l] [izotermicky|adiabaticky] [dovoleno 5 s] [graf]	hydraulics accumulator 10 l precharge 90 bar from 160 bar to 100 bar [orifice 5 | flow 60 l/min] [need 2 l] [isothermal|adiabatic] [allowed 5 s] [chart]
+hydraulika kroky A+ B+ [prodleva 0.2 s] B- A- tlak 160 bar čerpadlo 40 l/min válec A 63/36 zdvih 400 válec B 40/22 zdvih 200 [dovoleno 5 s] [graf]	hydraulics steps A+ B+ [pause 0.2 s] B- A- pressure 160 bar pump 40 l/min cylinder A 63/36 stroke 400 cylinder B 40/22 stroke 200 [allowed 5 s] [chart]
+hydraulika ráz trubka 12 délka 10 [stěna 1.5] průtok 40 l/min tlak 100 bar [zavření 5 ms] [dovoleno 200 bar] [graf]	hydraulics surge tube 12 length 10 [wall 1.5] flow 40 l/min pressure 100 bar [closing 5 ms] [allowed 200 bar] [chart]
+hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar [frekvence 60 Hz] z 100 na 300 zesílení 15 [přesnost 0.5] [hmotnost 500] [dovoleno 1 s] [graf]	hydraulics servo 63/36 stroke 400 pressure 160 bar pump 40 l/min valve 40 l/min 70 bar [frequency 60 Hz] from 100 to 300 gain 15 [accuracy 0.5] [mass 500] [allowed 1 s] [chart]
+Hydraulika v čase	Hydraulics over time
+hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min [rozvaděč 60 l/min 5 bar] [hmotnost 500] [síla 30 kN [tahem]] [hadice 12 délka 3] [škrcení 20 l/min 10 bar] [tlumení 20] [akumulátor 10 l plnicí 90 bar] [dovoleno 2 s] [graf]	hydraulics cylinder 63/36 stroke 400 pressure 160 bar pump 40 l/min [valve 60 l/min 5 bar] [mass 500] [force 30 kN [pull]] [hose 12 length 3] [throttle 20 l/min 10 bar] [cushion 20] [accumulator 10 l precharge 90 bar] [allowed 2 s] [chart]
+hydraulika: k dovolené době zadejte, kudy olej odtéká (clona 5, nebo průtok 60 l/min)	hydraulics: with an allowed time also say how the oil leaves (orifice 5, or flow 60 l/min)
+hydraulika: konečný tlak musí být nižší než tlak při nabití	hydraulics: the final pressure must be lower than the charged pressure
+hydraulika: plnicí tlak dusíku musí být nižší než tlak při nabití	hydraulics: the nitrogen precharge must be lower than the charged pressure
+hydraulika: poloha musí ležet ve zdvihu 0 až {0} mm	hydraulics: the position must lie within the stroke 0 to {0} mm
+hydraulika: tlumení je delší než zdvih	hydraulics: the cushion is longer than the stroke
+hydraulika: válec už v žádané poloze je	hydraulics: the cylinder is already in the target position
+chybí objem akumulátoru (10 l)	accumulator volume is missing (10 l)
+chybí plnicí tlak dusíku (plnicí 90 bar)	nitrogen precharge pressure is missing (precharge 90 bar)
+chybí potrubí (trubka 12 délka 10)	line is missing (tube 12 length 10)
+chybí průtok (průtok 40 l/min)	flow is missing (flow 40 l/min)
+chybí průtok čerpadla (čerpadlo 40 l/min)	pump flow is missing (pump 40 l/min)
+chybí průtok ventilu z katalogu (ventil 40 l/min 70 bar)	catalogue valve flow is missing (valve 40 l/min 70 bar)
+chybí tlak (tlak 100 bar)	pressure is missing (pressure 100 bar)
+chybí tlaky (z 160 bar na 100 bar)	pressures are missing (from 160 bar to 100 bar)
+chybí válce (válec A 63/36 zdvih 400)	cylinders are missing (cylinder A 63/36 stroke 400)
+chybí zdvih (zdvih 400)	stroke is missing (stroke 400)
+chybí zesílení smyčky (zesílení 15, v 1/s)	loop gain is missing (gain 15, in 1/s)
+chybí žádaná poloha (na 300)	target position is missing (to 300)
+jehlu tlumení nastavil výpočet: {0} l/min při 100 bar vysouvání, {1} zasouvání	the calculation set the cushion needle: {0} l/min at 100 bar extending, {1} retracting
+k zadanému tření se přičítá 1 % síly pístu na každých 0,3 m/s (olejový film)	1 % of the piston force per 0.3 m/s is added to the given friction (oil film)
+když válec stojí, čerpadlo dál bere {0} a mění je přepouštěcím ventilem v teplo – odlehčete oběh nebo použijte čerpadlo s regulací	while the cylinder stands still the pump keeps taking {0} and turns it into heat in the relief valve – unload the circuit or use a compensated pump
+Klesne na	Drops to
+krok {0} – válec {1} není zadaný	step {0} – cylinder {1} is not defined
+krok {0} – válec {1} už v té poloze je	step {0} – cylinder {1} is already in that position
+l/min při 10 bar	l/min at 10 bar
+Meze a cykly	Limits and cycles
+Meze výpočtu: dusík jako ideální plyn do 200 bar, při nabití vyrovnaný na okolní teplotu. Skutečný výsledek leží mezi stavem bez výměny tepla a stálou teplotou.	Calculation limits: nitrogen as an ideal gas up to 200 bar, charged and settled to ambient temperature. The real result lies between no heat exchange and constant temperature.
+Meze výpočtu: krok začíná povelem hned po dojezdu předchozího (koncový snímač bez zpoždění), prodlevu řízení zadejte slovem prodleva. Čas má zhruba stejnou nejistotu jako jednotlivý válec.	Calculation limits: a step starts as soon as the previous one arrives (end sensor without delay), give a control delay with the word pause. The time has roughly the same uncertainty as a single cylinder.
+Meze výpočtu: olej stlačitelný i s pohlceným vzduchem, tlak v komoře všude stejný, vedení jako jeden sloupec oleje. Rozptyl času zahrnuje vzduch v oleji (0,2 až 3 %), tření a průtoky z katalogu ±5 %. Ověřeno proti vzorcům, ne měřením vašeho stroje.	Calculation limits: compressible oil with entrained air, equal pressure throughout the chamber, the line as one oil column. The time spread covers air in the oil (0.2 to 3 %), friction and catalogue flows ±5 %. Verified against formulas, not by measuring your machine.
+Meze výpočtu: regulátor jen se zesílením (P), snímač polohy bez zpoždění a šumu, ventil jako kmitavý článek 2. řádu s malou netěsností v nule. Ověřeno proti přesnému řešení smyčky 1. a 3. řádu.	Calculation limits: controller with gain only (P), position sensor without delay or noise, valve as a 2nd order element with a small leakage at zero. Verified against the exact solution of the 1st and 3rd order loop.
+Meze výpočtu: stálý tlak na začátku potrubí, průřez ventilu klesá rovnoměrně, olej se za ventilem vrací bez tlaku. Nestacionární přídavné tření se nepočítá, skutečné doznívání je rychlejší. Ověřeno proti Žukovskému a vzorci pro pomalé zavření.	Calculation limits: constant pressure at the start of the line, the valve area closes evenly, the oil behind the valve returns without pressure. Extra unsteady friction is not included, real decay is faster. Verified against Joukowsky and the slow-closure formula.
+modul oleje 1400 MPa	oil modulus 1400 MPa
+na {0} mm dojede za {1}, zůstane {2} mm vedle (tolerance ±{3} mm)	reaches {0} mm in {1} and stays {2} mm off (tolerance ±{3} mm)
+Na polohu	To position
+Nabito na	Charged to
+Návrat vlny	Wave return time
+Nejkratší bezpečné zavření	Shortest safe closing
+Nejmenší akumulátor pro zadaný objem	Smallest accumulator for the given volume
+Nejmenší tlak	Lowest pressure
+Nejnižší tlak čerpadla	Lowest pump pressure
+Největší tlak ve válci	Highest pressure in the cylinder
+Nejvyšší dovolený tlak (0 = nezadáno)	Highest allowed pressure (0 = not given)
+Nejvyšší tlak ve válci (0 = nezadáno)	Highest cylinder pressure (0 = not given)
+netěsnost	leakage
+Netěsnost pístu	Piston leakage
+Objem akumulátoru	Accumulator volume
+objem potrubí a stlačení oleje mimo akumulátor se nepočítá	pipe volume and oil compression outside the accumulator are not included
+Obvyklá mez zesílení	Usual gain limit
+ocelová trubka	steel tube
+ocelová trubka se stěnou {0} mm	steel tube with a {0} mm wall
+Odchylka na konci	Error at the end
+odražená vlna stáhne tlak pod nulu a sloupec oleje se odtrhne; skutečný ráz po jeho návratu může být vyšší	the reflected wave pulls the pressure below zero and the oil column separates; the real surge after it returns may be higher
+odtok nezadaný (clona 5, nebo průtok 60 l/min), doba se nepočítá	outflow not given (orifice 5, or flow 60 l/min), the time is not calculated
+Odtok oleje	Oil outflow
+Olej ISO VG	Oil ISO VG
+olej nezadaný, počítá se ISO VG 46 při 40 °C	oil not given, ISO VG 46 at 40 °C is used
+plnicí tlak {0} bar je nad 90 % nejnižšího tlaku {1} bar – vak nebo píst bude narážet na ventil	the precharge pressure {0} bar is above 90 % of the lowest pressure {1} bar – the bladder or piston will hit the valve
+Plnicí tlak dusíku	Nitrogen precharge pressure
+plnicí tlak dusíku musí být nižší než tlak čerpadla	the nitrogen precharge must be lower than the pump pressure
+Plný ráz podle Žukovského	Full surge after Joukowsky
+počítá se bez výměny tepla (adiabaticky, n 1,4), rychlé vydání do minuty	calculated without heat exchange (adiabatic, n 1.4), fast delivery within a minute
+podle doby vydání	by delivery time
+pohlcený vzduch 1 %	entrained air 1 %
+poloha pístu	piston position
+poloha, zesílení a přesnost patří k hydraulika servo	position, gain and accuracy belong to hydraulics servo
+pomalejší zavření nestačí, zvětšete průměr potrubí	slower closing is not enough, enlarge the pipe diameter
+pomalu, stálá teplota	slowly, constant temperature
+Poměrný útlum ventilu	Valve damping ratio
+Potřebný objem (0 = nezadáno)	Required volume (0 = not given)
+protitlak musí být nižší než tlak čerpadla	the back-pressure must be lower than the pump pressure
+Protitlak v odpadu	Back-pressure in the return
+Průměr clony	Orifice diameter
+průměrná rychlost pod 10 mm/s – pohyb může být trhavý	mean speed below 10 mm/s – the motion may be jerky
+Průtok čerpadla	Pump flow
+Průtok před zavřením	Flow before closing
+Průtok rozvaděče (0 = neznámý)	Valve flow (0 = unknown)
+Průtok ventilu z katalogu	Valve flow from the catalogue
+pružina nezadaná, počítá se {0} N zasunuto a {1} N vysunuto	spring not given, {0} N retracted and {1} N extended is used
+přejede žádanou polohu o {0} mm – snižte zesílení	overshoots the target position by {0} mm – lower the gain
+Přejezd	Overshoot
+přepouštěcí ventil	relief valve
+Přesnost polohy ±	Position accuracy ±
+Přestavení rozvaděče	Valve switching time
+při jiném množství vzduchu v oleji, tření nebo průtoku se válec může rozkmitat nebo nedojet do tolerance	with a different amount of air in the oil, friction or flow the cylinder may oscillate or miss the tolerance
+při spádu na obou hranách	at a drop over both edges of
+při ztrátě na hraně	at a drop over one edge of
+Příkon čerpadla za zdvih	Pump energy per stroke
+Ráz	Surge
+rozvaděč	directional valve
+rozvaděč nezadaný, počítá se ztráta 5 bar na hraně při průtoku čerpadla	directional valve not given, a drop of 5 bar per edge at the pump flow is used
+rozvaděč přímo na válci	valve directly on the cylinder
+Rychle až pomalu	Fast to slow
+rychle, bez výměny tepla	fast, without heat exchange
+Rychlost oleje	Oil velocity
+rychlost oleje nad 10 m/s	oil velocity above 10 m/s
+Rychlost tlakové vlny	Pressure wave speed
+rychlost vyjde z průtoku – zadejte čerpadlo 40 l/min	the speed follows from the flow – give pump 40 l/min
+Servo	Servo
+servo počítá jen dvojčinný válec	servo handles a double-acting cylinder only
+Servo válec {0}/{1} mm z {2} na {3}, zesílení {4} 1/s, {5}	Servo cylinder {0}/{1} mm from {2} to {3}, gain {4} 1/s, {5}
+směr, zastavení, dopad, nejvyšší tlak a cykly patří k hydraulika válec	direction, stop, impact, highest pressure and cycles belong to hydraulics cylinder
+stálým průtokem	at constant flow
+Stěna trubky (0 = neznámá)	Tube wall (0 = unknown)
+stěna trubky nezadaná, bere se tuhá – ráz vyjde spíš vyšší	tube wall not given, taken as rigid – the surge comes out rather higher
+stlačitelnost: {0}	compressibility: {0}
+střední polohu má jen rozvaděč 4/3	only a 4/3 valve has a centre position
+Střední příkon čerpadla {0}, do oleje jde {1} tepla – na tolik dimenzujte chladič	Mean pump power {0}, {1} of heat goes into the oil – size the cooler for it
+škrcení a tlumení	throttling and cushioning
+Teplo {0}: {1}	Heat {0}: {1}
+Teplota dusíku	Nitrogen temperature
+Teplota dusíku na konci	Nitrogen temperature at the end
+Teplota oleje	Oil temperature
+tlak {0} bar nestačí, k rozjezdu je potřeba {1} bar – zvedněte tlak nebo zvětšete píst	a pressure of {0} bar is not enough, {1} bar is needed to start – raise the pressure or enlarge the piston
+Tlak čerpadla	Pump pressure
+tlak nad 350 bar	pressure above 350 bar
+Tlak před zavřením	Pressure before closing
+tlak při nabití je víc než čtyřnásobek plnicího – vakový akumulátor to běžně nesnese, ověřte v katalogu	the charged pressure is more than four times the precharge – a bladder accumulator usually does not withstand it, check the catalogue
+tlak při zavření vystoupí na {0}, dovoleno je {1}	the pressure rises to {0} on closing, {1} is allowed
+tlak u ventilu	pressure at the valve
+tlakový ráz při zavření ventilu na konci potrubí (trubka, nebo hadice): rychlost vlny, největší a nejmenší tlak, doba návratu vlny; když je tlak nad dovoleným, řekne nejkratší bezpečnou dobu zavření	pressure surge when a valve closes at the end of a line (tube or hose): wave speed, highest and lowest pressure, wave return time; when the pressure exceeds the allowed one, it gives the shortest safe closing time
+Tlakový ráz v potrubí ⌀{0} mm délky {1} m, průtok {2}, tlak {3}	Pressure surge in a ⌀{0} mm line {1} m long, flow {2}, pressure {3}
+tolerance polohy nezadaná, bere se ±{0} mm	position tolerance not given, ±{0} mm is used
+tření a doraz	friction and end stop
+tření nezadáno, počítá se 4 % síly pístu a 5 % při rozjezdu	friction not given, 4 % of the piston force and 5 % at breakaway is used
+Typ rozvaděče	Valve type
+u kroků zadejte tlumení i s jehlou (tlumení 20 clona 1)	for steps give the cushion with its needle (cushion 20 orifice 1)
+účinnost čerpadla nezadaná, počítá se objemová 95 % a mechanická 92 %; při nižším tlaku dodá o něco víc oleje	pump efficiency not given, volumetric 95 % and mechanical 92 % is used; at lower pressure it delivers slightly more oil
+v komoře vznikne podtlak {0} bar, olej se trhá	an under-pressure of {0} bar occurs in the chamber, the oil column breaks
+válec kolem polohy kmitá – snižte zesílení (vlastní frekvence válce je {0} Hz, obvyklá mez zesílení asi {1} 1/s)	the cylinder oscillates around the position – lower the gain (the cylinder natural frequency is {0} Hz, the usual gain limit about {1} 1/s)
+válec nedojede do tolerance ±{0} mm, zůstane o {1} mm vedle – zvyšte zesílení nebo zmenšete tření a zátěž	the cylinder does not reach the tolerance ±{0} mm, it stays {1} mm off – raise the gain or reduce friction and load
+válec se servoventilem nebo proporcionálním ventilem a snímačem polohy: za jak dlouho dojede na polohu, jak přesně, jestli přejede nebo se rozkmitá; průtok ventilu je z katalogu při spádu na obou hranách dohromady (servo 70 bar, proporcionální 10 bar), zesílení je rychlost na odchylku v 1/s	cylinder with a servo or proportional valve and a position sensor: how long it takes to reach the position, how accurately, whether it overshoots or oscillates; the valve flow is from the catalogue at the drop over both edges together (servo 70 bar, proportional 10 bar), the gain is speed per error in 1/s
+vedení	line
+Vedení a přestavení	Line and switching time
+Vedení a škrcení	Line and throttling
+Vedení k válci	Line to the cylinder
+vedení nezadané – rozvaděč se bere přímo na válci	line not given – the valve is taken as mounted on the cylinder
+Ventil a vedení	Valve and line
+ventil zavře dřív, než se vlna vrátí ({0} ms) – ráz je plný podle Žukovského	the valve closes before the wave returns ({0} ms) – the surge is the full Joukowsky value
+ventil zavře náhle	the valve closes instantly
+ventil zavře za {0} ms	the valve closes in {0} ms
+více hydraulických válců za sebou na společném čerpadle: doba kroků a cyklu, krokový diagram, nejnižší tlak čerpadla; údaje před prvním slovem válec platí pro všechny	several hydraulic cylinders one after another on a common pump: step and cycle time, step diagram, lowest pump pressure; values before the first word cylinder apply to all
+Vlastní frekvence válce na oleji	Natural frequency of the cylinder on oil
+Vlastní frekvence válce na oleji uprostřed zdvihu {0} Hz	Natural frequency of the cylinder on oil at mid-stroke {0} Hz
+vlna se vrátí za {0} ms, ventil zavírá déle a ráz je menší než plný {1}	the wave returns in {0} ms, the valve closes slower and the surge is smaller than the full {1}
+vnitřní netěsnost válce nezadaná, počítá se 0	internal cylinder leakage not given, 0 is used
+Vnitřní průměr vedení	Line inner diameter
+vydání oleje	oil delivery
+vydání trvá přes minutu, počítá se se stálou teplotou dusíku (izotermicky)	delivery takes over a minute, constant nitrogen temperature (isothermal) is used
+Vydaný olej	Oil delivered
+Vzduch v oleji	Air in the oil
+Z polohy	From position
+Z toho teplo	Of which heat
+za slovem „{0}“ čekám válec, servo, akumulátor, ráz, kroky nebo kapalinu	after the word "{0}" a cylinder, servo, accumulator, surge, steps or a fluid is expected
+zadejte jen clonu, nebo jen průtok	give either an orifice or a flow
+zastavit v poloze umí jen rozvaděč 4/3	only a 4/3 valve can stop at a position
+zavírejte aspoň {0} ms, nebo dejte k ventilu akumulátor	close in at least {0} ms, or put an accumulator at the valve
+zesílení je nad obvyklou mezí {0} 1/s, skutečný válec se může rozkmitat	the gain is above the usual limit {0} 1/s, a real cylinder may oscillate
+Zesílení smyčky	Loop gain
+žádaná	target
+#!dynamic
+hydraulika nevyhovuje: {0}	the hydraulics do not meet the requirement: {0}
+hydraulika – pozor: {0}	hydraulics – caution: {0}
+Hydraulika v čase (hydraulika válec | servo | akumulátor | ráz | kroky)	Hydraulics over time (hydraulics cylinder | servo | accumulator | surge | steps)
+vyšší tlak, větší průtok čerpadla nebo ventilu, jiný průměr pístu, pomalejší zavření nebo nižší zesílení – závěr říká, co a kde nestačí	higher pressure, a larger pump or valve flow, a different piston diameter, slower closing or a lower gain – the conclusion says what is not enough and where
+doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic	add the value named in the conclusion (cushion, throttle, allowed pressure, line) and check the allowed pressure and speed in the cylinder and hose catalogue

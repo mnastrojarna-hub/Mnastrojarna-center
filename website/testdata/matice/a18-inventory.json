@@ -2244,7 +2244,7 @@
   "hydraulika válec": {
    "cat": "kontrola",
    "scenarios": [],
-   "rows": 1
+   "rows": 2
   },
   "teplo teplota": {
    "cat": "kontrola",
@@ -2262,6 +2262,26 @@
    "rows": 1
   },
   "proudění voda": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika servo": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika akumulátor": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika ráz": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "hydraulika kroky": {
    "cat": "kontrola",
    "scenarios": [],
    "rows": 1
@@ -2967,6 +2987,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
+  },
+  "hydro": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "hydraulika ráz trubka 12 délka 10 průtok 40 tlak 100"
   },
   "pneu": {
    "cat": "kontrola",
