@@ -935,7 +935,11 @@ export async function jobMain(): Promise<void> {
   let chain: Promise<void> = Promise.resolve();
   parentPort.on("message", (m: ToJob) => {
     if (m.t === "close") {
-      parentPort!.close();
+      // vlna 28 (SV28-01): práce je odeslaná a uložená; bez ukončení by vlákno ještě přes sekundu dokončovalo odložený překlad WASM
+      void chain.then(() => {
+        parentPort!.close();
+        process.exit(0);
+      });
       return;
     }
     chain = chain.then(async () => {

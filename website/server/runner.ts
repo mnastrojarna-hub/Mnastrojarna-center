@@ -6,7 +6,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { StoredResult, TaskState } from "../src/cad/w28uloha/store";
-import { PREVIEW_FILE } from "../src/cad/w28server/preview-name";
+import { DONE_MARK, PREVIEW_FILE } from "../src/cad/w28server/preview-name";
 import type { RunReport } from "../src/cad/engine/protocol-types";
 import { listFiles, pack, readInside, unpack, type Found } from "./files";
 import { killTree, launch, usage, type Isolation, type JailConfig } from "./jail";
@@ -154,6 +154,7 @@ export class Run {
     const startPoint = this.point(listFiles(this.out));
     const chunks: Buffer[] = [];
     let size = 0;
+    let doneCode: number | null = null;
     let errTail = "";
     let snapping: Promise<void> | null = null;
     const lines = this.job.spec.kind === "script" ? this.job.spec.script.split("\n").length : undefined;
@@ -167,6 +168,13 @@ export class Run {
       });
       proc.stderr!.on("data", (b: Buffer) => {
         errTail = (errTail + b.toString()).slice(-16_000);
+        // všechno je zapsané a odeslané; proces by ještě přes sekundu jen dokončoval odložený překlad WASM
+        const end = new RegExp(`^${DONE_MARK} (\\d+)\\n$`, "m").exec(errTail);
+        if (end && doneCode === null) {
+          doneCode = Number(end[1]);
+          errTail = errTail.replace(end[0], "");
+          killTree(proc);
+        }
         // „L12 feature:hole …“: řádek skriptu a druh operace
         for (const m of b.toString().matchAll(/^L(\d+) ([\w:-]+)/gm)) {
           this.op = m[2].slice(0, 40);
@@ -206,6 +214,7 @@ export class Run {
     this.rssMB = 0;
     try {
       // přerušené a spadlé spuštění bude pokračovat od posledního bodu
+      if (doneCode !== null && !this.stopped) [code, signal] = [doneCode, null];
       const said = json<Record<string, unknown>>(Buffer.concat(chunks).toString());
       // doběhnutý program vždy odpoví; kód 1 bez odpovědi je úloha zabitá zvenku (kód vrací obal prostředí)
       const crashed = !this.stopped && (code === null || code === 4 || code > 100 || (code <= 2 && !said));

@@ -29,6 +29,7 @@ import { guardedShareStore } from "./share-guard";
 import { adoptOldHome, adoptOldOut } from "../w28jmeno/old-files";
 import { fillOldEnv } from "../w28jmeno/old-name";
 import { countAgentRun } from "../w28pocitadlo/usage-node";
+import { DONE_MARK } from "../w28server/preview-name";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // vlna 25 a15: checkout / test nesdílí na produkci
 
 /** pomocné CAD jádro (part-worker.ts `PART_TAG`) – literál, aby hlavní vlákno nenačítalo graf vlákna běhu */
@@ -674,4 +675,5 @@ export async function boot(): Promise<void> {
   };
   const code = await main(process.argv.slice(2), io);
   process.exitCode = code;
+  if (process.env.MCAD_DONE_MARK) io.stderr(`${DONE_MARK} ${code}`); // vlna 28 (SV28-01)
 }

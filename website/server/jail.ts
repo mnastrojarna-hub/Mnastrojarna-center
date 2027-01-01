@@ -69,11 +69,11 @@ export function probe(c: JailConfig): { isolation: Isolation; why?: string } {
 export function launch(c: JailConfig, isolation: Isolation, job: string, args: string[], extra: Record<string, string> = {}): ChildProcess {
   if (isolation === "kernel") {
     const [cmd, ...a] = wrap(c, job, ["/node", "/cad/mcad.mjs", ...args]);
-    return spawn(cmd, a, { env: { ...ENV, MCAD_PREVIEW: "/job", ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    return spawn(cmd, a, { env: { ...ENV, MCAD_PREVIEW: "/job", MCAD_DONE_MARK: "1", ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: true });
   }
   const tmp = path.join(job, "tmp");
   fs.mkdirSync(tmp, { recursive: true });
-  return spawn(c.node, [c.cli, ...args], { cwd: job, env: { ...ENV, ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}), HOME: tmp, USERPROFILE: tmp, TMPDIR: tmp, TEMP: tmp, TMP: tmp, MCAD_PREVIEW: job, ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+  return spawn(c.node, [c.cli, ...args], { cwd: job, env: { ...ENV, ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}), HOME: tmp, USERPROFILE: tmp, TMPDIR: tmp, TEMP: tmp, TMP: tmp, MCAD_PREVIEW: job, MCAD_DONE_MARK: "1", ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
 }
 
 /** ukončí úlohu i vše, co spustila */
