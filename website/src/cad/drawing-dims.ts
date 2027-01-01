@@ -1854,7 +1854,7 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     const n = g.n * copies;
     const lines = [`${n > 1 ? `${n}× ` : ""}R${k}`];
     if (arc) callQ(c, { key: `ext:${f.id}:arc:${k}`, view: v.key, tip: arc.mid, lines, prefer: arc.out }, lines[0]);
-    else c.skipped.push(tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0]));
+    else skipFeat(c, tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0])); // MT28-15: R určený v řezu nebo dokótováním poznámku zruší
   }
   // KT28-10: kapsa skicou přesahující díl – odkaz jen na hranu, která na dílu opravdu je
   const tip = tips.find((q) => onVisibleLine(v, q)) ?? tips.find((q) => (v.ents ?? []).some((e) => e.t === "line" && onVisibleLine({ ...v, ents: [{ ...e, hidden: undefined }] }, q))) ?? tips.find((q) => q[0] >= v.x0 && q[0] <= v.x0 + v.w && q[1] >= v.y0 && q[1] <= v.y0 + v.h);
