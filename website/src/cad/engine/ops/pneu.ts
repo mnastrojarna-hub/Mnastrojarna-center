@@ -5,7 +5,7 @@ import { runPneu, type PneuDone } from "../../w28pneu/run";
 import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 
 type Said = Pick<PneuDone, "kv" | "lines" | "verdict" | "chart">;
-export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system" | "flight" | "turbo", graph: { title: string; file: string } | null): Promise<void> {
+export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system" | "flight" | "turbo" | "print", graph: { title: string; file: string } | null): Promise<void> {
   sayKv(ctx, r.kv, ...r.lines);
   const v = r.verdict;
   const why = v.text.replace(/^[^:]+: /, "");

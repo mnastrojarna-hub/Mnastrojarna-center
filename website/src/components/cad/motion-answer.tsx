@@ -36,7 +36,7 @@ export function useAnswer<C>(cmd: C | null, line: string, ask: (cmd: C, signal: 
   return "err" in got.out ? { view: null, err: got.out.err, busy: got.line !== line } : { view: got.out, err: null, busy: got.line !== line };
 }
 /** závěr, tabulka, graf, předpoklady a zápis do protokolu; `mark` = předpona značek pro zkoušky */
-export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Answer; mark: "pneu" | "hydro" | "system" | "flight" | "turbo"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown; /** závěr už okno ukazuje nahoře */ top?: boolean }) {
+export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Answer; mark: "pneu" | "hydro" | "system" | "flight" | "turbo" | "print"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown; /** závěr už okno ukazuje nahoře */ top?: boolean }) {
   const [sent, setSent] = useState("");
   const { view, err, busy } = a;
   const d = (s: string) => ({ [`data-${mark}-${s}`]: "" });

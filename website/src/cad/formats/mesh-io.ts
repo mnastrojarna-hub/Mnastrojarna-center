@@ -543,7 +543,8 @@ export async function parse3MF(buf: ArrayBuffer | Uint8Array): Promise<TriMesh> 
   return assertMesh(merge(parts), "3MF");
 }
 
-export function write3MF(m: TriMesh, name: string): Uint8Array {
+/** `at` = posuny kopií téhož dílu na podložce (3D tisk); bez nich je v souboru jeden kus tak, jak leží */
+export function write3MF(m: TriMesh, name: string, at: readonly (readonly number[])[] = []): Uint8Array {
   const w = weld(m.positions, m.indices);
   const f = (x: number) => (Math.round(x * 1e5) / 1e5).toString();
   const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -558,7 +559,7 @@ export function write3MF(m: TriMesh, name: string): Uint8Array {
 <resources>
 <object id="1" type="model" name="${esc(name)}"><mesh><vertices>${v.join("")}</vertices><triangles>${t.join("")}</triangles></mesh></object>
 </resources>
-<build><item objectid="1"/></build>
+<build>${at.length ? at.map((t) => `<item objectid="1" transform="1 0 0 0 1 0 0 0 1 ${t.map(f).join(" ")}"/>`).join("") : '<item objectid="1"/>'}</build>
 </model>`;
   const types = `<?xml version="1.0" encoding="UTF-8"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>`;

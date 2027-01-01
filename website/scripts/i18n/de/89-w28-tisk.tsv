@@ -1,0 +1,154 @@
+# 3D tisk (vlna 28, 3T28-01)
+ {0} děr zůstalo beze změny (neúplné nebo protnuté).	 {0} Bohrungen blieben unverändert (unvollständig oder durchschnitten).
+, část stojí na dílu a nechá na něm stopy	, ein Teil steht auf dem Werkstück und hinterlässt Spuren
+{0} g/cm³, podpory vyplněné z {1}	{0} g/cm³, Stützen zu {1} gefüllt
+{0} mm/s, {1} s na vrstvu navíc, {2} g/cm³	{0} mm/s, {1} s zusätzlich je Schicht, {2} g/cm³
+{0}, vejde se {1}	{0}, Platz für {1}
+{0}: {1} kusů, {2} trojúhelníků, přečteno zpět a souhlasí	{0}: {1} Stück, {2} Dreiecke, zurückgelesen und stimmt
+{0}: komponenta „{1}“ není díl s historií	{0}: Komponente „{1}“ ist kein Teil mit Historie
+{0}: otevřený dokument je 2D výkres, počítá se model dílu	{0}: das offene Dokument ist eine 2D-Zeichnung, gebraucht wird ein Teilemodell
+{0}: v sestavě zvolte díl – {0} díl "{1}"	{0}: in der Baugruppe ein Teil wählen – {0} teil "{1}"
+3D tisk {0}	3D-Druck {0}
+asi {0} (od {1} do {2}), {3} vrstev	etwa {0} ({1} bis {2}), {3} Schichten
+asi {0} g, z toho podpory {1} g	etwa {0} g, davon Stützen {1} g
+asi {0} prostoru pod {1} cm² převisů{2}	etwa {0} Raum unter {1} cm² Überhang{2}
+bez podpory stěna od {0}°	ohne Stütze Wände ab {0}°
+bez podpory stěna od {0}° a most do {1}	ohne Stütze Wände ab {0}° und Brücken bis {1}
+Čas a materiál jsou hrubý odhad, přesné číslo dá až kráječ s nastavením vaší tiskárny. Podpory program netvoří, jen říká, kde budou potřeba.	Zeit und Material sind grobe Schätzungen, den genauen Wert liefert der Slicer mit den Einstellungen Ihres Druckers. Stützen erzeugt das Programm nicht, es zeigt nur, wo sie nötig sind.
+čas navíc na vrstvu	Zusatzzeit je Schicht
+Čas navíc na vrstvu	Zusatzzeit je Schicht
+Čas tisku	Druckzeit
+délka mostu	Brückenlänge
+Díl má {0} samostatná tělesa, tisknou se najednou tak, jak k sobě leží.	Das Teil hat {0} getrennte Körper; sie werden zusammen gedruckt, so wie sie liegen.
+díl nemá plochu F{0}	das Teil hat keine Fläche F{0}
+díl nemá žádné těleso	das Teil hat keinen Körper
+díl se na podložku nevejde, soubor by byl k ničemu	das Teil passt nicht auf die Platte, die Datei wäre nutzlos
+Díry jsou přesně podle modelu; tištěné vycházejí menší, obvyklý přídavek je asi {0} mm na průměru. Ověřte ho zkušebním kusem.	Bohrungen entsprechen genau dem Modell; gedruckt werden sie kleiner, üblich sind etwa {0} mm Aufmaß im Durchmesser. Mit einem Probestück prüfen.
+Díry naležato ({0}) vyjdou nahoře mírně propadlé; na lícování je vrtejte.	Liegende Bohrungen ({0}) hängen oben leicht durch; für Passungen nachbohren.
+Dolů míří plocha F{0}	Fläche F{0} zeigt nach unten
+jak je nakreslený	wie gezeichnet
+Jen {0} ks	Nur {0} Stk.
+Kolem {0}	Um {0}
+Kroucení rohů, přilnavost a pevnost napříč vrstvami se nepočítají; napříč vrstvami bývá díl slabší.	Eckenverzug, Haftung und Festigkeit quer zu den Schichten werden nicht berechnet; quer zu den Schichten ist das Teil meist schwächer.
+Kusů na podložce	Stück auf der Platte
+Kusy jsou v řadách podle obdélníku kolem dílu; ruční skládání do sebe může ušetřit místo.	Die Stücke liegen in Reihen nach dem Rechteck um das Teil; von Hand verschachtelt sparen sie eventuell Platz.
+malá opora na podložce ({0} cm² při výšce {1}) – přidejte lem nebo podpory	kleine Auflage auf der Platte ({0} cm² bei Höhe {1}) – Rand oder Stützen hinzufügen
+malé díry: {0}	kleine Bohrungen: {0}
+materiál „{0}“ neznám	Werkstoff „{0}“ unbekannt
+materiál podle názvu umím jen u struny	Werkstoff nach Namen geht nur beim Filament
+mezera mezi kusy	Abstand zwischen den Stücken
+Mezera mezi kusy	Abstand zwischen den Stücken
+Most bez podpory do	Brücke ohne Stütze bis
+na hloubku {0}	{0} in der Tiefe
+Na jeden kus	Je Stück
+na podložce	auf der Platte
+Na podložce	Auf der Platte
+na podložku se vejde jen {0} z {1} kusů	nur {0} von {1} Stück passen auf die Platte
+na šířku {0}	{0} in der Breite
+na výšku {0}	{0} in der Höhe
+najít nejlepší	beste suchen
+Naplnit podložku	Platte füllen
+Nastavení tisku	Druckeinstellungen
+Natočení modelu	Drehung des Modells
+natočit ručně	von Hand drehen
+nejlepší z {0}	beste von {0}
+nejmenší díra	kleinste Bohrung
+Nejmenší díra	Kleinste Bohrung
+nejsou potřeba	nicht nötig
+nejsou potřeba, díl drží okolní prášek	nicht nötig, das umgebende Pulver hält das Teil
+nejsou potřeba; přemostí se {0} cm²	nicht nötig; {0} cm² werden überbrückt
+nejtenčí stěna	dünnste Wand
+Nejtenčí stěna	Dünnste Wand
+nevejde se	passt nicht
+nevejde se na podložku, chybí {0}	passt nicht auf die Platte, es fehlen {0}
+objem sítě se od tělesa liší o {0} %	Netzvolumen weicht vom Körper um {0} % ab
+objem tělesa se nezměřil, síť není s čím porovnat	das Körpervolumen wurde nicht gemessen, das Netz lässt sich nicht vergleichen
+objem za sekundu	Volumen je Sekunde
+Objem za sekundu	Volumen je Sekunde
+Obrázek podložky	Bild der Platte
+Obvyklý přídavek {0} mm	Übliches Aufmaß {0} mm
+okraj podložky	Plattenrand
+Okraj podložky	Plattenrand
+Opora	Auflage
+Opora na podložce	Auflage auf der Platte
+orientace nejlepší, model, −Z, plocha 3, nebo natočit 90 0 0	ausrichtung beste, modell, −Z, fläche 3 oder drehen 90 0 0
+osou {0} dolů	Achse {0} nach unten
+plocha F{0} není rovná, díl na ni položit nejde	Fläche F{0} ist nicht eben, das Teil kann nicht darauf liegen
+plochou F{0} dolů	Fläche F{0} nach unten
+počet obvodů	Anzahl der Konturen
+Počet obvodů	Konturen
+podle hustoty	nach Dichte
+podložka {0} mm, okraj {1}, mezera {2}	Platte {0} mm, Rand {1}, Abstand {2}
+podložka se píše šířka x hloubka x výška v mm	die Platte schreibt man Breite x Tiefe x Höhe in mm
+podložka shora, {0} × {1} mm, výška {2} mm	Platte von oben, {0} × {1} mm, Höhe {2} mm
+Podložka X	Platte X
+Podložka Y	Platte Y
+Podpory	Stützen
+Podpory na dílu	Stützen am Teil
+podpory vyplněné z {0}	Stützen zu {0} gefüllt
+Poloha dílu	Lage des Teils
+poloha na podložce, podpory barevně na dílu, tenké stěny, odhad materiálu a času, soubor 3MF nebo STL s více kusy	Lage auf der Platte, Stützen farbig am Teil, dünne Wände, Material- und Zeitschätzung, 3MF- oder STL-Datei mit mehreren Stücken
+Porovnání poloh	Lagen im Vergleich
+potřebuje podporu	braucht eine Stütze
+Použít F{0}	F{0} nehmen
+povrch je obrácený naruby	die Oberfläche ist umgestülpt
+povrch je uzavřený	die Oberfläche ist geschlossen
+povrch není uzavřený ({0} volných hran, první u {1})	die Oberfläche ist nicht geschlossen ({0} freie Kanten, die erste bei {1})
+prášek	Pulver
+Průměr {0} děr je v souboru pro tisk větší o {1} mm, model se nezměnil.{2}	Der Durchmesser von {0} Bohrungen ist in der Druckdatei um {1} mm größer, das Modell blieb unverändert.{2}
+pryskyřice	Harz
+Předpoklady	Annahmen
+přemostí se	wird überbrückt
+převis bez podpory	Überhang ohne Stütze
+Převis bez podpory od	Überhang ohne Stütze ab
+přídavek na díry	Bohrungsaufmaß
+Přídavek na díry	Bohrungsaufmaß
+příprava dílu na 3D tisk: navrhne polohu na podložce, řekne, zda se vejde, kde budou podpory, které stěny a díry jsou na tisk malé a kolik materiálu a času to asi vezme. Technologie je struna, pryskyřice nebo prášek	bereitet ein Teil für den 3D-Druck vor: schlägt die Lage auf der Platte vor, sagt, ob es passt, wo Stützen nötig sind, welche Wände und Bohrungen zu klein sind und wie viel Material und Zeit es etwa braucht. Das Verfahren ist Filament, Harz oder Pulver
+Rozměr na podložce	Maß auf der Platte
+rychlost tisku	Druckgeschwindigkeit
+Rychlost tisku	Druckgeschwindigkeit
+síť {0}, těleso {1}	Netz {0}, Körper {1}
+Soubor pro tisk	Druckdatei
+soubor pro tisk je 3mf nebo stl	die Druckdatei ist 3mf oder stl
+soubor pro tisk v navržené poloze a s více kusy na podložce (kusů max = kolik se vejde), formát 3mf nebo stl. Přídavek rozšíří kruhové díry o zadanou hodnotu na průměru; model se nemění	Druckdatei in der vorgeschlagenen Lage mit mehreren Stücken auf der Platte (stück max = so viele wie passen), Format 3mf oder stl. Das Aufmaß weitet runde Bohrungen um den Wert im Durchmesser; das Modell bleibt unverändert
+soubor přečtený zpět nesouhlasí s dílem, proto se neuložil	die zurückgelesene Datei stimmt nicht mit dem Teil überein und wurde nicht gespeichert
+Stěny a díry se nezkontrolovaly celé: {0}.	Wände und Bohrungen wurden nicht vollständig geprüft: {0}.
+struna	Filament
+šířka čáry	Linienbreite
+Šířka čáry	Linienbreite
+Tah při odlepení vrstvy se nepočítá. Největší vrstva má {0} cm²; u velkých ploch díl nakloňte.	Der Zug beim Ablösen der Schicht wird nicht berechnet. Die größte Schicht hat {0} cm²; Teile mit großen Flächen schräg stellen.
+tělesa se protínají nebo povrch nesedí, odhad podpor je nejistý	Körper durchdringen sich oder die Oberfläche passt nicht, die Stützenschätzung ist unsicher
+tenké stěny: {0}	dünne Wände: {0}
+tisk	drucken
+tisk3d	druck3d
+u pryskyřice a prášku zadejte hustotu	bei Harz und Pulver die Dichte eingeben
+úhel natočení	Drehwinkel
+umím {0}; jiný zadejte hustotou: hustota 1,3 g/cm3	bekannt: {0}; einen anderen über die Dichte eingeben: dichte 1,3 g/cm3
+uzavřená dutina – zůstane v ní prášek, přidejte otvor na vysypání	geschlossener Hohlraum – Pulver bleibt darin, eine Öffnung zum Entleeren hinzufügen
+uzavřená dutina – zůstane v ní pryskyřice, přidejte odtokovou díru	geschlossener Hohlraum – Harz bleibt darin, eine Ablaufbohrung hinzufügen
+V čase není ohřev ani chladnutí komory, často trvají déle než samotný tisk.	Aufheizen und Abkühlen der Kammer sind nicht enthalten, sie dauern oft länger als der Druck selbst.
+Ve vzduchu začíná {0} hrotů nebo hran, každý potřebuje podporu.	{0} Spitzen oder Kanten beginnen in der Luft, jede braucht eine Stütze.
+vejde se na podložku ({0} × {1} × {2} mm)	passt auf die Platte ({0} × {1} × {2} mm)
+vlastní natočení	eigene Drehung
+vlastní poloha: orientace nejlepší, model (jak je nakreslený), −Z (osa dolů), plocha 3 dolů, nebo natočit kolem X, Y, Z. V sestavě se vybere díl názvem	eigene Lage: ausrichtung beste, modell (wie gezeichnet), −Z (Achse nach unten), fläche 3 unten oder drehen um X, Y, Z. In der Baugruppe wird das Teil mit Namen gewählt
+vratká	wackelig
+vrstva {0}, {1} s na vrstvu	Schicht {0}, {1} s je Schicht
+vrstva {0}, {1} s na vrstvu, {2} mm³ za sekundu	Schicht {0}, {1} s je Schicht, {2} mm³ je Sekunde
+vrstva {0}, čára {1}, {2} obvody, výplň {3}	Schicht {0}, Linie {1}, {2} Konturen, Füllung {3}
+Vyberte plochu v modelu	Fläche im Modell wählen
+vybranou plochou dolů	gewählte Fläche nach unten
+Výchozí hodnoty ({0})	Standardwerte ({0})
+výplň	Füllung
+vyrobitelnost	fertigbarkeit
+výška vrstvy	Schichthöhe
+Výška vrstvy	Schichthöhe
+vzor je v seznamu příkazů u slova tisk	ein Beispiel steht in der Befehlsliste bei drucken
+za slovem díl čekám název v uvozovkách	nach teil erwarte ich einen Namen in Anführungszeichen
+za slovem plocha čekám číslo plochy	nach fläche erwarte ich eine Flächennummer
+zvětšete podložku, změňte polohu, nebo díl rozdělte	Platte vergrößern, Lage ändern oder das Teil teilen
+#!dynamic
+3D tisk nevyhovuje: {0}	3D-Druck genügt nicht: {0}
+3D tisk – pozor: {0}	3D-Druck – Achtung: {0}
+závěr jmenuje místo; tenkou stěnu a malou díru změň v modelu, polohu slovem orientace	das Ergebnis nennt die Stelle; dünne Wand und kleine Bohrung im Modell ändern, die Lage mit dem Wort ausrichtung
+zvol jinou polohu, větší podložku nebo díl rozděl; neuzavřený povrch oprav v modelu (kontrola přesně)	andere Lage oder größere Platte wählen oder das Teil teilen; eine offene Oberfläche im Modell reparieren (prüfung genau)
+3D tisk (tisk …)	3D-Druck (drucken …)
