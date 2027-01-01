@@ -1,0 +1,19 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+streams here: only=trivia
+17:29 start data   [0 min since the start]
+nq | stream 50419 | sizes of the memory [300, 1000, 3000, 10000, 30000, 50419] | probe 2000 | gate questions 1000 | stored questions that any model must answer 17517 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85: 0.
+trivia | stream 87622 | sizes of the memory [300, 1000, 3000, 10000, 30000, 87622] | probe 2000 | gate questions 1000 | stored questions that any model must answer 19846 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85
+17:34:16 nq no memory: probe 12 right 0.0 | stored questions 117 right 4.3 | pieces per second 485.1 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the ", "Iron Maiden"]]
+17:34:18 trivia no memory: probe 12 right 8.3 | stored questions 116 right 6.9 | pieces per second 628.1 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The narrative poem by Lord Byron is \"Chi", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "\"Veni, vid
+17:34:43 nq no memory: probe 12 right 0.0 | stored questions 117 right 5.1 | pieces per second 372.3 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The song \"666 the Number of the Beast\" w", "Iron Maiden"]]
+17:34:45 trivia no memory: probe 12 right 8.3 | stored questions 116 right 16.4 | pieces per second 390.5 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "\"**The Masque of the Red Death**\"", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "**War**", "CASUS
+17:35:00 nq with the whole memory, right: own 0.0 teacher 0.0 trusted 0.0 gold 16.7 both 0.0 random 0.0 | replies written 95 of 180 | pieces per second 256.9 | e.g. [["0|0|own", "2000."], ["0|0|teacher", "1996"]]
+17:35:03 trivia with the whole memory, right: own 0.0 teacher 0.0 trusted 0.0 gold 33.3 both 0.0 random 0.0 | replies written 99 of 180 | pieces per second 224.7 | e.g. [["0|0|own", "\"**The Masque of the Red Death**\""], ["0|0|teacher", "The lengthy narrative poem by Lord Byron"]]
+17:35 trial passed
+17:35 start answer_q14   [5 min since the start]
+17:51:56 trivia no memory: probe 3000 right 54.6 | stored questions 19846 right 58.3 | pieces per second 104.8 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "Childe Harold's Pilgrimage", "Childe Harold's"], ["Which Latin phrase, that translate
+17:51 start answer_q06   [22 min since the start]
+17:57:29 trivia no memory: probe 3000 right 11.0 | stored questions 19846 right 11.5 | pieces per second 766.2 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The narrative poem by Lord Byron is \"Chi", "Childe Harold's"], ["Which Latin phrase,
+17:57 start read_q06   [28 min since the start]
+18:13:02 trivia with the whole memory, right: own 13.8 teacher 32.8 trusted 32.5 gold 37.1 both 32.6 random 11.7 | replies written 37742 of 56000 | pieces per second 267.1 | e.g. [["0|0|own", "The narrative poem by Lord Byron is \"Chi"], ["0|0|teacher", "Lord 
+18:13 start answer_q17   [43 min since the start]
