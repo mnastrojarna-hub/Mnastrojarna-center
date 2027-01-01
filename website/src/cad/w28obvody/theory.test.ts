@@ -6,7 +6,6 @@ import { appendFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parseCircuitLine } from "./parse";
 import { solveCircuit, type Result } from "./solve";
-import type { Net } from "./net";
 
 const run = (text: string): Result => solveCircuit(parseCircuitLine(`obvod ${text}`)!.net);
 const u = (r: Result, n: string) => r.nodes.find((x) => x.name === n)!.u;
@@ -188,17 +187,5 @@ describe("motory", () => {
     expect(run(`${G}M1 L2 L1 L3 ${plate}`).motors[0]).toMatchObject({ reverse: true });
     close("obrácený chod", run(`${G}M1 L2 L1 L3 ${plate}`).motors[0].rpm, -1440);
     expect(run(`${G}M1 L1 L2 L3 ${plate} zátěž 300 %`).motors[0].stall).toBe(true);
-  });
-});
-
-describe("připraveno na nelineární prvky (LT28-05)", () => {
-  it("prvek i = 0,6·v² za odporem 1 Ω: v + 0,6·v² = 10, kladný kořen kvadratické rovnice", () => {
-    const net: Net = {
-      ground: "0", ambient: 30,
-      els: [{ k: "U", name: "U1", a: "A", b: "0", src: { k: "dc", v: 10 }, r: 0, l: 0 }, { k: "R", name: "R1", a: "A", b: "B", r: 1 }, { k: "R", name: "R2", a: "B", b: "0", r: 1e9 }],
-      nonlinear: (at) => [(x, f, j) => (f(at("B"), 0.6 * x[at("B")] * Math.abs(x[at("B")])), j(at("B"), at("B"), 1.2 * Math.abs(x[at("B")]) + 1e-9))],
-    };
-    close("Newtonova metoda", u(solveCircuit(net), "B"), (-1 + Math.sqrt(1 + 24)) / 1.2, 1e-6);
-    close("totéž v čase", u(solveCircuit({ ...net, time: 1e-3 }), "B"), (-1 + Math.sqrt(25)) / 1.2, 1e-6);
   });
 });

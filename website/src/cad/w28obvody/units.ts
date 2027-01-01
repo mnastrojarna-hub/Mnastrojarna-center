@@ -20,6 +20,11 @@ const PLAIN = {
   k: { "vs/rad": 1, vs: 1, "nm/a": 1, "mnm/a": 1e-3, "v/(rad/s)": 1 },
   /** tlumení úměrné otáčkám N·m·s */
   b: { nms: 1, "nms/rad": 1, unms: 1e-6 },
+  /** rychlost přeběhu, citlivost mostu, strmost, bity */
+  slew: { "v/us": 1e6, "v/µs": 1e6, "v/μs": 1e6, "v/ms": 1e3, "v/s": 1 },
+  mvv: { "mv/v": 1e-3 },
+  gm: { "a/v2": 1, "a/v²": 1, "ma/v2": 1e-3, "ma/v²": 1e-3, "ua/v2": 1e-6, "µa/v2": 1e-6 },
+  bit: { bit: 1, bity: 1, "bitů": 1, bits: 1 },
   none: {},
 } satisfies Record<string, Record<string, number>>;
 export type Dim = keyof typeof PLAIN;
