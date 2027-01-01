@@ -5,3 +5,4 @@ torch 2.8.0+cu128 | card: NVIDIA GeForce RTX 4090
 13:00 start base_1.5B   [4 min since the start]
 13:02 start base_3B   [7 min since the start]
 13:07 start base_7B   [11 min since the start]
+13:16 start tune_1.5B_tiers   [21 min since the start]
