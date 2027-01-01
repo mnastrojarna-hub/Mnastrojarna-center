@@ -145,6 +145,6 @@ export function example(k: ExampleId): Setup {
   }[k];
 }
 export const channelText = (c: MoveRow["ch"]): string => ({ elevator: tr("výškovka"), aileron: tr("křidélka"), rudder: tr("směrovka"), throttle: tr("plyn"), flaps: tr("klapky"), spoilers: tr("rušiče"), stick: tr("knipl"), wheel: tr("volant"), pedals: tr("pedály") })[c];
-export const SHOWN = ["h", "V", "cas", "mach", "vz", "alpha", "beta", "phi", "theta", "psi", "gamma", "p", "q", "r", "nz", "ny", "thrust", "fuel", "mass", "leg", "e", "a", "rud", "f", "thr"] as const;
+export const SHOWN = ["h", "V", "cas", "mach", "vz", "alpha", "beta", "phi", "theta", "psi", "gamma", "p", "q", "r", "nz", "ny", "CL", "CD", "thrust", "fuel", "mass", "leg", "e", "a", "rud", "f", "thr"] as const;
 /** veličiny navíc, když je zadané řízení */
 export const shownRig = (r: Setup["rig"]): string[] => (!r ? [] : r === "cable" ? ["Fe", "Fa", "Fr", "Me", "Ma", "Mr", "ec"] : ["pA", "pB", "Me", "Ma", "Mr", "ec", "ac", "rc"]);

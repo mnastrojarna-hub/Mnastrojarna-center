@@ -23,6 +23,9 @@ export function craftText(c: Craft): string {
   for (const p of c.pods) out.push(`gondola ${q(p.id)} v ${P(p.at)} průměr ${n(p.d)} délka ${n(p.len)} stěna ${n(p.skin)} motor ${n(p.engine)}`);
   for (const g of c.gears) out.push(`podvozek ${q(g.id)} v ${P(g.at)} kola ${g.n} kolo ${n(g.d)} ${n(g.w)} ${n(g.wheelKg)} noha ${n(g.leg)}${g.legKg ? ` hmotnost ${n(g.legKg)}` : ""}${g.up ? " zasunutý" : ""}`);
   for (const m of c.masses) out.push(`hmota ${q(m.id)} ${n(m.kg)} v ${P(m.at)}${m.pair ? " souměrně" : ""}`);
+  if (c.engines) out.push(`motory [${c.engines.text}]`);
+  if (c.systems) out.push("soustavy");
+  if (c.cabin) out.push("kabina");
   return out.join("; ");
 }
 

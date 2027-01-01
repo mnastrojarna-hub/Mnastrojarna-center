@@ -19,6 +19,7 @@ import { systemOp } from "./system";
 import { cockpitOp, flightOp } from "./flight";
 import { aeroOp } from "./aero";
 import { airframeOp } from "./airframe";
+import { printOp } from "./print";
 import { turboOp } from "./turbo";
 import { circuitOp } from "./circuit";
 import { tunnelOp } from "./tunnel";
@@ -105,6 +106,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   system: systemOp,
   flight: flightOp,
   cockpit: cockpitOp,
+  print: printOp,
   turbo: turboOp,
   circuit: circuitOp,
   aero: aeroOp,

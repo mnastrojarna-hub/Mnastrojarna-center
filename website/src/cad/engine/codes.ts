@@ -265,6 +265,8 @@ export const CODES = [
   { code: "aero.warn", level: "note", key: "součinitele – pozor: {0}" },
   { code: "airframe.fail", level: "warn", key: "drak nevyhovuje: {0}" },
   { code: "airframe.warn", level: "note", key: "drak – pozor: {0}" },
+  { code: "print.fail", level: "warn", key: "3D tisk nevyhovuje: {0}" },
+  { code: "print.warn", level: "note", key: "3D tisk – pozor: {0}" },
   { code: "turbo.fail", level: "warn", key: "stroj nevyhovuje: {0}" },
   { code: "turbo.warn", level: "note", key: "stroj – pozor: {0}" },
   { code: "circuit.fail", level: "warn", key: "elektrický obvod nevyhovuje: {0}" },

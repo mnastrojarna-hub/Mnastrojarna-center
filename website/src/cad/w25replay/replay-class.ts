@@ -76,6 +76,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   flight: "output",
   cockpit: "output",
   turbo: "output",
+  print: "output",
   circuit: "output",
   airframe: "model",
   aero: "output",

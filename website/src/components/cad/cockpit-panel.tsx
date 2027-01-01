@@ -30,6 +30,11 @@ const TELL = 200;
 const SPRING = new Set<Lever>(["stick", "wheel", "pedals"]);
 const KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
+/** odkud je letadlo a jeho motory */
+function craftNote(d: { text: string; w: { total: number } }): string {
+  const t = (d.w.total / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 });
+  return d.text.includes("[") ? tr("Letadlo z otevřeného draku, {0} t, s motory z jeho zadání.", t) : tr("Letadlo z otevřeného draku, {0} t. Tah motorů je odhad z jejich hmotnosti, pokud ho nezadáte oběhem.", t);
+}
 /** má otevřený drak klapky? neplatný text řekne sám výpočet */
 function flapped(open: CadDoc | null): boolean {
   try {
@@ -298,7 +303,7 @@ export function CockpitPanel({ craft: open3d, run, onClose }: { /** otevřený d
             </div>
           )}
           {wants && !plane && <p data-cockpit-weigh className="mt-1 text-[12px] text-[#5b6776]">{fail ?? tr("Vážím model draku…")}</p>}
-          {form.plane === "craft" && plane && <p data-cockpit-craft className="mt-1 text-[12px] text-[#5b6776]">{tr("Letadlo z otevřeného draku, {0} t. Tah motorů je odhad z jejich hmotnosti, pokud ho nezadáte oběhem.", (plane.w.total / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 }))}</p>}
+          {form.plane === "craft" && plane && <p data-cockpit-craft className="mt-1 text-[12px] text-[#5b6776]">{craftNote(plane)}</p>}
           {form.from !== "text" && form.plane !== "light" && (
             <div data-cockpit-cycle>
               <Toggle label={tr("Motory počítat z oběhu (Točivé stroje)")} checked={form.cycle !== undefined} onChange={(on) => patch({ cycle: on ? CYCLE() : undefined })} />
