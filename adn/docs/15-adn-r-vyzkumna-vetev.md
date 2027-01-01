@@ -428,6 +428,63 @@ Tvrdohlaví hodnotitelé (stejný verdikt v každém kole) měřením spolehlivo
 nepřináší novou informaci. To zůstává otevřené a vede k pravidlu pro stavbu: jistotu smí zvednout jen nezávislý
 zdroj (jiný hodnotitel, nástroj, člověk), ne opakování téhož.
 
+### Opakování na kartě: tři pořadí učení (série G1b, krok „fakta“, 1. 1. 2027)
+
+Obě naše zjištění z kapitol 3 a 4 stála na jedné síti od každého druhu. Na kartě se proto celé učení zopakovalo
+třikrát s jiným pořadím otázek (stejný svět, stejná síť 1,7 MB, 8 milionů otázek) a na každé síti znovu život
+paměti. Tabulky: `../experiments/vetev/results/g1b/f/facts_s*.csv` a `life_s*.csv`. Čísla jsou rozpětí tří pořadí.
+**Závěr platí až po kontrole oponenta.**
+
+Síť a paměť ve vrstvách (kapitola 3), podíl správných odpovědí:
+
+| Co se měří | síť bez paměti | pravidla (kontrola) | síť učená s pamětí | síť učená s rušenou pamětí | přesná tabulka (kontrola oponenta) |
+|---|---|---|---|---|---|
+| směs | 31,5–36,7 % | 71,6–73,9 % | 80,4–80,8 % | 80,0–80,1 % | 89,7 % |
+| okrajová fakta | 0,1–0,4 % | 60,6–60,7 % | 66,9–67,4 % | 61,8–62,3 % | 100 % |
+| nová fakta | 0 % | 58,1–58,3 % | 54,5–55,9 % | 58,5–58,6 % | 58,9 % |
+| hlavní fakta bez záznamu (co síť umí sama) | 99,0–99,9 % | 99,0–99,9 % | 30,1 % | 53,3–58,6 % | 100 % |
+| hlavní fakta, v paměti je špatná domněnka | 99,0–99,9 % | 94,2–99,5 % | 0,0 % | 0,0–0,1 % | 100 % |
+| odchylka koeficientu: směs / nová fakta | 0,8–1,1 / 2,8–4,4 | 0,6–0,9 / 2,7–3,5 | 2,7–3,4 / 11,3–13,7 | 0,4–0,6 / 3,3–4,8 | 0,3 / 1,0 |
+| při koeficientu ≥ 0,75: odpoví / špatně | 30,6–35,2 / 0,6–1,4 % | 65,0–67,4 / 1,7–2,2 % | 81,5–82,7 / 3,2–4,2 % | 77,0–77,6 / 1,8–2,1 % | 87,5 / 0,5 % |
+
+Meze vyšly ve všech třech pořadích stejně jako v jednom běhu z kapitoly 3:
+
+| Mez | síť učená s pamětí | síť učená s rušenou pamětí |
+|---|---|---|
+| H1 koeficient sedí do 5 bodů | ne (nová fakta 11,3–13,7) | **ano** (nejvýš 4,8) |
+| H2 aspoň jako pravidla | ano (+6,5 až +9,2 bodu) | ano (+6,1 až +8,5 bodu) |
+| H3 tvrdý fakt přebije paměť sítě | ano (99,9–100 %) | ano (99,9–100 %) |
+| H4 špatná domněnka nepřebije, co síť umí sama | **ne (0,0 %)** | **ne (0,0–0,1 %)** |
+| H5 „nevím“ místo vymýšlení | ne (špatně 3,2–4,2 %) | **ano** (špatně 1,8–2,1 %) |
+
+Život paměti (kapitola 4), váhy sítě se nemění, mění se jen paměť:
+
+| Síť | Nastavení | správně: začátek → 4. kolo | špatně: začátek → 4. kolo | mylných mezi „nejspíš pravda“ | špatně 3 kola po změně světa |
+|---|---|---|---|---|---|
+| učená s pamětí | dva hodnotitelé, jen verdikt | 52,1 → 58,1 % (57,8–58,3) | 15,0 → 8,5 % | 1,8 % | 11,3 % |
+| učená s rušenou pamětí | dva hodnotitelé, jen verdikt | 48,2 → 65,3 % (64,9–65,7) | 5,1 → 1,5 % | 1,2 % | 4,8 % |
+| učená s pamětí | k polovině špatných odpovědí dodána správná, strop jistoty 97 % | 52,1 → 91,3 % (90,9–91,6) | 15,0 → 2,9 % | 0,2 % | 2,8 % |
+| učená s rušenou pamětí | totéž | 48,2 → 93,6 % (93,4–93,8) | 5,1 → 0,4 % | 0,2 % | 0,6 % |
+
+| Mez | síť učená s pamětí | síť učená s rušenou pamětí |
+|---|---|---|
+| H7 po 4 kolech aspoň +10 bodů a špatně nejvýš 3 % | ne (+6,0 bodu, 8,5 %) | **ano ve všech třech** (+17,1 bodu, 1,5 %) |
+| H8 mylných mezi „nejspíš pravda“ nejvýš 2 %, smazaných pravdivých nejvýš 2 % | ano (1,8 %; smazáno 0,2 %) | ano (1,2 %; smazáno 0,3 %) |
+| H9 do 3 kol po změně světa špatně nejvýš 3 % | ne (11,3 %) | ne (4,8 %) |
+
+Co z toho platí teď pevněji:
+
+- **Obě zjištění se opakují na třech pořadích učení s rozptylem pod 1 bod.** Síť učená s rušenou pamětí ví, kdy
+  neví (H1, H5), a s pamětí, která se sama opravuje, získá 17 bodů místo 6 (H7).
+- **H4 je vyvrácená i na třech pořadích** (konfigurace: pevný stav paměti na fakt, nebo rušení v pětině otázek):
+  mylné domněnce k faktu, který síť zná, síť věří vždy. Co s tím dělají skutečné modely, je známé a přebírá se
+  (kapitola 3, „Řada rušení“); ve stavbě to řeší pojistky kap. 5a plánu, ne tahle síť.
+- **Paměť roste z dodaných oprav, ne z verdiktů** (+39 až +45 bodů proti +6 až +17). H9 v základu nevychází; s
+  dodanými opravami a stropem jistoty jsou špatné odpovědi 3 kola po změně světa na 0,6–2,8 %, ale mez byla psaná
+  pro základ, takže zůstává nesplněná.
+- **Přesná tabulka je na směsi o 9 bodů lepší než síť s pamětí** (89,7 proti 80,4–80,8 %): síť s pamětí tady
+  není lepší než sklad, který si pamatuje všechno. Přínos sítě je jinde: 1,7 MB místo tabulky a koeficient.
+
 ## 5. Série G1 na grafické kartě: vrstvy jistoty na skutečných otázkách
 
 Skripty [`gpu/g1.py`](../gpu/g1.py) a [`gpu/run.sh`](../gpu/run.sh). Rozpočet majitele: 1000 Kč.
