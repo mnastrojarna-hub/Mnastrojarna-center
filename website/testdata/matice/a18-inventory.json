@@ -3051,7 +3051,7 @@
   "turbo": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "stroj vrtule průměr 1800 lopatek 2 tětiva 130 stoupání 1400 otáčky 2400 rychlost 40 m/s"
+   "cmd": "stroj vrtule díl otáčky 2400 rychlost 20 m/s"
   },
   "mbd": {
    "cat": "kontrola",
