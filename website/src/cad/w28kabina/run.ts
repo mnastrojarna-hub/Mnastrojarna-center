@@ -37,13 +37,15 @@ export function missOf(a: FlightLog, b: FlightLog): number {
 const sig = (v: number | undefined): number | undefined => (v === undefined ? undefined : Math.abs(v) < 1e-9 ? 0 : Number(v.toPrecision(7)));
 /** údaj s jednotkou; co přístroj neukazuje, je `?` */
 const say = (v: number | undefined, d: number, u = ""): string => num(sig(v), d, u) ?? "?";
+/** kurz těsně pod 360° se po zaokrouhlení píše 0°, jako na růžici */
+const north = (v: number | undefined) => (v !== undefined && v / RAD > 359.9995 ? 0 : v);
 const deg = (v: number | undefined, u = "deg") => say(v === undefined ? undefined : v / RAD, 3, u);
 
 export function readingKv(r: Readings): string {
   return kv([
     ["case", "instruments"], ["t", say(r.t, 2, "s")],
     ["ias", say(r.ias, 3, "m/s")], ["mach", say(r.mach, 4)], ["alt", say(r.alt, 1, "m")], ["qnh", say(r.qnh / 100, 2, "hPa")], ["alt.std", say(r.std, 1, "m")], ["agl", say(r.agl, 1, "m")], ["vs", say(r.vs, 2, "m/s")],
-    ["hdg", deg(r.hdg)], ["pitch", deg(r.pitch)], ["roll", deg(r.roll)], ["turn", deg(r.turn, "deg/s")], ["slip", deg(r.ball)],
+    ["hdg", deg(north(r.hdg))], ["pitch", deg(r.pitch)], ["roll", deg(r.roll)], ["turn", deg(r.turn, "deg/s")], ["slip", deg(r.ball)],
     ["alpha", deg(r.alpha)], ["alpha.max", deg(r.amax)], ["nz", say(r.nz, 3, "g")],
     ...r.engines.flatMap((e, i): [string, string][] => [[`eng${i + 1}.power`, say(e.n === undefined ? undefined : 100 * e.n, 2, "%")], [`eng${i + 1}.thrust`, say(e.thrust === undefined ? undefined : e.thrust / 1000, 3, "kN")], [`eng${i + 1}.rpm`, "?"]]),
     ["fuel", say(r.fuel?.kg, 1, "kg")], ["fuel.flow", say(r.fuel?.flow, 5, "kg/s")], ["fuel.last", say(r.fuel?.last, 0, "s")],
