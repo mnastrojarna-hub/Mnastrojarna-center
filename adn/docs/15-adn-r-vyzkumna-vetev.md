@@ -313,7 +313,69 @@ o společných chybách neví.
 
 ### Výsledky
 
-Doplní se.
+Stav 1. 1. 2027. Síť `jp` z kapitoly 3 (váhy se nemění), tři losování paměti a hodnotitelů; číslo je průměr
+a v závorce rozpětí tří losování. Tabulky: `../experiments/vetev/results/e1_life3_jp_*.csv`.
+**Závěr platí až po kontrole oponenta.**
+
+| Nastavení | správně: začátek → 4. kolo | špatně: začátek → 4. kolo | mylných mezi „nejspíš pravda“ po 4 kolech | totéž 3 kola po změně světa | špatně 3 kola po změně |
+|---|---|---|---|---|---|
+| dva hodnotitelé, nezávislé chyby 10 % (základ) | 51,6 → 58,1 % | 15,5 → 9,2 % | 1,9 % (1,9–2,0) | 10,4 % (10,0–11,1) | 11,8 % |
+| jeden hodnotitel | 51,6 → 56,7 % | 15,5 → 14,1 % | 15,8 % | 23,0 % | 16,5 % |
+| dva hodnotitelé, chyby 20 % | 51,6 → 57,2 % | 15,5 → 11,7 % | 9,0 % | 16,3 % | 14,1 % |
+| v polovině případů se spletou společně | 51,6 → 57,4 % | 15,5 → 11,8 % | **9,2 % (8,9–9,5)** | 17,8 % | 14,6 % |
+| k tomu u poloviny otázek opakují stejný verdikt | 51,6 → 57,0 % | 15,5 → 11,8 % | **10,3 % (10,1–10,3)** | 19,2 % | 14,6 % |
+| základ se stropem jistoty 97 % | 51,6 → 58,0 % | 15,5 → 9,2 % | 2,0 % | **2,7 % (2,4–2,9)** | 10,6 % |
+| hodnotitel k polovině špatných odpovědí dodá správnou | 51,6 → **91,6 %** | 15,5 → **2,9 %** | 0,2 % | 1,7 % | 3,3 % |
+| totéž se stropem jistoty 97 % | 51,6 → 91,4 % | 15,5 → 3,0 % | 0,2 % | 0,2 % | 2,8 % |
+
+Meze určené předem:
+
+| Mez | Vyšlo (tři losování) | Splněno |
+|---|---|---|
+| H7 po 4 kolech aspoň +10 bodů správných a špatných nejvýš 3 % | +6,5 bodu, špatných 9,2 % | **ne** |
+| H8 nejvýš 2 % mylných mezi „nejspíš pravda“, smazaných pravdivých nejvýš 2 % faktů | 1,9 % (nejvýš 2,0 %), smazáno 0,2 % | ano, těsně |
+| H9 do 3 kol po změně světa špatných nejvýš 3 % | 11,8 % | **ne** |
+| K1 společné chyby: nejvýš 2 % mylných mezi „nejspíš pravda“ | 9,2 % | **ne** |
+| K2 k tomu tvrdohlaví hodnotitelé: nejvýš 5 % | 10,3 % | **ne** |
+| K3 strop 97 %: po změně nejvýš 2 % mylných a špatných nejvýš o 1 bod víc | 2,7 % mylných, špatných o 1,4 bodu víc | **ne, těsně** |
+
+Co z toho plyne:
+
+- **Samotné verdikty „správně / špatně“ paměť skoro nerozšíří** (+6,5 bodu). Verdikt umí záznam potvrdit nebo
+  shodit, ale novou správnou odpověď nepřinese. Jakmile hodnotitel k polovině špatných odpovědí dodá správnou,
+  vyroste podíl správných odpovědí z 52 na 92 % a špatných klesne z 15,5 na 2,9 %, při stejné síti a stejných
+  vahách. Pro samozdokonalování je tedy rozhodující **zdroj opravených odpovědí**, ne počet verdiktů. S tímto
+  zdrojem a stropem jistoty by vyšly i H7 a H9 (+39,8 bodu, 3,0 % špatných, po změně 2,8 %); meze ale byly
+  psané pro základ, takže H7 a H9 zůstávají nesplněné a toto je pozorování.
+- **Oponent měl pravdu se společnými chybami.** Když se hodnotitelé v polovině případů spletou společně, je mezi
+  záznamy „nejspíš pravda“ 9 % mylných místo 2 %. Vzorec, který počítá s nezávislými hodnotiteli, je pak příliš
+  důvěřivý. Vyvráceno pro konfiguraci: dva hodnotitelé, chybovost 10 %, polovina chyb společná, vzorec
+  s nezávislostí.
+- **Jistota bez stropu brání opravě.** Po změně světa zůstává 10 % mylných záznamů mezi „nejspíš pravda“ i po
+  třech kolech, protože nastřádanou jistotu pár verdiktů nepřebije. Se stropem 97 % klesne na 2,7 %.
+
+Další krok (zapsáno před během): místo předpokladu, že se hodnotitelé pletou nezávisle, si systém jejich
+spolehlivost **změří** na kontrolních otázkách, u kterých zná odpověď ze zamčených záznamů. Postup je známý
+z hromadného hodnocení (kontrolní otázky se známou odpovědí, [Dawid a Skene 1979](https://doi.org/10.2307/2346806));
+přebíráme ho. Nové je jeho použití pro paměť s vrstvami jistoty. Nastavení `measure=1` v `world.py life`:
+u zamčených faktů dostanou hodnotitelé napůl správnou a napůl podvrženou špatnou odpověď, systém spočítá, jak
+často se shodnou na pravdě a jak často na omylu, a tím váží každý verdikt.
+
+Výpočet předem: při společných chybách je shoda hodnotitelů na omylu 5,5× častější (5,5 % místo 1 %), takže jedno
+potvrzení dá domněnce jistotu 96 %, ne 99 %. Hranice 80 % pro „nejspíš pravda“ by takový záznam pustila dál hned.
+Proto se ke změřené spolehlivosti zvedá hranice na 97 % (`likely=0.97`): při nezávislých hodnotitelích stačí
+jedno potvrzení jako dosud, při společných chybách jsou potřeba dvě. Systém se tak přizpůsobí sám podle toho, co
+naměřil. K4 až K6 se měří s oběma nastaveními; samotné `measure=1` se změří k pozorování.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| K4 | Se změřenou spolehlivostí paměť vydrží hodnotitele, kteří se v polovině případů spletou společně. | po 4 kolech nejvýš 3 % mylných mezi „nejspíš pravda“ (základ bez měření 9,2 %) a správných odpovědí nejvýš o 1 bod míň než bez měření |
+| K5 | Měření neuškodí, když jsou hodnotitelé nezávislí. | mylných mezi „nejspíš pravda“ nejvýš 2 %, správných nejvýš o 1 bod míň než základ |
+| K6 | Se stropem jistoty 97 % se paměť po změně světa opraví i při společných chybách. | 3 kola po změně nejvýš 4 % mylných mezi „nejspíš pravda“ |
+
+Tvrdohlaví hodnotitelé (stejný verdikt v každém kole) měřením spolehlivosti opravit nejdou: opakovaný verdikt
+nepřináší novou informaci. To zůstává otevřené a vede k pravidlu pro stavbu: jistotu smí zvednout jen nezávislý
+zdroj (jiný hodnotitel, nástroj, člověk), ne opakování téhož.
 
 ## 5. Série G1 na grafické kartě: vrstvy jistoty na skutečných otázkách
 
