@@ -18,6 +18,8 @@ type Calc = {
   /** výpočet potřebuje díl */
   body: boolean | ((ops: string[]) => boolean);
   examples: readonly string[];
+  /** jednotky a význam čísel ve vzorech (výběr naslepo 1. 1. 2027: asistent je musel hádat) */
+  note: string;
 };
 
 export const REMOTE_CALC = ["analyze_strength_and_heat", "simulate_flow", "simulate_hydraulics_pneumatics", "simulate_circuit", "simulate_control_system", "analyze_rotating_machine", "simulate_aircraft", "check_3d_print", "insert_standard_part"] as const;
@@ -34,7 +36,8 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["strength", "heat"],
     body: true,
-    examples: ["pevnost podpora -X síla +X 0 0 -400", "pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě", "pevnost kmity 3 podpora -X", "teplo teplota -X 100 proudění ostatní 10 20 dovoleno 80"],
+    note: "Force N as x y z; a face is +X -X +Y -Y +Z -Z (top, bottom…). teplo: teplota °C, výkon W into a face, proudění = coefficient W/m²K and ambient °C, zdroj W in the whole part.",
+    examples: ["pevnost podpora -X síla +X 0 0 -400", "pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě", "pevnost kmity 3 podpora -X", "teplo teplota -X 100 proudění ostatní 10 20 dovoleno 80", "teplo výkon spodní 50 proudění ostatní 25 20"],
   },
   simulate_flow: {
     title: { cs: "proudění vzduchu a kapalin", en: "air and liquid flow", de: "Luft- und Flüssigkeitsströmung" },
@@ -45,6 +48,7 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["flow", "tunnel", "channel"],
     body: (k) => k.includes("tunnel") || k.includes("channel"),
+    note: "After the fluid name comes its temperature in °C; průměr in mm, délka in m.",
     examples: ["potrubí voda 20 průtok 50 l/min průměr 25 délka 12 koleno 3 ventil kulový dovoleno 0.5 bar", "tunel vzduch 20 rychlost 0.05 m/s směr +X nahoru +Z", "proudění otvory", "proudění voda 20 vstup 1 průtok 6 l/min výstup 2"],
   },
   simulate_hydraulics_pneumatics: {
@@ -56,10 +60,11 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["flow", "hydro", "pneu"],
     body: false,
+    note: "63/36 = piston/rod Ø mm; zdvih in mm; hmotnost in kg, sklon 90 = lifts vertically, sklon 0 = horizontal; síla = extra load besides the weight.",
     examples: [
       "hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN",
       "hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min rozvaděč 60 l/min 5 bar hmotnost 500 síla 30 kN dovoleno 2.5 s",
-      "pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20",
+      "pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20 sklon 90",
       "pneumatika nádoba 10 l plnění tlak 6 bar do 5 bar tryska 2",
     ],
   },
@@ -72,17 +77,19 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["circuit"],
     body: false,
+    note: "Element, its nodes, value; node 0 = ground. W1 = cable: cores x length, cross-section; zkrat K = short circuit at node K.",
     examples: ["obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms; graf", "obvod U1 L N 230 V 50 Hz Ri 0.2; F1 L A B16; W1 A K 2x25 m 2.5 mm2 Iz 21 A; R1 K N 2 kW 230 V; dovoleno 3 %; zkrat K"],
   },
   simulate_control_system: {
     title: { cs: "regulace a pohyb v čase", en: "control system over time", de: "Regelung über der Zeit" },
     text: {
-      en: "a dynamic system over time: mass, spring, damper, motor, PID controller, servo drive, e.g. “tune a PID for a 2 kg slide”, “will the motor reach 1500 rpm”. No part needed.",
-      cs: "Soustava v čase: hmota, pružina, tlumič, motor, regulátor PID, servopohon, např. „nalaď PID pro saně 2 kg“, „dotočí se motor na 1500 otáček“. Díl není potřeba.",
+      en: "a dynamic system over time: mass, spring, damper, motor, PID controller, servo drive, e.g. “does this PID move a 2 kg slide 100 mm in 1.5 s”, “will the motor reach 1500 rpm”. No part needed.",
+      cs: "Soustava v čase: hmota, pružina, tlumič, motor, regulátor PID, servopohon, např. „najede s tímhle PID saně 2 kg na 100 mm do 1,5 s“, „dotočí se motor na 1500 otáček“. Díl není potřeba.",
       de: "Dynamisches System über der Zeit: Masse, Feder, Dämpfer, Motor, PID-Regler, Servoantrieb. Kein Teil nötig.",
     },
     ops: ["system"],
     body: false,
+    note: "You give the controller constants and the target; the answer says whether the target is met. Limit of the controller output: meze -24 24.",
     examples: [
       "soustava w = skok 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = hmota 2 kg; K = pružina M 200 N/m; F = síla M u; čas 2 s; cíl M.x 100 mm do 1.5 s",
       "soustava w = skok 1500 ot/min; e = w - M.v; u = pid e P 0.2 I 10 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; čas 0.5 s; graf",
@@ -97,6 +104,7 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["turbo"],
     body: false,
+    note: "Blade dimensions are required: ask the user, or say that you assumed them. Pairs are position:value – position = radius ratio up to 1, or Ø in mm; tětiva in mm, úhel in degrees from the plane of rotation. Limit: mez tah nejméně 900 N.",
     examples: [
       "stroj ventilátor průměr 500 náboj 250 lopatek 8 tětiva 80 úhel 250:38 500:20 otáčky 1450 síť 120 Pa při 1.5 m3/s; rozváděč",
       "stroj vrtule průměr 1800 náboj 260 lopatek 2 tětiva 0.2:130 0.6:150 1:70 úhel 0.2:48 0.5:27 0.75:19 1:14 profil 4412 otáčky 2400 rychlost 50 m/s výška 1000 m",
@@ -106,11 +114,12 @@ export const CALC: Record<RemoteCalc, Calc> = {
     title: { cs: "letadlo a let", en: "aircraft and flight", de: "Flugzeug und Flug" },
     text: {
       en: "a subsonic transport aircraft: airframe from parameters, lift and drag, load envelope, trim, flight over time, take-off, landing, cockpit instruments and autopilot, e.g. “fly the sample aircraft at 11 km”. Simplified engineering model with an invented sample aircraft; not for real flying or certification.",
-      cs: "Podzvukové dopravní letadlo: drak z parametrů, vztlak a odpor, obálka zatížení, vyvážení, let v čase, vzlet, přistání, přístroje a autopilot. Zjednodušený výpočet s vymyšleným ukázkovým letadlem; ne pro skutečné létání ani schvalování.",
+      cs: "Podzvukové dopravní letadlo: drak z parametrů, vztlak a odpor, obálka zatížení, vyvážení, let, vzlet, přistání, přístroje a autopilot. Zjednodušený výpočet s vymyšleným letadlem; ne pro skutečné létání ani schvalování.",
       de: "Unterschall-Verkehrsflugzeug: Zelle aus Parametern, Auftrieb und Widerstand, Lastenvielfache, Trimmung, Flug über der Zeit, Start, Landung, Instrumente und Autopilot. Vereinfachtes Modell mit erfundenem Beispielflugzeug; nicht für echten Flug oder Zulassung.",
     },
     ops: ["flight", "cockpit", "airframe", "aero", "wingload"],
     body: false,
+    note: "ukázka = the built-in sample aircraft; drak without ukázka = your own one (hledat “drak”).",
     examples: [
       "let ukázka; výška 11 km; rychlost M 0.8",
       "let ukázka; výška 3 km; rychlost 150 m/s; náklon 25°; čas 60 s; graf",
@@ -128,17 +137,19 @@ export const CALC: Record<RemoteCalc, Calc> = {
     },
     ops: ["print"],
     body: true,
+    note: "podložka = bed in mm; ask the user for the bed and material, or say what you assumed.",
     examples: ["tisk struna podložka 220x220x250 materiál petg", "tisk pryskyřice podložka 140x80x160 orientace natočit 45 0 0", "tisk struna kusů 6 mezera 5 přídavek 0.2 export 3mf"],
   },
   insert_standard_part: {
     title: { cs: "normálie z knihovny", en: "standard part from the library", de: "Normteil aus der Bibliothek" },
     text: {
       en: "a standard or catalogue-size part as a 3D model with STEP: screw, nut, washer, pin, key, bearing, seal, spring, gear, pulley, steel profile, flange, linear guide, pneumatic cylinder, e.g. “STEP of bearing 6204”, “M8x30 screw”. A size the library does not have is refused, never replaced by another.",
-      cs: "Normálie nebo katalogový rozměr jako 3D model se STEP: šroub, matice, podložka, kolík, pero, ložisko, těsnění, pružina, ozubené kolo, řemenice, profil, příruba, vedení, pneumatický válec, např. „STEP ložiska 6204“, „šroub M8x30“. Velikost, kterou knihovna nemá, odmítne, nikdy nenahradí jinou.",
+      cs: "Normálie nebo katalogový rozměr jako 3D model se STEP: šroub, matice, podložka, kolík, pero, ložisko, těsnění, pružina, ozubené kolo, řemenice, profil, příruba, vedení, např. „STEP ložiska 6204“. Velikost, kterou knihovna nemá, odmítne.",
       de: "Norm- oder Katalogteil als 3D-Modell mit STEP: Schraube, Mutter, Scheibe, Stift, Passfeder, Lager, Dichtung, Feder, Zahnrad, Riemenscheibe, Profil, Flansch, Führung, Pneumatikzylinder. Eine fehlende Größe wird abgelehnt, nie ersetzt.",
     },
     ops: ["library"],
     body: false,
+    note: "normálie + designation with the size.",
     examples: ["normálie ložisko 6204", "normálie šroub M8x30", "normálie válec ISO 15552 50x100"],
   },
 };
@@ -148,9 +159,9 @@ const str = (description: string, maxLength: number) => ({ type: "string", descr
 
 export function calcSchema(n: RemoteCalc, lang: Json): Json {
   const c = CALC[n];
-  const commands = str(`řádky příkazů MCADu, jeden na řádek; další zápisy najde hledat / MCAD command lines, one per line; find more with hledat. ${c.examples.join("  |  ")}`, 20_000);
+  const commands = str(`řádky příkazů MCADu, jeden na řádek / MCAD command lines, one per line (Czech as below works in every language; more with hledat). ${c.note} ${c.examples.join("  |  ")}`, 20_000);
   const model = {
-    script: str("díl, pro který se počítá: příkazy MCADu, které ho postaví / the part: MCAD commands that build it, e.g. nový díl \"Konzola\"\\nmateriál S355J2\\nkvádr 120 40 10", 40_000),
+    script: str("díl, pro který se počítá: příkazy MCADu, které ho postaví / the part: MCAD commands that build it, e.g. nový díl \"Konzola\"\\nmateriál S355J2\\nkvádr 120 40 10 (other bodies: koule Ø, válec Ø výška)", 40_000),
     code: str("místo script: odkaz nebo kód dřívějšího modelu (create_3d_cad_model) / instead of script: link or code of an earlier model", 8_000),
   };
   return { type: "object", properties: { commands, ...(c.body ? model : {}), lang }, required: ["commands"], additionalProperties: false };
