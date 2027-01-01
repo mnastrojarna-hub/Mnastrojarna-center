@@ -19,7 +19,6 @@ B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA rozsah 0 10 hodnota 4	B1 A B 
 Báze B	Basis B
 bipolární tranzistor	Bipolartransistor
 Bit {0}	Bit {0}
-blok {0} nemá {1} uzlů	Block {0} hat nicht {1} Knoten
 celkem {0} přechodů	insgesamt {0} Übergänge
 Citlivost	Empfindlichkeit
 citlivost [mV/V]	Empfindlichkeit [mV/V]
@@ -261,3 +260,18 @@ ztráta průměrně {0}, špička {1}	Verlust im Mittel {0}, Spitze {1}
 žádaná hodnota	Sollwert
 Žádaná hodnota	Sollwert
 obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	die Schaltung kippt sprunghaft; an den Halbleiterknoten ist eine Leitungskapazität von {0} ergänzt, damit der Übergang eine endliche Geschwindigkeit hat
+Napětí U	Spannung U
+Odpor R	Widerstand R
+El. obvod	Stromkreis
+Podmínka přechodu	Übergangsbedingung
+Prvek obvodu	Element
+Vstup bloku	Blockeingang
+Výstup bloku	Blockausgang
+vede proud	leitet
+rozsah snímače	Messbereich
+stejnosměrný posun	Gleichanteil
+Nejmenší hodnota	Kleinster Wert
+Největší hodnota	Größter Wert
+Stav spínače	Schaltzustand
+Otáčky hřídele	Wellendrehzahl
+blok {0}: počet uzlů {1} nesedí	Block {0}: Die Knotenanzahl {1} passt nicht

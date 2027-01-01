@@ -63,9 +63,9 @@ export function circuitKv(r: Result): string {
 
 const angle = (d: number | undefined) => (d === undefined ? "" : ` ∠ ${n3(Number(d.toFixed(2)))}°`);
 /** tabulka uzlů a prvků – stejná v okně i ve výpisu */
-export const nodeHead = (r: Result): string[] => (r.mode === "time" ? [tr("Uzel"), tr("Na konci"), tr("Nejmenší"), tr("Největší"), tr("Efektivní")] : r.ac?.bias ? [tr("Uzel"), tr("Stejnosměrně"), tr("Střídavě (ef.)")] : [tr("Uzel"), tr("Napětí")]);
+export const nodeHead = (r: Result): string[] => (r.mode === "time" ? [tr("Uzel"), tr("Na konci"), tr("Nejmenší hodnota"), tr("Největší hodnota"), tr("Efektivní")] : r.ac?.bias ? [tr("Uzel"), tr("Stejnosměrně"), tr("Střídavě (ef.)")] : [tr("Uzel"), tr("Napětí U")]);
 export const nodeCells = (r: Result, n: NodeRow): string[] => (r.mode === "time" ? [n.name, eng(n.u, "V"), eng(n.min!, "V"), eng(n.max!, "V"), eng(n.rms!, "V")] : [n.name, ...(r.ac?.bias ? [eng(n.dc!, "V")] : []), `${eng(n.u, "V")}${angle(n.ph)}`]);
-export const elHead = (r: Result): string[] => (r.mode === "time" ? [tr("Prvek"), tr("Proud na konci"), tr("Špička"), tr("Efektivní"), tr("Energie")] : r.ac?.bias ? [tr("Prvek"), tr("Proud stejnosměrný"), tr("Střídavě U"), tr("Střídavě I"), tr("Výkon")] : r.mode === "ac" ? [tr("Prvek"), tr("Napětí"), tr("Proud"), tr("Výkon"), "cos φ"] : [tr("Prvek"), tr("Napětí"), tr("Proud"), tr("Výkon")]);
+export const elHead = (r: Result): string[] => (r.mode === "time" ? [tr("Prvek obvodu"), tr("Proud na konci"), tr("Špička"), tr("Efektivní"), tr("Energie")] : r.ac?.bias ? [tr("Prvek obvodu"), tr("Proud stejnosměrný"), tr("Střídavě U"), tr("Střídavě I"), tr("Výkon")] : r.mode === "ac" ? [tr("Prvek obvodu"), tr("Napětí U"), tr("Proud"), tr("Výkon"), "cos φ"] : [tr("Prvek obvodu"), tr("Napětí U"), tr("Proud"), tr("Výkon")]);
 export function elCells(r: Result, e: ElRow): string[] {
   const src = feeds(e.k);
   // u zdroje se ukazuje, co dodává
@@ -94,7 +94,7 @@ export const circuitLimits = (r?: Result): string => [
 export function regionName(p: Pick<PartRow, "k" | "region" | "cmp">): string {
   if (p.k === "O") return p.region === "high" ? tr("na horní mezi") : p.region === "low" ? tr("na dolní mezi") : p.cmp ? tr("překlápí se") : tr("zesiluje");
   if (p.region === "off") return tr("nevede");
-  if (p.k === "D") return p.region === "zener" ? tr("drží Zenerovo napětí") : tr("vede");
+  if (p.k === "D") return p.region === "zener" ? tr("drží Zenerovo napětí") : tr("vede proud");
   return p.region === "sat" ? tr("sepnutý (nasycený)") : p.region === "linear" ? tr("sepnutý (odporová oblast)") : tr("zesiluje (aktivní oblast)");
 }
 export function partText(p: PartRow): string {

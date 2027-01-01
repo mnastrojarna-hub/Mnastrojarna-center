@@ -23,16 +23,16 @@ const imax = f("max", () => tr("Dovolený proud"), "A", 0, { step: 0.1, zero: no
 const level = f("hi", () => tr("Úroveň logické 1"), "V", 5);
 const ts = f("ts", () => tr("Vzorkování"), "ms", 1, { step: 0.1 });
 const ak = () => [tr("Anoda"), tr("Katoda")];
-const pmy = () => [tr("Vstup +"), tr("Vstup −"), tr("Výstup")];
-const xy = () => [tr("Vstup"), tr("Výstup")];
+const pmy = () => [tr("Vstup +"), tr("Vstup −"), tr("Výstup bloku")];
+const xy = () => [tr("Vstup bloku"), tr("Výstup bloku")];
 export type KindSpec = { letter: string; label: () => string; nodes: string[]; fields: FieldSpec[]; /** popisky uzlů */ pins?: () => string[] };
 export const KINDS: Record<FormKind, KindSpec> = {
-  dc: { letter: "U", label: () => tr("Zdroj stejnosměrný"), nodes: ["A", "0"], fields: [f("u", () => tr("Napětí"), "V", 24, { signed: true }), ri] },
+  dc: { letter: "U", label: () => tr("Zdroj stejnosměrný"), nodes: ["A", "0"], fields: [f("u", () => tr("Napětí U"), "V", 24, { signed: true }), ri] },
   ac: { letter: "U", label: () => tr("Zdroj střídavý"), nodes: ["L", "N"], fields: [f("u", () => tr("Napětí (ef.)"), "V", 230), f("f", () => tr("Kmitočet"), "Hz", 50), f("ph", () => tr("Fáze"), "°", 0, { step: 30, signed: true }), ri] },
   net3: { letter: "G", label: () => tr("Třífázová síť"), nodes: ["L1", "L2", "L3", "N"], fields: [f("u", () => tr("Sdružené napětí"), "V", 400), f("f", () => tr("Kmitočet"), "Hz", 50), ri] },
-  rect: { letter: "U", label: () => tr("Zdroj obdélníkový"), nodes: ["A", "0"], fields: [f("u", () => tr("Napětí"), "V", 24, { signed: true }), f("f", () => tr("Kmitočet"), "Hz", 1000, { step: 100 }), f("duty", () => tr("Střída"), "%", 50, { step: 5 })] },
+  rect: { letter: "U", label: () => tr("Zdroj obdélníkový"), nodes: ["A", "0"], fields: [f("u", () => tr("Napětí U"), "V", 24, { signed: true }), f("f", () => tr("Kmitočet"), "Hz", 1000, { step: 100 }), f("duty", () => tr("Střída"), "%", 50, { step: 5 })] },
   cur: { letter: "I", label: () => tr("Zdroj proudu"), nodes: ["A", "0"], fields: [f("i", () => tr("Proud"), "A", 1, { step: 0.1, signed: true })] },
-  R: { letter: "R", label: () => tr("Odpor"), nodes: ["A", "B"], fields: [f("r", () => tr("Odpor"), "Ω", 100)] },
+  R: { letter: "R", label: () => tr("Odpor R"), nodes: ["A", "B"], fields: [f("r", () => tr("Odpor R"), "Ω", 100)] },
   Z: { letter: "Z", label: () => tr("Spotřebič ze štítku"), nodes: ["A", "0"], fields: [f("p", () => tr("Příkon"), "W", 2000, { step: 100 }), f("u", () => tr("Jmenovité napětí"), "V", 230), f("cos", () => tr("Účiník cos φ"), "", 1, { step: 0.05 })] },
   L: { letter: "L", label: () => tr("Cívka"), nodes: ["A", "B"], fields: [f("l", () => tr("Indukčnost"), "mH", 10), f("r", () => tr("Odpor vinutí"), "Ω", 0, { step: 0.1 })] },
   C: { letter: "C", label: () => tr("Kondenzátor"), nodes: ["A", "0"], fields: [f("c", () => tr("Kapacita"), "µF", 100), f("v0", () => tr("Počáteční napětí"), "V", 0, { signed: true })] },
@@ -49,19 +49,19 @@ export const KINDS: Record<FormKind, KindSpec> = {
   mos: { letter: "M", label: () => tr("Tranzistor MOSFET"), nodes: ["D", "G", "0"], pins: () => ["Drain D", "Gate G", "Source S"], fields: [f("uth", () => tr("Prahové napětí Uth"), "V", 2, { step: 0.1 }), f("ron", () => tr("Odpor sepnutý Ron"), "Ω", 0.1, { step: 0.01 }), f("at", () => tr("při Ugs"), "V", 10), f("cgs", () => tr("Kapacita Cgs"), "nF", 0), imax] },
   oz: { letter: "OZ", label: () => tr("Operační zesilovač"), nodes: ["P", "M", "Y"], pins: pmy, fields: [f("gain", () => tr("Zisk bez vazby"), "", 100000, { step: 10000 }), f("lo", () => tr("Dolní mez výstupu"), "V", -12, { signed: true }), f("hi", () => tr("Horní mez výstupu"), "V", 12, { signed: true }), f("gbw", () => tr("Šířka pásma GBW"), "MHz", 1, { step: 0.1 }), f("sr", () => tr("Rychlost přeběhu"), "V/µs", 0.5, { step: 0.1 })] },
   cmp: { letter: "KOMP", label: () => tr("Komparátor"), nodes: ["P", "M", "Y"], pins: pmy, fields: [f("lo", () => tr("Dolní mez výstupu"), "V", 0, { signed: true }), f("hi", () => tr("Horní mez výstupu"), "V", 5, { signed: true })] },
-  gate: { letter: "H", label: () => tr("Hradlo"), nodes: ["A", "B", "Y"], pins: () => [tr("Vstup 1"), tr("Vstup 2"), tr("Výstup")], fields: [level] },
+  gate: { letter: "H", label: () => tr("Hradlo"), nodes: ["A", "B", "Y"], pins: () => [tr("Vstup 1"), tr("Vstup 2"), tr("Výstup bloku")], fields: [level] },
   ff: { letter: "KO", label: () => tr("Klopný obvod"), nodes: ["D", "C", "Q", "QN"], pins: () => [tr("D, T nebo S"), tr("Hodiny, nebo R"), tr("Výstup Q"), tr("Opačný výstup")], fields: [level] },
   count: { letter: "CT", label: () => tr("Čítač"), nodes: ["C", "R", "Q0", "Q1", "Q2", "Q3"], pins: () => [tr("Hodiny"), tr("Nulování"), "Q0", "Q1", "Q2", "Q3"], fields: [f("mod", () => tr("Počítá do (modulo)"), "", 16), level] },
   timer: { letter: "CS", label: () => tr("Časovač"), nodes: ["A", "Y"], pins: xy, fields: [f("t", () => tr("Čas"), "ms", 10), level] },
-  ad: { letter: "AD", label: () => tr("Převodník AD (pro program)"), nodes: ["A"], pins: () => [tr("Vstup")], fields: [f("bits", () => tr("Počet bitů"), "", 10), f("hi", () => tr("Rozsah"), "V", 5), ts] },
-  da: { letter: "DA", label: () => tr("Převodník DA, 4 bity"), nodes: ["Q0", "Q1", "Q2", "Q3", "Y"], pins: () => [tr("Bit {0}", 0), tr("Bit {0}", 1), tr("Bit {0}", 2), tr("Bit {0}", 3), tr("Výstup")], fields: [f("hi", () => tr("Rozsah"), "V", 5)] },
+  ad: { letter: "AD", label: () => tr("Převodník AD (pro program)"), nodes: ["A"], pins: () => [tr("Vstup bloku")], fields: [f("bits", () => tr("Počet bitů"), "", 10), f("hi", () => tr("Rozsah"), "V", 5), ts] },
+  da: { letter: "DA", label: () => tr("Převodník DA, 4 bity"), nodes: ["Q0", "Q1", "Q2", "Q3", "Y"], pins: () => [tr("Bit {0}", 0), tr("Bit {0}", 1), tr("Bit {0}", 2), tr("Bit {0}", 3), tr("Výstup bloku")], fields: [f("hi", () => tr("Rozsah"), "V", 5)] },
   pid: { letter: "PID", label: () => tr("Regulátor PID"), nodes: ["Y", "X"], pins: () => [tr("Měřená hodnota"), tr("Akční výstup")], fields: [f("sp", () => tr("Žádaná hodnota"), "V", 3, { step: 0.5, signed: true }), f("kp", () => tr("Zesílení Kp"), "", 2, { step: 0.1, signed: true }), f("ti", () => tr("Integrační čas Ti"), "ms", 10, { zero: () => tr("0 = bez složky") }), f("td", () => tr("Derivační čas Td"), "ms", 0, { zero: () => tr("0 = bez složky") }), f("lo", () => tr("Dolní mez výstupu"), "V", 0, { signed: true }), f("hi", () => tr("Horní mez výstupu"), "V", 24, { signed: true }), ts] },
-  out: { letter: "Y", label: () => tr("Výstup programu"), nodes: ["X"], pins: () => [tr("Výstup")], fields: [f("hi", () => tr("Rozsah"), "V", 24)] },
+  out: { letter: "Y", label: () => tr("Výstup programu"), nodes: ["X"], pins: () => [tr("Výstup bloku")], fields: [f("hi", () => tr("Rozsah"), "V", 24)] },
   pt: { letter: "B", label: () => tr("Teploměr Pt100, Pt1000"), nodes: ["A", "B"], fields: [f("t", () => tr("Teplota"), "°C", 80, { signed: true, step: 5 })] },
   ntc: { letter: "B", label: () => tr("Teploměr NTC"), nodes: ["A", "B"], fields: [f("r", () => tr("Odpor při 25 °C"), "Ω", 10000, { step: 100 }), f("b", () => tr("Konstanta B"), "K", 3950, { step: 10 }), f("t", () => tr("Teplota"), "°C", 80, { signed: true, step: 5 })] },
   loop: { letter: "B", label: () => tr("Snímač 4–20 mA"), nodes: ["A", "B"], fields: [f("lo", () => tr("Rozsah od"), "", 0, { signed: true }), f("hi", () => tr("Rozsah do"), "", 10, { signed: true }), f("v", () => tr("Měřená hodnota"), "", 4, { signed: true })] },
   strain: { letter: "B", label: () => tr("Tenzometrický můstek"), nodes: ["A", "0", "P", "M"], pins: () => [tr("Napájení +"), tr("Napájení −"), tr("Výstup +"), tr("Výstup −")], fields: [f("r", () => tr("Odpor větve"), "Ω", 350), f("q", () => tr("Citlivost"), "mV/V", 2, { step: 0.1 }), f("load", () => tr("Zatížení"), "%", 50, { signed: true, step: 10 })] },
-  enc: { letter: "B", label: () => tr("Enkodér A/B"), nodes: ["A", "B"], pins: () => [tr("Stopa A"), tr("Stopa B")], fields: [f("imp", () => tr("Impulzů na otáčku"), "", 100), f("n", () => tr("Otáčky"), "1/min", 600, { step: 10 })] },
+  enc: { letter: "B", label: () => tr("Enkodér A/B"), nodes: ["A", "B"], pins: () => [tr("Stopa A"), tr("Stopa B")], fields: [f("imp", () => tr("Impulzů na otáčku"), "", 100), f("n", () => tr("Otáčky hřídele"), "1/min", 600, { step: 10 })] },
   state: { letter: "#", label: () => tr("Program: stav"), nodes: [], fields: [] },
   move: { letter: "#", label: () => tr("Program: přechod"), nodes: [], fields: [] },
   raw: { letter: "#", label: () => tr("Vlastní zápis prvku"), nodes: [], fields: [] },
@@ -78,12 +78,12 @@ export const GROUPS: { label: () => string; kinds: FormKind[] }[] = [
 /** textová pole řádku */
 export const TEXTS: Partial<Record<FormKind, { k: string; label: () => string; hint?: () => string; wide?: boolean }[]>> = {
   state: [{ k: "name", label: () => tr("Jméno stavu") }, { k: "set", label: () => tr("Nastaví výstupy"), hint: () => tr("třeba Y1=24") }],
-  move: [{ k: "from", label: () => tr("Ze stavu") }, { k: "to", label: () => tr("Do stavu") }, { k: "when", label: () => tr("Podmínka"), hint: () => tr("třeba U(T) > 12 a t > 2 ms"), wide: true }],
+  move: [{ k: "from", label: () => tr("Ze stavu") }, { k: "to", label: () => tr("Do stavu") }, { k: "when", label: () => tr("Podmínka přechodu"), hint: () => tr("třeba U(T) > 12 a t > 2 ms"), wide: true }],
   raw: [{ k: "raw", label: () => tr("Zápis jako v příkazu"), hint: () => tr("třeba H1 A B C Y nand"), wide: true }],
 };
 /** volby z nabídky u prvků */
 export const CHOICES: Partial<Record<FormKind, { k: string; label: () => string; of: () => [string, string][] }[]>> = {
-  S: [{ k: "s", label: () => tr("Stav"), of: () => [["on", tr("sepnutý")], ["off", tr("rozepnutý")], ["close", tr("sepne v čase")], ["open", tr("rozepne v čase")]] }],
+  S: [{ k: "s", label: () => tr("Stav spínače"), of: () => [["on", tr("sepnutý")], ["off", tr("rozepnutý")], ["close", tr("sepne v čase")], ["open", tr("rozepne v čase")]] }],
   F: [{ k: "type", label: () => tr("Druh"), of: () => [["B", tr("jistič B")], ["C", tr("jistič C")], ["D", tr("jistič D")], ["gG", tr("pojistka gG")]] }],
   W: [{ k: "mat", label: () => tr("Materiál"), of: () => [["Cu", tr("měď")], ["Al", tr("hliník")]] }, { k: "loop", label: () => tr("Cesta proudu"), of: () => [["2", tr("tam i zpět")], ["1", tr("jedna žíla")]] }],
   bjt: [{ k: "pol", label: () => tr("Druh"), of: () => [["npn", "NPN"], ["pnp", "PNP"]] }],

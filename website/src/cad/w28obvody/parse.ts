@@ -126,7 +126,7 @@ function source(s: Seg, d: "V" | "A"): { src: Source; r: number; l: number } {
     const k = s.key();
     if (k === "step" || k === "rect") (shape = k), s.i++;
     else if (k === "phase") s.i++, (ph = s.num(tr("fáze"), "deg", any));
-    else if (k === "off") s.i++, (off = s.num(tr("posun"), d, any));
+    else if (k === "off") s.i++, (off = s.num(tr("stejnosměrný posun"), d, any));
     else if (k === "duty") s.i++, (duty = s.num(tr("střída"), "pct", (n) => n > 0 && n < 100) / 100);
     else if (k === "ri" && d === "V") s.i++, (r = s.num(tr("vnitřní odpor"), "ohm", nonneg));
     else if (k === "li" && d === "V") s.i++, (l = s.num(tr("vnitřní indukčnost"), "H", nonneg));

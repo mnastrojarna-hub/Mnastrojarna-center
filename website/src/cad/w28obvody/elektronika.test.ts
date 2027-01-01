@@ -392,7 +392,7 @@ describe("chybné zadání elektroniky", () => {
     ["U1 A 0 5 V; M1 D G 0 nmos Uth 2 V K 0,1; R1 A D 1k", /G.*vstup prvku M1|vstup prvku M1/],
     ["U1 A 0 5 V; M1 A A 0 nmos K 0,1", /Uth/],
     ["U1 A 0 5 V; Q1 A B npn", /čekám 3 uzly/],
-    ["U1 A 0 5 V; H1 A nand", /nemá 1 uzlů/],
+    ["U1 A 0 5 V; H1 A nand", /počet uzlů 1 nesedí/],
     ["U1 A 0 5 V; D1 A 0 zener", /Zenerovo napětí/],
     ["Y1 A výstup 5 V; R1 A 0 1k", /nemá program/],
     ["Y1 A výstup 5 V; R1 A 0 1k; stav A Y2=1; čas 1 ms", /výstup Y2/],

@@ -19,7 +19,6 @@ B1 A B pt100 80 °C | ntc 10k 3950 80 °C | 4-20mA rozsah 0 10 hodnota 4	B1 A B 
 Báze B	Base B
 bipolární tranzistor	bipolar transistor
 Bit {0}	Bit {0}
-blok {0} nemá {1} uzlů	block {0} does not have {1} nodes
 celkem {0} přechodů	{0} transitions in total
 Citlivost	Sensitivity
 citlivost [mV/V]	sensitivity [mV/V]
@@ -261,3 +260,18 @@ ztráta průměrně {0}, špička {1}	loss average {0}, peak {1}
 žádaná hodnota	setpoint
 Žádaná hodnota	Setpoint
 obvod se překlápí skokem; k uzlům polovodičů je přidaná kapacita spojů {0}, aby měl přechod konečnou rychlost	the circuit flips over in a jump; a wiring capacitance of {0} is added at the semiconductor nodes so that the transition has a finite speed
+Napětí U	Voltage U
+Odpor R	Resistance R
+El. obvod	Circuit
+Podmínka přechodu	Transition condition
+Prvek obvodu	Element
+Vstup bloku	Block input
+Výstup bloku	Block output
+vede proud	conducts
+rozsah snímače	sensor range
+stejnosměrný posun	DC offset
+Nejmenší hodnota	Lowest
+Největší hodnota	Highest
+Stav spínače	Switch state
+Otáčky hřídele	Shaft speed
+blok {0}: počet uzlů {1} nesedí	block {0}: the number of nodes {1} does not fit

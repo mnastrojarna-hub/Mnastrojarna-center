@@ -70,7 +70,7 @@ export function CircuitPanel({ run, onClose }: { run: (line: string) => unknown;
     const label = (i: number) => (k.pins ? k.pins()[i] : r.kind === "T" ? [tr("Primár +"), tr("Primár −"), tr("Sekundár +"), tr("Sekundár −")][i] : r.kind === "net3" ? ["L1", "L2", "L3", "N"][i] : r.kind === "A" ? ["U", "V", "W"][i] : i ? tr("Do uzlu") : tr("Z uzlu"));
     return (
       <div className="border-t border-[#edf1f5] px-2 pb-1.5">
-        <div className={`grid gap-x-2 ${k.pins && k.nodes.length % 4 ? "grid-cols-3" : k.nodes.length > 2 ? "grid-cols-4" : "grid-cols-2"}`}>
+        <div className={`grid gap-x-2 ${k.nodes.length < 3 ? "grid-cols-2" : k.nodes.length === 4 || !k.pins && k.nodes.length > 2 ? "grid-cols-4" : "grid-cols-3"}`}>
           {r.nodes.map((n, i) => (
             <Field key={i} label={label(i)}>
               <input className={inputCls} value={n} maxLength={24} autoCapitalize="characters" spellCheck={false} onChange={(e) => patch(r.id, { nodes: r.nodes.map((x, j) => (j === i ? e.target.value : x)) })} />
@@ -100,7 +100,7 @@ export function CircuitPanel({ run, onClose }: { run: (line: string) => unknown;
   const svg = (html: string, mark: Record<string, string>) => <div {...mark} className="mt-1.5 overflow-x-auto rounded border border-[#dde3ea] bg-white [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: html }} />;
   const end = out.r?.run?.cut;
   return (
-    <FloatPanel winId="circuit" title={tr("Elektrický obvod")} tab={tr("Obvod")} icon="circuit" tone="tool" onClose={onClose} width={width}>
+    <FloatPanel winId="circuit" title={tr("Elektrický obvod")} tab={tr("El. obvod")} icon="circuit" tone="tool" onClose={onClose} width={width}>
       <div data-circuit-panel data-circuit-state={out.err ? "error" : v?.state} data-circuit-line={line} data-circuit-nodes={out.r?.nodes.map((n) => `${n.name}:${n.u}`).join(",")} className={phone ? "max-h-[52vh] overflow-y-auto pr-1" : "max-h-[68vh] overflow-y-auto pr-1"}>
         <Field label={tr("Začít ukázkou")}>
           <select className={selectCls} value="" onChange={(e) => {

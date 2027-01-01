@@ -181,7 +181,7 @@ function amplifier(s: Seg, [a, b, c]: string[], cmp: boolean): El[] {
 }
 function logic(s: Seg, nodes: string[], fn: Fn): El[] {
   const p = ports(fn, nodes);
-  if (!p) return s.bad(tr("blok {0} nemá {1} uzlů", fn.toUpperCase(), nodes.length));
+  if (!p) return s.bad(tr("blok {0}: počet uzlů {1} nesedí", fn.toUpperCase(), nodes.length));
   const analog = fn === "pid" || fn === "out" || fn === "da";
   const e: Extract<El, { k: "X" }> = { k: "X", name: s.name, a: p.outs[0] ?? p.ins[0], b: "", fn, ...p, lo: 0, hi: 5, tp: 1e-8, ro: analog ? 0 : 50 };
   if (fn === "pid") e.pid = { sp: NaN, kp: NaN, ti: 0, td: 0 };
@@ -229,7 +229,7 @@ function sensor(s: Seg, n: string[], k: Sensor, word: string, info: string[]): E
     let [lo, hi, v] = [0, 100, NaN];
     while (s.more) {
       const w = s.key();
-      if (w === "range") (lo = s.plain(tr("rozsah"))), (hi = s.plain(tr("rozsah")));
+      if (w === "range") (lo = s.plain(tr("rozsah snímače"))), (hi = s.plain(tr("rozsah snímače")));
       else if (w === "value") v = s.plain(tr("hodnota"));
       else s.unknown();
     }
@@ -337,7 +337,7 @@ export function checkProgram(p: Program, els: readonly El[], nodes: ReadonlySet<
   const where = tr("program");
   if (!p.states.length) throw new CircuitError(where, tr("nemá žádný stav"), tr("napiš třeba: stav KLID Y1=0"));
   const outs = els.filter((e) => e.k === "X" && e.fn === "out").map((e) => e.name);
-  for (const s of p.states) for (const [n] of s.set) if (!outs.includes(n)) throw new CircuitError(`${where}, ${s.name}`, tr("výstup {0} v obvodu není", n), tr("napiš {0}", `${n} OUT ${tr("výstup")} 24 V`));
+  for (const s of p.states) for (const [n] of s.set) if (!outs.includes(n)) throw new CircuitError(`${where}, ${s.name}`, tr("výstup {0} v obvodu není", n), tr("napiš {0}", tr("Y1 OUT výstup 24 V").replace("Y1", n)));
   for (const m of p.moves) {
     for (const s of [m.from, m.to]) if (!p.states.some((x) => x.name === s)) throw new CircuitError(where, tr("stav {0} není zadaný", s), tr("napiš třeba: stav {0} Y1=0", s));
     for (const c of m.when.flat()) if (c.of !== "t" && !nodes.has(c.of) && !els.some((e) => e.k === "X" && e.fn === "ad" && e.name === c.of)) throw new CircuitError(`${where}, ${m.from} → ${m.to}`, tr("{0} v obvodu není", c.of), tr("v podmínce smí být uzel, převodník AD a t (čas ve stavu)"));
