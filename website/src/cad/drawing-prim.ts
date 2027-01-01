@@ -58,18 +58,40 @@ function sinkAt(g: PartGeom, c: GCyl, t: number, tol: number): { d: number; angl
   return null;
 }
 
+/** LT28-19: dno, do kterého zasahuje příčná díra – rovina celá uvnitř kružnice díry, jen bez celého kruhového okraje (dřív „skrz“) */
+function brokenFloor(g: PartGeom, c: GCyl, t: number, tol: number): boolean {
+  const at = add(c.p, mul(c.dir, t));
+  return g.planes.some((p) => {
+    if (!p.box || !parallel(p.n, c.dir) || Math.abs(dot(sub(p.c, at), c.dir)) > tol || p.area < 0.1 * Math.PI * c.r * c.r) return false;
+    if (p.circles.some((q) => q.r < c.r - 1e-3 && radOf(c, q.c) < tol)) return false; // mezikruží = osazení s menší dírou za ním
+    const k = c.dir.findIndex((x) => Math.abs(x) > 0.999);
+    return k >= 0 && [0, 1, 2].every((i) => i === k || (p.box![0][i] > at[i] - c.r - tol && p.box![1][i] < at[i] + c.r + tol));
+  });
+}
+
+/**
+ * LT28-19 (vahadlo podvozku): dutina trubky končí na oblém boku příčného náboje, který je v ní – není to ústí a číslo změřené po
+ * sedlo průniku („↧473,918“) není hloubka díry; konec dutiny určuje průměr a poloha náboje.
+ */
+function innerBore(g: PartGeom, c: GCyl, t: number, tol: number): boolean {
+  const mid = add(c.p, mul(c.dir, (c.t0 + c.t1) / 2));
+  const end = add(c.p, mul(c.dir, t));
+  return g.cyls.some((q) => q.ext && Math.abs(dot(q.dir, c.dir)) < 0.99 && radOf(q, mid) > q.r + tol && radOf(q, end) < q.r + tol && dot(sub(end, q.p), q.dir) > q.t0 - tol && dot(sub(end, q.p), q.dir) < q.t1 + tol);
+}
+
 /**
  * Válcová plocha díry o poloměru `r` na ose (bod, směr): hloubka od povrchu (0 = skrz; s kuželovým zahloubením v ústí se měří od
  * jeho horního okraje – jako u prvku díra) a zahloubení (`kužel … odebrat` v ústí díry → „⌵ Ø12 × 90°“).
  */
-function boreOf(g: PartGeom, at: Vec3, dir: Vec3, r: number, tol: number): { depth: number; cs?: { d: number; angle: number } } | null {
+function boreOf(g: PartGeom, at: Vec3, dir: Vec3, r: number, tol: number): { depth: number; inner?: true; cs?: { d: number; angle: number } } | null {
   const T = Math.max(tol, 0.01);
   const c = g.cyls.find((x) => !x.ext && Math.abs(x.r - r) < 1e-3 && parallel(x.dir, dir) && radOf(x, at) < T);
   if (!c) return null;
   if (!isClosedBore(g, c)) return null; // kolo 18 (AG1-03): otevřené odlehčení přes okraj = oblouk R, ne díra
   const ends = [c.t0, c.t1];
-  const closed = ends.map((t) => closedAt(g, c, t, T));
+  const closed = ends.map((t) => closedAt(g, c, t, T) || brokenFloor(g, c, t, T));
   let depth = closed.some(Boolean) ? c.t1 - c.t0 : 0;
+  if (ends.every((t, k) => closed[k] || innerBore(g, c, t, T)) && !closed.every(Boolean)) return { depth: c.t1 - c.t0, inner: true };
   for (let k = 0; k < 2; k++) {
     if (closed[k]) continue;
     const s = sinkAt(g, c, ends[k], T);
@@ -100,7 +122,7 @@ export function primHoles(doc: CadDoc, g: PartGeom, holes: HoleF[], tol: number)
     const bore = boreOf(g, pl.position, pl.dir, f.radius, tol);
     if (!bore) continue; // odebraný válec netvoří díru (kapsa přes okraj, nic neodebral) – kótuje se jako tvar
     const cs = bore.cs ? { kind: "countersink" as const, csDiameter: bore.cs.d, csAngle: bore.cs.angle } : { kind: "simple" as const };
-    out.push({ id: f.id, name: f.name, type: "hole", ...cs, position: pl.position, axis: "Z", dirDef: { kind: "vector", v: pl.dir }, flip: false, diameter: 2 * f.radius, depth: bore.depth, cbDiameter: 0, cbDepth: 0 });
+    out.push({ id: f.id, name: f.name, type: "hole", ...cs, position: pl.position, axis: "Z", dirDef: { kind: "vector", v: pl.dir }, flip: false, diameter: 2 * f.radius, depth: bore.depth, cbDiameter: 0, cbDepth: 0, ...(bore.inner ? { inner: true } : {}) } as HoleF);
   }
   // ── vnitřní závit: závitová díra (souosá díra z historie, jinak díra vrtáku v geometrii)
   for (const f of doc.features) {

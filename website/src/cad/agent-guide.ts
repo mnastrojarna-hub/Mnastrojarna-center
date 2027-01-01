@@ -5612,6 +5612,41 @@ kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl pr�
 - Výstrahy \`warn\`: \`stall\`, \`stall.near\`, \`bound.…\`, \`pressure.A\`, \`fuel\`, \`fuel.low\`, \`engine.1\`, \`gear\`. Souhrn \`case=cockpit\` nese \`ended\` (\`time\`, \`crash\`), \`num.error\` a závěr.
 - Stejné povely dají stejný let jako živé řízení v okně; okno umí příkaz ze svého letu zkopírovat. Povely platí po taktech 0,05 s, nejdelší let je 30 minut.
 
+## Materiály a převody (\`materiál hledat | převod | údaje | porovnat | použít\`, \`převod …\`)
+
+Knihovna ocelí, nerezů, litin, hliníku, mědi, plastů, spékaných materiálů, karbidů a keramiky (v aplikaci Nástroje › Analýza ›
+Materiály a převody). Každá hodnota má zdroj. **Co žádný zdroj neuvádí, program nedoplní: hlásí \`ℹ material.no-data\` a \`ok=no\` a
+vy ji také neodhadujte.** Díl k dotazu být nemusí.
+
+| příkaz | EN | DE | co vrátí |
+|---|---|---|---|
+| \`materiál hledat 11 523\` | \`material find\` | \`werkstoff suchen\` | materiály podle označení v kterékoli normě, i části názvu |
+| \`materiál hledat skupina nerez Rm 500\` | \`material find group … Rm 500\` | \`werkstoff suchen gruppe … Rm 500\` | výběr podle vlastností: \`Re\`, \`Rm\`, \`tažnost\`, \`modul\`, \`teplota\` aspoň; \`hustota\`, \`nasákavost\`, \`tření\` nejvýš (jinak \`min\` / \`max\`) |
+| \`materiál převod 11 523 na JIS\` | \`material convert … to JIS\` | \`werkstoff umrechnen … nach JIS\` | protějšek v normě \`W.Nr.\`, \`EN\`, \`DIN\`, \`ČSN\`, \`JIS\`, \`AISI\`, \`UNS\`, \`GOST\`, \`BS\`, \`AFNOR\` |
+| \`materiál údaje 42CrMo4 tloušťka 50\` | \`material data … thickness 50\` | \`werkstoff daten … dicke 50\` | pevnost podle stavu a tloušťky, tepelné zpracování, svařitelnost, složení, zdroje |
+| \`materiál porovnat POM-C; POM-H\` | \`material compare …; …\` | \`werkstoff vergleichen …; …\` | dva až šest materiálů vedle sebe |
+| \`materiál použít SUS304 na EN\` | \`material use … to EN\` | \`werkstoff verwenden … nach EN\` | zapíše značku do dílu, razítka a kusovníku i s hustotou |
+| \`převod tvrdost 45 HRC\` | \`convert hardness\` | \`umrechnung härte\` | HV, HB, HRC, HRB, HRA a pevnost v MPa podle EN ISO 18265 |
+| \`převod drsnost Ra 1.6\` | \`convert roughness\` | \`umrechnung rauheit\` | třída N, µin, rozsah Rz, staré značky ∇, čím se dosáhne; i \`Rz 10\`, \`N7\`, \`63 uin\`, \`RMS 1.8\`, \`∇∇\`, \`třída 7\` (GOST), \`broušení\` |
+| \`převod pórovitost 20 % hustota 8.8\` | \`convert porosity … density\` | \`umrechnung porosität … dichte\` | hustota spékaného dílu nasucho a s olejem |
+
+\`\`\`
+materiál hledat 11 523
+materiál převod 12 050 na JIS
+materiál údaje 42CrMo4 tloušťka 50
+materiál porovnat POM-C; POM-H
+převod tvrdost 45 HRC
+převod drsnost Ra 1.6
+\`\`\`
+
+- Převod značky je **vždy jen nejbližší odpovídající**, nikdy „totožný“. Uživateli předejte i řádek o rozdílu složení a o tom, které
+  další oceli cílová norma nerozlišuje. Když program složení neporovnal, řekněte, že rozhoduje atest.
+- Hodnota je buď zaručené minimum (pro uvedený stav a tloušťku), nebo typická (plasty, karbidy, keramika, ložiskové nerezy).
+  Typickou nevydávejte za zaručenou.
+- Tvrdost se převádí jen pro nelegované a nízkolegované oceli. Nerez, hliník, měď, plast, Shore a hodnotu mimo tabulku program odmítne.
+- Ra ↔ Rz je vždy rozsah. Nepište na výkres Rz spočítané z Ra násobkem.
+- \`materiál <označení>\` bez těchto slov jen zapíše označení do razítka (kap. Dokument).
+
 ## Potrubí a hydraulika (\`potrubí …\`, \`hydraulika válec …\`)
 
 **\`potrubí <kapalina> <průtok> <úseky> [volby]\`** (EN \`pipe\`, DE \`rohrleitung\`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)

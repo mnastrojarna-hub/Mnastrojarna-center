@@ -106,3 +106,9 @@ výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo c
 Proudění a pevnost najednou	Flow and strength together
 průhyb zpětně nemění proudění	deflection does not change the flow back
 proudění v mezích sítě a napětí ustálené na dvou sítích	flow within the mesh limits and stress settled on two meshes
+Matice KM pro ložiska	Bearing lock nut KM
+Matice {0} DIN 981	Lock nut {0} DIN 981
+Pojistná podložka MB k matici KM	Lock washer MB for KM nut
+Podložka {0} DIN 5406	Lock washer {0} DIN 5406
+Zuby	Teeth
+Jazýček	Inner tab

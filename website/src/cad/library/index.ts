@@ -27,6 +27,7 @@ import { isStandardDesignation } from "../bom-model";
 import { ALU_PROFILES } from "./alu-profiles";
 import { BEARING_FAMILIES } from "./bearings";
 import { BEARINGS2 } from "./bearings2";
+import { LOCKNUTS } from "./locknuts";
 import { FASTENERS } from "./fasteners";
 import { FASTENERS2 } from "./fasteners2";
 import { GEARS } from "./gears";
@@ -51,7 +52,7 @@ export { norm } from "./parse-util";
 import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
+export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...LOCKNUTS, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
 export const familyById = (id: string) => LIBRARY.find((f) => f.id === id);
 

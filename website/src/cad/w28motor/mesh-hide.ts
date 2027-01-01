@@ -19,6 +19,23 @@ const QUADRIC = /^(?:CYLINDRE|CYLINDER|CONE|SPHERE|TORUS)$/;
 const FREE = /^(?:BSPLINE_SURFACE|BEZIER_SURFACE|EXTRUSION_SURFACE|REVOLUTION_SURFACE)$/;
 /** od tolika průnikových křivek na oblých plochách je přesný výpočet pomalý (8 děr = 16 křivek ≈ 5 s na pohled) */
 const MANY = 16;
+/**
+ * LT28-19 (vahadlo podvozku): stejně drahé jsou i dva velké křížené válce – průnik je jedna křivka o stovkách řídicích bodů
+ * a pohled v ose jich porovnává několik přes sebe (trubka Ø240 s nábojem Ø300: 9 až 12 s na pohled, ze sítě 0,04 s).
+ */
+const POLES = 60_000;
+// práh je součet druhých mocnin počtu bodů: porovnává se každý úsek s každým, čtyři malé díry jádro zvládne samo
+/** počet řídicích bodů křivky hrany */
+function polesOf(e: r.Edge): number {
+  if (!/BSPLINE/.test(String(e.geomType))) return 0;
+  const oc = r.getOC() as unknown as { BRepAdaptor_Curve: new (w: unknown) => { NbPoles(): number; delete(): void } };
+  const a = new oc.BRepAdaptor_Curve(e.wrapped);
+  try {
+    return a.NbPoles();
+  } finally {
+    a.delete();
+  }
+}
 
 type Side = { faces: r.Face[] };
 /** hrana → plochy, ke kterým patří */
@@ -56,18 +73,23 @@ export function wantsMeshHide(shape: r.Shape3D): boolean {
   const hit = memo.get(shape);
   if (hit !== undefined) return hit;
   let n = 0;
-  if (shape.edges.length >= 2 * MANY) {
+  let poles = 0;
+  if (shape.edges.some((e) => !/^(?:LINE|CIRCLE)$/.test(String(e.geomType)))) {
     const kind = new Map<r.Face, string>();
     const kindOf = (f: r.Face) => kind.get(f) ?? (kind.set(f, String(f.geomType)), kind.get(f)!);
     const { edges, of } = neighbours(shape);
     edges.forEach((e, i) => {
       if (of[i].faces.length !== 2 || /^(?:LINE|CIRCLE)$/.test(String(e.geomType))) return;
       const kinds = of[i].faces.map(kindOf);
-      if (kinds.some((k) => QUADRIC.test(k)) && kinds.every((k) => QUADRIC.test(k) || FREE.test(k))) n++;
+      if (kinds.some((k) => QUADRIC.test(k)) && kinds.every((k) => QUADRIC.test(k) || FREE.test(k))) {
+        n++;
+        poles += polesOf(e) ** 2;
+      }
     });
   }
-  memo.set(shape, n >= MANY);
-  return n >= MANY;
+  const wants = n >= MANY || poles >= POLES;
+  memo.set(shape, wants);
+  return wants;
 }
 
 type P3 = [number, number, number];

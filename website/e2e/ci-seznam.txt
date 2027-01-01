@@ -147,3 +147,4 @@ cad-soft-pick
 cad-w28-klikani
 cad-w28-pneudily
 cad-w28-protokol
+cad-w28-material

@@ -11,10 +11,10 @@ import { parseLra, startOf, toLra, toXyz, type Lra } from "@/cad/w28trubky/lra";
 import { parsePath, pathText, type PathPoint } from "@/cad/w28trubky/path";
 import { cutEnds, tubePattern, type Which } from "@/cad/w28trubky/pattern";
 import { bendRows, findingText, holeRows, springText, tubeText, xyz } from "@/cad/w28trubky/report";
-import { BENT, endFields, endKey, endLabel, ENDS, parseHoles, SECTIONS, sectionLabel, type EndKind, type SectionKind, type TubeSpec, textOf } from "@/cad/w28trubky/spec";
+import { endFields, endKey, endLabel, ENDS, parseHoles, SECTIONS, sectionLabel, type EndKind, type SectionKind, type TubeSpec, textOf } from "@/cad/w28trubky/spec";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { cn } from "@/lib/cn";
-import { extApiRef, registerExtUi, type ExtFormProps } from "../ext/registry";
+import { extApiRef, type ExtFormProps } from "../ext/registry";
 import { Field, Num, Seg, SketchPick } from "../props";
 import { Btn, inputCls } from "../ui";
 import { BigWindow, Outputs } from "../w27rozvin/shape-form";
@@ -28,7 +28,7 @@ type Set = (p: D) => void;
 const n = (v: unknown, def: number) => (typeof v === "number" && Number.isFinite(v) ? v : def);
 const small = "grid h-10 w-10 shrink-0 place-items-center rounded border border-[#cfd6de] bg-white text-[15px] disabled:opacity-30 sm:h-8 sm:w-8";
 
-function TubeForm({ f, doc, onChange, setFeature }: ExtFormProps) {
+export function TubeForm({ f, doc, onChange, setFeature }: ExtFormProps) {
   const d = useMemo(() => f.data ?? {}, [f.data]);
   const got = useMemo(() => specOf(f, doc), [f, doc]);
   const shape = (SECTIONS as readonly string[]).includes(String(d.shape ?? "round")) ? (String(d.shape ?? "round") as SectionKind) : "round";
@@ -389,4 +389,3 @@ function TubeWindow({ name, doc, spec, onClose }: { name: string; doc: ExtFormPr
     </BigWindow>
   );
 }
-registerExtUi(BENT, { Form: TubeForm });

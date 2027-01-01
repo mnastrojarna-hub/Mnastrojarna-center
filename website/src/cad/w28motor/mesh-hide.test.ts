@@ -45,6 +45,19 @@ describe("MO28: rychlý průmět skříně s příčnými otvory", () => {
     expect(wantsMeshHide(casing(8, 0))).toBe(true);
     expect(wantsMeshHide(r.makeBaseBox(10, 10, 10) as never)).toBe(false);
   }, 60_000);
+  it("dva velké křížené válce (LT28-19): rychlá cesta se spustí, pohled je hned a čáry leží na čarách jádra", () => {
+    const tee = r.makeCylinder(50, 400, [0, -200, 0], [0, 1, 0]).fuse(r.makeCylinder(30, 300, [-150, 0, 0], [1, 0, 0])) as r.Shape3D;
+    expect(wantsMeshHide(tee)).toBe(true);
+    const equal = r.makeCylinder(50, 400, [0, -200, 0], [0, 1, 0]).fuse(r.makeCylinder(50, 300, [-150, 0, 0], [1, 0, 0])) as r.Shape3D;
+    expect(wantsMeshHide(equal)).toBe(false); // průnik jsou elipsy, jádro je hotové za setiny sekundy
+    for (const [name, cam] of Object.entries(CAMS)) {
+      const exact = splitPaths(tee, new r.ProjectionCamera([0, 0, 0], cam.d, cam.x));
+      const fast = meshHide(tee, cam);
+      const [e, f] = [dots([...exact.visible, ...exact.tangent]), dots([...fast.visible, ...fast.tangent])];
+      expect(missing(e, f), `${name}: chybí`).toBeLessThan(LIM);
+      expect(missing(f, e), `${name}: navíc`).toBeLessThan(LIM);
+    }
+  }, 120_000);
   it("dává tytéž čáry jako přesný výpočet jádra", () => {
     const s = casing(4, 6);
     for (const [name, cam] of Object.entries(CAMS)) {

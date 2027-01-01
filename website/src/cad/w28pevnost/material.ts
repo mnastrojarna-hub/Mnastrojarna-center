@@ -2,11 +2,12 @@
  * Vlna 28, MO28-08 – mechanické vlastnosti materiálů pro výpočet pevnosti (20 °C).
  *
  * Modul pružnosti, Poissonovo číslo a roztažnost podle třídy materiálu (EN 1993-1-1, EN 1999-1-1, EN 1561, datové listy).
- * Mez kluzu a pevnost jen podle přesného označení – nejnižší hodnoty normy pro běžnou tloušťku. Neznámé označení = mez se
+ * Mez kluzu a pevnost jen podle přesného označení – nejnižší hodnoty normy pro běžnou tloušťku, další značky z materiálové knihovny (w28material). Neznámé označení = mez se
  * nevymýšlí: spočítá se napětí a bezpečnost až po zadání Re= a Rm=.
  */
 import { materialClass } from "../agent-strict";
 import { densityInfo, gradeDensity, type MassSource } from "../mass-model";
+import { guaranteed, metalClass, nonMetal } from "../w28material/library";
 
 export type Mech = {
   /** MPa, –, kg/m³, 1/K */
@@ -134,26 +135,30 @@ export type MechGiven = Partial<Record<"E" | "nu" | "rho" | "re" | "rm" | "alpha
 /** vlastnosti materiálu dílu; null = třída bez údajů (dřevo, beton, pryž, neznámé označení) a bez zadaného E */
 export function mechOf(d: MassSource, given: MechGiven = {}): Mech | null {
   // třída podle označení (i když v dokumentu zůstala výchozí ocel), jinak zvolená třída
-  const of = d.materialName?.trim() ? materialClass(d.materialName) : null;
+  const of = d.materialName?.trim() ? (materialClass(d.materialName) ?? metalClass(d.materialName) ?? null) : null;
   const dens = densityInfo(d);
   const info = of ? { cls: of, by: dens.by === "own" ? "own" : "class", value: dens.by === "own" ? dens.value : gradeDensity(of, d.materialName) } : dens;
   const name = d.materialName?.trim() || info.cls;
-  const known = info.by === "class" || info.by === "own" ? ELASTIC[info.cls] : undefined;
+  // plast, keramika nebo spékaný díl z knihovny: modul značky; bez druhu v programu se ručně zadá E (nikdy se nebere ocel)
+  const other = d.materialName?.trim() ? nonMetal(d.materialName) : undefined;
+  const known = other && !of ? undefined : info.by === "class" || info.by === "own" ? ELASTIC[info.cls] : undefined;
   const rho = given.rho ?? (info.value === null ? undefined : info.value * 1000);
   if (rho === undefined || !(given.E ?? known?.[0])) return null;
   const c = plain(name);
   const g = known ? GRADES.find(([re]) => re.test(c)) : undefined;
   const grey = info.cls === "litina" ? GREY.find(([re]) => re.test(c)) : undefined;
+  // značka mimo tabulku výše: zaručená minima z materiálové knihovny (NM28-06); „tvrdost“ ani typické hodnoty se neberou
+  const lib = known && !g && !grey ? guaranteed(name) : undefined;
   const base = ELASTIC[info.cls]?.[0] === ELASTIC.ocel[0] ? "ocel" : info.cls;
   const ductile = info.cls === "litina" && g;
   return {
-    E: given.E ?? grey?.[2] ?? (ductile ? 169_000 : known![0]),
+    E: given.E ?? (known && other?.E) ?? grey?.[2] ?? (ductile ? 169_000 : known![0]),
     nu: given.nu ?? known?.[1] ?? 0.3,
     alpha: given.alpha ?? known?.[2] ?? 0,
     rho,
-    re: given.re ?? g?.[1],
-    rm: given.rm ?? g?.[2] ?? grey?.[1],
-    ...((grey || info.cls === "sklo") && given.re === undefined ? { brittle: true } : {}),
+    re: given.re ?? g?.[1] ?? lib?.re,
+    rm: given.rm ?? g?.[2] ?? grey?.[1] ?? lib?.rm,
+    ...((grey || (info.cls === "litina" && lib && lib.re === undefined) || info.cls === "sklo") && given.re === undefined ? { brittle: true } : {}),
     ...(known && FATIGUE[base] ? { fatigue: FATIGUE[base] } : {}),
     cls: info.cls,
     name,
