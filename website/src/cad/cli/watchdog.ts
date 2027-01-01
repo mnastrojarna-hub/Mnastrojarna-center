@@ -28,6 +28,7 @@ import type { RunStamp } from "../engine/run-queue";
 import { interruptedState, type RunSnap } from "../w25cli16/run-snapshot";
 import { retryMemoryHint } from "../w25vykres19/mem-budget";
 import { freeMemoryMB, machineStarved } from "../w26pohyb/mem-start";
+import { savedBefore } from "../w28behy/early";
 import { stallDetail } from "../w25pravda19/timeout-detail";
 import { nextDeadline } from "../w27limity/auto-limits";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
@@ -99,7 +100,7 @@ export function httpStatusFor(o: Outcome): number {
 export type ThreadEvent =
   | { t: "ready"; ms: number; mem: Mem }
   | { t: "op-start"; line: number | null; op: string; at: number }
-  | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
+  | { t: "op-end"; line: number | null; op: string; ms: number; mem: Mem; /** AU28-11: soubory zapsané operací */ files?: readonly OutFile[]; /** kolo 18 (obejit, OB18-09): nové záznamy operace – průběžný zápis běhu */ entries?: readonly { level: string; code?: string; line: number | null; text: string; data?: unknown }[] }
   | { t: "progress"; op: string; index?: number; total?: number; name?: string; phase?: string }
   | { t: "note"; text: string }
   | { t: "dead"; reason: string };
@@ -327,7 +328,7 @@ export class JobThread {
         c.inFlight = null;
         this.lastMem = m.mem;
         c.peak = Math.max(c.peak, m.mem.rssMB, m.mem.heapMB);
-        this.o.onEvent?.({ t: "op-end", line: m.line, op: m.op, ms: m.ms, mem: m.mem, entries: m.entries });
+        this.o.onEvent?.({ t: "op-end", line: m.line, op: m.op, ms: m.ms, mem: m.mem, entries: m.entries, files: m.files });
         this.checkMem(m.mem);
         break;
       case "progress":
@@ -386,11 +387,12 @@ export class JobThread {
     const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mcad-ws` : "session.mcad-ws";
     // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
     const stall = kind === "crash" ? null : stallDetail(c, Date.now(), sess);
+    const saved = savedBefore(c.files, c.entries); // AU28-11: co z běhu zůstalo platné
     rb.code(INTERRUPTION_CODE[kind], {
       line,
       args,
-      ...(where || stall || more ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${stall?.text ?? ""}${more}` } : {}),
-      data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}) },
+      ...(where || stall || more || saved ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${saved ? ` – ${saved.text}` : ""}${stall?.text ?? ""}${more}` } : {}),
+      data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}), ...(saved ? { saved: saved.data } : {}) },
     });
     rb.memory(c.peak);
     // identita běhu: zrušený / přerušený běh = „zrušeno“, limit / pád = „chyba“ (vlna 22, bod 12)

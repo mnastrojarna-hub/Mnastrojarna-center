@@ -806,8 +806,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-07 | Doporučená oprava nález neodstraní | oprava se sama přepočte, jinak program přizná, že to neumí | A |
 | AU28-08 | Malá kulička s poznámkou se odmítne jako „jen text“; dva listy jednoho dílu | kulička Ø5, dva listy, prázdná maketa | A |
 | AU28-09 | Po změně modelu nabídnout nové navázání kóty | změna průměru, kóta se znovu odvodí | A |
-| AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s | B |
-| AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor | B |
+| AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s – **HOTOVO (`w28behy/replay-slice.test.ts`): koule v zakázce s těžkými díly STEP + PDF 138–207 s → 4,2 s; přehrává se jen historie dílu, při neshodě celý deník** | B |
+| AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor – **HOTOVO (`w28behy/early.test.ts`): hotové soubory a odkazy po 3 s na stderr a ve stavu úlohy MCP, zásah hlídače nese uložený soubor, revizi, otisk a odkaz** | B |
 | AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty | B |
 | AU28-13 | Věrnost modelu a materiál u řemene a ozubení | kusovník a hmotnost řeknou „zjednodušeno, materiál neurčen“ | hlavní (RE28) |
 | AU28-14 | Napínací kladka potichu pootočí řemenice | volba držet polohu, vypsaná stará a nová poloha | hlavní (RE28) |
@@ -827,7 +827,7 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-28 | Díra začínající uvnitř materiálu bere i zpět | hláška uvede skutečný rozsah úběru | hlavní |
 | AU28-29 | Kontrolní náhled i pro díl | PDF „neúplné – jen pro kontrolu“ se seznamem | hlavní |
 | AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní |
-| AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte | B |
+| AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
 
 ## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
