@@ -183,6 +183,22 @@ běžný nástroj, a může být slabší soupeř, než má být.
 - Nové díry a převzaté díly ([dokument 16](../docs/16-plan-stavby.md)): B-8, E-15, E-16, E-17; E20 až E23.
 - Měřidlo zaplnění tabulky v každém novém běhu se šachovnicí (`world2.py`).
 
+## Souhrn: co je vyloučené, co potvrzené a kam jdeme hlouběji
+
+Úplně v plánu: [README](../README.md), kapitola 6, oddíly B (potvrzeno), C (zavřeno), D (nerozhodnuto) a G (kam
+jdeme hlouběji); slepé cesty s konfigurací v kapitole 7.
+
+- **Potvrzeno od minula (předběžně, čeká na oponenta):** fakta ve vahách berou síti odvozování a paměť ho vrací
+  (G1c, průběžně); náskok modelu s fakty v paměti roste s délkou řetězu faktů (dvojčata); síť učená s rušenou
+  pamětí ví líp, kdy neví, v pásmu 60 až 75 % zodpovězených otázek; vrstvy jistoty jsou pojistka důvěry; skládání
+  dvou kroků přijde po třikrát delším učení.
+- **Vyloučeno od minula (pro uvedenou konfiguraci):** šachovnice s jednou položkou na skupinu vah jako úspora
+  megabajtů; paměť odpovědí většího modelu bez učení jako náhrada většího modelu.
+- **Znovu otevřeno:** pyramida na paměti (stará zkouška byla bez učené sítě).
+- **Kam jdeme hlouběji:** malé jádro s pamětí (G1c šířka 128, G12); pyramida s naučeným „vím / nevím“ (G13), po
+  oborech a rostoucí (G14), pro paměť (G15); šachovnice jako součet více políček (G3b) a uvnitř dílů pyramidy
+  (G16); učení z provozu (G4t).
+
 ## Co z posudku části 1 zůstává otevřené
 
 - Čtyři kombinace samoopravné paměti na třech pořadích učení.
