@@ -1,0 +1,11 @@
+nový díl "Brzdový kotouč točivý"
+číslo "LP-022"
+materiál C45
+válec 512 20 osa X
+válec 342 22 v -1 0 0 osa X odebrat
+kvádr 24 21 20 v -2 -10.5 248 odebrat
+pole kruhové 9 osa X
+stav
+výkres auto
+výkres stav
+export step

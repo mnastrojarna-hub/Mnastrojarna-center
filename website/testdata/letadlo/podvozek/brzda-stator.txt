@@ -1,0 +1,11 @@
+nový díl "Brzdový kotouč stojící"
+číslo "LP-021"
+materiál C45
+válec 492 17 osa X
+válec 322 19 v -1 0 0 osa X odebrat
+kvádr 21 12.6 20 v -2 -6.3 149 odebrat
+pole kruhové 12 osa X
+stav
+výkres auto
+výkres stav
+export step

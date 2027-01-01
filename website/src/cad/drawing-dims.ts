@@ -224,7 +224,7 @@ const holeDir = (f: HoleF): Vec3 => unit(f.dirDef?.kind === "vector" ? f.dirDef.
  * Závitová díra s vrtákem jiným než tabulkovým (jádro D1, zadaný průměr) nese i řádek vrtáku („M8 ↧20“ + „Ø6,647 ↧20“);
  * slepá díra s jiným hrotem než 118° má úhel v závorce, ploché dno poznámku „(ploché dno)“ (hloubka = celá hloubka).
  */
-export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDiameter" | "cbDepth" | "csDiameter" | "csAngle" | "thread" | "threadDepth" | "end" | "tipAngle" | "tapDrill" | "head" | "threadClass">, count: number, measuredDepth?: number): string[] {
+export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDiameter" | "cbDepth" | "csDiameter" | "csAngle" | "thread" | "threadDepth" | "end" | "tipAngle" | "tapDrill" | "head" | "threadClass"> & { /** dutina uzavřená tvarem na obou koncích (drawing-prim.ts innerBore) – hloubku nemá */ inner?: boolean }, count: number, measuredDepth?: number): string[] {
   const n = count > 1 ? `${count}× ` : "";
   const kind = holeKindOf(f);
   // zahloubení (i u závitové díry se zahloubením = zahloubení + vrták + závit): řádek „⌴ Ø20 ↧7“ / „⌵ Ø10 × 90°“ za dírou
@@ -232,7 +232,7 @@ export function holeCallout(f: Pick<HoleF, "kind" | "diameter" | "depth" | "cbDi
   const headLine = hd && hd.d > 0 ? (hd.kind === "counterbore" ? `⌴ Ø${fmtDim(hd.d)}${hd.depth > 0 ? ` ↧${fmtDim(hd.depth)}` : ""}` : `⌵ Ø${fmtDim(hd.d)} × ${fmtDim(hd.angle)}°`) : "";
   const through = (f.end ? f.end.kind === "throughAll" || f.end.kind === "toNext" : !(f.depth > 0)) && f.end?.kind !== "toNext";
   const depth = f.end && f.end.kind !== "blind" && f.end.kind !== "throughAll" ? measuredDepth ?? 0 : f.depth;
-  const deep = (d: number) => (d > 0 ? ` ↧${fmtDim(d)}` : "");
+  const deep = (d: number) => (d > 0 && !f.inner ? ` ↧${fmtDim(d)}` : "");
   const skrz = ` ${tr("skrz")}`;
   const lines: string[] = [];
   // dno slepé díry (jen ukončení „hloubka“ – k ploše / k bodu je dno ploché vždy)
@@ -1289,15 +1289,24 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       if (covered || !drilledFromViewer(grp.f, hiddenView.cam.d)) side = sideNote(missingViewsAlong(c, grp.dir, true)[0]);
     }
     // vlna 26: díra v ose dílu (závit, zahloubení) bez čelního pohledu – popis na stěnu díry v řezu
-    const sv = !fv && mainAx && n === 1 ? c.views.find((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3) : undefined;
-    if (sv) {
+    // LT28-19: totéž u hranolového dílu (dutý válec s vidlicí, vahadlo) – jen když na listu není pohled podél díry a řez její stěnu ukazuje
+    const wallIn = (v: PV): { m: Vec2; up: Vec2 } | null => {
       const l = grp.inst[0].line;
       const cy = g.cyls.find((x) => !x.ext && sameAxis(x, l, tol) && Math.abs(x.r - holeR(grp.f)) < 1e-3);
-      const t0 = cy ? (cy.t0 + cy.t1) / 2 : onAxis(l, l.p).t;
-      const m = P(sv, cy ? add(cy.p, mul(cy.dir, t0)) : l.p);
-      const e = P(sv, add(cy ? add(cy.p, mul(cy.dir, t0)) : l.p, grp.dir));
-      const up: Vec2 = Math.abs(e[0] - m[0]) > 0.5 ? [0, -1] : [1, 0];
-      call(c, { key: `call:${label[0]}`, view: sv.key, tip: [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)], lines: label, prefer: up }, label[0]);
+      const at = (f: number): Vec3 => (cy ? add(cy.p, mul(cy.dir, cy.t0 + (cy.t1 - cy.t0) * f)) : l.p);
+      for (const f of mainAx ? [0.5] : [0.5, 0.25, 0.75, 0.1, 0.9]) {
+        const m = P(v, at(f));
+        const e = P(v, add(at(f), grp.dir));
+        const up: Vec2 = Math.abs(e[0] - m[0]) > 0.5 ? [0, -1] : [1, 0];
+        if (mainAx || onVisibleLine(v, [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)])) return { m, up };
+      }
+      return null;
+    };
+    const alongSeen = !mainAx && c.views.some((v) => Math.abs(dot(v.cam.d, grp.dir)) > 0.999);
+    const sv = !fv && !alongSeen && n === 1 ? c.views.filter((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3).map((v) => ({ v, w: wallIn(v) })).find((x) => x.w) : undefined;
+    if (sv?.w) {
+      const { m, up } = sv.w;
+      call(c, { key: `call:${label[0]}`, view: sv.v.key, tip: [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)], lines: label, prefer: up }, label[0]);
       continue;
     }
     if (!fv) {

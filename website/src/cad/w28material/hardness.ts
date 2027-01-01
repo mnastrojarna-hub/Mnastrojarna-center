@@ -92,3 +92,8 @@ export function convertHardness(scale: HardnessScale, value: number): Partial<Re
   }
   return out;
 }
+
+/** materiály, pro které tabulka nelegovaných a nízkolegovaných ocelí neplatí (převod se odmítne) */
+export const HARDNESS_CLASSES = ["ocel"] as const;
+/** smí se pro druh materiálu převádět podle tabulky? Druh podle agent-strict.ts; nástrojové a cementační oceli třídy 1.2xxx mají v normě vlastní tabulky */
+export const hardnessApplies = (cls: string | undefined, grade?: string): boolean => (cls === undefined || (HARDNESS_CLASSES as readonly string[]).includes(cls)) && !/^1\.2\d{3}$/.test(grade ?? "");

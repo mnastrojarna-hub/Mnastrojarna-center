@@ -6,7 +6,7 @@
 import type { DimSuggestion } from "../dim-complete";
 import { projQ, upOf } from "../dim-complete";
 import type { PlacedView } from "../drawing";
-import type { Vec2, Vec3 } from "../types";
+import type { DrawingAnnotation, Vec2, Vec3 } from "../types";
 
 const TOL = 0.02;
 type P = PlacedView;
@@ -65,5 +65,39 @@ export function seenElsewhere(views: readonly P[], dim: DimSuggestion): DimSugge
     bs = s;
     best = { ...dim, kind: k === 0 ? "horizontal" : "vertical", view: w.key, p1: [pts[0][0], -pts[0][1]], p2: [pts[1][0], -pts[1][1]] };
   }
-  return best;
+  return best ?? (now === 0 && v.sec ? acrossView(views, v, dim, k0, ends) : null);
 }
+
+/**
+ * LT28-19 (vnější válec podvozku): řez odřízl oka na straně pozorovatele a jejich rozměr napříč visel v prázdném místě řezu.
+ * Není-li hrana vidět ve směru řezu nikde, kótuje se v pohledu z jiné strany, kde je vidět viditelnými hranami.
+ */
+function acrossView(views: readonly P[], v: P, dim: Extract<DimSuggestion, { p1: unknown }>, k0: 0 | 1, ends: Vec2[]): DimSuggestion | null {
+  const along = k0 === 0 ? v.cam!.x : upOf(v.cam!);
+  const c = ends.map((p) => (k0 === 0 ? p[0] : -p[1]));
+  for (const w of views) {
+    if (w === v || !w.cam || w.brk?.length || !w.ents?.length || w.key === "iso") continue;
+    const [dx, du] = [dot(along, w.cam.x), dot(along, upOf(w.cam))];
+    const k: 0 | 1 | null = Math.abs(dx) > 0.9999 ? 0 : Math.abs(du) > 0.9999 ? 1 : null;
+    if (k === null) continue;
+    const at = c.map((x) => (k === 0 ? x * dx : -x * du));
+    // konce viditelných hran kolmých na směr kóty v obou souřadnicích; co nejblíž k sobě
+    const tips = at.map((x) => w.ents!.flatMap((e) => (e.t === "line" && !e.hidden && Math.abs(e.a[k] - x) <= TOL && Math.abs(e.b[k] - x) <= TOL ? [e.a, e.b] : [])));
+    let best: [Vec2, Vec2] | null = null;
+    let bs = Infinity;
+    for (const a of tips[0]) for (const b of tips[1]) if (Math.abs(a[1 - k] - b[1 - k]) < bs) [best, bs] = [[a, b], Math.abs(a[1 - k] - b[1 - k])];
+    if (best) return { ...dim, kind: k === 0 ? "horizontal" : "vertical", view: w.key, p1: [best[0][0], -best[0][1]], p2: [best[1][0], -best[1][1]] };
+  }
+  return null;
+}
+
+/** kóty řezu, jejichž konec neleží na žádné viditelné hraně ani v její souřadnici (tvar odříznutý řezem) – `výkres auto` zkusí další pohled */
+export const danglingDims = (views: readonly P[], anns: readonly DrawingAnnotation[]): number =>
+  anns.filter((a) => {
+    if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical")) return false;
+    const v = views.find((x) => x.key === a.view);
+    const k = a.kind === "horizontal" ? 0 : 1;
+    return !!v?.sec && !!v.ents?.length && [a.a, a.b].some((p) => seen(v, p, k) === 0 && !axisAt(v, p, k));
+  }).length;
+/** kóta k ose (střed díry): osa nebo střed oblouku v téže souřadnici */
+const axisAt = (v: P, p: Vec2, k: 0 | 1) => (v.ents ?? []).some((e) => e.t === "arc" && Math.abs(e.c[k] - p[k]) <= TOL) || (v.axes ?? []).some(([a, b]) => Math.abs(a[k] - p[k]) <= TOL && Math.abs(b[k] - p[k]) <= TOL);
