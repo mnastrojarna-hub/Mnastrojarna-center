@@ -15,6 +15,12 @@ step() {  # step NAME g1.py-arguments...
 }
 Q=Qwen/Qwen2.5
 step data data "$WORK"
+# a trial of two minutes on the smallest model: if the machine is set up wrongly, it shows here and nothing long starts
+if [ ! -f "$WORK/trial.done" ]; then
+  mkdir -p "$WORK/trial" && ln -sf "$WORK/data.json" "$WORK/trial/data.json"
+  if python -u "$HERE/g1.py" tune "$WORK/trial" $Q-0.5B tiers limit=256 test_limit=16 epochs=1 > "$WORK/trial.log" 2>&1; then touch "$WORK/trial.done"; echo "$(date +%H:%M) trial passed"
+  else echo "TRIAL FAILED - nothing else was started. Last lines of $WORK/trial.log:"; tail -15 "$WORK/trial.log"; exit 1; fi
+fi
 # 1. the unmodified models: the line to compare with (minutes each)
 for m in 0.5B 1.5B 3B 7B; do step base_$m base "$WORK" $Q-$m; done
 # 2. the new element on the middle model, with its control and the adopted base
