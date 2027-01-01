@@ -78,6 +78,7 @@ import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
+import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
 import { CIRCUIT_COMMANDS, parseCircuitLine } from "./w28obvody/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
@@ -213,6 +214,8 @@ export type AgentOp =
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
   | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
   | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
+  /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
+  | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
   /** vlna 28 (LT28-04): elektrický obvod (w28obvody/) */
   | { k: "circuit"; cmd: import("./w28obvody/parse").CircuitCmd; line: number }
@@ -844,6 +847,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (strength) {
         endBlock();
         ops.push({ k: "strength", cmd: strength, line: no });
+        return;
+      }
+      // hydraulika v čase (vlna 28, LT28-02) – null = jiný příkaz, i ustálený válec SI28-02 (o řádek níž)
+      const hydro = parseHydroLine(line);
+      if (hydro) {
+        endBlock();
+        ops.push({ k: "hydro", cmd: hydro, line: no });
         return;
       }
       // potrubí a hydraulika (vlna 28, SI28-02) – null = jiný příkaz
@@ -2293,6 +2303,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...HEAT_COMMANDS,
   ...TUNNEL_COMMANDS,
   ...CHANNEL_COMMANDS,
+  ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,
   ...CIRCUIT_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },

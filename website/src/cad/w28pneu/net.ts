@@ -4,8 +4,7 @@
  * a do okolí, se sčítá jako stav, takže bilance jde kdykoli zkontrolovat.
  */
 import { CP, CV, flowTemp, KAPPA, massFlow, R_AIR, T0, type Orifice } from "./air";
-import { Slide, type SlideSpec } from "./slide";
-import type { Model } from "./solve";
+import { Plant, type Face } from "./plant";
 
 /** výměna tepla se stěnou: součinitel přestupu W/(m²·K), 0 = žádná, Infinity = vzduch má stále teplotu stěny */
 export type Heat = number;
@@ -16,8 +15,7 @@ type Node = {
   /** pevný objem m³ a stěna m² */
   v: number;
   wall: number;
-  /** pohyblivé čelo: plocha, obvod a smysl (+1 = objem roste s polohou) */
-  face?: { slide: number; area: number; rim: number; sign: 1 | -1 };
+  face?: Face;
   p: number;
   t: number;
   vol: number;
@@ -28,21 +26,13 @@ type Link = { a: number; b: number; ab: Orifice; ba: Orifice; open?: (t: number,
 /** poměrný rozdíl tlaků, při kterém je zpětný ventil celý otevřený */
 const CRACK = 0.005;
 
-export class AirNet implements Model {
+export class AirNet extends Plant {
   nodes: Node[] = [];
   links: Link[] = [];
-  slides: Slide[] = [];
-  /** síla na píst mimo tlak vzduchu: tíha, pružina */
-  private extra: ((x: number) => number)[] = [];
-  scale: number[] = [];
-  y0: number[] = [];
-  private more: { guards: (t: number, y: Float64Array) => number[]; fire: (i: number, t: number, y: Float64Array) => boolean | void; next?: (t: number) => number }[] = [];
-  constructor(readonly heat: Heat, readonly tw = T0) {}
-
-  private state(v: number, scale: number): number {
-    this.scale.push(scale);
-    return this.y0.push(v) - 1;
+  constructor(readonly heat: Heat, readonly tw = T0) {
+    super();
   }
+
   fixed(p: number): number {
     return this.nodes.push({ fixed: { p, t: this.tw }, i: this.state(0, 1e-3), v: 0, wall: 0, p, t: this.tw, vol: 0 }) - 1;
   }
@@ -59,19 +49,6 @@ export class AirNet implements Model {
   link(a: number, b: number, ab: Orifice, o: { back?: Orifice; open?: Link["open"] } = {}): void {
     this.links.push({ a, b, ab, ba: o.back ?? ab, open: o.open });
   }
-  slide(s: SlideSpec, x: number, extra: (x: number) => number): number {
-    const i = this.state(x, 1e-3);
-    this.state(0, 1e-2);
-    this.extra.push(extra);
-    return this.slides.push(new Slide(s, i)) - 1;
-  }
-  /** další hlídače (řízení) */
-  watch(w: (typeof this.more)[number]): void {
-    this.more.push(w);
-  }
-  private facing(f: NonNullable<Node["face"]>, x: number): number {
-    return f.area * (f.sign > 0 ? x : this.slides[f.slide].s.stroke - x);
-  }
   /** tlaky, teploty a objemy všech uzlů ze stavu */
   read(y: Float64Array): void {
     for (const n of this.nodes) {
@@ -80,11 +57,6 @@ export class AirNet implements Model {
       n.t = this.heat === Infinity ? this.tw : y[n.i + 1] / (y[n.i] * CV);
       n.p = (y[n.i] * R_AIR * n.t) / n.vol;
     }
-  }
-  force(k: number, y: Float64Array): number {
-    let f = this.extra[k](y[this.slides[k].i]);
-    for (const n of this.nodes) if (n.face?.slide === k) f += n.face.sign * n.p * n.face.area;
-    return f;
   }
   rhs = (t: number, y: Float64Array, dy: Float64Array): void => {
     this.read(y);
@@ -109,11 +81,7 @@ export class AirNet implements Model {
       if (!a.fixed) dy[a.i + 1] -= e;
       if (!b.fixed) dy[b.i + 1] += e;
     }
-    this.slides.forEach((s, k) => {
-      const v = s.dir ? y[s.i + 1] : 0;
-      dy[s.i] = v;
-      dy[s.i + 1] = s.acc(this.force(k, y), v);
-    });
+    this.move(y, dy);
     for (const n of this.nodes) {
       if (n.fixed) continue;
       if (iso) {
@@ -129,28 +97,6 @@ export class AirNet implements Model {
       if (this.heat) dy[n.i + 1] += this.heat * wall * (this.tw - n.t);
     }
   };
-  guards = (t: number, y: Float64Array): number[] => {
-    this.read(y);
-    const g: number[] = [];
-    this.slides.forEach((s, k) => s.guards(this.force(k, y), y[s.i], y[s.i + 1], g));
-    for (const w of this.more) g.push(...w.guards(t, y));
-    return g;
-  };
-  fire = (i: number, t: number, y: Float64Array): boolean | void => {
-    this.read(y);
-    const n = 2 * this.slides.length;
-    if (i < n) {
-      const k = i >> 1;
-      return this.slides[k].fire((i & 1) as 0 | 1, t, this.force(k, y), y);
-    }
-    i -= n;
-    for (const w of this.more) {
-      const c = w.guards(t, y).length;
-      if (i < c) return w.fire(i, t, y);
-      i -= c;
-    }
-  };
-  next = (t: number): number => Math.min(Infinity, ...this.more.map((w) => w.next?.(t) ?? Infinity));
   /** součet hmoty v objemech a v počítadlech kg – stálý, ať se děje cokoli */
   mass(y: ArrayLike<number>): number {
     return this.nodes.reduce((a, n) => a + y[n.i], 0);

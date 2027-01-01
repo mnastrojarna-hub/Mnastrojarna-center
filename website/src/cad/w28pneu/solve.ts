@@ -16,6 +16,8 @@ export type Model = {
   fire?: (i: number, t: number, y: Float64Array) => boolean | void;
   /** nejbližší čas po `t`, kdy se mění zadání (konec přestavení ventilu) – krok ho nepřeskočí */
   next?: (t: number) => number;
+  /** veličiny, na kterých pravá strana nezávisí (měřidla, počítadla) – ušetří výpočet citlivosti */
+  idle?: ReadonlySet<number>;
 };
 export type SolveOpts = { tol?: number; hmax?: number; maxSteps?: number; /** po každém přijatém kroku; true = konec */ step?: (t: number, y: Float64Array) => boolean | void };
 export type SolveEnd = { t: number; y: Float64Array; why: "end" | "stop"; steps: number };
@@ -96,6 +98,7 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
     const brk = Math.min(tEnd, m.next?.(t) ?? Infinity);
     rhs(t, y, f0);
     for (let j = 0; j < n; j++) {
+      if (m.idle?.has(j)) continue;
       const d = 1e-7 * Math.max(Math.abs(y[j]), scale[j]);
       const keep = y[j];
       y[j] = keep + d;

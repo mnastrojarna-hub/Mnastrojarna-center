@@ -152,6 +152,13 @@ export default {
     cmd: "rohrleitung wasser durchfluss 50 durchmesser 25 länge 12",
     note: "Ein Teil ist nicht nötig. Die Maße lassen sich aus einem gebogenen Rohr im Teil übernehmen.",
   },
+  hydro: {
+    what: "Berechnet einen Hydraulikzylinder über der Zeit, Positionsservo, Speicher, Druckstoß und eine Folge von Zylindern.",
+    when: "Beim Entwurf von Presse, Spannung oder Antrieb: Reicht der Takt, wie hoch sind Druckspitzen, Leistung und Wärme?",
+    steps: ["Zylinder, Servo, Speicher, Druckstoß oder Schritte wählen.", "Maße, Pumpendruck und -durchfluss und den Ventildurchfluss aus dem Katalog eingeben.", "Zulässige Zeit oder zulässigen Druck eingeben – das Urteil sagt, ob es reicht, das Diagramm zeigt den Verlauf."],
+    cmd: "hydraulik druckstoß rohr 12 länge 10 durchfluss 40 druck 100",
+    note: "Ein Teil ist nicht nötig. Kraft und Tempo ohne Zeitverlauf stehen im Fenster Rohrleitung und Hydraulik.",
+  },
   pneu: {
     what: "Berechnet einen Pneumatikzylinder über der Zeit: Aus- und Einfahrzeit, Tempo, Aufprall, Drücke und Luftverbrauch.",
     when: "Beim Entwurf von Vorrichtung oder Automat: Welcher Zylinder, welches Ventil, reicht der Takt, halten die Anschläge?",

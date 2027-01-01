@@ -101,9 +101,31 @@ export const B0 = 0.3;
 /** výtokový součinitel trysky, když není zadaný */
 export const CD0 = 0.8;
 
+/** píst/pístnice v mm: 50/20 */
+export const pair = (t: string | undefined): { D: number; d: number } | null => {
+  const m = /^([\d.,]+)[/x×]([\d.,]+)$/.exec(t ?? "");
+  return m && { D: Number(m[1].replace(",", ".")) / 1000, d: Number(m[2].replace(",", ".")) / 1000 };
+};
+/** sled A+ B+ prodleva 0,2 s B- od místa `i`; `wait` přečte prodlevu a vrátí i místo za ní */
+export function stepWords(w: readonly string[], i: number, wait: (i: number) => { v: number; next: number } | null): { steps: Step[]; next: number } {
+  const steps: Step[] = [];
+  while (i < w.length) {
+    if (/^[a-z]\w*[+-](&[a-z]\w*[+-])*$/i.test(w[i])) steps.push({ moves: w[i++].split("&").map((m) => ({ id: m.slice(0, -1).toUpperCase(), out: m.endsWith("+") })) });
+    else {
+      const q = steps.length ? wait(i) : null;
+      if (!q) break;
+      steps[steps.length - 1].wait = q.v;
+      i = q.next;
+    }
+  }
+  return { steps, next: i };
+}
+/** minus podle klávesnice i z textu */
+export const tidy = (line: string): string => line.trim().replace(/[−–](?=\s|$|&)/g, "-");
+
 /** null = jiný příkaz; chyba zápisu = výjimka */
 export function parsePneuLine(line: string): PneuCmd | null {
-  const w = line.trim().replace(/[−–](?=\s|$|&)/g, "-").split(/\s+/);
+  const w = tidy(line).split(/\s+/);
   if (!HEAD.has(fold(w[0]).replace(/:$/, ""))) return null;
   const key = (i: number): Key | undefined => (w[i] === undefined ? undefined : KEYS[fold(w[i])]);
   const kind = key(1);
@@ -145,10 +167,6 @@ export function parsePneuLine(line: string): PneuCmd | null {
     if (qn !== undefined) o = { C: fromQn(qn, b ?? B0), b: B0 };
     if (!o) return bad(tr("za „{0}“ chybí průtok: C 5 (dm³/(s·bar)), Qn 750 l/min, nebo tryska 2", what));
     return b === undefined ? o : { C: o.C, b };
-  };
-  const pair = (t: string): { D: number; d: number } | null => {
-    const m = /^([\d.,]+)[/x×]([\d.,]+)$/.exec(t ?? "");
-    return m && { D: Number(m[1].replace(",", ".")) / 1000, d: Number(m[2].replace(",", ".")) / 1000 };
   };
   const hoseSpec = (t: string): { d: number; l: number } => {
     const d = num(t, "size");
@@ -233,17 +251,16 @@ export function parsePneuLine(line: string): PneuCmd | null {
   const top: Draft = {};
   let cur: Draft = top;
   const job: { way?: "out" | "in"; limit?: number; impact?: number; rate?: number; stopAt?: number } = {};
-  const steps: Step[] = [];
+  let steps: Step[] = [];
   const cyls: { id: string; c: Draft }[] = [];
   if (kind === "steps") {
-    for (; i < w.length; i++) {
-      if (/^[a-z]\w*[+-](&[a-z]\w*[+-])*$/i.test(w[i])) steps.push({ moves: w[i].split("&").map((m) => ({ id: m.slice(0, -1).toUpperCase(), out: m.endsWith("+") })) });
-      else if (key(i) === "wait" && steps.length) {
-        i++;
-        steps[steps.length - 1].wait = num(w[i - 1], "time");
-        i--;
-      } else break;
-    }
+    const q = stepWords(w, i, (at) => {
+      if (key(at) !== "wait") return null;
+      i = at + 1;
+      return { v: num(w[at], "time"), next: i };
+    });
+    steps = q.steps;
+    i = q.next;
     if (!steps.length) bad(tr("chybí sled kroků (A+ B+ B- A-)"));
   } else {
     const q = pair(w[i]);

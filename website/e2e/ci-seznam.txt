@@ -128,6 +128,7 @@ cad-w28-potrubi
 cad-w28-teplo
 cad-w28-tunel
 cad-w28-kanaly
+cad-w28-hydraulika
 cad-w28-pneumatika
 cad-w28-obvody
 cad-soft-pick

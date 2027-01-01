@@ -152,6 +152,13 @@ export default {
     cmd: "potrubí voda průtok 50 průměr 25 délka 12 koleno 3",
     note: "Díl k výpočtu není potřeba. Rozměry umí převzít z ohýbané trubky v dílu.",
   },
+  hydro: {
+    what: "Spočítá hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz a sled více válců.",
+    when: "Při návrhu lisu, upínání nebo pohonu: stihne to takt, jaké budou tlakové špičky, příkon a teplo?",
+    steps: ["Zvolte Válec, Servo, Akumulátor, Ráz nebo Kroky.", "Zadejte rozměry, tlak a průtok čerpadla a průtok ventilu z katalogu.", "Zadejte dovolenou dobu nebo tlak – závěr řekne, jestli to vyhoví, a graf ukáže průběh."],
+    cmd: "hydraulika ráz trubka 12 délka 10 průtok 40 tlak 100",
+    note: "Díl k výpočtu není potřeba. Síla a rychlost bez pohybu v čase jsou v okně Potrubí a hydraulika.",
+  },
   pneu: {
     what: "Spočítá pneumatický válec v čase: doba vysunutí a zasunutí, rychlost, dopad na doraz, tlaky a spotřeba vzduchu.",
     when: "Při návrhu přípravku nebo automatu: jaký válec a rozvodič zvolit, stihne to takt, vydrží dorazy?",

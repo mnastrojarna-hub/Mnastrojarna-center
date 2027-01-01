@@ -5,25 +5,11 @@
 import { tr } from "../i18n";
 import { hose as hoseOf, PATM, RHO0, series, type Orifice } from "./air";
 import { AirNet, type Heat } from "./net";
+import { addRam, area, needForce, rubOf, type Ram, type Rub } from "./ram";
+import { centerOf, IN, OUT, Spool, type Center, type Path } from "./spool";
 import { solveTime, steady } from "./solve";
 
-export const G = 9.80665;
-export type Center = "closed" | "vented" | "pressure";
-export type CylSpec = {
-  /** píst, pístnice, zdvih m */
-  D: number;
-  d: number;
-  stroke: number;
-  /** jednočinný: pružina tlačí zpět silou f0 (zasunuto) až f1 (vysunuto) N */
-  spring?: { f0: number; f1: number; /** nezadaná, zvolil ji výpočet */ auto?: true };
-  /** hmota na pístnici kg; vlastní hmota pístu a pístnice se připočte */
-  mass?: number;
-  /** sklon osy °: 90 = vysouvá nahoru */
-  angle?: number;
-  /** pracovní odpor N proti vysouvání (pull = proti zasouvání) */
-  load?: { f: number; pull: boolean };
-  /** tření N: suché za pohybu, při rozjezdu (bez zadání stejné) */
-  friction?: { dry: number; start?: number };
+export type CylSpec = Ram & {
   valve: Orifice & { /** přestavení s */ shift?: number; center?: Center };
   hose?: { d: number; l: number };
   /** škrticí ventily: vodivost C pro vysouvání a zasouvání; meterIn = škrtí přívod místo odvodu */
@@ -39,49 +25,15 @@ export type Vary = { heat?: Heat; friction?: number; C?: number };
 
 /** součinitel přestupu tepla do stěny W/(m²·K): řád naměřených hodnot u válců je 20–100 */
 export const ALPHA = 50;
-export const area = (c: Pick<CylSpec, "D" | "d">): { a: number; b: number } => ({ a: (Math.PI * c.D ** 2) / 4, b: (Math.PI * (c.D ** 2 - c.d ** 2)) / 4 });
 /**
  * tření, když není zadané: 5 % síly pístu suché, 6,5 % při rozjezdu a dalších 5 % na každých 0,3 m/s. Řád odpovídá měření válce ⌀32
  * (Nazarov, Weber: Modelling … Pneumatic End-Position Cylinder Cushioning, SICFP 2021, příloha B: rozjezd 25,5 N, při 0,3 m/s asi 70 N z 483 N).
  */
-export function frictionOf(c: CylSpec, p: number): { dry: number; start: number; visc: number } {
-  const F = p * area(c).a;
-  return c.friction ? { dry: c.friction.dry, start: c.friction.start ?? c.friction.dry, visc: 0 } : { dry: 0.05 * F, start: 0.065 * F, visc: (0.05 * F) / 0.3 };
-}
+export const frictionOf = (c: CylSpec, p: number): Rub => rubOf(c, p * area(c).a, [0.05, 0.065, 0.05]);
 /** ocelová pístnice a hliníkový píst kg */
 export const ownMass = (c: CylSpec): number => 7850 * ((Math.PI * c.d ** 2) / 4) * (c.stroke + c.D + 0.03) + 2700 * area(c).a * (0.3 * c.D + 0.005);
 export const moving = (c: CylSpec): number => (c.mass ?? 0) + ownMass(c);
 export const deadOf = (c: CylSpec): number => c.dead ?? area(c).a * 0.008;
-
-/** rozvodič: otevření průchodů zdroj→A, A→výfuk, zdroj→B, B→výfuk; v první půlce přestavení zavírá staré, v druhé otevírá nové */
-type Path = 0 | 1 | 2 | 3;
-export class Spool {
-  private from: readonly number[];
-  private to: readonly number[];
-  private at = -Infinity;
-  constructor(readonly shift: number, start: readonly number[]) {
-    this.from = this.to = start;
-  }
-  open(k: Path, t: number): number {
-    const [a, b] = [this.from[k], this.to[k]];
-    if (a === b) return a;
-    const s = this.shift ? (t - this.at) / this.shift : t >= this.at ? 1 : 0;
-    const part = Math.min(1, Math.max(0, b > a ? 2 * s - 1 : 2 * s));
-    return a + (b - a) * part;
-  }
-  set(t: number, to: readonly number[]): void {
-    this.from = ([0, 1, 2, 3] as Path[]).map((k) => this.open(k, t));
-    this.to = to;
-    this.at = t;
-  }
-  next(t: number): number {
-    for (const q of [this.at, this.at + this.shift / 2, this.at + this.shift]) if (q > t) return q;
-    return Infinity;
-  }
-}
-export const OUT = [1, 0, 0, 1] as const;
-export const IN = [0, 1, 1, 0] as const;
-export const centerOf = (c: Center): readonly number[] => ({ closed: [0, 0, 0, 0], vented: [0, 1, 0, 1], pressure: [1, 0, 1, 0] })[c];
 
 export type Placed = { slide: number; a: number; b: number; spool: Spool; spec: CylSpec };
 /** soustava: společný zdroj a válce; `side` = počáteční poloha každého válce */
@@ -102,22 +54,8 @@ export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?:
   const cyl = cyls.map(({ spec: c, side, from }): Placed => {
     const { a: A, b: B } = area(c);
     const out = side === "out";
-    const fr = frictionOf(c, s.p);
-    const kf = v.friction ?? 1;
-    const load = c.load;
-    const m = moving(c);
-    const pushed = load && !load.pull ? load.f : 0;
-    const pulled = load?.pull ? load.f : 0;
-    const weight = m * G * Math.sin(((c.angle ?? 0) * Math.PI) / 180);
     const sp = c.spring;
-    // okolní tlak na pístnici; u jednočinného válce na celou druhou stranu
-    const atmos = -PATM * (sp ? A : A - B);
-    const slide = net.slide(
-      { m, stroke: c.stroke, slideOut: pushed + kf * fr.dry, slideIn: pulled + kf * fr.dry, holdOut: pushed + kf * fr.start, holdIn: pulled + kf * fr.start, visc: kf * fr.visc },
-      from ?? (out ? c.stroke : 0),
-      (x) => atmos - weight - (sp ? sp.f0 + ((sp.f1 - sp.f0) * x) / c.stroke : 0),
-    );
-    const sl = net.slides[slide];
+    const { slide } = addRam(net, c, moving(c), frictionOf(c, s.p), from ?? (out ? c.stroke : 0), v.friction);
     const spool = new Spool(c.valve.shift ?? 0, out ? OUT : IN);
     net.watch({ guards: () => [], fire: () => {}, next: (t) => spool.next(t) });
     const rim = Math.PI * c.D;
@@ -144,11 +82,9 @@ export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?:
         if (!q) net.link(port, chamber, ab, { back: ba });
         else {
           // v posledním úseku odchází vzduch jen jehlou
-          const shut = { on: false };
+          const shut = net.nearEnd(slide, q.l, face);
           const needle = series(ba, O({ C: face > 0 ? q.in : q.out, b: 0.3 }));
-          const at = (y: Float64Array) => (face > 0 ? y[sl.i] - q.l : c.stroke - q.l - y[sl.i]);
-          net.watch({ guards: (_t, y) => [shut.on ? -at(y) : at(y)], fire: (_i, _t, y) => void (shut.on = at(y) < 0) });
-          net.link(port, chamber, ab, { back: ba, open: (_t, back) => (back && shut.on ? needle.C / ba.C : 1) });
+          net.link(port, chamber, ab, { back: ba, open: (_t, back) => (back && shut() ? needle.C / ba.C : 1) });
         }
       }
       let gate = port;
@@ -261,10 +197,7 @@ export const anr = (m: number): number => m / RHO0;
 /** plný přetlak nutný proti zátěži při daném směru Pa (bez tlumení a proudění) – proč válec stojí */
 export function needPressure(c: CylSpec, p: number, way: "out" | "in"): number {
   const { a, b } = area(c);
-  const fr = frictionOf(c, p).start;
-  const w = moving(c) * G * Math.sin(((c.angle ?? 0) * Math.PI) / 180);
-  const f = way === "out" ? fr + w + (c.load && !c.load.pull ? c.load.f : 0) + (c.spring?.f0 ?? 0) : fr - w + (c.load?.pull ? c.load.f : 0);
-  return Math.max(0, f) / (way === "out" ? a : b);
+  return needForce(c, moving(c), frictionOf(c, p), way) / (way === "out" ? a : b);
 }
 export const checkSpec = (c: CylSpec): void => {
   if (!(c.d < c.D)) throw new Error(tr("pneumatika: pístnice musí být tenčí než píst"));

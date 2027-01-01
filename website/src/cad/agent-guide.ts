@@ -5280,8 +5280,52 @@ hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
 - Co program doplnil sám (teplota, drsnost, otevřená nádrž), vypíše řádkem \`ℹ\`. Bez tlaku na vstupu neposoudí odpařování, bez NPSH
   čerpadla neposoudí kavitaci a řekne to.
 - Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
-  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Tlakové rázy, var a pevnost trubky nepočítá.
-- \`hydraulika válec píst/pístnice\` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá.
+  změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Var a pevnost trubky nepočítá, tlakový ráz počítá \`hydraulika ráz\`.
+- \`hydraulika válec píst/pístnice\` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá. Pohyb v čase je v kapitole Hydraulika v čase.
+
+## Hydraulika v čase (\`hydraulika válec | servo | akumulátor | ráz | kroky\`)
+
+**\`hydraulika …\`** (EN \`hydraulics\`, DE \`hydraulik\`; v aplikaci Nástroje › Analýza › Výpočty › Hydraulika v čase) počítá pohyb
+hydraulického válce v čase, servo s řízením polohy, vydání akumulátoru, tlakový ráz a sled více válců. Díl k tomu být nemusí.
+\`hydraulika válec\` jen s tlakem, průtokem, zdvihem a silou zůstává ustáleným výpočtem; v čase se počítá, jakmile zadání obsahuje
+čerpadlo, rozvaděč, hmotnost, vedení nebo jiný údaj o pohybu (nebo slova \`v čase\`).
+**Průměry a zdvih jsou v mm, délka vedení v m, tlaky jsou přetlaky v bar, průtoky v l/min.**
+
+| zápis | význam |
+|---|---|
+| \`válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min\` | píst/pístnice, zdvih, tlak přepouštěcího ventilu, průtok čerpadla – **povinné** |
+| \`regulace\`, \`objemová 95 mechanická 92\` | čerpadlo s regulací tlaku; účinnosti v % (jinak 95 a 92) |
+| \`rozvaděč [4/3 zavřený] 60 l/min 5 bar\`, \`přestavení 30 ms\` | průtok z katalogu při ztrátě na **jedné hraně**; se 4/3 i \`zastavit 200\` |
+| \`hmotnost 500\`, \`sklon 90\`, \`síla 30 kN [tahem]\` | břemeno v kg, sklon osy (90 = vysouvá nahoru), odpor proti vysouvání (tahem = proti zasouvání) |
+| \`tření 500 N [rozjezd 700]\`, \`účinnost 95\` | změřené tření nebo účinnost válce; jinak odhad |
+| \`hadice 12 délka 3\`, \`trubka 12 délka 3 stěna 1.5\` | vedení na každé straně: odpor, pružnost i setrvačnost sloupce |
+| \`škrcení [vysouvání|zasouvání] 20 l/min 10 bar\`, \`škrcení přívod …\`, \`… clona 2\` | škrticí ventil se zpětným; běžně škrtí odvod |
+| \`tlumení 20 [clona 1]\` | tlumení v koncích v mm; bez clony si jehlu seřídí výpočet |
+| \`akumulátor 10 l plnicí 90 bar [izotermicky|adiabaticky]\` | dusík za čerpadlem; bez určení se počítají obě meze |
+| \`protitlak 5 bar\`, \`netěsnost 0.1 l/min\` | odpad; netěsnost pístu při tlaku čerpadla |
+| \`jednočinný\`, \`pružina 500 800\` | vrací pružina, síla zasunuto a vysunuto v N |
+| \`olej 46 40 °C\`, \`vzduch 1 %\`, \`modul 1400 MPa\` | viskozita, nerozpuštěný vzduch a modul pružnosti oleje bez vzduchu |
+| \`dovoleno 2 s\`, \`dopad 0.1 m/s\`, \`nejvýš 250 bar\`, \`cykly 10/min\` | meze, proti kterým je závěr; cykly pro střední příkon a teplo |
+| \`servo … ventil 40 l/min 70 bar frekvence 60 Hz útlum 0.7 z 100 na 300 zesílení 15 přesnost 0.5\` | průtok ventilu z katalogu při spádu na **obou hranách** (servo 70 bar, proporcionální 10 bar); zesílení v 1/s |
+| \`akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar clona 5 potřeba 2 l\` | kolik oleje vydá a za jak dlouho; místo clony \`průtok 60 l/min\` |
+| \`ráz trubka 12 délka 10 stěna 1.5 průtok 40 l/min tlak 100 bar zavření 5 ms dovoleno 200 bar\` | tlaková špička při zavření ventilu na konci potrubí |
+| \`kroky A+ B+ prodleva 0.2 s B- A- … válec A 63/36 zdvih 400 válec B …\` | sled; \`A+&B+\` najednou; údaje před prvním \`válec\` platí pro všechny |
+| \`graf\` | graf polohy, rychlosti a tlaků, nebo krokový diagram (SVG) k výstupům |
+
+\`\`\`
+hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min rozvaděč 60 l/min 5 bar hmotnost 500 síla 30 kN hadice 12 délka 3 dovoleno 2.5 s
+hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar z 100 na 300 zesílení 15 přesnost 0.5 hmotnost 500
+hydraulika akumulátor 10 l plnicí 90 bar z 160 bar na 100 bar clona 5 potřeba 2 l
+hydraulika ráz trubka 12 délka 10 stěna 1.5 průtok 40 l/min tlak 100 bar zavření 5 ms dovoleno 200 bar
+hydraulika kroky A+ B+ B- A- tlak 160 bar čerpadlo 40 l/min válec A 63/36 zdvih 400 síla 30 kN válec B 40/22 zdvih 200 dovoleno 6 s
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`hydro.fail\`, výhrada \`hydro.warn\`; strojově
+  \`out.time=\`, \`out.time.min=\`, \`out.time.max=\`, \`out.p.peak=\` (stejně \`in.…\`), \`shaft=\`, \`heat=\`, \`p.max=\`, \`verdict=ok|warn|bad|open\`.
+- **Čas předávejte s rozptylem** \`time.min\` až \`time.max\`: vzduch v oleji, tření a průtoky z katalogu se na stroji liší.
+- **\`reliable=no\` znamená orientační výsledek** – zadání je mimo ověřený rozsah a závěr říká proč.
+- Chladič dimenzujte podle \`heat.mean=\` (vyžaduje \`cykly\`). Tlakovou špičku porovnejte s dovoleným tlakem hadic a válce z katalogu.
+- Nepočítá ohřev oleje během cyklu, vzpěr pístnice ani pulzace čerpadla. Schéma ISO 1219 program zatím nekreslí.
 
 ## Pneumatika (\`pneumatika válec | nádoba | návrh | kroky\`)
 

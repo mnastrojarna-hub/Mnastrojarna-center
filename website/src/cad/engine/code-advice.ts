@@ -233,6 +233,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "tunnel.warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
   "flow.channel-fail": A("větší průměr kanálu, rádius v ostrých rozích a kratší cesta, nebo menší průtok", "check"),
   "flow.channel-warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
+  "hydro.fail": A("vyšší tlak, větší průtok čerpadla nebo ventilu, jiný průměr pístu, pomalejší zavření nebo nižší zesílení – závěr říká, co a kde nestačí", "check"),
+  "hydro.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic", "check"),
   "pneu.fail": A("větší průměr válce, vyšší tlak nebo větší průtok rozvodiče, otevřenější škrcení nebo menší zátěž – závěr říká, co a kde nestačí", "check"),
   "pneu.warn": A("doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce", "check"),
   "circuit.fail": A("větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž", "check"),
