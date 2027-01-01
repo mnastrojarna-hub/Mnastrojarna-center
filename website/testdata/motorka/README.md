@@ -37,3 +37,24 @@ s měřítkem podle rozvoru, přesnost asi ±10 mm.
 | Hmotnost bez paliva | 227 kg | viz kontroly | údaje výrobce |
 | Obrysy kapotáže, sedla, výfuku, masky | – | – | odhad z fotografií |
 | Šířka přes kryty rukou a zrcátka | – | asi 900 mm | odhad z čelní fotografie |
+
+## Kontroly (1. 1. 2027)
+
+| Kontrola | Výsledek |
+| --- | --- |
+| Kusy a kolize celku | KUSY |
+| Hmotnost | HMOT |
+| Řetěz | 118 článků po 15,875 mm, délka i dráha 1 873,25 mm, chyba rozteče nejvýš 0,001 mm |
+| STEP | STEPY |
+| Zdvih zadního kola +75, +150, +220 mm | 0 kolizí |
+| Zdvih předního kola +150 mm | 0 kolizí |
+| Zdvih předního kola +220 mm | narazí: vnější trubka na patku vidlice, kryt radaru na blatník |
+| Řízení ±34° | RIZ |
+| Řízení 20° a zdvih 150 mm najednou | pravý chladič zasahuje do zadního dílu blatníku (5,5 cm³) a pneumatiky (0,2 cm³) |
+
+Vidlice je nakreslená propružená: do dorazu zbývá 150 mm z 220 mm zdvihu, který uvádí výrobce. Zadní kolo má v modelu volných celých 220 mm,
+přední a zadní část tedy nejsou ve stejné fázi propružení. Kabely od řídítek se ve vzorcích řízení vynechávají, protože jsou ohebné.
+Pružina tlumiče je jen tvarová, při stlačení na doraz by byla přetížená (171 % dovoleného napětí).
+
+Model je lehčí než předloha, protože nemá vnitřek motoru (klika, písty, převodovka), elektrickou výbavu, akumulátor ani náplně.
+Vzorky pohybu jsou v `vzorky/` (nejdřív pomocné sestavy `p1` až `p4`, potom jednotlivé polohy).

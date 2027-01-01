@@ -32,7 +32,7 @@ vysunout 9
 válec 12.2 80 v 498 -40 742 osa Y odebrat
 válec 20.2 340 v 632 -170 426 osa Y odebrat
 válec 10.2 340 v 626 -170 350 osa Y odebrat
-válec 10.4 52 v 552.3 118 707.2 osa Y odebrat
-válec 10.4 52 v 552.3 -170 707.2 osa Y odebrat
+válec 11 52 v 552 118 707 osa Y odebrat
+válec 11 52 v 552 -170 707 osa Y odebrat
 válec 10.2 340 v 616 -170 446 osa Y odebrat
 stav
