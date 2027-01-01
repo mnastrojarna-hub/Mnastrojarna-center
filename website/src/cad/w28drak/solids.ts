@@ -7,6 +7,7 @@ import { tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
 import { ribPts, rootOf, sparPts, sparsOf } from "./box";
+import { buildBody } from "./frame-craft";
 import { docOf, drill, outfit, type Hole, type Outfit } from "./outfit";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
@@ -326,7 +327,7 @@ function ctrlDoc(c: Craft, x: Ctrl, m: 1 | -1): Feature[] {
 }
 
 /** dlouhé pásy trupu rozdělené po 4 m: malý otvor v pásu dlouhém 33 m jádro nenajde */
-const fine = (b: Body): Body => ({ ...b, rings: b.rings.flatMap((r, i) => {
+export const fine = (b: Body): Body => ({ ...b, rings: b.rings.flatMap((r, i) => {
   const q = b.rings[i + 1];
   const n = q ? Math.ceil((q.x - r.x) / 4000) : 1;
   return [r, ...Array.from({ length: n - 1 }, (_, k) => ringAt(b, r.x + ((q.x - r.x) * (k + 1)) / n))];
@@ -373,12 +374,12 @@ function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null, runs: readonly 
 }
 
 /** dutý trup: vnější a vnitřní obrysy po stejných řezech */
-function bodyDoc(b: Body): Feature[] {
+export function bodyDoc(b: Body, open: [boolean, boolean] = [false, false]): Feature[] {
   const k = new Maker();
   bodyLoft(k, b, 0, "new", tr("Vnější tvar"));
   const [r0, r1] = [b.rings[0].x, b.rings[b.rings.length - 1].x];
   // na zaoblené přídi je stěna šikmo k řezu: v řezu se kreslí větší, aby kolmo vyšla zadaná
-  const inner = [ringAt(b, r0 + b.skin), ...b.rings.slice(1, -1), ringAt(b, r1 - b.skin)].map((r) => {
+  const inner = [open[0] ? { ...b.rings[0], x: r0 - 1 } : ringAt(b, r0 + b.skin), ...b.rings.slice(1, -1), open[1] ? { ...b.rings[b.rings.length - 1], x: r1 + 1 } : ringAt(b, r1 - b.skin)].map((r) => {
     const e = 50;
     const [p, q] = [ringAt(b, r.x - e), ringAt(b, r.x + e)];
     const g = Math.abs(q.w - p.w) / (2 * Math.max(1, q.x - p.x));
@@ -440,7 +441,11 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
     comps.push({ ...partComponent(doc, o.at ?? {}, { fixed: !o.free, color: o.color, group: groupName(group) }), id });
   };
   const side = (m: 1 | -1, base0: string) => (m > 0 ? tr("{0} – pravá strana", base0) : tr("{0} – levá strana", base0));
-  if (c.body) put(tr("Trup"), [...bodyDoc(more.holes.body.length ? fine(c.body) : c.body), ...drill(more.holes.body)], "body", { color: "#dfe3e8" });
+  const built = c.body && c.detail ? buildBody(c, more.holes.body, groupName("body")) : null;
+  if (built) {
+    for (const e of built.ends) put(e.name, e.f, "body", { color: "#dfe3e8" });
+    comps.push({ ...built.root, id: `k${comps.length + 1}`, fixed: true, group: groupName("body") });
+  } else if (c.body) put(tr("Trup"), [...bodyDoc(more.holes.body.length ? fine(c.body) : c.body), ...drill(more.holes.body)], "body", { color: "#dfe3e8" });
   const label = { wing: tr("Křídlo"), htail: tr("Vodorovná ocasní plocha"), vtail: tr("Svislá ocasní plocha") };
   const sides = (f: { kind: string }): (1 | -1)[] => (f.kind === "vtail" ? [1] : [1, -1]);
   for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), [...surfDoc(c, f, m), ...drill(more.holes.surf[`${f.kind}${m}`] ?? [])], f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });

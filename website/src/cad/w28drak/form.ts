@@ -27,6 +27,7 @@ export function craftText(c: Craft): string {
   if (c.engines) out.push(`motory [${c.engines.text}]`);
   if (c.systems) out.push("soustavy");
   if (c.cabin) out.push("kabina");
+  if (c.detail) out.push(`konstrukce ${c.detail.level} přepážky ${n(c.detail.frame)} podélníky ${n(c.detail.str)}`);
   return out.join("; ");
 }
 

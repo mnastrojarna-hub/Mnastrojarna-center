@@ -1030,6 +1030,8 @@ export type Checkpoint = {
 };
 type Chain = { docKey: string; keys: string[]; points: Checkpoint[]; used: number };
 const CHAIN_MAX = 3; // model, výkres (závity zjednodušeně) a jeden další dokument vedle sebe
+/** LT28-20: navíc zůstanou díly stavěné déle než vteřinu – v zakázce s více díly je drobný nýt nesmí vytlačit */
+const SLOW = { ms: 1000, max: 8 };
 const CHECKPOINT_MIN_MS = 0; // stav se ukládá po každém prvku (kopie tvaru je jen další odkaz); počet stavů hlídá CHECKPOINT_MAX
 const CHECKPOINT_MAX = 24;
 let chains: Chain[] = [];
@@ -1052,6 +1054,7 @@ function disposeCheckpoint(p: Checkpoint): void {
 /** Zahodí mezipaměť stavby (testy, uvolnění paměti). */
 export function clearBuildCache() {
   forgetFinal();
+  slowResults = [];
   chains = [];
   lastDocResult = null;
 }
@@ -1299,7 +1302,12 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
     chains.push(mine);
     if (chains.length > CHAIN_MAX) {
       chains.sort((a, b) => b.used - a.used);
-      for (const chain of chains.splice(CHAIN_MAX)) {
+      // načtený model si mezistavy nedrží: velký STEP by zabral paměť jádra
+      const slow = (c: Chain) => c.points.reduce((v, p) => v + p.ms, 0) >= SLOW.ms && !c.keys.some((k) => k.includes('"type":"import"'));
+      const extra = chains.splice(CHAIN_MAX);
+      const stay = extra.filter(slow).slice(0, SLOW.max);
+      chains.push(...stay);
+      for (const chain of extra.filter((c) => !stay.includes(c))) {
         chain.points.forEach(disposeCheckpoint);
         chain.points = [];
       }
@@ -1837,6 +1845,8 @@ export function humanError(e: unknown): string {
 type DocResult = BuildResult & { body: Shape | null };
 /** poslední výsledek `buildDoc` – tentýž dokument podruhé (ověřovací stavba konzole a hned nato stavba aplikace, opakovaný „stav“) se nepočítá znovu */
 let lastDocResult: { key: string; res: DocResult } | null = null;
+/** dřívější výsledky dílů stavěných dlouho (LT28-20) */
+let slowResults: { key: string; res: DocResult }[] = [];
 const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(), normals: m.normals.slice(), triangles: m.triangles.slice(), faceGroups: m.faceGroups.slice(), lines: m.lines.slice(), edgeGroups: m.edgeGroups.slice(), ...(m.open ? { open: true } : {}) });
 /** kopie výsledku: pole sítě se do UI předávají přenosem (původní pole tím zanikají) a těleso si jádro po další stavbě uvolní */
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
@@ -1874,8 +1884,8 @@ async function withExact(doc: CadDoc, x: DocResult): Promise<DocResult> {
 export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality; exact?: boolean } = {}): Promise<DocResult> {
   const t0 = Date.now();
   const key = JSON.stringify([doc.features, doc.variables ?? null, doc.bindings ?? null, doc.configs ?? null, doc.activeConfig ?? null, doc.material, doc.kind ?? "part", doc.activeBody ?? null, opts.tolerance ?? null, opts.light ?? null, opts.quality ?? null]);
-  if (lastDocResult?.key === key) {
-    const hit = lastDocResult;
+  const hit = lastDocResult?.key === key ? lastDocResult : slowResults.find((x) => x.key === key);
+  if (hit) {
     if (opts.exact && !opts.light) hit.res = await withExact(doc, hit.res);
     return { ...copyDocResult(hit.res), ms: Date.now() - t0 };
   }
@@ -1910,7 +1920,10 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
   const res: DocResult = { ...sr, status: checked, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };
   if (!missingBlobs(doc).length) {
     const cached = copyDocResult(res);
-    lastDocResult?.res.body?.delete();
+    if (lastDocResult && lastDocResult.res.ms >= SLOW.ms && (lastDocResult.res.metrics?.faces ?? 1e9) <= 3000) {
+      slowResults.push(lastDocResult);
+      for (const old of slowResults.splice(0, slowResults.length - SLOW.max)) old.res.body?.delete();
+    } else lastDocResult?.res.body?.delete();
     lastDocResult = { key, res: cached };
   }
   return res;

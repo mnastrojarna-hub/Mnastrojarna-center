@@ -149,13 +149,13 @@ function withoutKnown(runs: readonly ReplayRun[], own: OwnSupply): ReplayRun[] {
 }
 
 /** přehraje běhy deníku v čisté relaci; `name` / `kind` = dokument, který se má porovnat */
-export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"], align?: CadDoc, own?: OwnSupply): Promise<ReplayOutcome> {
+export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], name: string, kind: CadDoc["kind"], align?: readonly CadDoc[], own?: OwnSupply): Promise<ReplayOutcome> {
   let runs = own ? withoutKnown(runs0, own) : [...runs0];
   const { runScript } = await import("./run");
   const ws = new MemoryWorkspace();
   // N19-21: id prvků přehrání sladěná s modelem → mezipaměť stavby díl podruhé nestaví (w25step19/replay-reuse.ts)
   const h0 = replayHost(host, own);
-  const h = align ? { ...h0, kernel: alignedKernel(h0.kernel, align) } : h0;
+  const h = align?.length ? { ...h0, kernel: alignedKernel(h0.kernel, align) } : h0;
   const errors: string[] = [];
   let lines = 0;
   // počátek deníku (cad/job-genesis.ts): prázdný dokument téhož názvu přímo – `nový díl "Nový díl"` by v čisté relaci
@@ -210,7 +210,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, tra
   let replayDims: { fp: string } | null = null;
   // nedoložený vložený dokument nebo cizí soubor: výsledek je jasný, přehrání velké sestavy se neplýtvá
   const hopeless = own.reasons.length > 0 || (foreign.length > 0 && doc.kind === "assembly");
-  const rp: ReplayOutcome = hopeless ? { ws: new MemoryWorkspace(), doc: null, errors: [], lines: s.lines, runs: s.runs.length } : await replayRuns(host, s.runs, doc.name, doc.kind, doc, own);
+  const rp: ReplayOutcome = hopeless ? { ws: new MemoryWorkspace(), doc: null, errors: [], lines: s.lines, runs: s.runs.length } : await replayRuns(host, s.runs, doc.name, doc.kind, [doc, ...ws.listDocs().map((x) => x.doc)], own);
   if (hopeless) void 0;
   else if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")), ...bareHint(own, rp));
   if (hopeless) void 0;

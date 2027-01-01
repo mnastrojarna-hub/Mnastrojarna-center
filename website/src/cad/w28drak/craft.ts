@@ -5,6 +5,7 @@
  * Osy: X dozadu od přídě, Y doprava (po směru letu), Z nahoru; počátek na přídi ve výšce osy trupu.
  */
 import { tr } from "../i18n";
+import type { Detail } from "./frame-body";
 import { at, cosSpace, naca4, type Foil } from "./foil";
 
 export type V3 = [number, number, number];
@@ -27,7 +28,7 @@ export type Body = { rings: Ring[]; skin: number; shape?: { len: number; w: numb
 export type Pod = { id: string; at: V3; d: number; len: number; skin: number; engine: number };
 export type Gear = { id: string; at: V3; n: number; d: number; w: number; wheelKg: number; leg: number; up: boolean; legKg: number };
 export type Mass = { id: string; kg: number; at: V3; pair: boolean };
-export type Craft = { name: string; foils: Record<string, Foil>; body?: Body; surfs: Surf[]; ctrls: Ctrl[]; pods: Pod[]; gears: Gear[]; masses: Mass[]; material: string; text: string; /** motory z oběhu: zadání jako za `stroj motor` a návrhový průtok kg/s */ engines?: { text: string; flow: number }; /** nakreslit hydrauliku a elektřinu */ systems?: boolean; /** nakreslit pilotní kabinu */ cabin?: boolean };
+export type Craft = { name: string; foils: Record<string, Foil>; body?: Body; surfs: Surf[]; ctrls: Ctrl[]; pods: Pod[]; gears: Gear[]; masses: Mass[]; material: string; text: string; /** motory z oběhu: zadání jako za `stroj motor` a návrhový průtok kg/s */ engines?: { text: string; flow: number }; /** nakreslit hydrauliku a elektřinu */ systems?: boolean; /** nakreslit pilotní kabinu */ cabin?: boolean; /** konstrukce po skutečných dílech (frame-body.ts) místo jedné stěny */ detail?: Detail };
 
 /** název části, jak se ukáže: části ukázky mají překlad, vlastní názvy zůstanou, jak jsou */
 export const nameOf = (id: string): string => tr(id);

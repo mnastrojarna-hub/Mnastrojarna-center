@@ -2,6 +2,7 @@
  * LT28-07 – zápis `drak …` (en `airframe`, de `flugwerk`): části oddělené středníkem. Délky v mm (i `m`), hmotnosti v kg (i `t`),
  * úhly ve stupních. Bez zadání nebo se slovem `ukázka` vznikne ukázkový dopravní letoun; další části ho mění.
  */
+import { DETAIL, type Detail } from "./frame-body";
 import { fold } from "../agent-asm";
 import { tr } from "../i18n";
 import { readCycle } from "../w28let/cycle";
@@ -54,6 +55,7 @@ const KEYS: [string, string[]][] = [
   ["engines", ["motory", "engines", "triebwerke"]],
   ["systems", ["soustavy", "systems", "systeme"]],
   ["cabin", ["kabina", "cockpit"]],
+  ["detail", ["konstrukce", "structure", "struktur"]],
   ["sample", ["ukazka", "sample", "example", "beispiel"]],
   ["body", ["trup", "fuselage", "body", "rumpf"]],
   ["wing", ["kridlo", "wing", "flugel", "tragflugel"]],
@@ -71,7 +73,10 @@ const KEYS: [string, string[]][] = [
   ["foil", ["profil", "profile", "airfoil"]],
   ["material", ["material", "werkstoff"]],
 ];
+/** stupně konstrukce: bez ní, hlavní díly, i spojky, všechno */
+const DETAIL_WORDS = [["bez", "zadna", "none", "off", "ohne"], ["hlavni", "main", "haupt", "hauptteile"], ["spojky", "joints", "verbinder"], ["vse", "plna", "all", "full", "alles", "voll"]];
 const WORDS: Record<string, string[]> = {
+  frame: ["prepazky", "frames", "spante"],
   len: ["delka", "length", "lange"], w: ["sirka", "width", "breite"], h: ["vyska", "height", "hohe"], d: ["prumer", "diameter", "durchmesser"],
   nose: ["prid", "nose", "bug"], tail: ["zad", "tail", "heck"], skin: ["stena", "skin", "wand"], at: ["v", "at", "bei"],
   chord: ["hloubka", "chord", "tiefe"], foil: ["profil", "profile", "airfoil"], inc: ["nastaveni", "incidence", "einstellwinkel"], sweep: ["sip", "sweep", "pfeilung"],
@@ -149,7 +154,7 @@ export function parseCraft(text: string, bare = false): Craft {
       return;
     }
     const key = KEYS.find(([, w]) => w.includes(q.t[0].f))?.[0];
-    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé"));
+    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, konstrukce, ukázka, celé"));
     q.i = 1;
     if (key === "sample") {
       for (const s of SAMPLE_TEXT) clause(s, true);
@@ -178,6 +183,27 @@ export function parseCraft(text: string, bare = false): Craft {
       case "cabin": {
         if (!q.done) unknown();
         c[key] = true;
+        return;
+      }
+      case "detail": {
+        const v: Detail = { ...(c.detail ?? DETAIL) };
+        const grade = q.t[1] && DETAIL_WORDS.findIndex((w) => w.includes(q.t[1].f));
+        if (q.t[1] && grade! >= 0) {
+          q.i++;
+          if (!grade) {
+            delete c.detail;
+            if (!q.done) unknown();
+            return;
+          }
+          v.level = grade as Detail["level"];
+        } else if (q.isNum()) v.level = Math.round(q.num("n", 1, 3)) as Detail["level"];
+        while (!q.done) {
+          const w = q.word();
+          if (w === "frame") v.frame = q.num("len", 200, 2000);
+          else if (w === "str") v.str = q.num("len", 60, 1000);
+          else unknown();
+        }
+        c.detail = v;
         return;
       }
       case "material": {

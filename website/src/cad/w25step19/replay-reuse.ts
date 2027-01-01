@@ -81,15 +81,22 @@ function remapValue(v: unknown, inv: Map<string, string>, depth = 0): unknown {
  * – mezipaměť stavby pak pozná tentýž strom a naváže na uložený stav; ve výsledku se id vrátí na id přehrání (stav prvků,
  * vyřešené roviny), takže relace přehrání vidí své vlastní prvky. Ostatní volání beze změny.
  */
-export function alignedKernel<K extends object>(kernel: K, model: CadDoc): K {
-  if (!alignOn || (model.kind ?? "part") !== "part" || !model.features.length) return kernel;
+export function alignedKernel<K extends object>(kernel: K, model: CadDoc | readonly CadDoc[]): K {
+  // LT28-20: deník zakázky s více díly – sladí se každý otevřený díl, jinak se při každém běhu stavěly všechny ostatní znovu
+  const models = new Map<string, CadDoc>();
+  for (const m of Array.isArray(model) ? (model as readonly CadDoc[]) : [model as CadDoc]) {
+    const name = m.name.toLowerCase();
+    if ((m.kind ?? "part") === "part" && m.features.length && !models.has(name)) models.set(name, m);
+  }
+  if (!alignOn || !models.size) return kernel;
   return new Proxy(kernel, {
     get(target, prop, recv) {
       const f = Reflect.get(target, prop, recv) as unknown;
       if (typeof f !== "function") return f;
       return (...args: unknown[]) => {
         const d = args[0];
-        if (!isDoc(d) || (d.kind ?? "part") !== "part" || d.name.toLowerCase() !== model.name.toLowerCase()) return (f as (...a: unknown[]) => unknown).apply(target, args);
+        const model = isDoc(d) && (d.kind ?? "part") === "part" ? models.get(d.name.toLowerCase()) : undefined;
+        if (!isDoc(d) || !model) return (f as (...a: unknown[]) => unknown).apply(target, args);
         const map = alignFeatureIds(d.features, model.features);
         if (!map.size) return (f as (...a: unknown[]) => unknown).apply(target, args);
         let aligned: CadDoc;
