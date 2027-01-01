@@ -1,4 +1,5 @@
-// Vlna 28 (LT28-09) – okno Let letadla klikáním na PC i mobilu: vyvážení, poryv s mezí, vzlet, vlastní letadlo, chyba, záznam, němčina.
+// Vlna 28 (LT28-09 a 10) – okno Let letadla klikáním na PC i mobilu: vyvážení, poryv s mezí, vzlet, vlastní letadlo, chyba, záznam,
+// řízení s hydraulikou, autopilotem a táhly, němčina.
 // Spuštění: E2E_BASE=http://127.0.0.1:8951 node e2e/cad-w28-let.e2e.cjs <složka>
 const { chromium } = require('playwright');
 const fs = require('fs');
@@ -120,6 +121,53 @@ async function flow(b, name, opts, tap) {
   ok(!p.errs.length, `${name}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
 }
+/** LT28-10: řízení signálem s hydraulikou, porucha, autopilot, knipl, táhla, vlastní okruhy */
+async function controls(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'flight', tap);
+  await p.waitForSelector(P);
+  await example(p, 'pilot');
+  ok((await settled(p)) === 'ok' && /autopilot drží výšku, kurz a rychlost/.test(await verdict(p)) && /Okruh A/.test(await result(p)), `${name}: autopilot dojde na novou výšku a kurz (${(await verdict(p)).replace(/\s+/g, ' ').slice(0, 300)})`);
+  await view(p, '[data-flight-rig]');
+  await p.screenshot({ path: `${S}${name}-autopilot.png` });
+  await view(p, '[data-flight-chart]');
+  await p.screenshot({ path: `${S}${name}-autopilot-graf.png` });
+  await example(p, 'hydraulics');
+  ok((await settled(p)) === 'bad' && /po ztrátě tlaku \(okruh A, B, 10 s\)/.test(await verdict(p)), `${name}: ztráta obou okruhů nevyhoví a řekne proč`);
+  await view(p, ':text-is("Řízení a hydraulika")');
+  await p.screenshot({ path: `${S}${name}-porucha.png` });
+  await p.locator(`${P} label:has-text("Ztráta tlaku") select`).selectOption('A');
+  ok((await settled(p)) !== 'bad' && /okruh A ztratil tlak v 10 s, kormidlům zbývá 50 % síly/.test(await verdict(p)), `${name}: po ztrátě jednoho okruhu letí dál na poloviční sílu`);
+
+  await example(p, 'turn');
+  await hit(p, `${P} button:has-text("Signál a hydraulika")`, tap);
+  await hit(p, `${P} button:has-text("+ zásah do řízení")`, tap);
+  await p.locator(`${P} [data-flight-move] label:has-text("Čím") select`).selectOption('stick');
+  await p.locator(`${P} [data-flight-move] label:has-text("O kolik") input`).fill('10');
+  ok((await settled(p)) === 'ok' && /válce kormidel stačí/.test(await verdict(p)), `${name}: válce na pohyb kniplu stačí`);
+  ok(/knipl pulz 10 % v 1 s po 2 s/.test(await p.getAttribute(P, 'data-flight-line')), `${name}: knipl se zadává v procentech`);
+  await hit(p, `${P} summary:has-text("Okruhy, válce a kormidla")`, tap);
+  const parts = p.locator(`${P} label:has-text("Zápis částí") textarea`);
+  await parts.fill('servo výškovka plocha 5 cm²');
+  ok((await settled(p)) === 'bad' && /výškovka: válce neudrží povel/.test(await verdict(p)), `${name}: malé válce výškovky neudrží povel`);
+  await view(p, '[data-flight-rig]');
+  await p.screenshot({ path: `${S}${name}-okruhy.png` });
+  await parts.fill('okruh D 200 bar');
+  ok((await settled(p)) === 'error' && /okruh A, B nebo C/.test(await p.locator(`${P} [role=alert]`).innerText()), `${name}: neznámý okruh se ohlásí`);
+
+  await example(p, 'cables');
+  ok((await settled(p)) === 'ok' && /síla na řídidlech nepřesáhne/.test(await verdict(p)), `${name}: malé letadlo řízené táhly vyhoví`);
+  await hit(p, `${P} summary:has-text("Mez a sledované")`, tap);
+  ok(await p.locator(`${P} label:has-text("Mez: veličina") select option[value="Fe"]`).count() === 1, `${name}: sílu na kniplu jde hlídat`);
+  await view(p, ':text-is("Řízení a hydraulika")');
+  await p.screenshot({ path: `${S}${name}-tahla.png` });
+  ok(await fits(p, P), `${name}: okno s řízením se vejde na šířku`);
+  const log = String(await p.evaluate(() => window.mcad.run('let ukázka; výška 3 km; rychlost 150 m/s; řízení signál; knipl pulz 10 % v 1 s po 2 s; porucha okruh A v 5 s; čas 15 s; záznam')));
+  ok(/okruh A ztratil tlak/.test(log) && /Záznam letu/.test(log), `${name}: textový příkaz dá totéž ${/okruh A/.test(log) ? '' : log.slice(-500)}`);
+  ok(!p.errs.length, `${name}: řízení bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
 /** vlákno výpočtu mluví jazykem stránky */
 async function german(b) {
   const p = await openCad(b, {}, '/de/cad');
@@ -130,6 +178,9 @@ async function german(b) {
   ok((await settled(p)) === 'ok', 'němčina: ukázka vyhoví');
   const t = await p.locator(P).innerText();
   ok(/getrimmt/.test(t) && !/[ěřů]/.test(t), 'němčina: výsledek z vlákna je německy');
+  await p.locator(`${P} select`).first().selectOption('hydraulics');
+  ok((await settled(p)) === 'bad' && /nach dem Druckverlust \(Kreis A, B/.test(await verdict(p)), 'němčina: porucha hydrauliky je německy');
+  ok(!/[ěřů]/.test(await p.locator(P).innerText()), 'němčina: v okně s řízením nezůstala čeština');
   await p.screenshot({ path: `${S}de.png` });
   await p.context().close();
 }
@@ -138,7 +189,9 @@ async function german(b) {
   const b = await chromium.launch({ args: GL });
   try {
     await flow(b, 'pc', {}, false);
+    await controls(b, 'pc', {}, false);
     await flow(b, 'mobil', PHONE, true);
+    await controls(b, 'mobil', PHONE, true);
     await german(b);
   } catch (e) {
     ok(false, `zkouška spadla: ${String(e).slice(0, 600)}`);

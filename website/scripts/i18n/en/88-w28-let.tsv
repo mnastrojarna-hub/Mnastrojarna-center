@@ -263,6 +263,89 @@ vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání
 Graf letu	Flight chart
 Záznam letu	Flight record
 let_záznam	flight_record
+Autopilot drží výšku, kurz a rychlost	Autopilot holds altitude, heading and speed
+Autopilot na konci	Autopilot at the end
+Autopilot při výpadku motoru	Autopilot with an engine out
+Autopilot: nová výška a kurz	Autopilot: new altitude and heading
+Boční poryv s tlumičem vybočení	Side gust with yaw damper
+Malé letadlo řízené táhly	Light aircraft with cable controls
+Nová rychlost	New speed
+Nová výška	New altitude
+Nový kurz	New heading
+Okruh {0}	Circuit {0}
+Okruhy, válce a kormidla	Circuits, actuators and surfaces
+Povel ke kormidlům	Command to the surfaces
+Prosté servo	Simple servo
+Prázdné = velikost kormidel, válců a čerpadel se odhadne z velikosti letadla.	Empty = surface, actuator and pump sizes are estimated from the size of the aircraft.
+Signál a hydraulika	Signal and hydraulics
+Tlumič vybočení	Yaw damper
+Táhla rukou	Cables by hand
+Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost válce liší do 0,5 % a doba přestavení do 2 %	Surface actuators: the oil is incompressible and the surface mass is neglected; against the full hydraulic calculation the actuator speed differs by up to 0.5 % and the travel time by up to 2 %
+Zpoždění signálu	Signal delay
+Ztráta obou hydraulických okruhů	Loss of both hydraulic circuits
+Ztráta tlaku	Loss of pressure
+Zápis částí oddělených středníkem	Parts separated by semicolons
+autopilot drží výšku, kurz a rychlost	the autopilot holds altitude, heading and speed
+autopilot drží výšku, kurz a rychlost; slovu „{0}“ nerozumí	the autopilot holds altitude, heading and speed; it does not know the word "{0}"
+autopilot drží výšku, náklon a rychlost	the autopilot holds altitude, bank and speed
+autopilot za {0} nedržel zadané: {1}	after {0} the autopilot had not held the target: {1}
+klapky a rušiče mají pohon mimo tyto okruhy	flaps and spoilers are driven outside these circuits
+knipl	stick
+kurz o {0}°	heading by {0}°
+moment {0} N·m, síla na řídidle {1} N z {2} N	moment {0} N·m, control force {1} N of {2} N
+moment {0} kN·m z {1} kN·m, zpoždění za povelem {2}°	moment {0} kN·m of {1} kN·m, lag behind the command {2}°
+napiš okruh A, B nebo C	write circuit A, B or C
+napiš třeba: autopilot výška 3100 m kurz 90° rychlost 155 m/s	write for example: autopilot altitude 3100 m heading 90° speed 155 m/s
+napiš třeba: okruh A 207 bar 120 l/min akumulátor 5 l	write for example: circuit A 207 bar 120 l/min accumulator 5 l
+napiš třeba: výškovka meze -25 20	write for example: elevator limits -25 20
+napiš třeba: řízení signál	write for example: controls signal
+napiš výškovka, křidélka nebo směrovka	write elevator, aileron or rudder
+náklon o {0}°	bank by {0}°
+oba okruhy	both circuits
+okruh má tlak v bar a průtok v l/min	a circuit has pressure in bar and flow in l/min
+okruh {0}	circuit {0}
+okruh {0} není zadaný	circuit {0} is not defined
+okruh {0} ztratil tlak v {1}, kormidlům zbývá {2} % síly	circuit {0} lost pressure at {1}, the surfaces keep {2} % of the force
+okruh {0}: tlak a průtok musí být větší než nula	circuit {0}: pressure and flow must be greater than zero
+pedály	pedals
+po ztrátě tlaku (okruh {0}, {1}) zůstává bez pohonu {2}: kormidlo se natočí po proudu a na povel nereaguje	after the loss of pressure (circuit {0}, {1}) without drive: {2}; the surface trails in the flow and does not respond to the command
+poměrný útlum holandského kroku {0} místo {1}	Dutch roll damping ratio {0} instead of {1}
+povel křidélek	aileron command
+povel směrovky	rudder command
+povel výškovky	elevator command
+ruční řízení hydraulický okruh nemá	manual control has no hydraulic circuit
+rychlost o {0} m/s	speed by {0} m/s
+signál, zpoždění {0} ms	signal, delay {0} ms
+součinitel Chd musí být záporný: proud vrací kormidlo zpět	the coefficient Chd must be negative: the flow pushes the surface back
+síla na kniplu	stick force
+síla na pedálech	pedal force
+síla na volantu	wheel force
+síla na řídidlech nepřesáhne {0} N	control forces stay below {0} N
+tlak v okruhu {0}	pressure in circuit {0}
+tlak v okruhu {0} klesl na {1} bar, čerpadlo nestačí	pressure in circuit {0} fell to {1} bar, the pump cannot keep up
+táhla, vůle {0}°	cables, play {0}°
+velikost kormidel a jejich závěsové momenty jsou odhad z velikosti křídla	surface sizes and hinge moments are estimated from the wing size
+veličina {0} patří k řízení	the quantity {0} belongs to the controls
+volant	wheel
+vzlet a přistání řídí program sám, autopilot a tlumič patří k letu ve výšce	take-off and landing are flown by the program itself, autopilot and damper belong to flight at altitude
+válce jsou zvolené tak, aby okruhy společně udržely plnou výchylku při dynamickém tlaku {0} kPa	the actuators are sized so that the circuits together hold full deflection at a dynamic pressure of {0} kPa
+válce kormidel stačí, využity nejvýš na {0} %	the surface actuators suffice, used up to {0} %
+výška o {0} m	altitude by {0} m
+závěsový moment křidélek	aileron hinge moment
+závěsový moment směrovky	rudder hinge moment
+závěsový moment výškovky	elevator hinge moment
+{0} bar, nejméně {1} bar	{0} bar, minimum {1} bar
+{0} bar, ztráta tlaku v {1}	{0} bar, pressure lost at {1}
+{0}: pilot neudrží povel v čase {1}, síla by přesáhla {2} N	{0}: the pilot cannot hold the command at {1}, the force would exceed {2} N
+{0}: válce neudrží povel v čase {1}, závěsový moment je {2} kN·m	{0}: the actuators cannot hold the command at {1}, the hinge moment is {2} kN·m
+Řízení a hydraulika	Controls and hydraulics
+řídidlo potřebuje rozsah kormidla	the control needs the surface range
+řízení potřebuje rozsah výškovky, křidélek a směrovky	the controls need the range of elevator, aileron and rudder
+tabulku součinitelů ve formátu „{0}“ neznám	unknown coefficient table format "{0}"
+tabulka součinitelů musí být bez vybočení	the coefficient table must be without sideslip
+spočítej ji znovu s vybočením 0	calculate it again with sideslip 0
+tabulky součinitelů mají různou vztažnou plochu nebo bod	the coefficient tables have different reference areas or points
+tabulka součinitelů má málo úhlů náběhu, potřebuje aspoň tři	the coefficient table has too few angles of attack, at least three are needed
 #!dynamic
 Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli.	Aircraft flight in six degrees of freedom: trim, natural modes, response to controls and gusts, fuel and centre of gravity; a sample aircraft or one given by mass, wing and coefficients.
 Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D.	Take-off or landing with landing gear and brakes: distances, speeds, sink rate at touchdown; record saves the flight for instruments and 3D motion.
@@ -271,3 +354,4 @@ let – pozor: {0}	flight – note: {0}
 uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf	change what the conclusion names: move the centre of gravity forward or enlarge the tail for instability, a longer runway, more flaps or less mass; the chart shows the course
 dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační	add a pilot input or change the flight as the conclusion says; beyond the coefficient limits, in stall and in the transonic range the result is only indicative
 Let letadla (let …)	Aircraft flight (flight …)
+Řízení letadla: řídidla přes táhla nebo signál k hydraulickým válcům a kormidlům se závěsovým momentem, autopilot, tlumič vybočení, ztráta hydraulického okruhu.	Aircraft controls: stick, wheel and pedals through cables or signal to hydraulic actuators and surfaces with hinge moment, autopilot, yaw damper, loss of a hydraulic circuit.

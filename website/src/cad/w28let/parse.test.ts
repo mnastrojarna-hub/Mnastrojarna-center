@@ -124,7 +124,7 @@ describe("příkaz let", () => {
     } finally {
       setLang("cs");
     }
-    for (const k of EXAMPLES) expect(go(formLine(example(k))).verdict.state, k).toBe(k === "engine" ? "warn" : "ok");
+    for (const k of EXAMPLES) expect(go(formLine(example(k))).verdict.state, k).toBe(k === "engine" ? "warn" : k === "hydraulics" ? "bad" : "ok");
     expect(formLine(example("pull"))).toBe("let ukázka; výška 3000 m; rychlost 150 m/s; výškovka pulz -1 ° v 1 s po 2 s; čas 60 s");
   });
   it("výsledek pro okno: tabulky, graf a meze", () => {

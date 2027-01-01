@@ -91,7 +91,7 @@ export function flightFacts(r: FlightResult): string[] {
   const out: string[] = [];
   if (r.flight) out.push(tr("Přesnost výpočtu: hrubý a přesný běh se liší o {0} %, energie nesedí o {1} %", n3(100 * r.flight.error), n3(100 * Math.max(r.flight.balance.err, 1e-9))));
   if (r.spread) out.push(r.cmd.job.plane.aero.unsure ? tr("Rozptyl ± je z nejistoty součinitelů, kterou dodal jejich výpočet") : tr("Rozptyl ± je odhad: sklony a kormidla ±5 až 15 %, tlumení ±25 %"));
-  if (r.rig && r.cmd.job.rig!.drive === "ram") out.push(tr("Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost liší do 2 %"));
+  if (r.rig && r.cmd.job.rig!.drive === "ram") out.push(tr("Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost válce liší do 0,5 % a doba přestavení do 2 %"));
   return out;
 }
 export const flightLimits = (): string =>

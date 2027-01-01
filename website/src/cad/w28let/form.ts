@@ -58,7 +58,7 @@ export const ownPlane = (): PlaneForm => ({
 });
 export const START = (): Setup => ({
   own: false, plane: ownPlane(), kind: "fly", h: "11000", speed: "M 0.8", bank: "", slope: "", flaps: "", fuel: "", runway: "", temp: "",
-  wind: "", from: "270", gust: "", gustV: "10", gustL: "100", gustT: "2", fail: "", failT: "5", rig: "", delay: "", damper: false, pilot: false, pilotH: "", pilotPsi: "", pilotV: "", lost: "", lostT: "5", rigText: "", moves: [], time: "", bound: { s: "", max: "", min: "" }, show: "",
+  wind: "", from: "270", gust: "", gustV: "10", gustL: "100", gustT: "2", fail: "", failT: "5", rig: "", delay: "40", damper: false, pilot: false, pilotH: "", pilotPsi: "", pilotV: "", lost: "", lostT: "5", rigText: "", moves: [], time: "", bound: { s: "", max: "", min: "" }, show: "",
 });
 export function formLine(s: Setup, o: { chart?: boolean; record?: boolean } = {}): string {
   const out: string[] = [];

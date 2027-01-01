@@ -263,6 +263,89 @@ vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání
 Graf letu	Flugdiagramm
 Záznam letu	Flugaufzeichnung
 let_záznam	flug_aufzeichnung
+Autopilot drží výšku, kurz a rychlost	Autopilot hält Höhe, Kurs und Geschwindigkeit
+Autopilot na konci	Autopilot am Ende
+Autopilot při výpadku motoru	Autopilot bei Triebwerksausfall
+Autopilot: nová výška a kurz	Autopilot: neue Höhe und neuer Kurs
+Boční poryv s tlumičem vybočení	Seitenböe mit Gierdämpfer
+Malé letadlo řízené táhly	Leichtflugzeug mit Gestängesteuerung
+Nová rychlost	Neue Geschwindigkeit
+Nová výška	Neue Höhe
+Nový kurz	Neuer Kurs
+Okruh {0}	Kreis {0}
+Okruhy, válce a kormidla	Kreise, Zylinder und Ruder
+Povel ke kormidlům	Befehl an die Ruder
+Prosté servo	Einfacher Stellantrieb
+Prázdné = velikost kormidel, válců a čerpadel se odhadne z velikosti letadla.	Leer = Größe der Ruder, Zylinder und Pumpen wird aus der Flugzeuggröße geschätzt.
+Signál a hydraulika	Signal und Hydraulik
+Tlumič vybočení	Gierdämpfer
+Táhla rukou	Gestänge von Hand
+Válce kormidel: olej je nestlačitelný a hmotnost kormidla se zanedbává; proti úplnému výpočtu hydrauliky se rychlost válce liší do 0,5 % a doba přestavení do 2 %	Ruderzylinder: das Öl ist inkompressibel und die Rudermasse wird vernachlässigt; gegenüber der vollen Hydraulikrechnung weicht die Zylindergeschwindigkeit bis 0,5 % und die Stellzeit bis 2 % ab
+Zpoždění signálu	Signalverzögerung
+Ztráta obou hydraulických okruhů	Ausfall beider Hydraulikkreise
+Ztráta tlaku	Druckverlust
+Zápis částí oddělených středníkem	Teile durch Semikolon getrennt
+autopilot drží výšku, kurz a rychlost	der Autopilot hält Höhe, Kurs und Geschwindigkeit
+autopilot drží výšku, kurz a rychlost; slovu „{0}“ nerozumí	der Autopilot hält Höhe, Kurs und Geschwindigkeit; das Wort „{0}“ kennt er nicht
+autopilot drží výšku, náklon a rychlost	der Autopilot hält Höhe, Querneigung und Geschwindigkeit
+autopilot za {0} nedržel zadané: {1}	der Autopilot hat nach {0} die Vorgabe nicht gehalten: {1}
+klapky a rušiče mají pohon mimo tyto okruhy	Klappen und Störklappen haben einen Antrieb außerhalb dieser Kreise
+knipl	Steuerknüppel
+kurz o {0}°	Kurs um {0}°
+moment {0} N·m, síla na řídidle {1} N z {2} N	Moment {0} N·m, Steuerkraft {1} N von {2} N
+moment {0} kN·m z {1} kN·m, zpoždění za povelem {2}°	Moment {0} kN·m von {1} kN·m, Rückstand hinter dem Befehl {2}°
+napiš okruh A, B nebo C	schreibe Kreis A, B oder C
+napiš třeba: autopilot výška 3100 m kurz 90° rychlost 155 m/s	schreibe zum Beispiel: autopilot höhe 3100 m kurs 90° geschwindigkeit 155 m/s
+napiš třeba: okruh A 207 bar 120 l/min akumulátor 5 l	schreibe zum Beispiel: kreis A 207 bar 120 l/min speicher 5 l
+napiš třeba: výškovka meze -25 20	schreibe zum Beispiel: höhenruder grenzen -25 20
+napiš třeba: řízení signál	schreibe zum Beispiel: steuerung signal
+napiš výškovka, křidélka nebo směrovka	schreibe höhenruder, querruder oder seitenruder
+náklon o {0}°	Querneigung um {0}°
+oba okruhy	beide Kreise
+okruh má tlak v bar a průtok v l/min	ein Kreis hat Druck in bar und Förderstrom in l/min
+okruh {0}	Kreis {0}
+okruh {0} není zadaný	Kreis {0} ist nicht angegeben
+okruh {0} ztratil tlak v {1}, kormidlům zbývá {2} % síly	Kreis {0} verlor bei {1} den Druck, den Rudern bleiben {2} % der Kraft
+okruh {0}: tlak a průtok musí být větší než nula	Kreis {0}: Druck und Förderstrom müssen größer als null sein
+pedály	Pedale
+po ztrátě tlaku (okruh {0}, {1}) zůstává bez pohonu {2}: kormidlo se natočí po proudu a na povel nereaguje	nach dem Druckverlust (Kreis {0}, {1}) ohne Antrieb: {2}; das Ruder stellt sich in die Strömung und folgt dem Befehl nicht
+poměrný útlum holandského kroku {0} místo {1}	Dämpfungsgrad der Taumelschwingung {0} statt {1}
+povel křidélek	Querruderbefehl
+povel směrovky	Seitenruderbefehl
+povel výškovky	Höhenruderbefehl
+ruční řízení hydraulický okruh nemá	die Handsteuerung hat keinen Hydraulikkreis
+rychlost o {0} m/s	Geschwindigkeit um {0} m/s
+signál, zpoždění {0} ms	Signal, Verzögerung {0} ms
+součinitel Chd musí být záporný: proud vrací kormidlo zpět	der Beiwert Chd muss negativ sein: die Strömung drückt das Ruder zurück
+síla na kniplu	Kraft am Steuerknüppel
+síla na pedálech	Kraft an den Pedalen
+síla na volantu	Kraft am Steuerhorn
+síla na řídidlech nepřesáhne {0} N	die Steuerkräfte bleiben unter {0} N
+tlak v okruhu {0}	Druck im Kreis {0}
+tlak v okruhu {0} klesl na {1} bar, čerpadlo nestačí	der Druck im Kreis {0} fiel auf {1} bar, die Pumpe reicht nicht
+táhla, vůle {0}°	Gestänge, Spiel {0}°
+velikost kormidel a jejich závěsové momenty jsou odhad z velikosti křídla	Rudergrößen und Scharniermomente sind aus der Flügelgröße geschätzt
+veličina {0} patří k řízení	die Größe {0} gehört zur Steuerung
+volant	Steuerhorn
+vzlet a přistání řídí program sám, autopilot a tlumič patří k letu ve výšce	Start und Landung steuert das Programm selbst, Autopilot und Dämpfer gehören zum Flug in der Höhe
+válce jsou zvolené tak, aby okruhy společně udržely plnou výchylku při dynamickém tlaku {0} kPa	die Zylinder sind so gewählt, dass die Kreise zusammen den vollen Ausschlag bei {0} kPa Staudruck halten
+válce kormidel stačí, využity nejvýš na {0} %	die Ruderzylinder reichen, höchstens zu {0} % ausgelastet
+výška o {0} m	Höhe um {0} m
+závěsový moment křidélek	Scharniermoment der Querruder
+závěsový moment směrovky	Scharniermoment des Seitenruders
+závěsový moment výškovky	Scharniermoment des Höhenruders
+{0} bar, nejméně {1} bar	{0} bar, mindestens {1} bar
+{0} bar, ztráta tlaku v {1}	{0} bar, Druckverlust bei {1}
+{0}: pilot neudrží povel v čase {1}, síla by přesáhla {2} N	{0}: der Pilot kann den Befehl bei {1} nicht halten, die Kraft überstiege {2} N
+{0}: válce neudrží povel v čase {1}, závěsový moment je {2} kN·m	{0}: die Zylinder halten den Befehl bei {1} nicht, das Scharniermoment beträgt {2} kN·m
+Řízení a hydraulika	Steuerung und Hydraulik
+řídidlo potřebuje rozsah kormidla	das Steuerorgan braucht den Ruderbereich
+řízení potřebuje rozsah výškovky, křidélek a směrovky	die Steuerung braucht den Bereich von Höhen-, Quer- und Seitenruder
+tabulku součinitelů ve formátu „{0}“ neznám	unbekanntes Format der Beiwerttabelle „{0}“
+tabulka součinitelů musí být bez vybočení	die Beiwerttabelle muss ohne Schiebewinkel sein
+spočítej ji znovu s vybočením 0	berechne sie neu mit Schiebewinkel 0
+tabulky součinitelů mají různou vztažnou plochu nebo bod	die Beiwerttabellen haben verschiedene Bezugsflächen oder Bezugspunkte
+tabulka součinitelů má málo úhlů náběhu, potřebuje aspoň tři	die Beiwerttabelle hat zu wenige Anstellwinkel, mindestens drei sind nötig
 #!dynamic
 Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli.	Flug in sechs Freiheitsgraden: Trimmung, Eigenbewegungen, Antwort auf Ruder und Böen, Kraftstoff und Schwerpunkt; Beispielflugzeug oder eigenes aus Masse, Flügel und Beiwerten.
 Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D.	Start oder Landung mit Fahrwerk und Bremsen: Strecken, Geschwindigkeiten, Sinkrate beim Aufsetzen; Aufzeichnung speichert den Flug für Instrumente und 3D-Bewegung.
@@ -271,3 +354,4 @@ let – pozor: {0}	Flug – Achtung: {0}
 uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf	ändern Sie, was das Ergebnis nennt: Schwerpunkt nach vorn oder größeres Leitwerk bei Instabilität, längere Piste, mehr Klappen oder weniger Masse; das Diagramm zeigt den Verlauf
 dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační	Steuereingabe ergänzen oder Flug nach dem Ergebnis ändern; außerhalb der Beiwertgrenzen, im Strömungsabriss und im transsonischen Bereich ist das Ergebnis nur ein Richtwert
 Let letadla (let …)	Flugzeug im Flug (flug …)
+Řízení letadla: řídidla přes táhla nebo signál k hydraulickým válcům a kormidlům se závěsovým momentem, autopilot, tlumič vybočení, ztráta hydraulického okruhu.	Flugzeugsteuerung: Steuerorgane über Gestänge oder Signal zu Hydraulikzylindern und Rudern mit Scharniermoment, Autopilot, Gierdämpfer, Ausfall eines Hydraulikkreises.

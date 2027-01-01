@@ -57,7 +57,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
   const ready = got.cmd ? formLine(set, { chart: graph, record }) : "";
   return (
     <FloatPanel winId="flight" title={tr("Let letadla")} tab={tr("Let")} icon="flight" tone="tool" onClose={onClose} width={width}>
-      <div data-flight-panel data-flight-state={got.err || a.err ? "error" : a.busy ? "busy" : a.view?.verdict.state} data-flight-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[70vh] overflow-y-auto pr-1"}>
+      <div data-flight-panel data-flight-state={got.err ? "error" : a.busy ? "busy" : a.err ? "error" : a.view?.verdict.state} data-flight-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[70vh] overflow-y-auto pr-1"}>
         <Field label={tr("Začít ukázkou")}>
           <select className={selectCls} value="" onChange={(e) => setSet(example(e.target.value as ExampleId))}>
             <option value="">{tr("vyberte let, hodnoty pak upravíte…")}</option>
@@ -119,7 +119,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
             {set.rig === "signal" && (
               <div className="grid grid-cols-2 gap-x-2">
                 {pick(tr("Ztráta tlaku"), set.lost, [["", tr("žádná")], ["A", tr("okruh {0}", "A")], ["B", tr("okruh {0}", "B")], ["AB", tr("oba okruhy")]], (lost) => patch({ lost }))}
-                {set.lost ? input(tr("V čase"), set.lostT, (lostT) => patch({ lostT }), "s") : input(tr("Zpoždění signálu"), set.delay, (delay) => patch({ delay }), tr("ms, prázdné = 40"))}
+                {set.lost ? input(tr("V čase"), set.lostT, (lostT) => patch({ lostT }), "s") : input(tr("Zpoždění signálu"), set.delay, (delay) => patch({ delay }), "ms")}
               </div>
             )}
             <More title={tr("Okruhy, válce a kormidla")}>
