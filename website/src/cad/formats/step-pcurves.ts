@@ -51,6 +51,12 @@ const ACCEPT = 9.5e-8;
  * bodů (skříň s okny 28 MB STEP z tělesa o 4,6 MB); 3D křivka od plochy zůstane do 6e-8, tedy pod DEV_MIN i tolerancí čtečky.
  */
 const SLIM_TOL = 3e-8;
+/**
+ * MT28-18: zaoblení, které na plochu dosedá tečně, od ní leží i přes 1e-7 mm – společná křivka neexistuje a p-křivka mezeru nespraví.
+ * Do téhle mezery [mm] se hrana položí na jednu plochu a p-křivka na druhé se uprostřed hrany nepatrně posune PODÉL hrany (tvar zůstane):
+ * největší odchylka pak leží v bodě, ze kterého příjemce toleranci odhaduje, a soubor projde i přesnou kontrolou.
+ */
+const TOUCH_GAP = 1e-5;
 /** nejvíc úseků B-splajnu na p-křivku */
 const MAX_SEG = 4000;
 
@@ -206,14 +212,14 @@ export function bsplineText(segs: number[][][], knots: number[]): string {
   return [`7 0 0 5 ${poles.length} ${knots.length}`, ...poles.map((p) => p.map(String).join(" ")), ...knots.map((k, i) => `${k} ${mults[i]}`)].join(" ");
 }
 
-type XFit = { edge: number; c3: string; dev0: number; dev1: number; pcs: { text: string; at: number[]; uv: UV[]; /** rovina: hrana v ní p-křivku zapsanou mít nemusí (jádro si ji promítne) */ plane: boolean }[] };
+type XFit = { edge: number; c3: string; dev0: number; dev1: number; /** tečný dotyk s mezerou (`TOUCH_GAP`) */ touch?: true; pcs: { text: string; at: number[]; uv: UV[]; /** rovina: hrana v ní p-křivku zapsanou mít nemusí (jádro si ji promítne) */ plane: boolean }[] };
 
 /**
  * Průsečnice: hrany (z `retry`) se dvěma plochami, jejichž 3D křivka leží od ploch dál, než p-křivka spraví. Bod průsečnice
  * pro parametr t = Newton v (u1, v1, u2, v2): S1 = S2 a (S1 − C(t))·T(t) = 0 (normálová rovina staré křivky – parametrizace
  * i koncové body zůstanou). Derivace podle t z derivací ploch (1. a 2. řád).
  */
-function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any }[]>, edges: any[], keep: <T>(x: T) => T, dbg?: (m: string) => void): XFit[] {
+function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any }[]>, edges: any[], keep: <T>(x: T) => T, dbg: ((m: string) => void) | undefined, touchGap: number): XFit[] {
   const o = r.getOC() as any;
   const out: XFit[] = [];
   // MO28-43: díl vložený v sestavě – hrana i obě plochy se stejným umístěním se počítají v souřadnicích dílu (tam patří záznam
@@ -518,21 +524,51 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
       continue;
     }
     const dev0 = Math.max(0, ...nodes.map((n) => n.gap));
-    const segs = [0, 1, 2].map((c) => nodes.slice(1).map((n1, i) => seg(nodes[i], n1, c)));
-    const knots = nodes.map((n) => n.t);
-    // ověření hustě: 3D křivka proti oběma plochám přes nové p-křivky (6 bodů na úsek)
-    let dev1 = 0;
-    for (let i = 0; i < segs[0].length; i++)
-      for (let j = 0; j <= 6; j++) {
-        const sx = j / 6;
-        const q = bezAt(segs[0][i], sx) as V3;
-        for (const c of [1, 2]) {
-          const [u, v] = bezAt(segs[c][i], sx);
-          sf[c - 1].D0(u, v, S);
-          dev1 = Math.max(dev1, dist(q, xyz(S)));
+    let segs: number[][][][] = [];
+    let knots: number[] = [];
+    // ověření hustě: 3D křivka proti oběma plochám přes nové p-křivky (bodů na úsek)
+    const measure = (per: number): number => {
+      segs = [0, 1, 2].map((c) => nodes.slice(1).map((n1, i) => seg(nodes[i], n1, c)));
+      knots = nodes.map((n) => n.t);
+      let d = 0;
+      for (let i = 0; i < segs[0].length; i++)
+        for (let j = 0; j <= per; j++) {
+          const sx = j / per;
+          const q = bezAt(segs[0][i], sx) as V3;
+          for (const c of [1, 2]) {
+            const [u, v] = bezAt(segs[c][i], sx);
+            sf[c - 1].D0(u, v, S);
+            d = Math.max(d, dist(q, xyz(S)));
+          }
         }
+      return d;
+    };
+    let dev1 = measure(6);
+    let touch = false;
+    if (!(dev1 < ACCEPT) && base >= 0 && dev1 < touchGap) {
+      const mid = (a + b) / 2;
+      let i = nodes.findIndex((n) => Math.abs(n.t - mid) <= 1e-12 * (1 + Math.abs(mid)));
+      if (i < 0) {
+        const n = node(mid, false, old(0, mid), old(1, mid));
+        if (n) nodes.splice((i = nodes.findIndex((x) => x.t > mid)), 0, n);
       }
-    if (!(dev1 < ACCEPT)) {
+      const n = i > 0 && i < nodes.length - 1 ? nodes[i] : null;
+      const c = 2 - base; // kanál plochy, na které hrana neleží
+      const speed = n ? Math.hypot(...n.ch[0].dl) : 0;
+      if (n && speed > 0) {
+        const shift = (2 * dev1) / speed;
+        const ch = n.ch[c];
+        const [hl, hr] = [mid - nodes[i - 1].t, nodes[i + 1].t - mid];
+        nodes[i] = { ...n, ch: n.ch.map((x, k2) => (k2 === c ? { ...ch, p: ch.p.map((v, q) => v + ch.dl[q] * shift), dl: ch.dl.map((v) => v * (1 + (1.5 * shift) / hl)), dr: ch.dr.map((v) => v * (1 - (1.5 * shift) / hr)) } : x)) };
+        const all = measure(40);
+        sf[c - 1].D0(nodes[i].ch[c].p[0], nodes[i].ch[c].p[1], S);
+        const peak = dist(nodes[i].ch[0].p as V3, xyz(S));
+        touch = all <= peak * (1 + 1e-9);
+        dbg?.(`e${k}: tečný dotyk s mezerou ${dev1.toExponential(2)} → největší odchylka uprostřed ${peak.toExponential(2)} (jinde nejvýš ${all.toExponential(2)}) mm`);
+        dev1 = peak;
+      }
+    }
+    if (!touch && !(dev1 < ACCEPT)) {
       dbg?.(`e${k}: průsečnice po zpřesnění ${dev1.toExponential(2)} mm`);
       continue;
     }
@@ -543,6 +579,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
       c3: bsplineText(segs[0], knots),
       dev0,
       dev1,
+      ...(touch ? { touch: true as const } : {}),
       pcs: [0, 1].map((j) => ({ text: bsplineText(segs[j + 1], knots), at: probe, uv: probe.map((t) => old(j, t)), plane: sf[j].GetType() === o.GeomAbs_SurfaceType.GeomAbs_Plane })),
     });
   }
@@ -553,7 +590,7 @@ function interFits(retry: Set<number>, uses: Map<number, { face: any; edge: any 
  * Nový tvar se zpřesněnými p-křivkami, nebo null (není co zpřesnit / nejde to bezpečně). Vstupní tvar se nemění;
  * vrácený tvar (`shape`) patří volajícímu (uvolnit `delete()`).
  */
-export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?: { tolSkip?: number }): PcurveRefine | null {
+export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?: { tolSkip?: number; /** zápis STEP: tečné dotyky s mezerou (`TOUCH_GAP`) */ touch?: boolean }): PcurveRefine | null {
   // x3a: `tolSkip` – mez tolerance kandidátů (stavba záplaty setbacku zkoumá všechny hrany: sešití nechá u hrany toleranci
   // 1,48e-7, i když se její p-křivka od 3D křivky odchyluje o 7e-5 mm)
   const tolSkip = opt?.tolSkip ?? TOL_SKIP;
@@ -850,7 +887,7 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     // --- průsečnice: hrana dvou ploch s geometrickou mezerou nad ACCEPT (3D křivka booleovské operace leží od ploch
     // dál než 1e-7) – nová 3D křivka i obě p-křivky z přesných bodů průsečnice (Newton na obou plochách v normálové rovině
     // staré 3D křivky; 1. a 2. derivace z derivací ploch), kvintický Hermite, adaptivně do TARGET ---
-    const xfits = interFits(edgeFail, uses, edges, keep, dbg);
+    const xfits = interFits(edgeFail, uses, edges, keep, dbg, opt?.touch ? TOUCH_GAP : 0);
     for (const x of xfits) {
       for (let i = fits.length - 1; i >= 0; i--) if (fits[i].edge === x.edge) fits.splice(i, 1);
       devBefore = Math.max(devBefore, x.dev0);
@@ -971,7 +1008,8 @@ export function refinePcurves(shape: r.AnyShape, dbg?: (m: string) => void, opt?
     }
     lines[iC2] = `Curve2ds ${n2 + added.length}`;
     const text = [...lines.slice(0, iC3), ...added, ...lines.slice(iC3, added3.length ? iP3 : lines.length), ...added3, ...(added3.length ? lines.slice(iP3) : [])].join("\n");
-    const slim = slimBrep(text, SLIM_TOL);
+    // zjednodušení by posun uprostřed hrany (TOUCH_GAP) vyhladilo
+    const slim = xfits.some((x) => x.touch) ? null : slimBrep(text, SLIM_TOL);
     if (slim) dbg?.(`zjednodušeno hran ${slim.edges}: řídicích bodů ${slim.before} → ${slim.after}`);
     let raw: any = slim?.edges ? readValid(o, slim.text) : null;
     const slimmed = raw !== null;
