@@ -507,6 +507,37 @@ Co z toho platí teď pevněji:
   (mylných záznamů mezi „nejspíš pravda“ 10,4 → 2,7 %). Na třech pořadích se obě chybějící kombinace doměří
   (`run2.sh`, soubory `life2_s*.csv`).
 
+**Doměřeno na kartě, 1. 1. 2027 21:01 UTC (série G1b, krok „fakta znovu“; tři pořadí učení, průměry; tabulky
+`../experiments/vetev/results/g1b/f2/facts_s*.csv`, `life_s*.csv`, `life2_s*.csv`; závěr platí až po kontrole
+oponenta).** Obě výhrady oponenta jsou tím změřené.
+
+1. „Ví, kdy neví“ při stejném podílu zodpovězených otázek. Číslo je podíl špatných odpovědí mezi těmi, na které
+síť odpověděla, když obě sítě odpoví na stejný podíl otázek:
+
+| síť odpoví na | 60 % | 70 % | 75 % | 80 % | 85 % | 90 % | 100 % otázek |
+|---|---|---|---|---|---|---|---|
+| učená s pamětí | 1,65 % | 2,30 % | 2,85 % | 3,81 % | 6,16 % | 10,56 % | 19,45 % |
+| učená s rušenou pamětí | 0,71 % | 1,32 % | 2,00 % | 3,51 % | 6,22 % | 11,04 % | 19,92 % |
+
+- **Výhoda rušené paměti je skutečná, ale jen tam, kde síť smí část otázek odmítnout.** Když odpovídá na 60 až
+  75 % otázek, má o třetinu až polovinu méně chyb (0,71 proti 1,65 %; 2,00 proti 2,85 %). Při 80 % je rozdíl
+  malý (3,51 proti 3,81 %), od 85 % žádný nebo opačný. Síť učená s rušenou pamětí tedy líp řadí otázky podle
+  toho, jak si je jistá; víc správných odpovědí nemá (80,1 proti 80,5 %, když musí odpovědět vždy).
+
+2. Samoopravná paměť, všechny čtyři kombinace na třech pořadích (po 8 kolech života; první číslo je podíl
+správných odpovědí, když síť odpoví vždy, druhé podíl mylných záznamů mezi záznamy „nejspíš pravda“):
+
+| | bez oprav, bez stropu | bez oprav, strop 97 % | opravy, bez stropu | opravy a strop 97 % |
+|---|---|---|---|---|
+| síť učená s pamětí | 55,8 % / 10,67 % | 55,7 % / 2,81 % | 95,7 % / 1,70 % | 95,5 % / 0,18 % |
+| síť učená s rušenou pamětí | 62,5 % / 9,52 % | 62,5 % / 1,54 % | 97,8 % / 1,70 % | 97,8 % / 0,11 % |
+
+- **Růst dělají dodané opravy** (+40 a +35 bodů). Strop jistoty správné odpovědi nemění (rozdíl nejvýš 0,2 bodu).
+- **Strop jistoty čistí paměť:** mylných záznamů mezi „nejspíš pravda“ je s ním 4× až 6× méně bez oprav
+  a 9× až 15× méně s opravami (1,70 → 0,18 % a 0,11 %). Do stavby jde obojí zároveň.
+- Na třech pořadích vyšlo totéž co dřív na jednom (tehdy 58,1 → 91,6 % a 10,4 → 2,7 %); rozpětí mezi pořadími
+  je do 0,6 bodu.
+
 ## 5. Série G1 na grafické kartě: vrstvy jistoty na skutečných otázkách
 
 Skripty [`gpu/g1.py`](../gpu/g1.py) a [`gpu/run.sh`](../gpu/run.sh). Rozpočet majitele: 1000 Kč.
