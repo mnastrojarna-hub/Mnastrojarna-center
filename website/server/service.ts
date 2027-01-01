@@ -13,7 +13,7 @@ import type { Isolation, JailConfig } from "./jail";
 import { Load } from "./load";
 import { next, type Turns } from "./queue";
 import type { Reports } from "./reports";
-import { Run, SNAP_MS, type End } from "./runner";
+import { Run, type End } from "./runner";
 import { JOB_ID, Store, UPLOAD_ID, type InFile, type Job, type JobSpec, type Upload } from "./store";
 
 export type Fault = "login" | "firm" | "off" | "minutes" | "input" | "name" | "size" | "queue" | "gone" | "state" | "busy" | "db" | "closing";
@@ -80,7 +80,7 @@ export class Service {
   readonly load: Load;
   readonly started = Date.now();
 
-  constructor(readonly c: Config, readonly auth: Auth, private readonly reports: Reports, readonly isolation: Isolation, private readonly jail: JailConfig, private readonly log: Log, private readonly snapMs = SNAP_MS, private readonly pushLoad?: (row: unknown) => Promise<void>) {
+  constructor(readonly c: Config, readonly auth: Auth, private readonly reports: Reports, readonly isolation: Isolation, private readonly jail: JailConfig, private readonly log: Log, private readonly pushLoad?: (row: unknown) => Promise<void>) {
     this.store = new Store(c.masterKey, c.dataDir);
     this.load = new Load(path.join(c.dataDir, "zatez"), c.memoryMB, c.workDir);
     this.unsettledFile = path.join(c.dataDir, "k-vyuctovani.json");
@@ -280,7 +280,7 @@ export class Service {
       jail: this.jail,
       isolation: this.isolation,
       limits: { memMB: this.c.jobMemMB, sec: left, outMB: this.c.jobOutMB },
-      snapMs: this.snapMs,
+      snapMs: this.c.snapSec * 1000,
       onProgress: (p) => void (j.progress = { ...j.progress, ...p }),
     });
     this.running.set(j.id, run);

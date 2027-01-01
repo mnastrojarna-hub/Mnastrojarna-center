@@ -1,0 +1,13 @@
+nový díl "Deska G"
+kvádr 60 60 10
+díra 21 skrz v 30 30
+materiál 1.2379
+nový díl "Čep G"
+válec 20 30
+materiál 1.0503
+nová sestava "Sestava G"
+vložit "Deska G" v 0 0 0 ukotvit jako "D1"
+vložit "Čep G" v 30 30 0 jako "C1"
+kolize
+sestava
+kusovník

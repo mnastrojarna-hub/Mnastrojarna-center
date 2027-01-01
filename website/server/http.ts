@@ -48,7 +48,7 @@ export function makeHttp(s: Service, version: string, mcpWaitMs?: number): http.
 
   const file = async (res: ServerResponse, j: Job, n: number, inline = false) => {
     const f = j.outs[n];
-    if (!f || (f.inner && !f.preview)) throw new Refused("gone");
+    if (!f || f.inner) throw new Refused("gone");
     const name = encodeURIComponent(f.name.split("/").pop()!).replace(/['()*]/g, (x) => `%${x.charCodeAt(0).toString(16)}`);
     res.writeHead(200, { ...HEAD, "Content-Type": MIME[f.format] ?? "application/octet-stream", "Content-Length": String(f.bytes), "Content-Disposition": `${inline ? "inline" : "attachment"}; filename*=UTF-8''${name}`, "Content-Security-Policy": "sandbox; default-src 'none'" });
     for (const p of s.store.parts(j, `vystup-${n}`)) {

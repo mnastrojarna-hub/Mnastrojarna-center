@@ -695,7 +695,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // `stopped`, kód 2) – podle stavu na řádku záznamu jako smyčka enginu (úseky za `přísně vyp` / před `přísně` nevadí)
     strictStop(rb, rb.entries, req.strict);
     // vlna 28 (SV28-06): obrázek modelu k výsledku – jen na výpočetním serveru
-    if (process.env.MCAD_PREVIEW && req.out.kind === "dir") await import("../w28server/preview").then((p) => p.writePreview(ws, st.kernel, (req.out as { dir: string }).dir)).catch((bug0) => quiet(bug0, "job.preview", undefined));
+    if (process.env.MCAD_PREVIEW && req.out.kind === "dir") await import("../w28server/preview").then((p) => p.writePreview(ws, st.kernel, process.env.MCAD_PREVIEW!, (req.out as { dir: string }).dir)).catch((bug0) => quiet(bug0, "job.preview", undefined));
     const files = writtenList();
     if (rb.count("error") > 0) for (const f of files) f.run = "fail";
     const m = memorySample();

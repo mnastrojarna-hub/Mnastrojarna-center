@@ -21,6 +21,9 @@ const isLocal = (u: string): boolean => {
   }
 };
 
+/** názvy dílů a souborů stojí v hláškách v uvozovkách; cesty a jména souborů i bez nich */
+export const unquoted = (s: string): string => s.replace(/"[^"]*"?|„[^“”"]*[“”"]?|«[^»]*»?/g, '"*"').replace(/(?:[A-Za-z]:)?(?:[\\/][^\s\\/"]+){2,}/g, "*").replace(/[^\s"]+\.(?:stp|step|mcad|mncad|dxf|dwg|pdf|stl|iges|igs|brep|png|jpe?g|svg|csv|txt)\b/gi, "*");
+
 export class Reports {
   private queue: CadIssueRequest[] = [];
   private readonly file: string;
@@ -61,11 +64,13 @@ export class Reports {
     const at = /\n\s*at (?:async )?([\w.$<> ]{1,60}) \(/.exec(err.stack ?? "")?.[1] ?? "";
     this.note("bug", "server.crash", `server ${where}`, "server odpoví bez výjimky", `${err.name}${typeof code === "string" ? ` ${code}` : ""}${at ? ` @ ${at}` : ""}`);
   }
-  /** hlášení, která úloha nechala ve frontě; neplatné se přeskočí a samo nahlásí */
+  /** hlášení, která úloha nechala ve frontě; neplatné se přeskočí a samo nahlásí. Na serveru z nich zmizí i názvy v uvozovkách */
   fromJob(list: readonly unknown[]): void {
     for (const r of list) {
       try {
-        this.add(r);
+        const x = parseCadIssue(r);
+        const p = x.p_report;
+        this.add(p.code === "report.friction" ? x : { ...x, p_report: { ...p, operation: unquoted(p.operation), expected: unquoted(p.expected), actual: unquoted(p.actual) } });
       } catch (e) {
         this.crash("hlaseni-ulohy", e);
       }

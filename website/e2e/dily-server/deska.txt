@@ -1,0 +1,11 @@
+nový díl "Deska A"
+kvádr 120 80 15
+díra 9 skrz v 12 12 v 108 12 v 12 68 v 108 68
+díra 21 hloubka 8 dno ploché v 60 40
+díra závit M8 hloubka 10 v 35 40 v 85 40
+srazit 1 hrany horní
+materiál 1.2379
+měřit těleso
+měřit díry
+výkres auto
+výkres stav

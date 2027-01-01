@@ -21,12 +21,11 @@ const IN = "vstup";
 const STDOUT_MAX = 64 * 1048576;
 /** soubory MCADu pro pokračování a původ – člověku se nenabízejí */
 const INNER = /(?:^|\/)(?:\.[^/]*|session\.mcad-ws|mcad-reports\.json|protocol-full\.txt)(?:\/|$)/;
-export const SNAP_MS = 10_000;
 
 export type Stop = "cancel" | "pause" | "time" | "memory" | "disk";
 export type End = { stop?: Stop; ok: boolean; reason?: Reason; code: number | null; signal: string | null; text: string; result: Record<string, unknown>; outs: OutFile[]; sec: number; cpuSec: number; peakMB: number; /** neodeslaná hlášení z běhu */ reports: unknown[]; /** poslední známá operace (jen druh) */ op: string; /** posunul se výpočet proti minulému spuštění? */ moved: boolean };
 export type RunLimits = { memMB: number; sec: number; outMB: number };
-export type RunOpts = { jail: JailConfig; isolation: Isolation; limits: RunLimits; snapMs?: number; onProgress(p: Progress): void };
+export type RunOpts = { jail: JailConfig; isolation: Isolation; limits: RunLimits; snapMs: number; onProgress(p: Progress): void };
 
 const json = <T>(s: string): T | null => {
   try {
@@ -90,7 +89,7 @@ export class Run {
         const s = readJson<TaskState>(this.out, `${TASKS_DIR}/${id}/stav.json`);
         if (s?.status === "running") fs.writeFileSync(path.join(this.out, TASKS_DIR, id, "stav.json"), JSON.stringify({ ...s, pid: 0, space: "", at: new Date(0).toISOString() }));
       }
-    } else if (after) for (const [i, f] of after.outs.entries()) await this.write(store.parts(after, `vystup-${i}`), path.join(this.out, f.name));
+    } else if (after) for (const [i, f] of after.outs.entries()) if (!f.preview) await this.write(store.parts(after, `vystup-${i}`), path.join(this.out, f.name));
     const lim = ["--timeout", String(Math.max(1, Math.ceil(this.o.limits.sec))), "--max-mem", String(Math.floor(this.o.limits.memMB)), "--lang", job.spec.lang];
     if (job.spec.kind === "script") {
       fs.writeFileSync(path.join(this.dir, "skript.txt"), job.spec.script, { mode: 0o600 });
@@ -189,7 +188,7 @@ export class Run {
           const s = id ? readJson<TaskState>(this.out, `${TASKS_DIR}/${id}/stav.json`) : null;
           if (s) this.o.onProgress({ steps: s.steps, ...(s.line ? { line: s.line, lines: s.lines } : {}), at: Date.now() });
         }
-        if (Date.now() - lastSnap >= (this.o.snapMs ?? SNAP_MS) && !snapping) {
+        if (Date.now() - lastSnap >= this.o.snapMs && !snapping) {
           lastSnap = Date.now();
           if (listFiles(this.dir).reduce((n, f) => n + f.bytes, 0) > this.o.limits.outMB * 1048576) this.stop("disk");
           else snapping = this.snapshot().finally(() => (snapping = null));
@@ -207,40 +206,43 @@ export class Run {
     this.rssMB = 0;
     try {
       // přerušené a spadlé spuštění bude pokračovat od posledního bodu
-      if (this.stopped === "pause" || (!this.stopped && (code === 4 || code === null || code > 100))) await this.snapshot();
-      return await this.finish(code, signal, Buffer.concat(chunks).toString(), errTail, sec(), startPoint);
+      const said = json<Record<string, unknown>>(Buffer.concat(chunks).toString());
+      // doběhnutý program vždy odpoví; kód 1 bez odpovědi je úloha zabitá zvenku (kód vrací obal prostředí)
+      const crashed = !this.stopped && (code === null || code === 4 || code > 100 || (code <= 2 && !said));
+      if (this.stopped === "pause" || crashed) await this.snapshot();
+      return await this.finish(code, signal, crashed, said, errTail, sec(), startPoint);
     } finally {
       fs.rmSync(this.dir, { recursive: true, force: true });
     }
   }
 
-  private async finish(code: number | null, signal: string | null, stdout: string, stderr: string, sec: number, startPoint: string | null): Promise<End> {
+  private async finish(code: number | null, signal: string | null, crashed: boolean, said: Record<string, unknown> | null, stderr: string, sec: number, startPoint: string | null): Promise<End> {
     const list = listFiles(this.out);
     const now = this.point(list);
     const base = { code, signal, sec, cpuSec: this.cpuSec, peakMB: Math.round(this.peakMB), op: this.op, reports: this.reports(list), moved: now !== null && now !== startPoint };
     const none = { text: "", result: {}, outs: [] };
     if (this.stopped === "cancel" || this.stopped === "pause") return { ...base, ...none, stop: this.stopped, ok: false };
-    const reason: Reason | undefined = this.stopped ?? (code === 0 ? undefined : code === 1 ? "script" : code === 2 ? (this.job.spec.kind === "tool" ? undefined : "strict") : code === 3 ? "input" : code === 5 ? "time" : code === 6 ? "memory" : "crash");
+    const reason: Reason | undefined = this.stopped ?? (crashed ? "crash" : code === 0 ? undefined : code === 1 ? "script" : code === 2 ? (this.job.spec.kind === "tool" ? undefined : "strict") : code === 3 ? "input" : code === 5 ? "time" : code === 6 ? "memory" : "crash");
     if (reason === "crash") return { ...base, ...none, ok: false, reason };
     let text: string;
     let result: Record<string, unknown>;
     if (this.job.spec.kind === "script") {
-      const r = json<RunReport & { agent?: { header?: string[] } }>(stdout);
+      const r = said as (RunReport & { agent?: { header?: string[] } }) | null;
       // zkrácený protokol ukazuje na úplný soubor; ten je ve výstupech
       text = r?.protocol ?? stderr.split("\n").filter((l) => l && !/^\s*(?:L[\d-]+ |build |export|jádro)/.test(l)).join("\n");
-      result = r ? { ok: r.ok, counts: r.counts, docs: r.docs, entries: r.entries.filter((e) => e.level === "error" || e.level === "warn" || e.level === "measure").slice(0, 200), ...(r.stopped ? { stopped: r.stopped } : {}), ...(r.agent?.header ? { header: r.agent.header } : {}) } : {};
+      result = r ? { ok: r.ok, counts: r.counts, docs: r.docs, entries: r.entries.filter((e) => e.level !== "ok").slice(0, 300), ...(r.stopped ? { stopped: r.stopped } : {}), ...(r.agent?.header ? { header: r.agent.header } : {}) } : {};
     } else {
       const id = this.tasks()[0];
       const r = id ? readJson<StoredResult>(this.out, `${TASKS_DIR}/${id}/vysledek.json`) : null;
       text = this.clean(r?.text ?? stderr.trim());
-      result = json<Record<string, unknown>>(this.clean(JSON.stringify(r?.structured ?? json(stdout) ?? {}))) ?? {};
+      result = json<Record<string, unknown>>(this.clean(JSON.stringify(r?.structured ?? said ?? {}))) ?? {};
     }
     return { ...base, ok: code === 0 && result.ok !== false, ...(reason ? { reason } : {}), text, result, outs: await this.keep(list) };
   }
 
   /** cesty uvnitř prostředí úlohy uživateli nic neřeknou */
   private clean(s: string): string {
-    return s.replaceAll(`/job/${OUT}/`, "").replaceAll(`/job/${OUT}`, ".").replaceAll(`${this.out}/`, "").replaceAll(this.out, ".").replaceAll(`/job/${IN}/`, "");
+    return s.replace(/\bdir=\\?"[^"]*"/g, (m) => m.replace(/dir=(\\?")[^"\\]*/, `after=$1${this.job.id}`)).replaceAll(`/job/${OUT}/`, "").replaceAll(`/job/${OUT}`, ".").replaceAll(`${this.out}/`, "").replaceAll(this.out, ".").replaceAll(`/job/${IN}/`, "").replaceAll(`${OUT}/`, "");
   }
 
   private reports(list: readonly Found[]): unknown[] {
@@ -252,11 +254,13 @@ export class Run {
     const files = list.filter((f) => !f.rel.startsWith(`${TASKS_DIR}/`) && path.basename(f.rel) !== CONTINUE_FILE && !/\.tmp$|\.lock$/.test(f.rel));
     const inner = (f: Found) => INNER.test(f.rel);
     const outs: OutFile[] = [];
-    for (const f of [...files.filter((x) => !inner(x)), ...files.filter(inner)]) {
+    const pic = listFiles(this.dir, 0).find((f) => f.rel === PREVIEW_FILE);
+    const order = [...files.filter((x) => !inner(x)).map((f) => ({ f, root: this.out })), ...(pic ? [{ f: pic, root: this.dir }] : []), ...files.filter(inner).map((f) => ({ f, root: this.out }))];
+    for (const { f, root } of order) {
       const w = this.store.writer(this.job, `vystup-${outs.length}`);
       const h = createHash("sha256");
       try {
-        for (const p of readInside(this.out, f.rel)) {
+        for (const p of readInside(root, f.rel)) {
           h.update(p);
           w.write(p);
           await new Promise<void>((r) => setImmediate(r));
@@ -266,8 +270,8 @@ export class Run {
         w.abort();
         throw e;
       }
-      const preview = path.basename(f.rel) === PREVIEW_FILE;
-      outs.push({ name: f.rel, format: preview ? "png" : formatOf(f.rel), bytes: w.total, sha256: h.digest("hex"), ...(inner(f) ? { inner: true as const } : {}), ...(preview ? { preview: true as const } : {}) });
+      const preview = root === this.dir;
+      outs.push({ name: f.rel, format: formatOf(f.rel), bytes: w.total, sha256: h.digest("hex"), ...(!preview && inner(f) ? { inner: true as const } : {}), ...(preview ? { preview: true as const } : {}) });
     }
     return outs;
   }

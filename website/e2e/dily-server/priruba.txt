@@ -1,0 +1,11 @@
+nový díl "Příruba B"
+válec 120 18
+díra 50 skrz v 0 0
+díra 11 skrz v 45 0
+pole kruhové 6 osa Z v 0 0 0
+zaoblit 2 hrany horní
+materiál 1.0503
+měřit těleso
+měřit díry
+výkres auto
+výkres stav

@@ -46,6 +46,8 @@ export type Config = {
   loadKey: string | null;
   reportUrl?: string;
   trustProxy: boolean;
+  /** jak často se ukládá rozpracovaný stav běžící úlohy [s] */
+  snapSec: number;
 };
 
 type Env = Record<string, string | undefined>;
@@ -143,5 +145,6 @@ export function readConfig(env: Env, here: string): Config {
     loadKey: secret(env, "MCAD_SERVER_LOAD_KEY"),
     ...(env.MCAD_REPORT_URL ? { reportUrl: env.MCAD_REPORT_URL } : {}),
     trustProxy: on(env.MCAD_SERVER_BEHIND_PROXY),
+    snapSec: num(env, "MCAD_SERVER_SNAP_S", 10, 1, 600),
   };
 }

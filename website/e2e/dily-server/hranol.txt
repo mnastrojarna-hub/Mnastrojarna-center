@@ -1,0 +1,8 @@
+nový díl "Hranol C"
+nhranol 6 30 25
+díra závit M12 skrz v 0 0
+materiál 1.0503
+měřit těleso
+měřit díry
+výkres auto
+výkres stav

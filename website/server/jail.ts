@@ -43,7 +43,7 @@ cd /job
 exec setpriv --no-new-privs --bounding-set -all --inh-caps -all prlimit --core=0 --nofile=4096 --fsize=8589934592 "$@"`;
 
 /** jen vyjmenované proměnné; prostředí serveru s klíči se nedědí */
-const ENV = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: "/tmp", TMPDIR: "/tmp", LANG: "C.UTF-8", MCAD_REPORT_URL: "http://127.0.0.1:9/", MCAD_PREVIEW: "1", NODE_OPTIONS: "", MALLOC_ARENA_MAX: "1", MALLOC_MMAP_THRESHOLD_: "262144" } as Record<string, string> as NodeJS.ProcessEnv;
+const ENV = { PATH: "/usr/bin:/bin:/usr/sbin:/sbin", HOME: "/tmp", TMPDIR: "/tmp", LANG: "C.UTF-8", MCAD_REPORT_URL: "http://127.0.0.1:9/", NODE_OPTIONS: "", MALLOC_ARENA_MAX: "1", MALLOC_MMAP_THRESHOLD_: "262144" } as Record<string, string> as NodeJS.ProcessEnv;
 
 const wrap = (c: JailConfig, job: string, cmd: string[]): string[] => {
   const root = path.join(c.workDir, "koren");
@@ -69,11 +69,11 @@ export function probe(c: JailConfig): { isolation: Isolation; why?: string } {
 export function launch(c: JailConfig, isolation: Isolation, job: string, args: string[], extra: Record<string, string> = {}): ChildProcess {
   if (isolation === "kernel") {
     const [cmd, ...a] = wrap(c, job, ["/node", "/cad/mcad.mjs", ...args]);
-    return spawn(cmd, a, { env: { ...ENV, ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: true });
+    return spawn(cmd, a, { env: { ...ENV, MCAD_PREVIEW: "/job", ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: true });
   }
   const tmp = path.join(job, "tmp");
   fs.mkdirSync(tmp, { recursive: true });
-  return spawn(c.node, [c.cli, ...args], { cwd: job, env: { ...ENV, ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}), HOME: tmp, USERPROFILE: tmp, TMPDIR: tmp, TEMP: tmp, TMP: tmp, ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
+  return spawn(c.node, [c.cli, ...args], { cwd: job, env: { ...ENV, ...(process.platform === "win32" ? { SystemRoot: process.env.SystemRoot } : {}), HOME: tmp, USERPROFILE: tmp, TMPDIR: tmp, TEMP: tmp, TMP: tmp, MCAD_PREVIEW: job, ...extra }, stdio: ["ignore", "pipe", "pipe"], detached: process.platform !== "win32" });
 }
 
 /** ukončí úlohu i vše, co spustila */

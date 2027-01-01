@@ -1,0 +1,10 @@
+nový díl "Držák F"
+kvádr 80 50 10
+skica XY odsazení 10: obdélník 10 50 roh 0 0
+vysunout 40
+díra 9 skrz v 30 25 v 65 25
+zaoblit 3 hrany svislé
+měřit těleso
+měřit díry
+výkres auto
+výkres stav

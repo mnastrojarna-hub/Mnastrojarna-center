@@ -20,7 +20,7 @@ export const FAULT: Record<Fault, T & { status: number }> = {
   closing: { status: 503, cs: "Server se restartuje. Zkus to za minutu.", en: "The server is restarting. Try again in a minute.", de: "Der Server startet neu. In einer Minute noch einmal versuchen." },
 };
 export const REASON: Record<Reason, T> = {
-  script: { cs: "Výpočet skončil s chybou ve skriptu, řádek a důvod jsou v protokolu.", en: "The computation ended with a script error; line and reason are in the log.", de: "Die Berechnung endete mit einem Skriptfehler; Zeile und Grund stehen im Protokoll." },
+  script: { cs: "Výpočet skončil s chybou nebo nevyřešeným bodem; co a kde, je v protokolu.", en: "The computation ended with an error or an open point; what and where is in the log.", de: "Die Berechnung endete mit einem Fehler oder offenen Punkt; was und wo, steht im Protokoll." },
   strict: { cs: "Přísný režim zastavil výpočet, řádek a důvod jsou v protokolu.", en: "Strict mode stopped the computation; line and reason are in the log.", de: "Der strenge Modus hat die Berechnung gestoppt; Zeile und Grund stehen im Protokoll." },
   input: { cs: "Zadání nebo soubor nešly přečíst, důvod je v protokolu.", en: "The request or a file could not be read; the reason is in the log.", de: "Auftrag oder Datei konnte nicht gelesen werden; der Grund steht im Protokoll." },
   crash: { cs: "Výpočet opakovaně spadl. Chyba je nahlášená a minuty se nepočítají.", en: "The computation crashed repeatedly. The error was reported and no minutes were charged.", de: "Die Berechnung ist wiederholt abgestürzt. Der Fehler wurde gemeldet, Minuten werden nicht berechnet." },

@@ -1,0 +1,10 @@
+nový díl "Hřídel E"
+válec 40 30
+skica XY odsazení 30: kružnice 24 v 0 0
+vysunout 45
+srazit 1 hrany horní
+materiál 1.7225
+měřit těleso
+měřit díry
+výkres auto
+výkres stav

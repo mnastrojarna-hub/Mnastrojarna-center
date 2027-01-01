@@ -61,7 +61,7 @@ async function serve(version: string): Promise<void> {
   const sb = c.auth === "supabase" ? new SupabaseAuth(c.supabase) : null;
   if (sb && !c.supabase.serverKey) logLine("varovani", { text: "MCAD_SERVER_DB_KEY chybí: nevyužité minuty se firmám nevrátí" });
   const reports = new Reports({ dataDir: c.dataDir, version, entry: fileURLToPath(import.meta.url), ...(c.reportUrl ? { reportUrl: c.reportUrl } : {}) });
-  const s = new Service(c, sb ?? new LocalAuth(c.usersFile, c.dataDir), reports, p.isolation, jail, logLine, undefined, sb ? (row) => sb.load(row) : undefined);
+  const s = new Service(c, sb ?? new LocalAuth(c.usersFile, c.dataDir), reports, p.isolation, jail, logLine, sb ? (row) => sb.load(row) : undefined);
   const fatal = (e: unknown) => {
     s.crash("proces", e);
     void s.stop().finally(() => process.exit(1));

@@ -1,0 +1,10 @@
+nový díl "Kapsa D"
+kvádr 100 60 20
+skica XY odsazení 20: obdélník 60 30 roh 20 15
+vysunout 8 odebrat
+zaoblit 4 hrany svislé
+díra 6,8 skrz v 10 10 zahloubení 11 6,5
+měřit těleso
+měřit díry
+výkres auto
+výkres stav
