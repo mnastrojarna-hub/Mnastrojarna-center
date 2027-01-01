@@ -69,6 +69,8 @@ export function CadOverviewView({ locale }: { locale: Locale }) {
         </div>
       </section>
 
+      <CadSample locale={locale} sample="motor" />
+
       <CadSample locale={locale} />
 
       <section className="section border-t border-ink-700/10 container" aria-labelledby="cad-features">
