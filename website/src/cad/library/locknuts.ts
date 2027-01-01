@@ -127,7 +127,7 @@ export const bearingNut: Family = {
       ...revolveProfile("Matice", profile, "new"),
       slot,
       { id: uid(), name: tr("Drážky"), type: "pattern", featureId: slot.id, kind: "circular", count: 4, angle: 360, axis: "Z", center: [0, 0, 0] },
-      { id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, 0], axis: "Z", length: B, modeled: false },
+      { id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, 0], axis: "Z", length: B, modeled: false, internal: true },
     ];
     return part(tr("Matice {0} DIN 981", code), "ocel", f, `DIN 981 – ${code} – M${d}×${P}`, "#3a3f45");
   },

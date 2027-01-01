@@ -1,0 +1,52 @@
+otevřít "Nosič brzdy.mcad"
+otevřít "Šroub M16×90 ISO 4762.mcad"
+otevřít "Píst brzdy.mcad"
+otevřít "Brzdový kotouč stojící.mcad"
+otevřít "Brzdový kotouč točivý.mcad"
+otevřít "Polovina kola vnitřní.mcad"
+otevřít "Polovina kola vnější.mcad"
+otevřít "Pneumatika 1300x480.mcad"
+otevřít "Unášecí lišta kola.mcad"
+otevřít "Šroub M8×20 ISO 10642.mcad"
+otevřít "Kuželíkové ložisko 32028X.mcad"
+otevřít "Podložka MB28 DIN 5406.mcad"
+otevřít "Matice KM28 DIN 981.mcad"
+otevřít "Šroub M16×140 ISO 4014.mcad"
+otevřít "Podložka 16 ISO 7089.mcad"
+otevřít "Matice M16 ISO 4032.mcad"
+nová sestava "Kolo podvozku s brzdou"
+vložit "Nosič brzdy" v 165 0 0 ukotvit
+vložit "Šroub M16×90 ISO 4762" v 230 0 122 otočení 0 90 0 jako "Šroub nosiče"
+sestava pole "Šroub nosiče" kruhové 8 osa X
+vložit "Píst brzdy" v 208 0 205 jako "Píst"
+sestava pole "Píst" kruhové 8 osa X
+vložit "Brzdový kotouč stojící" v 240 0 0
+vložit "Brzdový kotouč točivý" v 257 0 0
+vložit "Brzdový kotouč stojící" v 277 0 0
+vložit "Brzdový kotouč točivý" v 294 0 0
+vložit "Brzdový kotouč stojící" v 314 0 0
+vložit "Brzdový kotouč točivý" v 331 0 0
+vložit "Brzdový kotouč stojící" v 351 0 0
+vložit "Polovina kola vnitřní" v 440 0 0 otočení 0 0 180
+vložit "Polovina kola vnější" v 440 0 0 otočení 0 0 180
+vložit "Pneumatika 1300x480" v 440 0 0 otočení 0 0 180
+vložit "Unášecí lišta kola" v 235 0 0 jako "Lišta"
+sestava pole "Lišta" kruhové 9 osa X
+vložit "Šroub M8×20 ISO 10642" v 255 0 249.5 otočení 180 0 0 jako "Šroub lišty vnitřní"
+sestava pole "Šroub lišty vnitřní" kruhové 9 osa X
+vložit "Šroub M8×20 ISO 10642" v 345 0 249.5 otočení 180 0 0 jako "Šroub lišty vnější"
+sestava pole "Šroub lišty vnější" kruhové 9 osa X
+vložit "Kuželíkové ložisko 32028X" v 330 0 0 otočení 0 90 0 jako "Ložisko vnitřní"
+vložit "Kuželíkové ložisko 32028X" v 550 0 0 otočení 0 -90 0 jako "Ložisko vnější"
+vložit "Podložka MB28 DIN 5406" v 550 0 0 otočení 0 90 0
+vložit "Matice KM28 DIN 981" v 552 0 0 otočení 0 90 0
+vložit "Šroub M16×140 ISO 4014" v 387 0 200 otočení 0 -90 0 jako "Svorník"
+sestava pole "Svorník" kruhové 16 osa X
+vložit "Podložka 16 ISO 7089" v 390 0 200 otočení 0 -90 0 jako "Podložka pod hlavou"
+sestava pole "Podložka pod hlavou" kruhové 16 osa X
+vložit "Podložka 16 ISO 7089" v 500 0 200 otočení 0 90 0 jako "Podložka pod maticí"
+sestava pole "Podložka pod maticí" kruhové 16 osa X
+vložit "Matice M16 ISO 4032" v 503 0 200 otočení 0 90 0 jako "Matice"
+sestava pole "Matice" kruhové 16 osa X
+stav
+kolize limit 900
