@@ -16737,6 +16737,7 @@ export const DE: Record<string, string> = {
  "Soubor {0} se nepodařilo přečíst jako STEP (stav čtení: {1}) – soubor je poškozený nebo není ve formátu STEP AP203/AP214/AP242.": "Die Datei {0} konnte nicht als STEP gelesen werden (Lesestatus: {1}) – die Datei ist beschädigt oder nicht im Format STEP AP203/AP214/AP242.",
  "Soubor {0} se nepodařilo přečíst: {1}": "Die Datei {0} konnte nicht gelesen werden: {1}",
  "Soubor {0} změnil jiný program": "Die Datei {0} wurde von einem anderen Programm geändert",
+ "soubor ani složku přes vzdálené připojení číst nejde – pošli script (příkazy MCADu, které model postaví), nebo ať uživatel soubor otevře na webu MCADu": "Dateien und Ordner sind über die Fernverbindung nicht lesbar – sende script (MCAD-Befehle, die das Modell aufbauen), oder der Benutzer öffnet die Datei auf der MCAD-Website",
  "Soubor BREP se nepodařilo načíst.": "Die BREP-Datei konnte nicht geladen werden.",
  "Soubor je binární DWG, ne DXF.": "Die Datei ist eine binäre DWG, keine DXF.",
  "soubor je poškozený – startxref {0} nevede na tabulku xref": "die Datei ist beschädigt – startxref {0} führt nicht zur xref-Tabelle",
