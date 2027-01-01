@@ -24,11 +24,11 @@ function lookup(xs: readonly number[], x: number): { i: number; s: number; out: 
 
 /** rozměr výstupu bloku podle vstupů; různé rozměry v součtu a porovnání = chyba zapojení */
 export function dimOf(e: Sig, dim: (ref: string) => Dim): Dim {
-  const same = (refs: readonly (string | number)[]): Dim => {
+  const same = (refs: readonly (string | number)[], own: readonly (Dim | undefined)[] = []): Dim => {
     let got: { d: Dim; r: string } | undefined;
-    for (const r of refs) {
-      if (typeof r === "number") continue;
-      const d = dim(r);
+    for (const [i, q] of refs.entries()) {
+      const d = typeof q === "number" ? (own[i] ?? "") : dim(q);
+      const r = String(q);
       if (!d) continue;
       if (got && got.d !== d) throw new SysError(e.name, tr("{0} je v {1}, ale {2} v {3}", got.r, got.d, r, d), tr("porovnávej a sčítej jen stejné veličiny"));
       got ??= { d, r };
@@ -37,13 +37,13 @@ export function dimOf(e: Sig, dim: (ref: string) => Dim): Dim {
   };
   switch (e.k) {
     case "const": case "step": case "ramp": case "sine": case "series": case "input": return e.dim;
-    case "sum": return same(e.in.map((q) => q.s));
+    case "sum": return same(e.in.map((q) => q.s), e.in.map((q) => q.dim));
     case "limit": case "slew": case "dead": case "play": case "delay": case "hold": return dim(e.in);
     case "gain": return e.K === 1 || e.K === -1 ? dim(e.in) : "";
     case "func": return e.f === "abs" ? dim(e.in) : "";
     case "int": return integrated(dim(e.in));
     case "der": return derived(dim(e.in));
-    case "cmp": same([e.a, e.b]); return "";
+    case "cmp": same([e.a, e.b], [undefined, e.dim]); return "";
     case "switch": return same([e.a, e.b]);
     default: return "";
   }

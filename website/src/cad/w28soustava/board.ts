@@ -36,7 +36,7 @@ export class Board {
   hmax = Infinity;
   output(el: string, key: string, dim: Dim): number {
     const name = key ? `${el}.${key}` : el;
-    if (this.slots.has(id(name))) throw new SysError(el, tr("jméno {0} je použité dvakrát", name), tr("dej každému prvku jiné jméno"));
+    if (this.slots.has(id(name))) throw new SysError(el, tr("jméno {0} je použité dvakrát", name), tr("dej každému prvku jiné jméno, velikost písmen nerozhoduje"));
     this.slots.set(id(name), this.names.length);
     this.dims.push(dim);
     return this.names.push(name) - 1;

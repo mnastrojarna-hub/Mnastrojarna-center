@@ -316,14 +316,16 @@ function sampledLoops(b: Board): void {
 
 export type SimRun = { sim: Sim; balance: Balance; /** odhad chyby výpočtu: největší rozdíl hrubého a přesného běhu poměrně k rozsahu signálu */ error: number };
 /** hrubý a přesný běh */
-export function simulate(sys: Pick<Sys, "els" | "time">, o: { ms?: number } = {}): SimRun {
-  const rough = new Sim(sys, { tol: 1e-4, ms: o.ms });
+export function simulate(sys: Pick<Sys, "els" | "time">, o: { ms?: number; /** signály, které se vypíšou; jinak se porovnají všechny kromě zrychlení */ watch?: readonly string[] } = {}): SimRun {
+  const fluid = sys.els.some((e) => e.k === "hydro" || e.k === "pneu");
+  const rough = new Sim(sys, { tol: fluid ? 2e-5 : 1e-4, ms: o.ms });
   rough.advance(sys.time);
-  const sim = new Sim(sys, { tol: 1e-6, ms: o.ms, scale: rough.peak });
+  const sim = new Sim(sys, { tol: fluid ? 2e-6 : 1e-6, ms: o.ms, scale: rough.peak });
   sim.advance(sys.time);
   let error = 0;
+  const watch = o.watch && new Set(o.watch.map((n) => sim.slot(n)));
   sim.b.names.forEach((n, i) => {
-    if (n.endsWith(".a")) return;
+    if (watch ? !watch.has(i) : n.endsWith(".a")) return;
     const size = Math.max(sim.max[i] - sim.min[i], 1e-3 * Math.max(Math.abs(sim.max[i]), Math.abs(sim.min[i])), 1e-9);
     for (const k of ["min", "max"] as const) error = Math.max(error, Math.abs(rough[k][i] - sim[k][i]) / size);
     error = Math.max(error, Math.abs(rough.b.val[i] - sim.b.val[i]) / size);

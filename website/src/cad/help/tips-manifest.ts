@@ -132,6 +132,7 @@ export const TIP_MANIFEST: Record<TipPackage, readonly ManifestRow[]> = {
     ["hydro", "Hydraulika v čase", "Nástroje › Analýza"],
     ["pneu", "Pneumatika", "Nástroje › Analýza"],
     ["circuit", "Elektrický obvod", "Nástroje › Analýza"],
+    ["system", "Soustava v čase", "Nástroje › Analýza"],
     ["mbd", "Bez výkresu", "Nástroje › Analýza"],
     ["techCond", "Technické podmínky", "Nástroje › Analýza"],
     ["vars", "Proměnné", "Nástroje › Parametrizace"],

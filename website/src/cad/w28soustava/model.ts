@@ -44,7 +44,7 @@ export type SignalEl =
   | { k: "series"; pts: readonly (readonly [number, number])[]; dim: Dim }
   /** hodnota zvenčí: mění se za běhu přes `Sim.set` */
   | { k: "input"; v: number; dim: Dim }
-  | { k: "sum"; in: readonly { s: Arg; m: 1 | -1 }[] }
+  | { k: "sum"; in: readonly { s: Arg; m: 1 | -1; /** rozměr čísla */ dim?: Dim }[] }
   | { k: "mul"; in: readonly Arg[] }
   | { k: "div"; a: Arg; b: Arg }
   | { k: "gain"; in: string; K: number; off: number }
@@ -61,7 +61,7 @@ export type SignalEl =
   | { k: "relay"; in: string; on: number; off: number; hi: number; lo: number }
   | { k: "table"; in: string; pts: readonly (readonly [number, number])[] }
   | { k: "map"; a: string; b: string; xs: readonly number[]; ys: readonly number[]; z: readonly (readonly number[])[] }
-  | { k: "cmp"; a: string; op: ">" | "<"; b: Arg }
+  | { k: "cmp"; a: string; op: ">" | "<"; b: Arg; /** rozměr čísla */ dim?: Dim }
   | { k: "and" | "or"; in: readonly string[] }
   | { k: "not"; in: string }
   | { k: "switch"; c: string; a: Arg; b: Arg }
@@ -95,7 +95,7 @@ export type BodyEl = {
 export type MechEl =
   | BodyEl
   /** převod bez vůle: poloha = poloha `of` × r; m = hmota nebo moment setrvačnosti na tomto konci */
-  | { k: "gear"; of: string; r: number; rot: boolean; m: number; dry: number }
+  | { k: "gear"; of: string; r: number; rot: boolean; m: number; dry: number; /** páka: platí pro malé natočení */ lever?: true }
   | { k: "spring"; a: string; b?: string; c: number; x0: number; pre: number }
   | { k: "damper"; a: string; b?: string; c: number; quad: boolean }
   /** pružný doraz: stlačuje se, když poloha (rozdíl poloh) přejde mez */
@@ -109,7 +109,9 @@ export type PlantEl =
   | { k: "model"; in: readonly Arg[]; make: () => Custom };
 export type El = { name: string } & (SignalEl | MechEl | PlantEl);
 
-export type Goal = { s: string; to: number; /** dovolená odchylka */ band: number; by?: number; /** největší dovolený přejezd */ over?: number };
+/** dovolená odchylka a přejezd; `rel` = poměrně ke změně od začátku */
+export type Near = { v: number; rel: boolean };
+export type Goal = { s: string; to: number; band: Near; by?: number; over?: Near };
 export type Bound = { s: string; max?: number; min?: number };
 export type Sys = {
   els: readonly El[];
