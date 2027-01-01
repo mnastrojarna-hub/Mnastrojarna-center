@@ -32,6 +32,33 @@ export function coverageText(st: StatsLike | undefined): string {
   return `${nf(p, 1)} %`;
 }
 
+/** kolik dvojic ve výčtu v hlášce a ve výpisu (celý seznam je v tabulce CSV) */
+const IN_TEXT = 5;
+const IN_LIST = 50;
+const pairText = (doc: CadDoc, o: OpenPair): string => `${leafLabel(doc, o.aPath)} × ${leafLabel(doc, o.bPath)}`;
+const unfinished = (st: StatsLike): OpenPair[] => (st.open ?? []).filter((o) => o.why === "time");
+
+/** AU28-16: neúplná kontrola – kolik dvojic má výsledek, kolik ne, které to jsou a čím pokračovat */
+export function incompleteText(doc: CadDoc, st: StatsLike): string {
+  const n = st.openCount ?? 0;
+  const names = unfinished(st).slice(0, IN_TEXT).map((o) => pairText(doc, o));
+  const list = names.join("; ") + (n > names.length ? tr(" … a dalších {0}", n - names.length) : "");
+  return tr("kontrola kolizí NENÍ hotová: z {0} dvojic má výsledek {1} ({2}), {3} nemá, protože došel čas. Chybí: {4}. Pokračuj příkazem kolize pokračovat (spočítá jen chybějící), celý seznam dá kolize seznam bez výsledku nebo kolize export.", st.pairs, st.pairs - n - st.undetermined, coverageText(st), n, list);
+}
+/** řádky výpisu dvojic bez výsledku (`kolize seznam [bez výsledku]`) */
+export function openLines(doc: CadDoc, st: StatsLike | undefined): string[] {
+  const open = st?.open ?? [];
+  if (!st || !open.length) return [];
+  const total = Math.max(open.length, openOf(st));
+  return [
+    tr("Dvojice bez výsledku: {0} z {1} – dopočítá je kolize pokračovat", total, st.pairs),
+    ...open.slice(0, IN_LIST).map((o) => ` · ${pairText(doc, o)} – ${openWhy(o.why)}`),
+    ...(total > Math.min(open.length, IN_LIST) ? [tr("  … a dalších {0} (celý seznam v tabulce CSV)", total - Math.min(open.length, IN_LIST))] : []),
+  ];
+}
+/** strojová data dvojic bez výsledku (JSON `entries[].data.items`) */
+export const openItems = (doc: CadDoc, st: StatsLike): object[] => unfinished(st).slice(0, 200).map((o) => ({ a: leafLabel(doc, o.aPath), b: leafLabel(doc, o.bPath), aPath: o.aPath, bPath: o.bPath }));
+
 const cell = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 const num = (v: number | undefined) => (v === undefined || !Number.isFinite(v) ? "" : String(Math.round(v * 1e4) / 1e4).replace(".", ","));
 

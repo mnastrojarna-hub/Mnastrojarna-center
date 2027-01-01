@@ -248,6 +248,8 @@ předat pdf step
 ### Velká sestava – kolize po částech, pohyb jedné skupiny, diagram kanálů
 
 - `kolize limit 120` skončí nejpozději po zadaných sekundách a napíše pokrytí (`Pokrytí 62 % …`) s ⚠ `clash.incomplete`.
+  Hláška jmenuje první chybějící dvojice, všechny vypíše `kolize seznam bez výsledku` (JSON `data.pairs`, `resolved`, `open`, `items`);
+  řádky D a Σ nesou `open=N`. Dokud je `open` větší než 0, kontrola není hotová – `kolize pokračovat` počítá jen chybějící dvojice.
   Neúplná kontrola **není** „bez kolizí“. `kolize pokračovat 120` dopočítá jen zbylé dvojice; `kolize export "kolize.csv"`
   zapíše celou tabulku (dvojice, objem průniku, místo, důvod u nevyhodnocených).
 - `pohyb skupina "Šnek" "Kolo"` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
