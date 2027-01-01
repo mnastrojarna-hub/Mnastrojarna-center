@@ -751,6 +751,24 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 Letadlo je vlastní návrh ve velikosti velkého dvoumotorového dopravního stroje, bez značky a bez převzatých podkladů výrobce.
 Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla; program to u výsledku uvede.
 
+## Materiálová knihovna, normy a převodníky (NM28, zadání majitele 1. 1. 2027)
+
+Každá hodnota má zdroj a údaj, zda jde o nejmenší zaručenou, typickou nebo přepočtenou hodnotu. Převod mezi normami je vždy „nejbližší odpovídající“, ne totožný
+materiál; program řekne, čím se liší. Vše textem (příkaz, MCP), oknem i do razítka, česky, anglicky a německy.
+
+| Bod | Obsah | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| NM28-01 | Převodník tvrdosti: Vickers, Brinell, Rockwell (HRC, HRB, HRA), Shore u plastů a pryže, pevnost v MPa; oddělené tabulky podle druhu materiálu | sedí s ISO 18265; mimo rozsah tabulky program hodnotu odmítne, neodhaduje | otevřeno |
+| NM28-02 | Převodník drsnosti: Ra, Rz, staré značky ∇ až ∇∇∇∇, třídy N1 až N12, RMS a µin; co které obrábění dosáhne | Ra ↔ N přesně podle ISO 1302; Ra ↔ Rz vždy jako rozsah, ne jedno číslo | otevřeno |
+| NM28-03 | Převodník označení: W.Nr., EN, DIN, ČSN a ČSSR (11 523, 12 050, 17 240, 42 4201), JIS (S45C, SUS304, SCM440), AISI / SAE / ASTM / UNS, GOST, BS, AFNOR | nejdřív 150 nejběžnějších ocelí, nerezů, litin, hliníků a mědí; každý řádek ze dvou zdrojů | otevřeno |
+| NM28-04 | Plasty: POM-C a POM-H, PA6, PA66, PA6 G, PE-HD, PE 500, PE 1000 a jeho zelené kluzné druhy (S green), PP, PVC, PTFE, PEEK, PET, PC, PMMA, ABS, PVDF, PSU, PEI, plněné sklem a uhlíkem | hustota, pevnost, tažnost, modul, teplota použití, nasákavost, tření, tvrdost; rozdíl POM-C a POM-H výslovně | otevřeno |
+| NM28-05 | Spékané materiály: železo, ocel, nerez, bronz, slinuté karbidy, keramika; pórovitost a napuštění olejem | třídy podle ISO 5755 a DIN 30910, hustota z pórovitosti, pevnost, použití (pouzdra, filtry, ozubená kola) | otevřeno |
+| NM28-06 | Kovy: pevnost, mez kluzu, tažnost, modul, tepelné zpracování, svařitelnost, obrobitelnost; letecké oceli a slitiny | hodnoty podle tloušťky a stavu z normy; pevnostní výpočet je bere odtud | otevřeno (hustoty leteckých slitin hotové) |
+| NM28-07 | Okno „Materiály a převody“: hledání podle kteréhokoli označení, porovnání vedle sebe, filtr podle vlastností, vložení do dílu, razítka a kusovníku | průchod na počítači i na mobilu | otevřeno |
+| NM28-08 | Text a MCP: `materiál hledat`, `materiál převod 11 523 na JIS`, `převod tvrdost 45 HRC`, `převod drsnost Ra 1,6` | agent dostane hodnotu, zdroj a omezení; zkouška naslepo | otevřeno |
+
+Pořadí: 01 a 02, pak 03, 04, 05, 06; okno a text průběžně s každým bodem.
+
 ## Materiály, chemie a stavba hmoty (MF28, zadání majitele 31. 12. 2026) – po LT28
 
 | Bod | Co | Hotovo, když | Stav |
