@@ -11,7 +11,7 @@ import { parseTurboLine, type GoalId, type TurboCmd } from "@/cad/w28stroje/pars
 import { askTurbo, type TurboView } from "@/cad/w28stroje/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofBox, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, selectCls, Toggle } from "./ui";
 
 /** povrch otevřeného dílu dodá aplikace, lopatky se v něm změří ve vlákně */
@@ -88,6 +88,7 @@ export function TurboPanel({ run, part, doc, onClose }: { run: (line: string) =>
         {view && (
           <div className={a.busy ? "opacity-50" : ""}>
             <VerdictBox v={view.verdict} mark={{ "data-turbo-verdict": "" }} />
+            <ProofBox proof={view.proof} />
             {view.picture && <div data-turbo-picture className="mt-1.5 overflow-hidden rounded border border-[#dde3ea] bg-white [&>svg]:h-auto [&>svg]:w-full" dangerouslySetInnerHTML={{ __html: view.picture }} />}
           </div>
         )}

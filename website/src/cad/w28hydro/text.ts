@@ -222,6 +222,7 @@ export function hydStepKv(r: HydSequence, j: HydSteps): string {
   return kv([
     ["steps", r.rows.length],
     ["done", r.done ? "yes" : "no"],
+    ["p", num(j.s.p / 1e5, 2, "bar")],
     ["cycle", num(r.done ? r.time : undefined, 4, "s")],
     ["sequence", j.steps.map(stepText).join(",")],
     ["t.start", r.rows.map((x) => num(x.from, 4)).join(",") + "s"],

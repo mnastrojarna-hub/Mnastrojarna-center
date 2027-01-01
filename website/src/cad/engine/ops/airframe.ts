@@ -2,7 +2,8 @@
 import { tr } from "../../i18n";
 import { breathe } from "../../w28rychlost/breathe";
 import { checkCraft } from "../../w28drak/check";
-import type { Craft } from "../../w28drak/craft";
+import type { Craft, RealEngine } from "../../w28drak/craft";
+import { findEngine, measureEngine, seatEngines } from "../../w28drak/engine-asm";
 import { outfit } from "../../w28drak/outfit";
 import { parseCraft } from "../../w28drak/parse";
 import { buildCraft } from "../../w28drak/solids";
@@ -12,7 +13,7 @@ import { ensureLeaves } from "../asm-status";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
 import { checkClashes, clashFindings, ctxOut } from "./clash";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayKv, sayProof, type OpHandler } from "./util";
 
 export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const r = runOf(ctx);
@@ -22,9 +23,20 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const { clash } = cmd;
   if (cmd.op === "build") {
     craft = cmd.craft;
+    const seated: string[] = [];
+    if (craft.pods.some((p) => p.asm)) {
+      await flush(ctx); // sestava motoru mohla vzniknout v tomtéž běhu
+      const real = new Map<string, RealEngine>();
+      for (const p of craft.pods) if (p.asm && !real.has(p.asm)) {
+        const e = findEngine(ctx.ws, p.asm, craft.name);
+        real.set(p.asm, measureEngine(e, await ensureLeaves(ctx.ws, ctx.host.kernel, e, asmHooks(ctx)), (k) => ctx.ws.asm.cache.get(k)));
+        await breathe();
+      }
+      seated.push(...seatEngines(craft, (n) => real.get(n)!));
+    }
     checkCraft(craft);
     const more = outfit(craft);
-    notes = more.notes;
+    notes = [...seated, ...more.notes];
     const doc = buildCraft(craft, more);
     await flush(ctx);
     r.currentBody = null;
@@ -50,6 +62,7 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   }
   setLastReport(rep);
   sayKv(ctx, airframeKv(rep), ...airframeLines(rep));
+  sayProof(ctx, "airframe", airframeKv(rep));
   const v = judge(rep);
   const why = v.text.replace(/^[^:]+: /, "");
   if (v.state === "bad") coded(ctx, "airframe.fail", { args: [why] });

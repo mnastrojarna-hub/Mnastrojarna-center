@@ -2,8 +2,9 @@
  * LT28-07 – z popisu draku běžné díly MCADu: skici řezů, šablonování, dutina, válce. Nic se nepeče do sítě, každý díl jde
  * dál upravovat. Díly jsou kreslené na svém místě v letadle; pohyblivé části otáčí až poloha komponenty kolem jejich osy.
  */
-import { emptyAssembly, eulerXYZ, partComponent } from "../assembly";
-import { tr } from "../i18n";
+import { asmComponent, emptyAssembly, eulerXYZ, partComponent } from "../assembly";
+import { subOrigin } from "../asm-refresh";
+import { dictOf, tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
 import { ribPts, rootOf, sparPts, sparsOf } from "./box";
@@ -14,6 +15,10 @@ import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 /** skupina dílů ve výpisu hmotností; zapíše se ke komponentě */
 export type Group = "body" | "wing" | "tail" | "ctrl" | "pod" | "engine" | "gear" | "sys" | "cabin" | "mass";
 export const groupName = (g: Group): string => ({ body: tr("Trup"), wing: tr("Křídlo"), tail: tr("Ocasní plochy"), ctrl: tr("Kormidla a klapky"), pod: tr("Gondoly a stojiny"), engine: tr("Motory"), gear: tr("Podvozek"), sys: tr("Soustavy"), cabin: tr("Kabina"), mass: tr("Zadané hmoty") })[g];
+const GROUPS: Record<Group, string> = { body: "Trup", wing: "Křídlo", tail: "Ocasní plochy", ctrl: "Kormidla a klapky", pod: "Gondoly a stojiny", engine: "Motory", gear: "Podvozek", sys: "Soustavy", cabin: "Kabina", mass: "Zadané hmoty" };
+/** celek podle názvu skupiny v kterémkoli jazyce (drak uložený česky a otevřený anglicky) */
+export const groupOf = (name: string | undefined): Group | undefined =>
+  name ? (Object.keys(GROUPS) as Group[]).find((g) => [GROUPS[g], dictOf("en")[GROUPS[g]], dictOf("de")[GROUPS[g]]].includes(name)) : undefined;
 /** id prvku, který dělá dutinu: co odebral, by v plném dílu zůstalo (výpis plné a skutečné hmotnosti) */
 export const HOLLOW = "dutina";
 
@@ -217,6 +222,28 @@ function engineDoc(p: Pod): Feature[] {
   return k.f;
 }
 
+/** obrys podrobného motoru pod stojinou; síť dílů leží nejvýš o MESH uvnitř skutečné plochy */
+const MESH = 6;
+const ridgeOf = (p: Pod, e: NonNullable<Pod["real"]>, xa: number, xb: number): V2[] => {
+  const q = e.top.map(([x, r]): V2 => [p.at[0] + x, r + MESH]).filter(([x]) => x >= xa && x <= xb);
+  if (q.length < 2) throw new Error(tr("drak: {0}", tr("motor „{0}“ nemá pod stojinou žádný obrys; zkontroluj, že jeho osa je X a vstup je vpředu", p.id)));
+  return q;
+};
+/** sklon strany horního obalu bodů nad místem `x`: rovina na ní leží nejblíž obrysu a nikde ho neprotne */
+export function leanOf(p: V2[], x: number): number {
+  const hull: V2[] = [];
+  for (const c of [...p].sort((a, b) => a[0] - b[0])) {
+    while (hull.length > 1) {
+      const [a, b] = hull.slice(-2);
+      if ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) < 0) break;
+      hull.pop();
+    }
+    hull.push(c);
+  }
+  const i = Math.max(1, hull.findIndex((h) => h[0] >= x));
+  return (hull[i][1] - hull[i - 1][1]) / (hull[i][0] - hull[i - 1][0]);
+}
+
 /** stojina mezi gondolou a křídlem: svislá souměrná plocha seříznutá pláštěm gondoly a spodkem křídla */
 function pylonDoc(c: Craft, p: Pod, y: number): Feature[] | null {
   const f = c.surfs.find((s) => s.kind === "wing");
@@ -240,9 +267,9 @@ function pylonDoc(c: Craft, p: Pod, y: number): Feature[] | null {
     return [e.le[0] + u * e.chord, y + (y < 0 ? -v : v) * 0.045 * (xb - xa), e.le[2] + e.p(u, false)[1]];
   }));
   const roof = seat(under, (under[11][2] - under[2][2]) / (under[11][0] - under[2][0]), (under[17][2] - under[5][2]) / (under[17][1] - under[5][1]), 2, -1);
-  // dolní konec: rovina těsně nad hřbetem gondoly
-  const ridge = Array.from({ length: 21 }, (_, i): V3 => [xa + ((xb - xa) * i) / 20, y, p.at[2] + (lerp(COWL, Math.min(1, (xa + ((xb - xa) * i) / 20 - p.at[0]) / p.len)) * p.d) / 2]);
-  const floor = seat(ridge, (ridge[20][2] - ridge[0][2]) / (xb - xa), 0, 2, 1);
+  // dolní konec: rovina těsně nad hřbetem gondoly nebo nad změřeným obrysem podrobného motoru
+  const ridge = p.real ? ridgeOf(p, p.real, xa, xb).map(([x, r]): V3 => [x, y, p.at[2] + r]) : Array.from({ length: 21 }, (_, i): V3 => [xa + ((xb - xa) * i) / 20, y, p.at[2] + (lerp(COWL, Math.min(1, (xa + ((xb - xa) * i) / 20 - p.at[0]) / p.len)) * p.d) / 2]);
+  const floor = seat(ridge, p.real ? leanOf(ridge.map((q) => [q[0], q[2]]), (xa + xb) / 2) : (ridge[20][2] - ridge[0][2]) / (xb - xa), 0, 2, 1);
   const k = new Maker();
   slab(k, st, stations(c, st), 0, 0, top - z0, () => ({ k: "front", to: 1 }), 1, tr("Stojina"), undefined, [floor, roof]);
   return k.f;
@@ -461,11 +488,16 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
   }
   for (const p of c.pods) {
     const ys = p.at[1] ? [p.at[1], -p.at[1]] : [0];
-    const cowl = podDoc(p);
-    const core = p.engine && !c.engines ? engineDoc(p) : null;
+    const real = p.real;
+    if (p.asm && !real) throw new Error(tr("drak: {0}", tr("sestava motoru „{0}“ není změřená", p.asm)));
+    const cowl = real ? null : podDoc(p);
+    const core = !real && p.engine && !c.engines ? engineDoc(p) : null;
+    const origin = real && subOrigin(real.doc);
     for (const y of ys) {
       const at = { position: [p.at[0], y, p.at[2]] as Vec3 };
-      put(tr("Gondola {0}", p.id), cowl, "pod", { color: "#9aa7b5", at });
+      // podrobný motor: táž podsestava dvakrát, v souboru i v kontrole průniků jednou
+      if (real) comps.push({ ...asmComponent(real.doc, { position: [p.at[0] - real.x0, y, p.at[2]] }, { fixed: true, group: groupName("engine"), origin }), id: `k${comps.length + 1}` });
+      if (cowl) put(tr("Gondola {0}", p.id), cowl, "pod", { color: "#9aa7b5", at });
       if (core) put(tr("Motor {0} (náhradní tvar)", p.id), core, "engine", { massEach: p.engine, color: "#6c6d6f", at });
       const py = pylonDoc(c, p, y);
       if (py) put(side(y > 0 ? 1 : -1, tr("Stojina {0}", p.id)), py, "pod", { color: "#8f9cab" });

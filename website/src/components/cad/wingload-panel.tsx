@@ -5,11 +5,11 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
-import { CASE_HEAD, caseRows, lastLoad, loadJudge, loadLimits, loadLines, loadSvg, setLastLoad, SPAN_HEAD, spanRows, sparLines, type LoadReport } from "@/cad/w28zatizeni/text";
+import { CASE_HEAD, caseRows, lastLoad, loadJudge, loadKv, loadLimits, loadLines, loadSvg, setLastLoad, SPAN_HEAD, spanRows, sparLines, type LoadReport } from "@/cad/w28zatizeni/text";
 import { parseCraft } from "@/cad/w28drak/parse";
 import { quiet } from "@/cad/w28hlaseni/quiet";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, selectCls, Toggle } from "./ui";
 
@@ -103,6 +103,7 @@ export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřenéh
           <div ref={box} data-wingload-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             {old && <p className="mt-1 text-[11.5px] text-amber-900">{tr("Zadání se změnilo; výsledek platí pro předchozí.")}</p>}
             <VerdictBox v={loadJudge(res.rep.r)} mark={{ "data-wingload-verdict": "" }} />
+            <ProofOf kind="wingload" kv={loadKv(res.rep)} />
             <div data-wingload-picture className="mt-1.5 overflow-hidden rounded border border-[#dde3ea] bg-white [&>svg]:mx-auto [&>svg]:h-auto [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
             {res.rep.r.box && (
               <div data-wingload-part className="mt-2 rounded border border-[#dde3ea] px-2 py-1.5">

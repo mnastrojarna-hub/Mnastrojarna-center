@@ -20,6 +20,7 @@ import { BIG_FACES } from "./mesh-budget";
 import { meshTolerance } from "./fastbool";
 import { buildPairMesh, meshDistance, meshGap, type DistHint, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
 import { noteBug } from "./w28hlaseni/quiet";
+import { nearFacesGap } from "./w28rychlost/near-faces";
 
 type Shape = r.Shape3D;
 type Oc = any;
@@ -178,6 +179,16 @@ function meshOf(key: string, body: Shape, level: Level, fresh = true): PairMesh 
   return out;
 }
 
+/** síť L2 jediné plochy dílu (near-faces.ts), ne jemnější než `atLeast` */
+function faceMesh(key: string, info: Info, face: unknown, atLeast: number): PairMesh | null {
+  const flat = (meshCache.get(`${key}|1`)?.triangles ?? 0) < 1.5 * (meshCache.get(`${key}|0`)?.triangles ?? 0);
+  const t0 = Date.now();
+  const out = meshCopy({ wrapped: face } as Shape, Math.max(atLeast, deflOf(info.diag, 2) / (flat ? 12 : 3.5)), info);
+  pairGapStats.meshMs2 += Date.now() - t0;
+  pairGapStats.tris2 += out?.triangles ?? 0;
+  return out;
+}
+
 function meshCopy(body: Shape, defl: number, info: Info): PairMesh | null {
   const oc = r.getOC() as Oc;
   const t0 = Date.now();
@@ -288,6 +299,13 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
   if (near && g1.d > 0) {
     const margin = a1.err + b1.err;
     const d = meshDistance(a1, b1, m, margin / 8, undefined, margin);
+    // nejdřív síť jen o málo jemnější než mezera (ocasní plocha u trupu: 0,4 mm místo 0,06 mm), pak nejjemnější
+    const near2 = (defl: number) => nearFacesGap({ body: a, whole: a1, mesh: (f) => faceMesh(ka, ia, f, defl) }, { body: b, whole: b1, mesh: (f) => faceMesh(kb, ib, f, defl) }, m);
+    const fine = d > margin / 8 ? (near2(d / 10) ?? near2(0)) : null;
+    if (fine) {
+      pairGapStats.separated2++;
+      return { separated: true, ...fine };
+    }
     const a2 = d > margin / 8 ? meshOf(ka, a, 2, freshA) : null;
     const b2 = a2 ? meshOf(kb, b, 2, freshB) : null;
     const g2 = a2 && b2 ? meshGap(a2, b2, m, undefined, cap) : null;

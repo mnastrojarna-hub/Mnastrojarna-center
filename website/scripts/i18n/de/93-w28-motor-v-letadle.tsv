@@ -1,0 +1,17 @@
+Gondola a motor	Gondel und Triebwerk
+motor „{0}“ nemá pod stojinou žádný obrys; zkontroluj, že jeho osa je X a vstup je vpředu	Triebwerk „{0}“ hat unter dem Pylon keinen Umriss; prüfe, dass seine Achse X ist und der Einlauf vorn liegt
+Motor {0} je podrobná sestava „{1}“: {2} kusů, {3} kg, průměr {4} m, délka {5} m; gondola je její součástí	Triebwerk {0} ist die detaillierte Baugruppe „{1}“: {2} Stück, {3} kg, Durchmesser {4} m, Länge {5} m; die Gondel gehört dazu
+platnost tvaru jádro nekontrolovalo u {0} kusů s velmi mnoha plochami (různých dílů {1}): {2}	der Kern hat die Form von {0} Stück mit sehr vielen Flächen nicht geprüft ({1} verschiedene Teile): {2}
+Podrobný motor vložíte z vlastní sestavy: otevřete ji v další záložce a vyberte ji tady.	Für ein detailliertes Triebwerk öffnen Sie seine Baugruppe in einem weiteren Tab und wählen sie hier.
+sestava „{0}“	Baugruppe „{0}“
+sestava motoru „{0}“ je prázdná; nejdřív do ní vlož díly	Triebwerksbaugruppe „{0}“ ist leer; füge zuerst Teile ein
+sestava motoru „{0}“ má neplatné nebo nezměřené díly: {1}	Triebwerksbaugruppe „{0}“ hat ungültige oder nicht gemessene Teile: {1}
+sestava motoru „{0}“ nemá žádné těleso	Triebwerksbaugruppe „{0}“ hat keinen Körper
+sestava motoru „{0}“ není kolem osy X; otoč a posuň ji tak, aby osa motoru byla osa X a vstup vzduchu byl na menším X	Triebwerksbaugruppe „{0}“ liegt nicht um die X-Achse; drehe und verschiebe sie so, dass die Triebwerksachse X ist und der Einlauf beim kleineren X liegt
+sestava motoru „{0}“ není otevřená; nejdřív ji otevři, pak postav drak. Otevřené sestavy: {1}	Triebwerksbaugruppe „{0}“ ist nicht geöffnet; öffne sie zuerst und baue dann das Flugwerk. Geöffnete Baugruppen: {1}
+sestava motoru „{0}“ není změřená	Triebwerksbaugruppe „{0}“ ist nicht gemessen
+sestava motoru „{0}“ obsahuje letadlo „{1}“, nejde vložit sama do sebe	Triebwerksbaugruppe „{0}“ enthält das Flugzeug „{1}“; sie kann nicht in sich selbst eingefügt werden
+Sestava se vloží celá i se svou gondolou, motor se nezmenšuje. Osa motoru musí být osa X a vstup vpředu; poloha výš je střed vstupu. Průměr, délka a hmotnost se změří.	Die Baugruppe wird ganz mit ihrer eigenen Gondel eingefügt, das Triebwerk wird nicht skaliert. Die Triebwerksachse muss X sein, der Einlauf vorn; die Position oben ist die Einlaufmitte. Durchmesser, Länge und Masse werden gemessen.
+Soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, závěsy motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku. Tah a spotřeba v letu jsou z oběhu zadaného u motorů, ne z podrobné sestavy.	Systeme und Cockpit sind vereinfachte Formen an ihrem Platz. Die Masse von Leitungen, Zylindern und Kästen ist aus den Maßen geschätzt; Leitungs- und Zylinderdurchmesser sind keine Auslegung. Nicht gezeichnet sind Leitungen durch den Pylon zum Triebwerk, Triebwerksaufhängungen, kurze Zuleitungen zu den Zylindern, Klappenantrieb und Fahrwerkseinzug. Schub und Verbrauch im Flug stammen aus dem angegebenen Kreisprozess, nicht aus der detaillierten Baugruppe.
+za slovo sestava patří název otevřené sestavy motoru v uvozovkách, třeba: sestava "Motor"	nach dem Wort baugruppe steht der Name der geöffneten Triebwerksbaugruppe in Anführungszeichen, zum Beispiel: baugruppe "Triebwerk"
+zjednodušené, podle rozměrů	vereinfacht, nach Maßen

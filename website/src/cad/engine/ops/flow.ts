@@ -5,7 +5,7 @@ import { solveCylinder } from "../../w28potrubi/cylinder";
 import { solvePipe } from "../../w28potrubi/flow";
 import { cylKv, cylLines, pipeKv, pipeLines, verdictOf } from "../../w28potrubi/text";
 import { withTube } from "../../w28potrubi/tube";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const flowOp: OpHandler<"flow"> = async (op, ctx) => {
   const { cmd } = op;
@@ -16,6 +16,7 @@ export const flowOp: OpHandler<"flow"> = async (op, ctx) => {
   if (cmd.k === "cylinder") {
     const r = solveCylinder(cmd.in);
     sayKv(ctx, cylKv(r, cmd.in), ...cylLines(r, cmd.in));
+    sayProof(ctx, "flow", cylKv(r, cmd.in));
     const v = verdictOf(r.checks);
     return say(v.state, v.text);
   }
@@ -24,6 +25,7 @@ export const flowOp: OpHandler<"flow"> = async (op, ctx) => {
   const r = solvePipe(t.in);
   if (t.note) r.notes.unshift(t.note);
   sayKv(ctx, pipeKv(r), ...pipeLines(r, t.in));
+  sayProof(ctx, "flow", pipeKv(r));
   const v = verdictOf(r.checks);
   say(v.state, v.text);
   if (!cmd.chart) return;

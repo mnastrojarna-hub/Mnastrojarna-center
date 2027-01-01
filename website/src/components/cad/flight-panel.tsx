@@ -13,7 +13,7 @@ import { parseFlightLine, type FlightCmd } from "@/cad/w28let/parse";
 import { signalName } from "@/cad/w28let/result";
 import { askFlight } from "@/cad/w28let/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
-import { VerdictBox } from "./sim-verdict";
+import { ProofBox, VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
 import { useDrawn } from "./use-drawn";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "./ui";
@@ -76,7 +76,7 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
             {EXAMPLES.map((k) => <option key={k} value={k}>{exampleName(k)}</option>)}
           </select>
         </Field>
-        {cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-flight-verdict": "" }} /></div>}
+        {cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-flight-verdict": "" }} /><ProofBox proof={a.view.proof} /></div>}
         <div className="py-1.5"><Segmented value={set.craft ? "craft" : set.own ? "own" : "sample"} options={[{ v: "sample", l: tr("Ukázkové") }, { v: "craft", l: tr("Z draku") }, { v: "own", l: tr("Vlastní") }]} onChange={(v) => patch({ own: v === "own", craft: v === "craft", ...(v === "craft" && !set.craft ? { h: "3000", speed: "" } : {}) })} /></div>
         {set.craft && (
           <div data-flight-craft className="rounded border border-[#dde3ea] px-2 pb-1.5">

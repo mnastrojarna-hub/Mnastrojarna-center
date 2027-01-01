@@ -13,11 +13,11 @@ import { NORMAL, slice, sliceRange, streams, toFlow, toModel, valueAt, type Slic
 import type { Quality, TunnelOut, V3 } from "@/cad/w28tunel/job";
 import { tunnelLine, type TunnelCmd } from "@/cad/w28tunel/parse";
 import { bodyOf, DESK, mediumOf, paOf, PHONE, runTunnel, TunnelInput, tunnelReq, type Medium } from "@/cad/w28tunel/request";
-import { judge, n3, pascal, tunnelLimits, tunnelNotes, tunnelRows, tunnelWhy } from "@/cad/w28tunel/text";
+import { judge, n3, pascal, tunnelKv, tunnelLimits, tunnelNotes, tunnelRows, tunnelWhy } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
 import { calm, flowLayer } from "./w28tunel/flow-layer";
 
@@ -194,6 +194,7 @@ export function TunnelPanel({ doc, run: say, onView, onFit, onClose }: { doc: Ca
         {res && v && body && !stale && !busy && (
           <div ref={result} data-tunnel-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             <VerdictBox v={v} mark={{ "data-tunnel-verdict": "" }} />
+            <ProofOf kind="tunnel" kv={tunnelKv(res.r, res.cmd, res.m, v)} />
             <table className="mt-1.5 w-full text-[12px]">
               <tbody>
                 {tunnelRows(res.r, res.cmd, res.m).map(([a, b]) => (

@@ -2,6 +2,7 @@
 import type { CadLang } from "../i18n";
 import type { MeshData, Vec3 } from "../types";
 import { linearColors } from "../w28pevnost/picture";
+import { proofsOf } from "../w28protokol/proof";
 import type { PneuView } from "../w28pneu/view";
 import { BED } from "./layers";
 import { COLORS, PrintInput, printJob, type PrintIn, type PrintOut } from "./job";
@@ -20,7 +21,7 @@ export function solvePrint(q: PrintIn): PrintOut {
 export function viewPrint({ q, width }: PrintReq): PrintView {
   const r = solvePrint(q);
   const t = reportPrint(r);
-  return { verdict: t.verdict, head: [], rows: t.rows, facts: t.facts.slice(r.small.length), notes: t.notes, poses: t.poses, picture: platePicture(r, width), map: r.map, at: r.at, bed: r.set.bed, fits: r.fit.ok, small: r.small, seen: { held: r.layers.held > 0 || r.tips > 0, bridged: r.layers.bridged > 0 } };
+  return { verdict: t.verdict, proof: proofsOf("print", t.kv), head: [], rows: t.rows, facts: t.facts.slice(r.small.length), notes: t.notes, poses: t.poses, picture: platePicture(r, width), map: r.map, at: r.at, bed: r.set.bed, fits: r.fit.ok, small: r.small, seen: { held: r.layers.held > 0 || r.tips > 0, bridged: r.layers.bridged > 0 } };
 }
 const noLines = { lines: new Float32Array(0), edgeGroups: new Int32Array(0) };
 /** obarvený model tam, kde je nakreslený */

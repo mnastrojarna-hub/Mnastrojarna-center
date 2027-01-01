@@ -138,7 +138,9 @@ cad-w28-stroje
 cad-w28-tisk
 cad-w28-elektronika
 cad-w28-drak
+cad-w28-motor-v-letadle
 cad-w28-soucinitele
 cad-w28-zatizeni
 cad-soft-pick
 cad-w28-klikani
+cad-w28-protokol

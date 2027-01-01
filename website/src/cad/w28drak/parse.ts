@@ -83,7 +83,7 @@ const WORDS: Record<string, string[]> = {
   dihedral: ["vzepeti", "dihedral", "v-stellung", "vstellung"], twist: ["krouceni", "twist", "schrankung"], from: ["od", "from", "von"], to: ["do", "to", "bis"],
   defl: ["vychylka", "deflection", "ausschlag"], lim: ["meze", "limits", "grenzen"], engine: ["motor", "engine", "triebwerk"], n: ["kola", "wheels", "rader"], wheel: ["kolo", "wheel", "rad"],
   web: ["stojina", "web", "steg"], cap: ["pasnice", "cap", "gurt"], tip: ["konec", "tip", "ende"], rib: ["zebra", "ribs", "rippen"], str: ["podelniky", "stringers", "stringer"],
-  leg: ["noha", "leg", "bein"], legkg: ["hmotnost", "mass", "masse"], up: ["zasunuty", "zasunuto", "retracted", "eingefahren"], pair: ["soumerne", "pair", "symmetrisch"], rings: ["rezy", "sections", "schnitte"], pts: ["body", "points", "punkte"], rm: ["bez", "without", "ohne"],
+  leg: ["noha", "leg", "bein"], legkg: ["hmotnost", "mass", "masse"], up: ["zasunuty", "zasunuto", "retracted", "eingefahren"], pair: ["soumerne", "pair", "symmetrisch"], rings: ["rezy", "sections", "schnitte"], pts: ["body", "points", "punkte"], asm: ["sestava", "assembly", "baugruppe"], rm: ["bez", "without", "ohne"],
 };
 
 type Tok = { raw: string; f: string; q?: boolean };
@@ -339,6 +339,7 @@ export function parseCraft(text: string, bare = false): Craft {
           else if (w === "len") p.len = q.num("len", 150, 30_000);
           else if (w === "skin") p.skin = q.num("len", 0.5, 50);
           else if (w === "engine") p.engine = q.num("kg", 0, 50_000);
+          else if (w === "asm") p.asm = q.name() || q.bad(tr("za slovo sestava patří název otevřené sestavy motoru v uvozovkách, třeba: sestava \"Motor\""));
           else unknown();
         }
         put(c.pods, p);

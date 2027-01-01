@@ -1,6 +1,7 @@
 /** Společné pro obsluhy operací: zápis řádků protokolu konzole + záznamů reportu za právě prováděnou operaci. */
 import type { AsmEnvOptions } from "../asm-env";
 import type { CodeEntryInit, Code } from "../codes";
+import { proofLines, proofsOf, type CalcKind } from "../../w28protokol/proof";
 import type { OpCtx, OpHandler, OpKind } from "./registry";
 
 export type { OpCtx, OpHandler, OpKind };
@@ -27,6 +28,14 @@ export function sayKv(ctx: OpCtx, kv: string, ...texts: string[]): void {
 export function sayKvAs(ctx: OpCtx, doc: string | undefined, kv: string, ...texts: string[]): void {
   if (ctx.log) ctx.log.push(ctx.line, opKind(ctx), texts, doc, kv);
   else ctx.report.measure(ctx.line, opKind(ctx), kv, { ...(doc !== undefined ? { doc } : {}), detail: texts.join("\n") });
+}
+
+/** LT28-01: protokol ověřeného výsledku za výpočtem (`= L<n> proof …`) – hodnota, nejistota, ověřený rozsah, stav; `kv` = řádek výsledku */
+export function sayProof(ctx: OpCtx, kind: CalcKind, kv: string, doc: string | undefined = ctx.run.doc?.name): void {
+  for (const p of proofsOf(kind, kv)) {
+    if (ctx.log) ctx.log.push(ctx.line, "proof", proofLines(p), doc, p.kv);
+    else ctx.report.measure(ctx.line, "proof", p.kv, { ...(doc !== undefined ? { doc } : {}), detail: proofLines(p).join("\n") });
+  }
 }
 
 /**

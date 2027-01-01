@@ -13,7 +13,7 @@ import { schemeSvg } from "@/cad/w28soustava/picture";
 import { askSystem } from "@/cad/w28soustava/view";
 import { wordOf, type Word } from "@/cad/w28soustava/words";
 import { AnswerView, More, useAnswer } from "./motion-answer";
-import { VerdictBox } from "./sim-verdict";
+import { ProofBox, VerdictBox } from "./sim-verdict";
 import { Field, FloatPanel, inputCls, selectCls } from "./ui";
 
 /** hmotnost z otevřeného dílu doplní aplikace */
@@ -78,7 +78,7 @@ export function SystemPanel({ run, fill, onClose }: { run: (line: string) => unk
           </select>
         </Field>
         {got.scheme && <div data-system-scheme onClick={pickEl} className={`${svg} ${phone ? "[&>svg]:max-w-none" : "[&>svg]:max-w-full"}`} dangerouslySetInnerHTML={{ __html: got.scheme }} />}
-        {got.cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-system-verdict": "" }} /></div>}
+        {got.cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-system-verdict": "" }} /><ProofBox proof={a.view.proof} /></div>}
         <ol className="mt-1.5 space-y-1">
           {rows.map((r) => {
             const kind = wordOf(r.text.trim().split(/\s+/)[0]);
