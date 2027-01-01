@@ -12,7 +12,12 @@ export type V2 = [number, number];
 export type SurfKind = "wing" | "htail" | "vtail";
 /** úsek od předchozího řezu: délka po rozpětí, tětiva na konci, šíp náběžné hrany, vzepětí, kroucení na konci (+ = náběžná hrana nahoru) */
 export type Seg = { len: number; chord: number; sweep: number; dihedral: number; twist: number; foil: string };
-export type Surf = { kind: SurfKind; at: V3; chord: number; foil: string; twist: number; skin: number; segs: Seg[] };
+/**
+ * Nosná kostra plochy: přední a zadní nosník v % hloubky, stojina, pásnice u kořene a na konci (šířka × tloušťka, kolmo k nosníku),
+ * žebra po rozteči. Podélníky se do modelu nekreslí, jen se s nimi počítá (rozteč a plocha jednoho).
+ */
+export type Box = { front: number; rear: number; web: number; cap: [number, number]; tip: [number, number]; rib: { pitch: number; t: number }; str?: { pitch: number; A: number } };
+export type Surf = { box?: Box; kind: SurfKind; at: V3; chord: number; foil: string; twist: number; skin: number; segs: Seg[] };
 export type CtrlKind = "flap" | "aileron" | "elevator" | "rudder";
 /** od–do v procentech délky plochy, hloubka v procentech tětivy, výchylka + = odtoková hrana dolů (směrovka doleva) */
 export type Ctrl = { id: string; kind: CtrlKind; on: SurfKind; from: number; to: number; depth: number; defl: number; min: number; max: number; /** stěna; 0 = poloviční proti ploše, na které je */ skin: number };

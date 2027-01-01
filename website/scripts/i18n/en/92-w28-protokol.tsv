@@ -1,3 +1,10 @@
+Únava křídla	Wing fatigue
+vyvážený let, tuhé křídlo, poryv jako ustálený násobek	trimmed flight, rigid wing, gust as a steady load factor
+skříň křídla bez otvorů a spojů	wing box without holes and joints
+bez zvlnění potahu, známé meze materiálu, rychlost v mezích výpočtu	no skin buckling, known material limits, speed within the calculation limits
+integrace poryvu s neustáleným vztlakem	gust integration with unsteady lift
+výpočet pevnosti dílu nosníku	strength calculation of the spar part
+odhad zatížení z jednoho letu a součet poškození	load estimate for one flight and damage summation
 Allieviho vzorec	Allievi formula
 Asynchronní motor v obvodu	Induction motor in a circuit
 bez sálání a tání	no radiation or melting

@@ -243,6 +243,16 @@ const LIST = {
     refs: [ref("outline-integral", "w28drak/kernel", "křídlo: plná i skutečná hmotnost", tr("integrace obrysu křídla")), ref("tube", "w28drak/kernel", "trup jako válec", tr("vzorce trubky"))],
     out: (k) => (k.get("invalid") !== "0" ? "invalid" : undefined),
   }),
+  wingload: (): Spec => ({
+    title: tr("Zatížení křídla"), keys: ["root.M", "root.V", "vm", "tip"],
+    assume: [["rigid-static", tr("vyvážený let, tuhé křídlo, poryv jako ustálený násobek")], ["closed-box", tr("skříň křídla bez otvorů a spojů")]],
+    range: ["reliable=yes", tr("bez zvlnění potahu, známé meze materiálu, rychlost v mezích výpočtu")], dev: 6,
+    refs: [ref("uniform-beam", "w28zatizeni/wing", "rovnoměrné zatížení rovného křídla", tr("vzorce pro nosník")), ref("gust-unsteady", "w28zatizeni/wing", "zmírnění poryvu souhlasí", tr("integrace poryvu s neustáleným vztlakem")), ref("solid-model", "w28zatizeni/kernel", "drak s nosníky", tr("výpočet pevnosti dílu nosníku"))],
+  }),
+  "wingload.life": (): Spec => ({
+    title: tr("Únava křídla"), keys: ["life", "life.low"], assume: [["block-spectrum", tr("odhad zatížení z jednoho letu a součet poškození")]],
+    range: ["none", tr("žádný, srovnání s nezávislým výpočtem chybí")], refs: [],
+  }),
   aero: (): Spec => ({
     title: tr("Součinitele letounu"), keys: ["CL", "CD", "Cm", "CL.a", "margin"], err: own("grid.err"), assume: [["vortex-lattice", tr("tenké plochy, proud se neodtrhává")], ["friction-estimate", tr("tření podle hladké desky")]],
     range: ["alpha=alpha.ok;mach<mach.crit", tr("náběh bez odtržení a pod kritickým Machovým číslem")], dev: 4,

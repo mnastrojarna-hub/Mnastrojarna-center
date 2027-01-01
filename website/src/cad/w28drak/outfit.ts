@@ -12,7 +12,7 @@ import { DUCT, lerp, pieces, rearOf, rootReach } from "./solids";
 export type Part = { name: string; f: Feature[]; group: "engine" | "sys" | "cabin"; kg: number; color: string; material?: string; at?: { position: Vec3; rotation?: Vec3 } };
 /** kulatý otvor pro vedení */
 export type Hole = { a: V3; b: V3; r: number; /** těleso dílu; bez něj to jediné */ body?: string };
-export type Outfit = { parts: Part[]; holes: { body: Hole[]; surf: Record<string, Hole[]> }; /** co se nenakreslilo a proč */ notes: string[] };
+export type Outfit = { parts: Part[]; holes: { body: Hole[]; surf: Record<string, Hole[]>; /** celé úseky vedení ploch: otvory si z nich udělá každé žebro kostry (osa, r = poloměr otvoru) */ runs: Record<string, Hole[]> }; /** co se nenakreslilo a proč */ notes: string[] };
 
 const STEEL = 7.85e-6;
 const OIL = 0.85e-6;
@@ -277,6 +277,7 @@ function hydraulics(c: Craft, out: Outfit): void {
     pipe(tr("Vedení okruhu {0}: {1}", LET[l.id], where(l.f, l.m)), l.pts, l.id);
     l.pts.slice(1).forEach((q, i) => {
       const p = l.pts[i];
+      (out.holes.runs[`${l.f.kind}${l.m}`] ??= []).push({ a: p, b: q, r: HOLE });
       if (!i) {
         // potah trupu: jen krátký kus kolem místa, kde ho vedení protne
         let t = 0;
@@ -369,7 +370,7 @@ function cabin(c: Craft, out: Outfit): void {
 }
 
 export function outfit(c: Craft): Outfit {
-  const out: Outfit = { parts: [], holes: { body: [], surf: {} }, notes: [] };
+  const out: Outfit = { parts: [], holes: { body: [], surf: {}, runs: {} }, notes: [] };
   if (c.engines) for (const p of c.pods.filter((q) => q.engine > 0)) for (const y of p.at[1] ? [p.at[1], -p.at[1]] : [0]) out.parts.push(...engineParts(p, y));
   if (c.systems) hydraulics(c, out);
   if (c.cabin) cabin(c, out);

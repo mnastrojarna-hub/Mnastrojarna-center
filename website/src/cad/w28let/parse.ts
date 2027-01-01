@@ -594,7 +594,7 @@ export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
     job: { plane: p, want, wind, dT, ...(earth ? { earth } : {}), ground, time: time || (!phase && lively ? (wired?.pilot ? 90 : 30) : 0), moves, fail, ...(wired ? { rig: wired } : {}), ...(phase ? { phase } : {}) },
   };
 }
-const known = (): string => tr("známé jsou: {0}", "h V cas mach vz alpha beta phi theta psi gamma p q r nz thrust fuel N1 e a rud f thr pA Me Fe ec");
+const known = (): string => tr("známé jsou: {0}", "h V cas mach vz alpha beta phi theta psi gamma p q r nz CL CD thrust fuel N1 e a rud f thr pA Me Fe ec");
 /** nohy nesou podíl hmotnosti podle polohy těžiště */
 export function shares(p: Plane): Leg[] {
   const xs = p.gear.map((l) => l.at[0]);

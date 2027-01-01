@@ -77,6 +77,20 @@ describe("příkaz let", () => {
     expect(e.verdict.state).toBe("warn");
     expect(e.r.checks.find((c) => c.id === "attitude")?.state).toBe("warn");
   });
+  it("součinitele vztlaku a odporu v čase sedí se silami z násobku", () => {
+    const d = go("let ukázka; výškovka skok -1° v 1 s po 5 s; čas 12 s; sleduj CL CD");
+    const { sim } = d.r.flight!;
+    const row = (t: number) => (k: string) => sim.rows[sim.ts.findIndex((x) => x >= t)][sim.slot(k)];
+    expect(row(0)("L.CL")).toBeCloseTo(d.r.trim!.CL, 6);
+    expect(row(0)("L.CD")).toBeCloseTo(d.r.trim!.CD, 6);
+    for (const t of [0, 11.9]) {
+      const q = row(t);
+      const [al, CL, CD] = ["alpha", "CL", "CD"].map((k) => q(`L.${k}`));
+      const nz = (q("L.qS") * (CL * Math.cos(al) + CD * Math.sin(al))) / (q("L.mass") * 9.80665);
+      expect(Math.abs(nz / q("L.nz") - 1)).toBeLessThan(0.02);
+    }
+    expect(d.lines.join("\n")).toMatch(/součinitel odporu.*0,0\d{2}/);
+  });
   it("vzlet a přistání: délky, dráha, tvrdost dosednutí", () => {
     const t = go("let ukázka; vzlet; klapky 15°; dráha 1500 m");
     expect(key(t.kv, "rotate.s")).toBeLessThan(key(t.kv, "liftoff.s"));

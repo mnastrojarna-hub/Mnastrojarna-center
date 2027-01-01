@@ -89,7 +89,7 @@ describe("drak: sestava a vážení", () => {
   it("díly obou stran, osy kormidel a smysl výchylek", () => {
     const c = parseCraft('ukázka; klapka "Klapka vnější" výchylka 30');
     const d = buildCraft(c);
-    expect(d.components!.length).toBe(38);
+    expect(d.components!.length).toBe(44);
     expect(d.generator).toMatchObject({ kind: "airframe" });
     const flap = d.components!.filter((x) => /Klapka vnější/.test(x.name));
     expect(flap.length).toBe(2);

@@ -2,6 +2,7 @@
 import * as r from "replicad";
 import { beforeAll, describe, expect, it } from "vitest";
 import { realKernel } from "../w26drobnosti/real-run";
+import { strengthOf } from "./job";
 import { tetMesh, vol6, type Surface, type TetMesh, type V3 } from "./mesh";
 import { solveModes } from "./modes";
 import { solveStatic, type Mat } from "./solve";
@@ -134,5 +135,55 @@ describe("pevnost", { timeout: 120_000 }, () => {
     expect(free.free).toBe(true);
     expect(free.modes[0].f / beam(4.73, 6)).toBeGreaterThan(0.975);
     expect(free.modes[0].f / beam(4.73, 6)).toBeLessThan(1.01);
+  });
+});
+
+describe("tenké stěny a hrany", () => {
+  type Q = [number, number];
+  /** hranol podél X z obrysu v rovině YZ (trojúhelníky čel zadané), pootočený kolem X */
+  const prism = (o: Q[], caps: number[][], L: number, area: number, turn = 0) => {
+    const [c, s] = [Math.cos(turn), Math.sin(turn)];
+    const n = o.length;
+    const v = [0, L].flatMap((x) => o.flatMap(([a, b]) => [x, a * c - b * s, a * s + b * c]));
+    const t: number[] = [];
+    const f: number[] = [];
+    for (const [a, b, d] of caps) t.push(a, d, b, n + a, n + b, n + d), f.push(0, 1);
+    let side = 0;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      t.push(i, j, n + j, i, n + j, n + i);
+      f.push(2 + i, 2 + i);
+      side += L * Math.hypot(o[j][0] - o[i][0], o[j][1] - o[i][1]);
+    }
+    return { v, t, f, volume: area * L, area: 2 * area + side };
+  };
+  const TEE: [Q[], number[][]] = [[[-25, 0], [-1, 0], [1, 0], [25, 0], [25, 8], [1, 8], [1, 32], [-1, 32], [-1, 8], [-25, 8]], [[0, 1, 8], [0, 8, 9], [1, 2, 5], [1, 5, 8], [2, 3, 4], [2, 4, 5], [8, 5, 6], [8, 6, 7]]];
+  const pull = (s: ReturnType<typeof prism>, f: V3, nu = 0.33, size = 3) => strengthOf(s, { mat: { E: 70_000, nu, rho: 2700 }, supports: [{ faces: [0] }], loads: { force: [{ faces: [1], f }] }, size } as never).stat!;
+  const [N, A, L] = [34_286, 448, 60];
+
+  it("tah pásnice se stojinou: hrany nejsou sražené a mimo vetknutí je všude N/A", { timeout: 120_000 }, () => {
+    const r = pull(prism(...TEE, L, A), [N, 0, 0]);
+    expect(Math.abs(r.u.v / ((N * L) / (70_000 * A)) - 1)).toBeLessThan(0.02);
+    expect(r.clear!.v / (N / A)).toBeGreaterThan(0.99);
+    expect(r.clear!.v / (N / A)).toBeLessThan(1.1);
+    expect(r.chip).toBeUndefined();
+  });
+  it("pootočený profil: kde síť hranu srazí, výsledek to řekne", { timeout: 120_000 }, () => {
+    const tee: Q[] = [[-20, 0], [-4, 0], [4, 0], [20, 0], [20, 8], [4, 8], [4, 24], [-4, 24], [-4, 8], [-20, 8]];
+    const r = pull(prism(tee, TEE[1], L, A, 0.4), [N, 0, 0], 0.33, 4);
+    expect(Math.abs(r.u.v / ((N * L) / (70_000 * A)) - 1)).toBeLessThan(0.1);
+    if (r.clear!.v > 1.15 * (N / A)) expect(r.chip).toBe(true);
+  });
+  it("prostý tah a vetknutý nosník z obdélníku: posun a napětí podle vzorců", { timeout: 120_000 }, () => {
+    const bar = prism([[-5, -10], [5, -10], [5, 10], [-5, 10]], [[0, 1, 2], [0, 2, 3]], 200, 200);
+    const t = pull(bar, [20_000, 0, 0], 0.33, 4);
+    expect(Math.abs(t.u.v / ((20_000 * 200) / (70_000 * 200)) - 1)).toBeLessThan(0.02);
+    // b 10, výška 20: I = b·h³/12; průhyb F·L³/3EI a smyk 1,2·F·L/GA
+    const b = pull(bar, [0, 0, 500], 0.33, 4);
+    const I = (10 * 20 ** 3) / 12;
+    const w = (500 * 200 ** 3) / (3 * 70_000 * I) + (1.2 * 500 * 200 * 2 * 1.33) / (70_000 * 200);
+    expect(Math.abs(b.u.v / w - 1)).toBeLessThan(0.02);
+    expect(b.clear!.v / ((500 * 200 * 10) / I)).toBeGreaterThan(0.9);
+    expect(b.clear!.v / ((500 * 200 * 10) / I)).toBeLessThan(1.05);
   });
 });

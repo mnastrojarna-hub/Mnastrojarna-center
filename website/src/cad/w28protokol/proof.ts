@@ -43,6 +43,7 @@ const CALCS = {
   channel: () => ["channel"],
   airframe: () => ["airframe"],
   aero: () => ["aero"],
+  wingload: (k) => ["wingload", k.get("life") === "unverified" && "wingload.life"],
   print: () => ["print.support", "print.mass"],
 } satisfies Calcs;
 export type CalcKind = keyof typeof CALCS;

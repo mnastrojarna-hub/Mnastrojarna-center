@@ -21,7 +21,7 @@ Baterie 1	Batterie 1
 Baterie 2	Batterie 2
 Celé letadlo jako sestava: drak, dva motory rozkreslené podle oběhu, hydraulika s válci kormidel, elektřina, podvozek a pilotní kabina.	Das ganze Flugzeug als Baugruppe: Flugwerk, zwei nach dem Kreisprozess gezeichnete Triebwerke, Hydraulik mit Ruderzylindern, Elektrik, Fahrwerk und Cockpit.
 Celé letadlo: i motory, soustavy a kabina	Ganzes Flugzeug: mit Triebwerken, Systemen und Cockpit
-čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, triebwerke, systeme, cockpit, beispiel, komplett
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, holme, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, triebwerke, systeme, cockpit, beispiel, komplett
 Čerpadlo	Pumpe
 Deska přístrojů	Instrumententafel
 dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m	durch das Gebläse der Gondel „{0}“ gehen höchstens etwa {1} kg/s, das Triebwerk braucht {2}; Gondeldurchmesser auf mindestens {3} m vergrößern
@@ -90,3 +90,5 @@ Vedení okruhu {0}: {1}	Leitung von Kreis {0}: {1}
 Volant	Steuerhorn
 zadání motoru patří do hranatých závorek, třeba: {0}	die Triebwerksangaben gehören in eckige Klammern, zum Beispiel: {0}
 Letadlo z otevřeného draku, {0} t, s motory z jeho zadání.	Flugzeug aus dem geöffneten Flugwerk, {0} t, mit Triebwerken aus seinen Angaben.
+součinitel vztlaku	Auftriebsbeiwert
+součinitel odporu	Widerstandsbeiwert

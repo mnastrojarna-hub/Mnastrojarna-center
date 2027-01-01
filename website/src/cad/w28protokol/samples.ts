@@ -9,7 +9,7 @@ import type { CalcKind } from "./proof";
  */
 type Why = "calc" | "doc" | "model" | "drawing" | "info" | "geometry" | "output";
 export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
-  flow: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", airframe: "calc", aero: "calc", print: "calc",
+  flow: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", airframe: "calc", aero: "calc", wingload: "calc", print: "calc",
   doc: "doc", open: "doc", new: "doc", meta: "doc", job: "doc", cloud: "doc", issue: "doc", view: "doc", strict: "doc", select: "doc", pop: "doc",
   features: "model", feature: "model", entities: "model", constraints: "model", dims: "model", sketchOn: "model", body: "model", library: "model", insert: "model", edit: "model", asm: "model", surf: "model", functional: "model",
   drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", info: "info", reference: "info",
@@ -19,6 +19,8 @@ export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
 const TUBE = ['nový díl "Trubka"', "materiál S355", "válec 30 60", "díra 20 skrz v 0 0"];
 const BAR = ['nový díl "Konzola"', "materiál S355", "kvádr 100 20 10"];
 const WING = 'drak "Zkušební křídlo"; křídlo v 0 0 0 hloubka 300 profil 2412 stěna 1; úsek 900 hloubka 180 šíp 10';
+
+const BONES = 'drak "Zkušební letoun"; trup délka 7 m průměr 1,1 m příď 1,4 m záď 3,6 m stěna 2; křídlo v 2,2 m 0,3 m -0,3 m hloubka 1,5 m profil 2415 nastavení 2 stěna 1; úsek 4,5 m hloubka 1,1 m šíp 3 vzepětí 5 kroucení -2 profil 2412; nosníky 22 62 stojina 2 pásnice 50 8 konec 25 3 žebra 400 1 podélníky 130 60; vop v 6 m 0,05 m 0,2 m hloubka 0,8 m profil 0010 stěna 1; úsek 1,5 m hloubka 0,55 m šíp 10; hmota "Posádka a motor" 620 kg v 2,1 m 0 0; bez kolizí';
 
 /** druh operace → výpočet (`calc=`) → řádky; poslední řádek ho počítá */
 export const SAMPLES: { [K in CalcKind]: Partial<Record<CalcId, string[]>> } = {
@@ -76,5 +78,9 @@ export const SAMPLES: { [K in CalcKind]: Partial<Record<CalcId, string[]>> } = {
   channel: { channel: [...TUBE, "proudění voda 20 vstup 1 průtok 1 l/min výstup 2 rychle"] },
   airframe: { airframe: [WING] },
   aero: { aero: ["součinitele náběh 3 mach 0,5 výška 6000 m; ukázka"] },
+  wingload: {
+    wingload: [BONES, 'zatížení VC 90 m/s VD 115 m/s materiál "EN AW-2024-T3"'],
+    "wingload.life": [BONES, 'zatížení VC 90 m/s VD 115 m/s materiál "EN AW-2024-T3" lety 5000'],
+  },
   print: { "print.support": ["nový díl \"Vzorek\"", "kvádr 60 40 20", "tisk struna podložka 220x220x250 materiál petg"], "print.mass": ['nový díl "Vzorek"', "kvádr 60 40 20", "tisk struna podložka 220x220x250 materiál petg"] },
 };
