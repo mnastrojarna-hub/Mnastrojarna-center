@@ -20,3 +20,6 @@ learning curves (right on the gate questions after each pass over the traffic):
 21:40:40 trivia no memory: probe and gate questions 3000 right 54.6 | traffic 10000 right 56.5 | left unanswered 0 | pieces per second 104.6 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "Childe Harold's Pilgrimage", "Childe Harold's"], ["Which Latin phrase, that translates literall
 disk: used 469T of 693T
 21:40 start base_q17   [25 min since the start]
+21:47:59 nq untrained, right on probe and gate questions: memory|1000 10.8 memory|3000 11.2 plain 10.3 memory|10000 13.9 random|10000 9.3 gold|10000 20.8
+21:54:47 trivia untrained, right on probe and gate questions: memory|1000 22.9 memory|3000 23.7 plain 21.0 memory|10000 26.2 random|10000 20.5 gold|10000 27.2
+21:54 start tune_q17_read_1000   [39 min since the start]
