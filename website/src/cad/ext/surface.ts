@@ -27,6 +27,7 @@ import { solidFromClosedFace } from "../surf-geom";
 import type { BoolMode, CadDoc, PlaneName, Vec3 } from "../types";
 import { registerExt, setExtTool, type ExtBuildCtx, type Shape, type SketchF } from "./registry";
 import { noteBug } from "../w28hlaseni/quiet";
+import { assertThickened, edgeTolerance } from "../w28nalezy/thicken-check";
 
 type OC = any;
 const oc = (): OC => r.getOC() as OC;
@@ -714,6 +715,7 @@ registerExt({
     if (shell instanceof r.Face && sewn.freeEdges === 0) return applySolid(ctx, fixSolid(thickClosedFace(shell, t)), str(d.mode, "add") as BoolMode, true);
     const o = oc();
     const mk = new o.BRepOffsetAPI_MakeThickSolid();
+    const before = edgeTolerance(shell);
     let solid: r.AnyShape;
     try {
       mk.MakeThickSolidBySimple(shell.wrapped, t);
@@ -725,7 +727,9 @@ registerExt({
       mk.delete();
     }
     if (!r.isShape3D(solid) || !(Math.abs(r.measureVolume(solid)) > 1e-6)) throw new Error(tr("Zesílení nevytvořilo objem – zkuste menší tloušťku."));
-    return applySolid(ctx, fixSolid(solid), str(d.mode, "add") as BoolMode, true);
+    const thick = fixSolid(solid);
+    assertThickened(shell, before, free, thick, t);
+    return applySolid(ctx, thick, str(d.mode, "add") as BoolMode, true);
   },
 });
 

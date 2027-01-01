@@ -4137,7 +4137,7 @@ Jen vývojová kopie ze zdrojového repozitáře na skutečnou adresu neposílá
   nedostane ✓ a později ✗.**
 - Stav má čtyři oddělené úrovně: **přijato** (ℹ) → **vznik prvku** (✗ \`feature.failed\`, když stavitel selže) → **účinek
   booleovské operace** proti nástroji („úběr 352,1 mm³ (>99 % nástroje)“, „přidáno 2000 mm³ (celý nástroj)“; žádný účinek =
-  ⚠) → **konečné těleso** („těleso platné“, „2 těles, platná“, „žádné objemové těleso“, nebo „těleso nezkontrolováno (důvod)“).
+  ⚠) → **konečné těleso** („těleso platné“ po přesné kontrole, „těleso zběžně platné“ po rychlé, „2 těles, platná“, „žádné objemové těleso“, nebo „těleso nezkontrolováno (důvod)“).
   Řádek výsledku je nese všechny: \`✓ Díra 1 (hole) · úběr 125,7 mm³ (12 % nástroje) · těleso platné\`; JSON má totéž
   strojově v \`entries[].data.levels\` (\`built\`, \`effect {op, level: none|partial|full|changed, dV_mm3, tool_mm3}\`,
   \`body {solids, free, valid: true|false|"unchecked"}\`).
@@ -4145,8 +4145,9 @@ Jen vývojová kopie ze zdrojového repozitáře na skutečnou adresu neposílá
   nekontroluje vůbec (těleso se měří ze sítě). Prvek bez kontroly **není ✓**, ale ℹ \`feature.unchecked\` s důvodem; řádek D
   a \`= status\` pak mají \`valid=unchecked\` (jinak \`solids=N valid=1|0\`) a prvek se nepočítá do prvního čísla \`feat=\`
   (✓), ale do \`unchecked=N\`. Plochy mimo objemová tělesa (volné plochy, pláště vedle tělesa) hlásí \`free=N\`.
-- Po stavbě proběhne **rychlá** kontrola platnosti (BRepCheck; odchylka hran od ploch jen v několika bodech) – řádek Geometrie
-  ve \`stav\` končí „· rychlá kontrola“. **Přesnou** kontrolu (odchylka počítaná přesně) spustí \`kontrola přesně\` (EN \`check
+- Po stavbě proběhne u výsledného tělesa do 400 ploch přesná kontrola platnosti (do 4 s; vadu dostane prvek, u kterého vznikla),
+  jinak jen **rychlá** (BRepCheck; odchylka hran od ploch jen v několika bodech) – řádek Geometrie ve \`stav\` pak končí
+  „· rychlá kontrola“ a prvky mají „těleso zběžně platné“. Mezikroky se kontrolují rychle. **Přesnou** kontrolu (odchylka počítaná přesně) spustí \`kontrola přesně\` (EN \`check
   exact\`, DE \`prüfen genau\`; v aplikaci čip „platné · rychlá kontrola“ ve stavovém řádku) a sama proběhne před exportem
   STEP / BREP do 400 ploch („✓ těleso: přesná kontrola platnosti … – platné“, vada = ⚠ \`geom.exact-invalid\`, nad limit ℹ
   s důvodem). Výsledek platí pro tutéž geometrii: Geometrie pak končí „· přesná kontrola“, řádek D nese \`vcheck=exact\`
@@ -4939,7 +4940,7 @@ MCAD/1 OK lines=5 ops=5 err=0 warn=0 note=2 t=0.1
 = L3 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9LboQwEAWvEr11RzIwJKSvMEd…(288chars) mode=link exp=2026-11-30 view=model pw=0 bytes=188 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
 = L4 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBO…(288chars) mode=link exp=2026-12-20 view=model pw=0 bytes=188 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
 = L5 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBO…(288chars) ok=1 mode=link exp=2026-12-20 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
-D "Konzola" part feat=1/0/0 V=48cm3 m=0.377kg bbox=80x50x12 solids=1 valid=1
+D "Konzola" part feat=1/0/0 V=48cm3 m=0.377kg bbox=80x50x12 solids=1 valid=1 vcheck=exact
 O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb77JRHsNb-BhKLlxL6ir1hgpuCHqP4KZ_7fuX9tJ1Qz8QqtMbGGuwuoBgwwzeIDEe0EsuKXxK8vI8iwWhasoueHBL8LIqGG_BP8IiIKxSNDlZwAjzqbuqlK-kGTxucPZw6sXW4QP_8_r7Y9NTA0L5jgd5D3cQsnsoeBwMdYaadiLEkF0546MhQ2YizOqLJrXgqyxZ6fwBhtcb9mnf_wA exp=2026-12-20 mode=link
 Σ docs=1 V=48cm3 m=0.377kg files=0 share=link t=0.1
 \`\`\`
@@ -5269,6 +5270,41 @@ obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10
 - Strojově navíc \`part=\` (stav součástky), \`part.p=\` (ztráta), \`logic=\`, \`state=\`, \`gain=\`, \`f.low=\`, \`f.high=\`.
 - Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
   asynchronního motoru v čase zatím neumí.
+
+## Soustava v čase (\`soustava …\`)
+
+**\`soustava jméno = druh údaje; …; čas 2 s\`** (EN \`system\`, DE \`system\`; v aplikaci Nástroje › Analýza › Výpočty › Soustava v čase)
+počítá řízení, mechaniku, hydraulické a pneumatické válce, motory a obvody v jednom výpočtu. Ovlivňují se navzájem: síla zátěže jde
+do tlaku válce, moment do proudu motoru.
+
+- **Zápis:** prvky odděluje středník, na pořadí nezáleží, velikost písmen ve jménech nerozhoduje. Signál z jiného prvku se bere jménem:
+  \`e = w - M.x\`, \`y = 3 * u\`, \`a = M.x > 50 mm\`. U tělesa je \`.x\` poloha, \`.v\` rychlost, \`.a\` zrychlení; u válce navíc \`.pa\`, \`.pb\`, \`.ps\` tlaky
+  (přetlak) a \`.F\` síla tlaku; u motoru \`.i\`, \`.u\`, \`.M\`; u pružiny, tlumiče a síly \`.F\`; u obvodu \`O.u.B\` napětí uzlu, \`O.i.R1\` proud, \`O.M1\` motor.
+- **Jednotky:** signály z mechaniky mají jednotku, proto ji pište i k žádané hodnotě: \`w = skok 100 mm\`. Chybějící nebo cizí jednotku příkaz odmítne.
+  Regulátor počítá v základních jednotkách (m, rad, m/s, rad/s, Pa, N), zesílení P 400 je tedy 400 N na metr odchylky.
+- **Regulátor:** \`pid e P … I … D …\` nebo \`P … Ti … Td …\`, \`meze -10 10\` (integrál se při omezení zastaví), \`filtr 5 ms\` pro derivaci,
+  \`vzorek 10 ms\` pro číslicový regulátor.
+- **Hmota z modelu:** \`M = hmota díl "Píst"\`, \`R = setrvačník díl "Hřídel" osa z\` vezme hmotnost nebo moment setrvačnosti (osa těžištěm) z otevřeného dílu,
+  ze součásti otevřené sestavy, a bez názvu z celého otevřeného dokumentu.
+- **Převody:** \`převod M 10\` (výstup se točí 10× pomaleji), \`šroub M stoupání 5 mm\`, \`pastorek M poloměr 30 mm\`, \`páka V rameno 80 mm\` (platí do 15°).
+  Jsou tuhé a bez vůle; ztráty zadejte třením.
+- **Válce:** \`V = hydraulika servo …\`, \`hydraulika válec …\`, \`pneumatika válec …\` se stejnými údaji jako samostatné příkazy a k tomu \`řízení u\`:
+  1 vysouvá, −1 zasouvá, 0 stojí; \`počátek 100\` je výchozí poloha v mm. Síla na píst je zvláštní prvek: \`Z = síla V -5 kN\`.
+- **Cíl a mez:** \`cíl M.x 100 mm ±2 % do 1 s přejezd 5 %\` a \`mez V.pa nejvýš 250 bar nejméně 0 bar\`. Bez nich je závěr NEPOSOUZENO.
+
+\`\`\`mcad
+soustava w = skok 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = hmota 2 kg; K = pružina M 200 N/m; F = síla M u; čas 2 s; cíl M.x 100 mm do 1.5 s
+soustava w = skok 1500 ot/min; e = w - M.v; u = pid e P 0.2 I 10 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; z = skok -0.1 Nm v 0.2 s; Zt = moment M z; čas 0.5 s; graf
+soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar řízení u počátek 100; čas 2 s; cíl V.x 300 mm ±1 mm
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`system.fail\`, výhrada \`system.warn\`; strojově
+  \`y1="M.x" y1.end y1.min y1.max\`, \`goal1.settle\`, \`goal1.over\`, \`energy.in\`, \`energy.loss\`, \`energy.stored\`, \`reliable\`.
+- Výsledek nese **bilanci energie** (dodáno = ztráty + uloženo; \`energy.miss\` je nesoulad jako poměr) a odhad přesnosti \`num.error\`.
+  Přes 0,5 %, resp. 1 %, nebo mimo rozsah tabulky je \`reliable=no\` a výsledek je jen orientační.
+- **Algebraická smyčka** (blok závisí sám na sobě bez integrálu nebo zpoždění) se řeší v každém kroku a výsledek ji jmenuje. Nemá-li
+  jednoznačné řešení, příkaz ji odmítne; pomůže filtr nebo zpoždění do smyčky.
+- Nepočítá: pohyb ve více osách, vůli v převodech, vypínání jističů, asynchronní motor a polovodiče v obvodu.
 
 ## Potrubí a hydraulika (\`potrubí …\`, \`hydraulika válec …\`)
 

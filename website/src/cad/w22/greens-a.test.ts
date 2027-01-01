@@ -382,7 +382,7 @@ sestava vazba vzdálenost "Přidržovač" spodní "Deska A" horní hodnota 20`,
     await runReport(ws, 'nový díl "Export"\nkvádr 20 10 10', hostOf());
     const without = await short(ws, "export step bez kontroly");
     expect(con).not.toMatch(/✓ kontrola STEP/);
-    expect(without).not.toMatch(/check=/);
+    expect(without).not.toMatch(/\bcheck=/);
     const withCheck = await short(ws, "export step");
     expect(con).toMatch(/✓ kontrola STEP/);
     expect(withCheck).toMatch(/^F step "Export\.step" \d+B check=ok rev=r·[0-9a-f]{6}/m);

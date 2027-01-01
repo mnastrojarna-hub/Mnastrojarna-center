@@ -49,6 +49,14 @@ const b64 = (b: Uint8Array): string => {
   return btoa(s);
 };
 
+/** která pole nástroje volající poslal: jen jména ze seznamu, hodnoty ani neznámá jména ne */
+const FIELDS = ["brief", "part", "parts", "script", "commands", "file", "dir", "name", "author", "drawing_number", "out", "lang", "query", "code", "task"];
+const fieldsOf = (args: Json) => {
+  const sent = Object.keys(args ?? {});
+  const unknown = sent.filter((k) => !FIELDS.includes(k)).length;
+  return ` | pole: ${FIELDS.filter((k) => sent.includes(k)).join(",") || "žádné"}${unknown ? ` +${unknown} neznámých` : ""}`;
+};
+
 export function makeServer(o: ServerOptions): (req: Request) => Promise<Response> {
   const now = o.now ?? (() => Date.now());
   const site = (o.site ?? SITE).replace(/\/$/, "");
@@ -107,7 +115,7 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
     if (name === "kontrola_zapisu" || (name === "otevrit" && r.structured.issues)) {
       if (typeof args.script === "string") reporter.check(name, r.check ?? (await checkScript(args.script, lang)));
     } else if (name === "hledat") reporter.auto("friction", "mcp.help-miss", `mcp hledat: ${shapeOfMessage(String(args.query ?? ""), "").slice(0, 80)}`, "nápověda najde zápis", "nic nenalezeno");
-    else if (name !== "nahlasit") reporter.auto("friction", `mcp.${name}`, `mcp ${name}`, "nástroj splní účel", shapeOfMessage(r.text.split("\n")[0], ""));
+    else if (name !== "nahlasit") reporter.auto("friction", `mcp.${name}`, `mcp ${name}${fieldsOf(args)}`, "nástroj splní účel", shapeOfMessage(r.text.split("\n")[0], ""));
   };
   const busy = (s: number, lang: RLang): ToolOut => ({ text: `✗ ${TX[lang].busy(s)}`, structured: { ok: false, verified: false, next: TX[lang].busy(s) }, isError: true, head: { cmd: "fail", open: 0, next: TX[lang].busy(s) } });
 

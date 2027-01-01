@@ -1,0 +1,14 @@
+{0} těles, zběžně platná	{0} Körper, gültig (Schnellprüfung)
+těleso zběžně platné	Körper gültig (Schnellprüfung)
+kóta × razítko nebo tabulka	Maß × Schriftfeld oder Tabelle
+kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto	Maß auf dem Schriftfeld oder einer Tabelle: výkres uspořádat oder výkres auto
+Našla ji přesná kontrola: vadných ploch {0} z {1}{2}. Rychlá kontrola těleso pustila.	Von der genauen Prüfung gefunden: {0} von {1} Flächen fehlerhaft{2}. Die Schnellprüfung ließ den Körper durch.
+Plochu nelze zesílit na {0} mm: má ostrou hranu a odsazené stěny se na ní nepotkají (mezera {1} mm) – těleso by mělo špatný tvar.	Die Fläche lässt sich nicht auf {0} mm aufdicken: an einer scharfen Kante treffen sich die versetzten Wände nicht (Spalt {1} mm) – der Körper hätte eine falsche Form.
+Plochu nelze zesílit na {0} mm: na straně tloušťky je ohnutá na poloměr {1} mm a stěna by protnula sama sebe.	Die Fläche lässt sich nicht auf {0} mm aufdicken: auf der Dickenseite ist sie auf Radius {1} mm gebogen und die Wand würde sich selbst durchdringen.
+Zesílení dalo vadné těleso (objem {0} mm³, plocha × tloušťka {1} mm³).	Das Aufdicken ergab einen fehlerhaften Körper (Volumen {0} mm³, Fläche × Dicke {1} mm³).
+Co udělat: postav vnější a vnitřní těleso ze dvou sad profilů (vnitřní posunuté o tloušťku) a vnitřní od vnějšího odečti, nebo ostrou hranu v profilech nahraď obloukem a zmenši tloušťku.	Was tun: einen äußeren und einen inneren Körper aus zwei Profilsätzen bauen (der innere um die Dicke versetzt) und den inneren vom äußeren abziehen, oder die scharfe Kante in den Profilen durch einen Bogen ersetzen und die Dicke verringern.
+první díra {0}° od osy	erste Bohrung {0}° von der Achse
+NEPLATNÉ · přesná kontrola	UNGÜLTIG · genaue Prüfung
+Přesná kontrola platnosti proběhla sama po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	Die genaue Gültigkeitsprüfung lief nach dem Aufbau von selbst. Ein Klick wiederholt sie mit der Liste der fehlerhaften Flächen.
+vadné plochy vytvořil: {0} – změňte jeho rozměr, nebo ho nahraďte jiným prvkem	die fehlerhaften Flächen stammen von: {0} – ändern Sie dessen Maß oder ersetzen Sie es durch ein anderes Element
+díl je neplatný už v modelu, opravte ho	das Teil ist schon im Modell ungültig, reparieren Sie es

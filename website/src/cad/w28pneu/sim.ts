@@ -35,9 +35,15 @@ export const ownMass = (c: CylSpec): number => 7850 * ((Math.PI * c.d ** 2) / 4)
 export const moving = (c: CylSpec): number => (c.mass ?? 0) + ownMass(c);
 export const deadOf = (c: CylSpec): number => c.dead ?? area(c).a * 0.008;
 
+/** hrana proporcionálního ventilu: u nuly pootevřené obě o 0,2 %, naplno při povelu 1 */
+const edge = (v: number): number => {
+  const u = Math.min(1, Math.max(-1, v));
+  return (u + Math.sqrt(u * u + 1.6e-5)) / 2;
+};
+
 export type Placed = { slide: number; a: number; b: number; spool: Spool; spec: CylSpec };
 /** soustava: společný zdroj a válce; `side` = počáteční poloha každého válce */
-export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?: number }[], s: Supply, tank0: number | undefined, v: Vary): { net: AirNet; src: number; atm: number; sup: number; cyl: Placed[] } {
+export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?: number; /** proporcionální ventil: otevření −1 až 1 odjinud (systémová simulace) */ drive?: () => number }[], s: Supply, tank0: number | undefined, v: Vary): { net: AirNet; src: number; atm: number; sup: number; cyl: Placed[] } {
   const net = new AirNet(v.heat ?? ALPHA);
   const kc = v.C ?? 1;
   const O = (o: Orifice): Orifice => ({ C: o.C * kc, b: o.b });
@@ -51,7 +57,7 @@ export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?:
     if (!s.cut && s.feed) net.link(src, sup, O(s.feed));
   }
   const p0 = tank0 ?? P;
-  const cyl = cyls.map(({ spec: c, side, from }): Placed => {
+  const cyl = cyls.map(({ spec: c, side, from, drive }): Placed => {
     const { a: A, b: B } = area(c);
     const out = side === "out";
     const sp = c.spring;
@@ -92,12 +98,15 @@ export function build(cyls: readonly { spec: CylSpec; side: "in" | "out"; from?:
         gate = net.volume(half, skin, p, undefined, S * c.stroke);
         net.link(gate, port, pipe);
       }
-      net.link(sup, gate, V, { open: (t) => spool.open(pa, t) });
-      net.link(gate, atm, V, { open: (t) => spool.open(ar, t) });
+      const open = (q: Path, t: number): number => (drive ? edge(q === 0 || q === 3 ? drive() : -drive()) : spool.open(q, t));
+      net.link(sup, gate, V, { open: (t) => open(pa, t) });
+      net.link(gate, atm, V, { open: (t) => open(ar, t) });
       return chamber;
     };
-    const a = sidePort(1, out ? p0 : PATM, 0, 1, c.throttle?.in === undefined ? undefined : c.throttle.in);
-    const b = sp ? atm : sidePort(-1, out ? PATM : p0, 2, 3, c.throttle?.out);
+    // proporcionální ventil v nule: obě komory na polovině rozdílu tlaků, píst drží tření
+    const mid = drive && !sp ? PATM + (p0 - PATM) / 2 : undefined;
+    const a = sidePort(1, mid ?? (out ? p0 : PATM), 0, 1, c.throttle?.in === undefined ? undefined : c.throttle.in);
+    const b = sp ? atm : sidePort(-1, mid === undefined ? (out ? PATM : p0) : Math.min(p0, (mid * A - PATM * (A - B)) / B), 2, 3, c.throttle?.out);
     return { slide, a, b, spool, spec: c };
   });
   return { net, src, atm, sup, cyl };

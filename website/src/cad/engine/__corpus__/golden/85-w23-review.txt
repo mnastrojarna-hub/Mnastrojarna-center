@@ -59,7 +59,7 @@ Varování výkresu: oblastní úprava Z2 „cernit“ (F4): rozsah 0–400 mm p
 Dokument: „Deska“ · díl · materiál 1.2379 (hustota podle: Ocel) · prvků 2 (2 ✓, 0 ✗)
 Popisy ploch (2): F3 úprava tepelná „62+2 HRC“ · F4 úprava povrchová „cernit“
 Rozměry: 100 × 60 × 12 mm (X 0…100, Y 0…60, Z 0…12) · objem 71,24 cm³ · ploch 7 · hran 15
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 72000 mm³ · těleso platné – 100 × 60 × 12 mm, new, roh [0; 0; 0]
  2. Díra 1 [hole, id #] ✓ úběr 763,4 mm³ (5 % nástroje) · těleso platné – Ø9 skrz v [50; 30; 12], osa Z

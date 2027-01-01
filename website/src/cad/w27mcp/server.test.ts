@@ -245,6 +245,14 @@ describe("hlášení", () => {
     expect(shapeOf('díra 12 v 5 5 název "Abc"')).toBe('díra # v # # název "*"');
     expect(shapeOf("zakázka začít model Tajfun Praha 7")).toBe("zakázka začít model * * #");
   });
+  it("odmítnutý nástroj nahlásí, která pole přišla, bez hodnot a neznámých jmen", async () => {
+    const { call, sent, later } = setup();
+    await call("check_interferences", { file: "/home/Tajfun/a.step" });
+    await call("check_interferences", { Tajfun: "1" });
+    await Promise.all(later);
+    expect(sent.map((s) => s.p_report.operation)).toEqual(["mcp check_interferences | pole: file", "mcp check_interferences | pole: žádné +1 neznámých"]);
+    expect(JSON.stringify(sent)).not.toContain("Tajfun");
+  });
   it("skript, klíč, kód ani odkaz se nedostanou do hlášení ani do výpisu serveru", async () => {
     const out: unknown[] = [];
     const spies = (["log", "info", "warn", "error", "debug"] as const).map((k) => vi.spyOn(console, k).mockImplementation((...a) => void out.push(a)));

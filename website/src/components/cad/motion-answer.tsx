@@ -36,7 +36,7 @@ export function useAnswer<C>(cmd: C | null, line: string, ask: (cmd: C, signal: 
   return "err" in got.out ? { view: null, err: got.out.err, busy: got.line !== line } : { view: got.out, err: null, busy: got.line !== line };
 }
 /** závěr, tabulka, graf, předpoklady a zápis do protokolu; `mark` = předpona značek pro zkoušky */
-export function AnswerView({ a, mark, line, graph, onGraph, run }: { a: Answer; mark: "pneu" | "hydro"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown }) {
+export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Answer; mark: "pneu" | "hydro" | "system"; /** řádek příkazu i se slovem graf */ line: string; graph: boolean; onGraph: (v: boolean) => void; run: (line: string) => unknown; /** závěr už okno ukazuje nahoře */ top?: boolean }) {
   const [sent, setSent] = useState("");
   const { view, err, busy } = a;
   const d = (s: string) => ({ [`data-${mark}-${s}`]: "" });
@@ -46,7 +46,7 @@ export function AnswerView({ a, mark, line, graph, onGraph, run }: { a: Answer; 
       {line && err && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}
       {line && view && (
         <div {...d("result")} className={busy ? "opacity-50" : ""}>
-          <VerdictBox v={view.verdict} mark={d("verdict")} />
+          {!top && <VerdictBox v={view.verdict} mark={d("verdict")} />}
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-[11.5px] tabular-nums">
               {view.head.length > 0 && <thead><tr>{view.head.map((h, i) => <th key={i} className={`border-b border-[#dde3ea] px-1.5 py-1 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>}

@@ -27,8 +27,8 @@ import zlib from "node:zlib";
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = path.join(ROOT, "src");
 const ENTRY = path.join(SRC, "cad/w27mcp/server.ts");
-/** strop nástěnky Supabase pro jednu funkci je 5 MB; rezerva na růst návodu */
-export const MAX_BYTES = 4_800_000;
+/** limit Supabase je 5 MB včetně režie: 4,67 mil. B prošlo, 4,78 mil. B server odmítl (413) – strop musí být pod tím */
+export const MAX_BYTES = 4_500_000;
 export const PUBLIC_URL = "https://www.mnastrojarna.cz/cad/mcp/server.mjs";
 const STUB = /^(replicad|replicad-opencascadejs|jspdf|html2canvas|canvg|dompurify|pako|pdfjs-dist|@node-projects\/acad-ts|three|occt-import-js|gsap)(\/|$)/;
 const DYN = "mcad-no-kernel";
@@ -46,16 +46,18 @@ function stringsOf(ast, out) {
 }
 
 /**
- * Dlouhé texty (návod pro agenty, dokumentace) se ve svazku nahradí odkazem do seznamu, který se stlačí se slovníky.
+ * Texty (návod pro agenty, dokumentace, hlášky) od 30 znaků se ve svazku nahradí odkazem do seznamu, který se stlačí se slovníky.
  * Šablona s `${…}` zůstane, vymění se jen její dlouhé textové úseky.
  */
-function liftTexts(code, ast, min = 1200) {
+function liftTexts(code, ast, min = 30) {
   const texts = [];
+  const index = new Map();
   const cuts = [];
   const lift = (n, value, wrap) => {
     if (typeof value !== "string" || value.length < min) return;
-    cuts.push({ from: n.start, to: n.end, to_: wrap(`globalThis.__mcadText[${texts.length}]`) });
-    texts.push(value);
+    let at = index.get(value);
+    if (at === undefined) index.set(value, (at = texts.push(value) - 1));
+    cuts.push({ from: n.start, to: n.end, to_: wrap(`__mT[${at}]`) });
   };
   const walk = (n, key) => {
     if (!n || typeof n !== "object") return;
@@ -145,10 +147,14 @@ export async function bundleRemote(o = {}) {
   if (res.imports.filter((x) => x !== DYN).length || code.includes(DYN)) throw new Error(`svazek nesmí nic importovat: ${[...res.imports, ...bad].slice(0, 5).join(", ")}`);
   // hostitel bez `process` (Edge runtime): kód čte jen nepovinné proměnné prostředí
   // slovníky a dlouhé texty stlačené (na třetinu) – rozbalí se jednou při startu
-  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify({ d: packed, t: lifted.texts })), { level: 9 }).toString("base64");
+  // český klíč je uložený jednou pro oba jazyky a překlady leží hned u něj (menší a lépe se stlačí)
+  const rows = [...new Set([...Object.keys(packed.en), ...Object.keys(packed.de)])].map((k) => [k, packed.en[k] ?? 0, packed.de[k] ?? 0]);
+  // text, který je zároveň klíčem slovníku, je v seznamu jen číslem řádku
+  const rowOf = new Map(rows.map(([k], i) => [k, i]));
+  const z = zlib.deflateRawSync(Buffer.from(JSON.stringify({ d: rows, t: lifted.texts.map((t) => rowOf.get(t) ?? t) })), { level: 9 }).toString("base64");
   code = [
     "globalThis.process??={env:{}};globalThis.process.env??={};",
-    `{const x=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());globalThis.__mcadDict=x.d;globalThis.__mcadText=x.t}`,
+    `{const x=JSON.parse(await new Response(new Blob([Uint8Array.from(atob("${z}"),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text());const d=i=>Object.fromEntries(x.d.flatMap(r=>r[i]===0?[]:[[r[0],r[i]]]));globalThis.__mcadDict={en:d(1),de:d(2)};globalThis.__mcadText=x.t.map(t=>typeof t==="number"?x.d[t][0]:t)}var __mT=globalThis.__mcadText;`,
     code,
   ].join("\n");
   const sha = crypto.createHash("sha256").update(code).digest("hex");

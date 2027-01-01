@@ -47,6 +47,8 @@ export type BodyCheck = {
   faces: number;
   /** výsledek kontroly platnosti (BRepCheck); `null` = nezkontrolováno */
   valid: boolean | null;
+  /** platnost potvrdila přesná kontrola (jen pak se píše „platné“, jinak „zběžně platné“ – MT28-17) */
+  exact?: true;
   why?: BodyUnchecked;
 };
 export type Composition = { solids: number; free: number; faces: number };
@@ -173,7 +175,7 @@ export function uncheckedText(b: Pick<BodyCheck, "why" | "faces">): string {
   return tr("kontrola se neprovedla");
 }
 
-/** text úrovně konečného tělesa: „těleso platné“, „2 tělesa, platná“, „těleso nezkontrolováno (468 ploch > 400 …)“ */
+/** text úrovně konečného tělesa: „těleso platné“ (přesná kontrola), „těleso zběžně platné“ (jen rychlá), „2 tělesa, platná“, „těleso nezkontrolováno (468 ploch > 400 …)“ */
 export function bodyText(b: BodyCheck | undefined): string {
   return bodyTextOf(b);
 }
@@ -185,6 +187,7 @@ function bodyTextOf(b: BodyCheck | undefined): string {
   if (free) return `${bodyTextOf({ ...b, free: 0 })}${free}`;
   if (b.valid === null) return (many ? tr("{0} těles, platnost nezkontrolována ({1})", b.solids, uncheckedText(b)) : tr("těleso nezkontrolováno ({0})", uncheckedText(b)));
   if (b.valid === false) return many ? tr("{0} těles, NEPLATNÁ geometrie", b.solids) : tr("těleso NEPLATNÉ");
+  if (!b.exact) return many ? tr("{0} těles, zběžně platná", b.solids) : tr("těleso zběžně platné");
   return many ? tr("{0} těles, platná", b.solids) : tr("těleso platné");
 }
 
@@ -215,7 +218,7 @@ export type LevelsData = {
   /** prvek pod posuvníkem stromu (vrácen, nestavěl se – rollback.ts) */
   rolled?: true;
   effect?: { op: EffectOp; level: EffectLevel; dV_mm3: number; tool_mm3?: number; expected_mm3?: number };
-  body?: { solids: number; free: number; valid: boolean | "unchecked"; why?: BodyUnchecked };
+  body?: { solids: number; free: number; valid: boolean | "unchecked"; /** která kontrola platnost potvrdila */ check?: "fast" | "exact"; why?: BodyUnchecked };
 };
 const r4 = (v: number) => Math.round(v * 1e4) / 1e4;
 /** strojová podoba úrovní prvku (JSON `entries[].data.levels`, stejná v cs/en/de) */
@@ -224,26 +227,33 @@ export function levelsData(s: Pick<FeatureStatus, "ok" | "effect" | "body" | "su
   const out: LevelsData = { built: s.ok !== false };
   if (s.ok === false) return out;
   if (s.effect) out.effect = { op: s.effect.op, level: s.effect.level, dV_mm3: r4(s.effect.dV), ...(s.effect.tool !== undefined ? { tool_mm3: r4(s.effect.tool) } : {}), ...(s.effect.expected !== undefined ? { expected_mm3: r4(s.effect.expected) } : {}) };
-  if (s.body) out.body = { solids: s.body.solids, free: s.body.free, valid: s.body.valid === null ? "unchecked" : s.body.valid, ...(s.body.valid === null && s.body.why ? { why: s.body.why } : {}) };
+  if (s.body) out.body = { solids: s.body.solids, free: s.body.free, valid: s.body.valid === null ? "unchecked" : s.body.valid, ...(s.body.valid ? { check: s.body.exact ? ("exact" as const) : ("fast" as const) } : {}), ...(s.body.valid === null && s.body.why ? { why: s.body.why } : {}) };
   return out;
 }
 
-export type FinalCheck = { valid?: boolean; faces: number; approx?: boolean };
+export type FinalCheck = { valid?: boolean; faces: number; approx?: boolean; /** verdikt dala přesná kontrola */ exact?: boolean };
 /**
  * Závěrečná kontrola tělesa doplní úroveň „konečné těleso“ prvkům, u kterých se po prvku nekontrolovala (`valid: null`):
  * platné těleso na konci → platné po každém takovém prvku (neplatnost by zůstala); neplatné → prvky od původce vady nesou
  * varování (`flagInvalidBody`) a jsou neplatné, prvky před ním platné; kontrola se neprovedla → zůstává `null` s důvodem.
+ * Přesná kontrola konečného tělesa (`exact`) rozhoduje i u prvků, které po prvku prošly rychlou.
  * Vrací nové pole stavů (uložené stavy stavby se nemění).
  */
 export function settleBodyChecks(status: readonly FeatureStatus[], final: FinalCheck, invalidLead?: string): FeatureStatus[] {
   let bad = false;
   return status.map((s) => {
     if (invalidLead && s.warning?.includes(invalidLead)) bad = true;
-    if (!s.body || s.body.valid !== null) return s;
+    if (!s.body) return s;
+    if (final.exact && s.body.valid && s.body.solids > 0 && (final.valid || bad)) {
+      const { exact: _e, ...b } = s.body;
+      void _e;
+      return { ...s, body: final.valid ? { ...b, exact: true } : { ...b, valid: false } };
+    }
+    if (s.body.valid !== null) return s;
     if (final.valid === undefined) return { ...s, body: { ...s.body, why: finalWhy(final), faces: final.faces } };
     const { why: _why, ...rest } = s.body;
     void _why;
-    return { ...s, body: { ...rest, valid: final.valid ? true : !bad } };
+    return { ...s, body: { ...rest, valid: final.valid ? true : !bad, ...(final.exact && final.valid ? { exact: true as const } : {}) } };
   });
 }
 

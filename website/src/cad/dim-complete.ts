@@ -2124,7 +2124,8 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   // ve spodním pohledu, ne na čárkovaných hranách horního (jako Chytré kóty); bez viditelného výskytu první
   const alongSeen = (dir: Vec3, c: Vec3, r: number) => {
     const al = views.filter((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, dir)) > 0.999);
-    return al.find((x) => arcSeen(x, c, r) !== false) ?? al[0];
+    // MT28-15: řez místo pohledu prvek před rovinou řezu nemá vůbec – přednost má pohled, kde oblouk opravdu je
+    return al.find((x) => arcSeen(x, c, r) === true) ?? al.find((x) => arcSeen(x, c, r) !== false) ?? al[0];
   };
   // pohled, kde je osa k vodorovně / svisle; přednost má pohled, kde je díra / prvek vidět shora (osa díry k pozorovateli)
   const pick = (k: number, prefer?: Vec3) => {

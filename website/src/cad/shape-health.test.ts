@@ -341,11 +341,13 @@ describe("skoro-dotyk se nezaokrouhluje", () => {
     const a = await build(f.make(withDefaults(f, {})));
     expect(a.status.every((s) => s.ok && !s.warning)).toBe(true);
     expect(a.metrics!.solids).toBe(1);
-    expect(a.metrics!.volume).toBeCloseTo(867.589, 2);
+    // ramena navazují tečně na konce drátu (MT28-17): objem = průřez × délka drátu (n + úhel/360 závitů + 2 ramena po 30)
+    const wire = (d: number, D: number, n: number) => (Math.PI / 4) * d * d * ((n + 0.25) * Math.hypot(Math.PI * (D - d), 1.05 * d) + 60);
+    expect(a.metrics!.volume).toBeCloseTo(wire(2, 16, 5), 1);
     // d3 D24 n3: s tolerancí u každé operace zbylo jen jedno rameno (212 mm³)
     const b = await build(f.make(withDefaults(f, { d: 3, D: 24, n: 3 })));
     expect(b.status.every((s) => s.ok && !s.warning)).toBe(true);
-    expect(b.metrics!.volume).toBeCloseTo(1816.84, 1);
+    expect(b.metrics!.volume).toBeCloseTo(wire(3, 24, 3), 1);
   });
 
   // vlna 22 (bod 22a, G2): řez se provede a těleso je platné (smysl testu z vlny 17), ale tečná špička je skrytý kanál ve stěně –
