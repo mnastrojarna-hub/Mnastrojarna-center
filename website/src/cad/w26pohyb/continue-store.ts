@@ -9,6 +9,7 @@ import path from "node:path";
 import { tr } from "../i18n";
 import { changedLine, changedText, continuedText, prefixOf, type RunPoint } from "./continue-run";
 import { noteBug } from "../w28hlaseni/quiet";
+import { allowed } from "../w28omezeni/gate";
 
 export const CONTINUE_FILE = ".mcad-pokracovani.json";
 type Stored = { v: 1; line: number; next: number; errorLine: number | null; prefix: string[]; session: string };
@@ -16,6 +17,7 @@ const seal = (s: Stored) => createHash("sha256").update(`mcad-pokracovani|${JSON
 const fileIn = (dir: string) => path.join(dir, CONTINUE_FILE);
 
 export function savePoint(dir: string, text: string, p: RunPoint<Uint8Array>, errorLine: number | null): void {
+  if (!allowed("save")) return; // model z omezeného odkazu se na disk nepíše (SO28)
   const s: Stored = { v: 1, line: p.line, next: p.next, errorLine, prefix: prefixOf(text, p.next), session: Buffer.from(p.state).toString("base64") };
   try {
     fs.writeFileSync(`${fileIn(dir)}.tmp`, JSON.stringify({ ...s, h: seal(s) }), { mode: 0o600 });

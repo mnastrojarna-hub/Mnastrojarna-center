@@ -12,6 +12,7 @@
  */
 import { b64u, deflate, inflate, probeSelfStore, selfStoreBase, storeDownText, storeUnavailable, unb64u, uploadSelf, type SelfStoreInfo } from "./share";
 import { tr } from "./i18n";
+import { demand } from "./w28omezeni/gate";
 
 /** cesta stránky, která soubor z odkazu dešifruje a nabídne ke stažení (vedle /cad/share/) */
 export const FILE_PAGE_PATH = "/cad/soubor/index.html";
@@ -65,6 +66,7 @@ async function upload(info: SelfStoreInfo, blob: Uint8Array, days: number): Prom
  * úložiště). Úložiště neodpovídá → `FileStoreError` s `unavailable`.
  */
 export async function shareFile(f: { name: string; mime: string; data: Uint8Array }, o: { days?: number; store?: string | null; page?: string } = {}): Promise<SharedFileResult> {
+  demand("share"); // z omezeného odkazu se dál nesdílí (SO28)
   const base = o.store !== undefined ? o.store : selfStoreBase();
   if (!base) throw new FileStoreError(tr("úložiště krátkých odkazů není nastavené"), true);
   const info = await probeSelfStore(false, base);

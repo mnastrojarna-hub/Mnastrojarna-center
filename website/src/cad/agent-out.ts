@@ -23,6 +23,8 @@ import { EXACT_AUTO_FACES, EXPORT_VALID_FACES } from "./validity";
 import type { Vec3 } from "./types";
 import { parseOutputsLine, type OutputsCmd } from "./agent-outputs";
 import { partsText, solidVerdict, type SolidParts, type SolidStats } from "./solid-export";
+import { isRightsWord, parseLinkRights, takeShareLimit } from "./w28omezeni/parse";
+import type { Right } from "./w28omezeni/rights";
 
 export type Export3dFormat = "step" | "stl" | "brep" | "obj" | "glb" | "3mf" | "wrl" | "mcad";
 export type OutDrawingFormat = "pdf" | "dxf" | "dwg" | "svg" | "csv" | "png";
@@ -55,12 +57,12 @@ export type OutCmd =
    * sdílený odkaz; days null = bez omezení; mode „store“ = jen krátký odkaz přes úložiště (nedostupné úložiště = ✗),
    * `orLink` = při selhání úložiště dlouhý odkaz s ⚠ (`sdílet úložiště nebo odkaz`)
    */
-  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true; /** jen vybrané položky projektu (vlna 28, PR28-03) */ pick?: import("./w28projekt/cmd").ProjectPick; /** celá hierarchie včetně výkresů ze záložek, odkaz se hned otevře a přepočítá (KT28-19) */ whole?: true; /** odeslat, i když texty vybraného zmiňují nevybranou položku */ agreed?: true }
+  | { kind: "share"; view?: "model" | "drawing"; days?: number | null; password?: string; from?: string; mode?: "link" | "store"; orLink?: true; /** jen vybrané položky projektu (vlna 28, PR28-03) */ pick?: import("./w28projekt/cmd").ProjectPick; /** co příjemce smí (SO28); bez hodnoty vše */ rights?: Right[]; /** celá hierarchie včetně výkresů ze záložek, odkaz se hned otevře a přepočítá (KT28-19) */ whole?: true; /** odeslat, i když texty vybraného zmiňují nevybranou položku */ agreed?: true }
   /**
    * znovu vypsat poslední odkaz; `verify` (vlna 22, bod 16: `odkaz ověřit [<odkaz|kód>] [heslo X]`) = odkaz otevřít jako
    * příjemce a vypsat režim, platnost a obsah, nebo důvod, proč se neotevře (useknutý / poškozený / heslo / platnost…)
    */
-  | { kind: "link"; verify?: { url?: string; password?: string }; /** vlna 24, kolo 4 (2DSH-*): tlačítka dialogu Sdílet nad posledním odkazem */ act?: LinkAct }
+  | { kind: "link"; /** `odkaz práva …` (SO28): bez `rights` seznam odeslaných odkazů */ perm?: { target?: string; rights?: Right[] }; verify?: { url?: string; password?: string }; /** vlna 24, kolo 4 (2DSH-*): tlačítka dialogu Sdílet nad posledním odkazem */ act?: LinkAct }
   /**
    * kontrola hotového výstupu výkresu (vlna 24, R19 – drawing-outcheck.ts): `file` = soubor exportu (z tohoto běhu nebo
    * přiložený) se přečte ZPĚT a porovná s listem; bez souboru se list vyexportuje do paměti a ověří stejnou branou jako
@@ -150,7 +152,7 @@ export const outUsage = {
   export: () => tr("export step|stl|brep|obj|glb|3mf|wrl|mcad [název] [bez kontroly]"),
   drawing: () => tr("výkres export pdf|dxf|dwg|svg|csv|png [list N|vše] [název]"),
   sketch: () => tr("skica export dxf [\"Skica 1\"] [jako název]"),
-  share: () => tr("sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
+  share: () => tr("sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|\"Název\"|#3|#5-#9] [jen prohlížení|smí uložit, export, tisk, sdílet, upravovat] [dní N|bez omezení] [heslo X] [od \"Jméno\"]"),
   outcheck: () => tr("výkres ověřit výstup [pdf|dxf|dwg|svg] [list N|vše|dokument] [\"soubor\"]"),
 };
 
@@ -357,12 +359,16 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
 
   if (SHARE.has(h)) {
     const cmd: Extract<OutCmd, { kind: "share" }> = { kind: "share" };
+    let lim: ReturnType<typeof takeShareLimit>;
     for (let i = 1; i < t.length; i++) {
       const w = fold(t[i]);
       const next = t[i + 1];
       if (isWhole(t, tq, i)) {
         cmd.whole = true;
         i++;
+      } else if (!tq[i] && (lim = takeShareLimit(t, i))) {
+        cmd.rights = lim.rights;
+        i = lim.next - 1;
       } else if (!tq[i] && isOnly(t[i])) {
         const r = takePick(t, tq, i + 1);
         if (!r) throw new Error(tr("sdílet: za „{0}“ chybí, co sdílet (výkresy, díly, sestavy, \"Název\", #číslo) – {1}", t[i], outUsage.share()));
@@ -402,6 +408,7 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
   }
 
   if (LINK.has(h)) {
+    if (t.length > 1 && !tq[1] && isRightsWord(t[1])) return { kind: "link", perm: parseLinkRights(t.slice(2)) };
     if (t.length > 1 && VERIFY.has(fold(t[1]))) {
       const v: { url?: string; password?: string } = {};
       for (let i = 2; i < t.length; i++) {
@@ -418,7 +425,7 @@ export function parseOutLine(tokens: string[], quoted: readonly boolean[] = []):
       if (t.length > 2) throw new Error(tr("odkaz {0}: bez dalších voleb – pracuje s posledním sdíleným odkazem (nový vytvoří „sdílet“)", t[1]));
       return { kind: "link", act };
     }
-    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“"));
+    if (t.length > 1) throw new Error(tr("odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; „odkaz práva“ ukáže a změní, co příjemce smí; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“"));
     return { kind: "link" };
   }
   return null;

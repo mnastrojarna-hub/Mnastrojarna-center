@@ -15,11 +15,12 @@ import { openErrorText, openShareLink, parseShareInput, SELF_STORE_PATH, shareCo
 import { shareContent, type ShareContent } from "./engine/share-content";
 import { shareSnap, type ShareSnap } from "./share-stale";
 import type { ProjectCount } from "./w28projekt/whole";
+import type { Right } from "./w28omezeni/rights";
 import { noteBug } from "./w28hlaseni/quiet";
 
 export type VerifyReason = Extract<OpenResult, { ok: false }>["reason"] | ShareDamage | "unrecognized";
 export type VerifyResult =
-  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent; /** díly, podsestavy a listy celé hierarchie v odkazu (KT28-19) */ project: ProjectCount; /** snímek dokumentu v odkazu (R20 – share-stale.ts) */ snap?: ShareSnap; /** stav předání (A21 – share-handover.ts) */ handover?: SharedHandover }
+  | { ok: true; url: string; chars: number; kind: ParsedShare["kind"]; mode: ShareMode; exp: string | null; view: ShareView; from?: string; content: ShareContent; /** díly, podsestavy a listy celé hierarchie v odkazu (KT28-19) */ project: ProjectCount; /** snímek dokumentu v odkazu (R20 – share-stale.ts) */ snap?: ShareSnap; /** stav předání (A21 – share-handover.ts) */ handover?: SharedHandover; /** omezený odkaz (SO28): co příjemce smí */ limit?: Right[] }
   | { ok: false; url: string; chars: number; kind?: ParsedShare["kind"]; reason: VerifyReason; text: string; exp?: string | null };
 
 const isoDay = (t: number | null | undefined) => (t ? new Date(t).toISOString().slice(0, 10) : null);
@@ -48,7 +49,7 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
     return { ok: false, url, chars: url.length, reason: "unrecognized", text: code ?? tr("Text není sdílený odkaz Mnástrojárna CAD ani kód odkazu (čeká se …/s#KÓD, …/cad#s=…, …/cad#q=… nebo desetimístný kód).") };
   }
   const store = o.store !== undefined ? o.store : storeForLink(url);
-  const r = await openShareLink(parsed, o.password, store !== undefined ? { store } : {});
+  const r = await openShareLink(parsed, o.password, { limited: true, ...(store !== undefined ? { store } : {}) });
   if (r.ok) {
     // vlna 25 kolo 6: i stránka odkazu, kterou příjemce otevře (w25replay/link-page.ts)
     if ((parsed.kind === "code" || parsed.kind === "self") && o.page !== false) {
@@ -56,7 +57,7 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
       if (pg && !pg.ok) return { ok: false, url, chars: url.length, kind: parsed.kind, reason: "notfound", text: pg.text };
     }
     const p = r.payload;
-    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), project: (await import("./w28projekt/whole")).projectCount(p.doc), snap: shareSnap(p.doc), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
+    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), project: (await import("./w28projekt/whole")).projectCount(p.doc), ...(r.limit ? { limit: r.limit.rights } : { snap: shareSnap(p.doc) }), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
   }
   const reason: VerifyReason = r.reason === "invalid" && r.damage ? r.damage : r.reason;
   const t = r.reason === "password" && !o.password ? tr("Odkaz je chráněný heslem – ověřte ho s heslem: odkaz ověřit <odkaz> heslo <heslo>.") : openErrorText(r.reason, r.exp, parsed.kind, r);

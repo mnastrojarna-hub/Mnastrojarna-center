@@ -9,6 +9,7 @@ import { canDeflate } from "./lite-codec";
 import { makeLiteCache, secretsOf, type LiteBackend, type LiteCache, type LitePart } from "./lite-cache";
 import { meshBytes } from "./view-budget";
 import { noteBug, quiet, watched } from "../w28hlaseni/quiet";
+import { keepsWork } from "../w28omezeni/gate";
 
 /**
  * Verze uloženého zobrazení. NENÍ to verze programu: ta se mění s každým nasazením a uložené sestavy by pokaždé zahodila.
@@ -146,7 +147,7 @@ export async function trimLite(max = LITE_MAX): Promise<number> {
 
 export const liteEnabled = (): boolean => {
   try {
-    return canDeflate && typeof indexedDB !== "undefined" && !!globalThis.crypto?.subtle && localStorage.getItem(FLAG) === "1";
+    return keepsWork() && canDeflate && typeof indexedDB !== "undefined" && !!globalThis.crypto?.subtle && localStorage.getItem(FLAG) === "1";
   } catch (bug0) {
     noteBug(bug0, "lite-idb.liteEnabled");
     return false;

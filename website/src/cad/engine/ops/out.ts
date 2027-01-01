@@ -45,6 +45,10 @@ import { directFileUrl, isFileLink, rememberQrTarget } from "../../share-file-ve
 import { qrLinkCmd, verifyFileLinkCmd } from "../link-qr";
 import { refusedSheetPoints } from "../../w26menu/refused-sheet";
 import { noteBug } from "../../w28hlaseni/quiet"; // AU26-03
+import { demand, rightForCmd, rightForFile } from "../../w28omezeni/gate";
+import { honestNote, rightsText } from "../../w28omezeni/rights";
+import { limitFor } from "../../w28omezeni/freeze-env";
+import { rightsCmd } from "../../w28omezeni/op";
 
 /* ───────────────────────── zápis do konzole a reportu ───────────────────────── */
 
@@ -82,6 +86,7 @@ type Out = { name: string; mime: string; data: Uint8Array; format: string };
  * popis bez cesty; null = nedoručeno (✗ out.too-big, share.store-unavailable, share.rejected).
  */
 async function deliver(ctx: OpCtx, e: Emit, f: Out, what: string, label: string, how: "file" | OutDelivery, weak: false | "note" | "check" | "findings" = false): Promise<OutFile | null> {
+  demand(rightForFile(f.name)); // i base64 v protokolu a odkaz na soubor (SO28)
   const doc = runOf(ctx).doc.name;
   // `weak` (22c, 22i kolo 6): zápis souboru, o jehož výsledku rozhodne až kontrola níže (STEP / BREP se zpětným načtením,
   // model bez tělesa, volné plochy) – soubor je zapsaný, ale zápis se nepočítá mezi ✓ (ℹ „zapsáno – kontrola níže“); ✓ nese
@@ -607,6 +612,7 @@ async function linkLines(ctx: OpCtx, l: LastLink, head: string, content?: ShareC
     tr("{0} – „{1}“ ({2}), platí do: {3}, {4}, {5} {6}", head, l.name, l.view === "drawing" ? tr("výkres") : tr("model"), exp, l.password ? tr("s heslem") : tr("bez hesla"), fmtBytes(l.bytes), l.mode === "link" ? tr("v odkazu") : tr("v úložišti")),
     `URL: ${l.url}`,
     // krátký odkaz (vlna 16): kód za # po čtveřicích k přečtení nebo opsání
+    ...(l.rights ? [`  ${tr("příjemce smí: {0}", rightsText(l.rights))} – ${honestNote()}`] : []),
     ...(l.code ? [tr("  kód k přečtení nebo opsání: {0} ({1} znaků odkazu)", groupShareCode(l.code), l.url.length)] : []),
     // co odkaz obsahuje (vlna 22, bod 16) – stejný popis jako výpis `= … link … content=…`
     ...(content ? [tr("  obsah odkazu: {0}", shareContentText(content))] : []),
@@ -641,6 +647,7 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
       ...(cmd.from ? { from: cmd.from } : {}),
       ...(cmd.orLink ? { orLink: true } : {}),
       ...(hs ? { base: hs.base, store: hs.store } : {}),
+      ...limitFor({ kernel: ctx.host.kernel, ws: ctx.ws, hooks: asmHooks(ctx) }, d, cmd.rights),
     },
     (n) => {
       // ℹ vypnutého úložiště jednou za běh (vlna 22, bod 16) – délka každého odkazu je v jeho výpisu `= … chars=`
@@ -652,12 +659,12 @@ async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share
   const content = shareContent(d);
   // snímek dokumentu v odkazu (R20): `odkaz`, `odkaz ověřit` a konec běhu ho porovnají s dokumentem
   const { shareSnap } = await import("../../share-stale");
-  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(own) }), run: ctx.report, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
+  const l: LastLink = { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: d.name, view, password: r.password, content, ...(pick ? {} : { snap: shareSnap(own) }), run: ctx.report, ...(r.rights ? { rights: r.rights } : {}), ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) };
   rememberLink(l);
   // vlna 25 kolo 9 (msg): odkaz a zvolená platnost do zakázky – další proces je zná (w25msg/job-link.ts)
   (await import("../../w25msg/job-link")).rememberJobLink(ctx, { url: r.url, days: cmd.days === undefined ? SHARE_DEFAULT_DAYS : cmd.days, view, name: d.name });
   reportLink(ctx, l);
-  if (project) await shareWhole(ctx, e, d, r.url, cmd.password);
+  if (project && !r.rights) await shareWhole(ctx, e, d, r.url, cmd.password);
   const lines = await linkLines(ctx, l, tr("✓ sdílený odkaz vytvořen"), content);
   e.console(...lines);
   e.ok(lines[0].replace(/^✓\s*/, ""));
@@ -691,6 +698,7 @@ function reportLink(ctx: OpCtx, l: LastLink): void {
 }
 
 async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" }>): Promise<void> {
+  if (cmd.perm) return rightsCmd({ ctx, print: (x) => e.console(...x), ok: (t) => e.ok(t) }, cmd.perm);
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
   if (cmd.act === "qr") return qrLinkCmd(ctx, e, (f, what, label) => deliver(ctx, e, f, what, label, "file")); // vlna 25 A09
   const l = lastShareLink();
@@ -802,7 +810,7 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
     const where = r.mode === "link" ? tr("dokument v odkazu") : tr("v úložišti");
     const { countText } = await import("../../w28projekt/whole");
     const nested = r.project.sheets > r.content.sheets ? ` · ${tr("celý projekt: {0}", countText(r.project))}` : ""; // listy dílů a podsestav (KT28-19)
-    const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content)) + nested;
+    const text = tr("odkaz se otevře ({0} znaků, {1}, platí do: {2}, {3}): {4}", r.chars, where, exp, r.view === "drawing" ? tr("výkres") : tr("model"), shareContentText(r.content)) + nested + (r.limit ? ` · ${tr("příjemce smí: {0}", rightsText(r.limit))}` : "");
     // R20: dokument v odkazu proti dokumentu téhož názvu – starší stav = ⚠ share.stale. Odkaz z tohoto běhu (`sdílet`) se
     // porovná stejně jako `odkaz` (snímek při sdílení, celý obsah – OPP2-15); cizí odkaz podle dokumentu, který nese
     // (revize modelu, výkresy, název, materiál, vlastnosti, popisy ploch)
@@ -834,6 +842,8 @@ async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: 
 export const outOp: OpHandler<"out"> = async (op, ctx) => {
   const e = emitter(ctx);
   const cmd = op.cmd;
+  const need = rightForCmd(cmd); // omezený odkaz (SO28): odmítne se hned, ne až po výpočtu
+  if (need) demand(need);
   // doklad původu (vlna 25, A10): dokument se zakázkou se před výstupem přehraje, výstup pak nese štítek podle skutečnosti
   if (cmd.kind === "export" || cmd.kind === "drawing" || cmd.kind === "share") await (await import("../provenance-replay")).ensureForOutput(ctx);
   // posuvník stromu (kolo 18, rollback.ts): výstup z vráceného modelu nikdy tiše jako úplný – ⚠ out.rolled-back (předat = BLOKOVÁNO)
