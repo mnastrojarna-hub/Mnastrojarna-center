@@ -3,9 +3,13 @@
  * Panel Let letadla (vlna 28, LT28-09 a 10): letadlo, let nebo vzlet a přistání, vítr, řízení s hydraulikou a autopilotem, zásahy, výsledek s grafy. Z polí se složí
  * příkaz `let …` a počítá se z něj ve vlákně (w28let/) – okno i text proto dají vždy totéž.
  */
-import { useCallback, useDeferredValue, useMemo, useState } from "react";
-import { getLang, tr } from "@/cad/i18n";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { cadLocale, getLang, tr } from "@/cad/i18n";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
+import { modelRev } from "@/cad/engine/result-key";
+import type { CadDoc } from "@/cad/types";
+import { lastReport, setLastReport } from "@/cad/w28drak/text";
+import type { Drawn } from "@/cad/w28let/craft";
 import { channelText, example, exampleName, EXAMPLES, formLine, inPercent, say, SHOWN, shownRig, START, type ExampleId, type MoveRow, type PlaneForm, type Setup } from "@/cad/w28let/form";
 import { FlightError } from "@/cad/w28let/plane";
 import { parseFlightLine, type FlightCmd } from "@/cad/w28let/parse";
@@ -18,7 +22,7 @@ import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "
 /** vzor zápisu v jazyce programu */
 const rigHint = (): string => `${say("circuit")} A 207 bar 120 l/min ${say("acc")} 5 l`;
 
-export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; onClose: () => void }) {
+export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak; null = otevřený dokument drak není */ craft: CadDoc | null; run: (line: string) => unknown; onClose: () => void }) {
   const [set, setSet] = useState<Setup>(START);
   const [graph, setGraph] = useState(false);
   const [record, setRecord] = useState(false);
@@ -34,8 +38,31 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
       return { cmd: null, err: e instanceof FlightError ? e.what : (e as Error).message, fix: e instanceof FlightError ? e.fix : undefined };
     }
   }, [line]);
-  const ask = useCallback((cmd: FlightCmd, signal: AbortSignal) => askFlight({ cmd, lang: getLang(), width: width - 24 }, signal), [width]);
-  const a = useAnswer(got.cmd, line, ask, "flight-panel.solve");
+  const craft = useMemo(() => open && { text: String(open.generator?.params.text ?? ""), rev: modelRev(open) }, [open]);
+  // letadlo z draku: model se jednou zváží a znovu, když se změní
+  const [drawn, setDrawn] = useState<(Drawn & { rev: string }) | null>(null);
+  const [fail, setFail] = useState<string | null>(null);
+  const runNow = useRef(run);
+  runNow.current = run;
+  const wants = !!set.craft && !!craft && drawn?.rev !== craft.rev;
+  useEffect(() => {
+    if (!wants || !craft) return;
+    let live = true;
+    setFail(null);
+    setLastReport(null);
+    void Promise.resolve(runNow.current("drak hmotnost")).then((t) => {
+      if (!live) return;
+      const w = lastReport()?.w;
+      if (w) setDrawn({ text: craft.text, rev: craft.rev, w: { total: w.total, model: w.model, given: w.given, cog: w.cog, I: w.I, bad: w.bad } });
+      else setFail(String(t).split("\n").find((l) => /^✗/.test(l.trim()))?.replace(/^\s*✗\s*/, "") ?? tr("Drak se nepodařilo zvážit; důvod je v protokolu."));
+    });
+    return () => void (live = false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wants, craft?.rev]);
+  const plane = set.craft && craft && drawn?.rev === craft.rev ? drawn : null;
+  const cmd = set.craft && !plane ? null : got.cmd;
+  const ask = useCallback((cmd: FlightCmd, signal: AbortSignal) => askFlight({ cmd, ...(plane && cmd.craft ? { drawn: { text: plane.text, w: plane.w } } : {}), lang: getLang(), width: width - 24 }, signal), [width, plane]);
+  const a = useAnswer(cmd, plane ? `${line} #${plane.rev}` : line, ask, "flight-panel.solve");
   const input = (label: string, value: string, on: (v: string) => void, hint?: string) => (
     <Field label={label} hint={hint}>
       <input className={inputCls} value={value} maxLength={200} spellCheck={false} autoCapitalize="off" onChange={(e) => on(e.target.value)} />
@@ -54,18 +81,26 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
   const move = (id: number, p: Partial<MoveRow>) => setSet((o) => ({ ...o, moves: o.moves.map((m) => (m.id === id ? { ...m, ...p } : m)) }));
   const fly = set.kind === "fly";
   const shown = [...SHOWN, ...shownRig(set.rig)];
-  const ready = got.cmd ? formLine(set, { chart: graph, record }) : "";
+  const ready = cmd ? formLine(set, { chart: graph, record }) : "";
   return (
     <FloatPanel winId="flight" title={tr("Let letadla")} tab={tr("Let")} icon="flight" tone="tool" onClose={onClose} width={width}>
-      <div data-flight-panel data-flight-state={got.err ? "error" : a.busy ? "busy" : a.err ? "error" : a.view?.verdict.state} data-flight-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[70vh] overflow-y-auto pr-1"}>
+      <div data-flight-panel data-flight-state={got.err || fail ? "error" : set.craft && !plane ? (craft ? "busy" : "none") : a.busy ? "busy" : a.err ? "error" : a.view?.verdict.state} data-flight-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[70vh] overflow-y-auto pr-1"}>
         <Field label={tr("Začít ukázkou")}>
-          <select className={selectCls} value="" onChange={(e) => setSet(example(e.target.value as ExampleId))}>
+          <select className={selectCls} value="" onChange={(e) => setSet((o) => ({ ...example(e.target.value as ExampleId), ...(o.craft && e.target.value !== "light" && e.target.value !== "cables" ? { craft: true, thrust: o.thrust } : {}) }))}>
             <option value="">{tr("vyberte let, hodnoty pak upravíte…")}</option>
             {EXAMPLES.map((k) => <option key={k} value={k}>{exampleName(k)}</option>)}
           </select>
         </Field>
-        {got.cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-flight-verdict": "" }} /></div>}
-        <div className="py-1.5"><Segmented value={set.own} options={[{ v: false, l: tr("Ukázkové letadlo") }, { v: true, l: tr("Vlastní letadlo") }]} onChange={(own) => patch({ own })} /></div>
+        {cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-flight-verdict": "" }} /></div>}
+        <div className="py-1.5"><Segmented value={set.craft ? "craft" : set.own ? "own" : "sample"} options={[{ v: "sample", l: tr("Ukázkové") }, { v: "craft", l: tr("Z draku") }, { v: "own", l: tr("Vlastní") }]} onChange={(v) => patch({ own: v === "own", craft: v === "craft", ...(v === "craft" && !set.craft ? { h: "3000", speed: "" } : {}) })} /></div>
+        {set.craft && (
+          <div data-flight-craft className="rounded border border-[#dde3ea] px-2 pb-1.5">
+            <p className="pt-1.5 text-[11.5px] leading-snug text-[#5b6776]">
+              {fail ?? (!craft ? tr("Otevřený dokument není drak. Postavte letoun v okně Drak letadla, pak se sem načte.") : !plane ? tr("Vážím model draku…") : tr("Hmotnost, těžiště, setrvačnost a součinitele jsou z otevřeného draku, {0} t.", (plane.w.total / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })))}
+            </p>
+            {input(tr("Tah jednoho motoru"), set.thrust ?? "", (thrust) => patch({ thrust }), tr("kN, prázdné = odhad z hmotnosti motoru"))}
+          </div>
+        )}
         {set.own && (
           <div data-flight-plane className="rounded border border-[#dde3ea] px-2 pb-1.5">
             <p className="pt-1.5 text-[11px] leading-snug text-[#5b6776]">{tr("Polohy: dozadu od přídě, doprava, nahoru. Víc motorů, nádrží a noh oddělte středníkem; souměrně = dvojice vlevo a vpravo.")}</p>

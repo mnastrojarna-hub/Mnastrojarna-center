@@ -7,12 +7,13 @@ const table = <K extends string>(rows: [K, ...string[]][]) => {
   return (s: string | undefined): K | undefined => (s === undefined ? undefined : t[fold(s)]);
 };
 export type Head =
-  | "sample" | "name" | "mass" | "inertia" | "fuel" | "wing" | "coef" | "engine" | "leg"
+  | "sample" | "craft" | "name" | "mass" | "inertia" | "fuel" | "wing" | "coef" | "engine" | "leg"
   | "height" | "speed" | "slope" | "bank" | "heading" | "elevator" | "aileron" | "rudder" | "flaps" | "spoilers" | "throttle" | "brake" | "gear"
   | "wind" | "gust" | "temp" | "earth" | "ground" | "runway" | "fail" | "takeoff" | "landing" | "time" | "bound" | "show" | "chart" | "record"
   | "control" | "circuit" | "servo" | "surface" | "pilot" | "damper" | "stick" | "wheel" | "pedals";
 export const headOf = table<Head>([
   ["sample", "ukázka", "ukázkové", "sample", "example", "beispiel"],
+  ["craft", "drak", "airframe", "flugwerk", "zelle"],
   ["name", "název", "letadlo", "name", "aircraft", "flugzeug"],
   ["mass", "hmotnost", "mass", "weight", "masse"],
   ["inertia", "setrvačnost", "inertia", "trägheit"],

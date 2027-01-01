@@ -1,27 +1,42 @@
 /**
  * Vlna 28 – spojka mezi tabulkou součinitelů (LT28-08, formát `mcad-aero/1`) a letem. Bere jen data, proto na ní nezávisí žádný modul draku.
  * Sada pro let se bere od úhlu `at`: vztlak a momenty přímkou, odpor parabolou přes spolehlivé řádky tabulky.
- * Příčné derivace se s úhlem náběhu mění (šípové křídlo asi 8 % na stupeň): `at` má být blízko úhlu, ve kterém se poletí.
- * Derivace podle α̇ (CLad, Cmad) mříž nedává, zůstávají nulové; krátký kmit pak tlumí o něco méně než skutečný.
+ * Příčné derivace se s úhlem náběhu mění (šípové křídlo asi 8 % na stupeň), proto se berou ze všech řádků tabulky (`tab`).
+ * Derivace podle α̇ (CLad, Cmad) jsou ze zpoždění srázu na ocasní ploše (`lag`); bez něj nulové a krátký kmit tlumí o něco méně.
  * Rozdíl znamének je jediný: tabulka má kladné křidélko „klonění vpravo“, let „pravé křidélko dolů“, tady se otočí.
  */
 import { tr } from "../i18n";
 import { FlightError, RAD, type Aero, type AeroPoint, type Coef, type Ctrl, type CtrlId, type V3 } from "./plane";
 
 type Six = { CL: number; CD: number; CY: number; Cl: number; Cm: number; Cn: number };
-type Row = Six & { alpha: number; CDi: number; reliable: boolean; d: { a: Six; b: Six; p: Six; q: Six; r: Six; ctrl: Record<string, Six> } };
+type D = { a: Six; b: Six; p: Six; q: Six; r: Six; ctrl: Record<string, Six> };
+type Row = Six & { alpha: number; CDi: number; reliable: boolean; d: D };
 /** část tabulky součinitelů, kterou let potřebuje: délky v m, úhly ve °, derivace na radián */
 export type AeroSource = {
   format: string; mach: number; beta: number; defl: Record<string, number>;
   S: number; b: number; c: number; ref: readonly number[];
-  rows: readonly Row[]; at: Row; cd0: number;
-  limits: { alpha: readonly number[] | null };
+  rows: readonly (Pick<Row, "alpha" | "CL" | "CDi" | "reliable"> & { d?: D })[]; at: Row; cd0: number;
+  limits: { alpha: readonly number[] | null; lift?: readonly number[] | null; korn?: readonly [number, number] };
+  lag?: { CLad: number; Cmad: number } | null;
   controls: readonly { id: string; kind: string; min: number; max: number }[];
   /** rozdíl sklonu vztlaku proti hrubší síti % */
   grid: number; reliable: boolean;
 };
 const KIND: Record<string, CtrlId> = { elevator: "e", aileron: "a", rudder: "r", flap: "f" };
-const NAMES = ["CL", "CY", "Cl", "Cm", "Cn"] as const;
+const SIDE = ["CY", "Cl", "Cn"] as const;
+/** příčné derivace jednoho řádku tabulky v pojmech letu */
+function lateral(d: D, controls: AeroSource["controls"]): Partial<Record<Coef, number>> {
+  const c: Partial<Record<Coef, number>> = {};
+  const add = (k: string, v: number) => void (c[k as Coef] = (c[k as Coef] ?? 0) + v);
+  for (const n of SIDE) {
+    for (const k of ["b", "p", "r"] as const) add(`${n}${k}`, d[k][n]);
+    for (const q of controls) {
+      const id = KIND[q.kind];
+      if ((id === "a" || id === "r") && d.ctrl[q.id]) add(`${n}d${id}`, id === "a" ? -d.ctrl[q.id][n] : d.ctrl[q.id][n]);
+    }
+  }
+  return c;
+}
 /** nejmenší čtverce y = k0 + k1·x + k2·x² */
 function parabola(x: readonly number[], y: readonly number[]): [number, number, number] {
   const S = (p: number) => x.reduce((s, v) => s + v ** p, 0);
@@ -45,36 +60,33 @@ export function joinAero(tables: readonly AeroSource[], rate = 60): { aero: Aero
     if (off(t.S, t0.S) || off(t.b, t0.b) || off(t.c, t0.c) || t.ref.some((v, i) => Math.abs(v - t0.ref[i]) > 1e-6)) throw new FlightError(tr("tabulky součinitelů mají různou vztažnou plochu nebo bod"));
   }
   const sets = ts.map((t): AeroPoint => {
-    const c: Partial<Record<Coef, number>> = {};
-    const add = (k: string, v: number) => void (c[k as Coef] = (c[k as Coef] ?? 0) + v);
     const d = t.at.d;
-    for (const n of NAMES) {
-      const long = n === "CL" || n === "Cm";
-      if (long) {
-        add(`${n}a`, d.a[n]);
-        add(`${n}0`, t.at[n] - d.a[n] * t.at.alpha * RAD);
-        add(`${n}q`, d.q[n]);
-      } else for (const k of ["b", "p", "r"] as const) add(`${n}${k}`, d[k][n]);
-    }
-    for (const q of t.controls) {
-      const id = KIND[q.kind];
-      const by = d.ctrl[q.id];
-      if (!id || !by) continue;
-      for (const n of NAMES) {
-        const long = n === "CL" || n === "Cm";
-        if (long !== (id === "e" || id === "f")) continue;
-        add(`${n}d${id}`, id === "a" ? -by[n] : by[n]);
+    const c = lateral(d, t.controls);
+    const add = (k: string, v: number) => void (c[k as Coef] = (c[k as Coef] ?? 0) + v);
+    for (const n of ["CL", "Cm"] as const) {
+      add(`${n}a`, d.a[n]);
+      add(`${n}0`, t.at[n] - d.a[n] * t.at.alpha * RAD);
+      add(`${n}q`, d.q[n]);
+      for (const q of t.controls) {
+        const id = KIND[q.kind];
+        const by = d.ctrl[q.id];
+        if ((id !== "e" && id !== "f") || !by) continue;
+        add(`${n}d${id}`, by[n]);
         // tabulka je od výchylky zadané v draku, let od nuly
-        if (long) add(`${n}0`, -by[n] * (t.defl[q.id] ?? 0) * RAD);
+        add(`${n}0`, -by[n] * (t.defl[q.id] ?? 0) * RAD);
       }
     }
+    if (t.lag) Object.assign(c, { CLad: t.lag.CLad, Cmad: t.lag.Cmad });
     const good = t.rows.filter((r) => r.reliable);
     const use = good.length >= 3 ? good : t.rows;
     if (use.length < 3) throw new FlightError(tr("tabulka součinitelů má málo úhlů náběhu, potřebuje aspoň tři"));
     const [k0, k1, k2] = parabola(use.map((r) => r.CL), use.map((r) => r.CDi));
     Object.assign(c, { CD0: t.cd0 + k0, CDk1: k1, CDk: k2 });
-    const lim = t.limits.alpha && t.limits.alpha[1] > t.limits.alpha[0] ? t.limits.alpha : [Math.min(...t.rows.map((r) => r.alpha)), Math.max(...t.rows.map((r) => r.alpha))];
-    return { M: t.mach, alpha: [lim[0] * RAD, lim[1] * RAD], c };
+    const ok = [t.limits.lift, t.limits.alpha].find((q) => q && q[1] > q[0]);
+    const lim = ok ?? [Math.min(...t.rows.map((r) => r.alpha)), Math.max(...t.rows.map((r) => r.alpha))];
+    const side = t.rows.every((r) => r.d) ? t.rows.map((r) => lateral(r.d!, t.controls)) : null;
+    const tab = side && side.length > 1 ? { a: t.rows.map((r) => r.alpha * RAD), c: Object.fromEntries(Object.keys(side[0]).map((k) => [k, side.map((q) => q[k as Coef] ?? 0)])) } : null;
+    return { M: t.mach, alpha: [lim[0] * RAD, lim[1] * RAD], c, ...(tab ? { tab } : {}) };
   });
   const ctrls: Partial<Record<CtrlId, Ctrl>> = {};
   for (const q of t0.controls) {
@@ -87,7 +99,7 @@ export function joinAero(tables: readonly AeroSource[], rate = 60): { aero: Aero
   }
   const grid = Math.max(...ts.map((t) => Math.abs(t.grid))) / 100;
   return {
-    aero: { S: t0.S, b: t0.b, c: t0.c, ref: [t0.ref[0], t0.ref[1], t0.ref[2]] as V3, axes: 0, sets, beta: 10 * RAD, unsure: { CLa: Math.max(0.04, grid), CD0: 0.3 } },
+    aero: { S: t0.S, b: t0.b, c: t0.c, ref: [t0.ref[0], t0.ref[1], t0.ref[2]] as V3, axes: 0, sets, beta: 10 * RAD, defl: 15 * RAD, clean: true, ...(t0.limits.korn ? { korn: t0.limits.korn } : {}), unsure: { CDdf: 0.5, CDg: 0.5, CLa: Math.max(0.04, grid), CD0: 0.3 } },
     ctrls,
     reliable: ts.every((t) => t.reliable),
   };

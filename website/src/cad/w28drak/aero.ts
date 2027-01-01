@@ -32,7 +32,9 @@ export type AeroTable = {
   S: number; b: number; c: number; macX: number; ref: V3;
   rows: AeroRow[]; /** řádek v zadaném úhlu */ at: AeroRow; loads: StripLoad[];
   cd0: number; drag: Part0[]; /** neutrální bod [m] s trupem a bez něj */ np: number; npNoBody: number; margin: number;
-  limits: { /** rozsah úhlů, kde výsledek platí */ alpha: [number, number] | null; mCrit: number; clMax: number };
+  limits: { /** rozsah úhlů, kde výsledek platí */ alpha: [number, number] | null; mCrit: number; clMax: number; /** rozsah úhlů, kde se proud neodtrhává (bez ohledu na Machovo číslo) */ lift: [number, number] | null; /** kritické Machovo číslo = [0] − [1]·|CL| */ korn: [number, number] };
+  /** zpoždění srázu na ocasní ploše: derivace podle α̇c/2V, podíl srázu dε/dα a rameno ocasu [m]; null = letoun nemá vodorovnou ocasní plochu */
+  lag: { CLad: number; Cmad: number; eps: number; arm: number } | null;
   controls: { id: string; kind: string; min: number; max: number }[];
   panels: number; /** rozdíl sklonu vztlaku proti hrubší síti [%] */ grid: number; balance: number;
   reliable: boolean; why: string[]; notes: string[];
@@ -142,14 +144,15 @@ export function aeroTable(c: Craft, set: AeroSet): { table: AeroTable; map: Aero
   const diff = (p: Coef, m: Coef, h: number): Deriv => Object.fromEntries(KEYS.map((k) => [k, (p[k] - m[k]) / (2 * h)])) as Deriv;
   const strips = grid.strips;
   const isWing = strips.map((s) => s.surf === wing.kind && !s.inner);
-  const wave = (cl: number): number => {
+  const korn = ((): [number, number] => {
     const sts = stations(c, wing);
     const L = spanOf(wing);
     const [r0, r1] = [sts[0], sts[sts.length - 1]];
     const cs = Math.cos(Math.atan((r1.le[0] + 0.5 * r1.chord - r0.le[0] - 0.5 * r0.chord) / L));
     const t = Math.max(...sts.map((s) => Math.max(...[0.2, 0.3, 0.4, 0.5].map((x) => at(s.foil.up, x) - at(s.foil.lo, x)))));
-    return 0.87 / cs - t / cs ** 2 - Math.abs(cl) / (10 * cs ** 3) - (0.1 / 80) ** (1 / 3);
-  };
+    return [0.87 / cs - t / cs ** 2 - (0.1 / 80) ** (1 / 3), 1 / (10 * cs ** 3)];
+  })();
+  const wave = (cl: number): number => korn[0] - korn[1] * Math.abs(cl);
   const row = (alpha: number): { row: AeroRow; r: Loads } => {
     const r = solve({ alpha });
     const [da, h] = [0.5, 0.01];
@@ -196,6 +199,7 @@ export function aeroTable(c: Craft, set: AeroSet): { table: AeroTable; map: Aero
     return t + 2 * g * s.ds * s.n0[2];
   }, 0) / S;
   const safe = rows.filter((r) => r.reliable).map((r) => r.alpha);
+  const calm = rows.filter((r) => r.clTop <= set.clMax).map((r) => r.alpha);
   const mCrit = wave(here.row.CL);
   const why: string[] = [];
   const n1 = (q: number, d = 1) => q.toLocaleString(cadLocale(), { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -218,11 +222,32 @@ export function aeroTable(c: Craft, set: AeroSet): { table: AeroTable; map: Aero
     format: "mcad-aero/1", name: c.name, mach: set.mach, beta: set.beta, defl, h: set.h, re: reM * mac,
     S, b, c: mac, macX: pf.macLe[0] / 1000, ref: grid.ref, rows, at: here.row, cd0, drag, np, npNoBody: x0 - (noBody / a.CL) * mac, margin: ((np - x0) / mac) * 100,
     loads: strips.map((s, i) => ({ surf: s.surf, side: s.side, c4: s.c4, chord: s.chord, ds: s.ds, f: here.r.strip[i], m: here.r.torque[i], cl: here.r.cl[i], ...(s.ctrl ? { ctrl: s.ctrl } : {}) })),
-    limits: { alpha: safe.length ? [safe[0], safe[safe.length - 1]] : null, mCrit, clMax: set.clMax },
+    limits: { alpha: safe.length ? [safe[0], safe[safe.length - 1]] : null, mCrit, clMax: set.clMax, lift: calm.length ? [calm[0], calm[calm.length - 1]] : null, korn },
+    lag: downwash(c, ref, size, set, alpha, (a) => solve({ alpha: a })),
     controls: c.ctrls.map((x) => ({ id: x.id, kind: x.kind, min: x.min, max: x.max })),
     panels: grid.panels.length, grid: err, balance: (far / here.r.CL - 1) * 100, reliable: !why.length, why, notes,
   };
   return { table, map };
+}
+
+/**
+ * Derivace podle rychlosti změny úhlu náběhu ze zpoždění srázu: sráz za křídlem dojde k ocasu o čas l/V později, proto
+ * CLα̇ = 2·a·(St/S)·dε/dα·(l/c), Cmα̇ = −CLα̇·(rameno k vztažnému bodu/c) – Etkin, Reid: Dynamics of Flight, 3. vyd., kap. 5.5
+ * (derivace podle α̇); Nelson: Flight Stability and Automatic Control, kap. 3. Součin a·(St/S)·dε/dα se bere z mříže: o kolik je
+ * sklon vztlaku ocasu v celém letounu menší než ocasu samotného. Zpoždění vztlaku samotného křídla a trupu v tom není.
+ */
+function downwash(c: Craft, ref: V3, size: { S: number; b: number; c: number }, set: AeroSet, alpha: number, whole: (a: number) => Loads): AeroTable["lag"] {
+  const [wing, tail] = [c.surfs.find((s) => s.kind === "wing"), c.surfs.find((s) => s.kind === "htail")];
+  if (!wing || !tail) return null;
+  const alone = new Vlm(lattice({ ...c, body: undefined, surfs: [tail], ctrls: [], pods: [] }, ref, size, set.half, set.nc), set.mach);
+  const slope = (f: (a: number) => Loads) => (f(alpha + 0.5).bySurf.htail.CL - f(alpha - 0.5).bySurf.htail.CL) / RAD;
+  const free = slope((a) => alone.solve({ alpha: a, beta: 0, p: 0, q: 0, r: 0, defl: {} }));
+  const lost = free - slope(whole);
+  const quarter = (f: Craft["surfs"][0]) => ((p) => p.macLe[0] + 0.25 * p.mac)(planform(c, f));
+  const mac = size.c;
+  const arm = quarter(tail) - quarter(wing);
+  const CLad = (2 * lost * arm) / mac;
+  return { CLad, Cmad: (-CLad * (quarter(tail) - ref[0])) / mac, eps: lost / free, arm: arm / 1000 };
 }
 
 /** obrázek rozložení: rohy panelů [mm], rozdíl tlaku a čára vztlaku nad plochami */

@@ -128,7 +128,7 @@ describe("příkaz let", () => {
     expect(formLine(example("pull"))).toBe("let ukázka; výška 3000 m; rychlost 150 m/s; výškovka pulz -1 ° v 1 s po 2 s; čas 60 s");
   });
   it("výsledek pro okno: tabulky, graf a meze", () => {
-    const v = viewFlight(parseFlightLine("let ukázka; vzlet; klapky 15°")!, 400);
+    const v = viewFlight({ cmd: parseFlightLine("let ukázka; vzlet; klapky 15°")!, lang: "cs", width: 400 });
     expect(v.rows.map((r) => r[0])).toEqual(["zvednutí přídě", "odlepení", "výška 15 m"]);
     expect(v.more!.map((m) => m.title)).toEqual(["Průběh v čase"]);
     expect(v.chart).toContain("<svg");

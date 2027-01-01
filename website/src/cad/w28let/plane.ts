@@ -31,6 +31,8 @@ export type AeroPoint = {
   /** úhel náběhu, ve kterém sada platí; nad ním vztlak dál neroste (odtržení) */
   alpha: readonly [number, number];
   c: Partial<Record<Coef, number>>;
+  /** součinitele, které se mění s úhlem náběhu: hodnoty v úhlech `a` (rad, vzestupně), mezi nimi přímkou; přednost před `c` */
+  tab?: { a: readonly number[]; c: Partial<Record<Coef, readonly number[]>> };
 };
 export type Aero = {
   S: number;
@@ -44,6 +46,12 @@ export type Aero = {
   sets: readonly AeroPoint[];
   /** největší vybočení, pro které součinitele platí */
   beta: number;
+  /** největší výchylka kormidel a klapek rad, pro kterou platí */
+  defl?: number;
+  /** kritické Machovo číslo = [0] − [1]·|CL|; nad ním vlnový odpor, který součinitele nemají */
+  korn?: readonly [number, number];
+  /** součinitele neznají odpor vysunutých klapek a podvozku */
+  clean?: boolean;
   /** poměrná nejistota součinitelů (0,1 = ±10 %); co chybí, má výchozí hodnotu `UNSURE` v spread.ts */
   unsure?: Partial<Record<Coef, number>>;
 };
@@ -68,8 +76,12 @@ export type Engine = {
 export type Tank = { at: V3; kg: number };
 /** noha podvozku: `at` = spodek kola při úplném vysunutí */
 export type Leg = { at: V3; stroke: number; k: number; c: number; brake: boolean; steer: boolean };
+/** odkud je údaj: změřený model, výpočet z modelu, zadaný, nebo odhad programu */
+export type Source = { key: "mass" | "inertia" | "fuel" | "wing" | "coef" | "drag" | "controls" | "engine" | "legs"; how: "model" | "calc" | "given" | "estimate"; text: string };
 export type Plane = {
   name: string;
+  /** u letadla z draku: odkud který údaj je */
+  from?: readonly Source[];
   mass: { m: number; cog: V3; I: readonly [number, number, number, number, number, number] };
   /** vyprazdňují se v pořadí zápisu; dvojice se stejným číslem `pair` současně */
   tanks: readonly (Tank & { pair?: number })[];
@@ -78,6 +90,16 @@ export type Plane = {
   engines: readonly Engine[];
   gear: readonly Leg[];
 };
+/** sada se změněnými součiniteli; zadaná hodnota platí ve všech úhlech náběhu */
+export function withCoef(s: AeroPoint, c: AeroPoint["c"]): AeroPoint {
+  const tab = s.tab && { a: s.tab.a, c: Object.fromEntries(Object.entries(s.tab.c).filter(([k]) => !(k in c))) };
+  return { ...s, c: { ...s.c, ...c }, ...(tab ? { tab } : {}) };
+}
+/** sada, ve které je jeden součinitel `f`krát větší */
+export function scaleCoef(s: AeroPoint, k: Coef, f: number): AeroPoint {
+  const t = s.tab?.c[k];
+  return { ...s, c: { ...s.c, [k]: (s.c[k] ?? 0) * f }, ...(t ? { tab: { a: s.tab!.a, c: { ...s.tab!.c, [k]: t.map((v) => v * f) } } } : {}) };
+}
 export const RAD = Math.PI / 180;
 export class FlightError extends Error {
   constructor(readonly what: string, readonly fix = "") {
@@ -135,6 +157,7 @@ export function checkPlane(p: Plane): void {
   for (let i = 1; i < a.sets.length; i++) if (!(a.sets[i].M > a.sets[i - 1].M)) bad(tr("sady součinitelů musí jít podle Machova čísla vzestupně a neopakovat se"));
   for (const s of a.sets) {
     if (!(s.alpha[1] > s.alpha[0])) bad(tr("rozsah úhlu náběhu je obráceně"));
+    if (s.tab && (s.tab.a.length < 2 || s.tab.a.length !== a.sets[0].tab?.a.length || s.tab.a.some((v, i) => v !== a.sets[0].tab!.a[i]))) bad(tr("sady součinitelů musí mít stejné úhly náběhu"));
     if (s.M >= 1) bad(tr("nadzvukový let program nepočítá"));
   }
 }

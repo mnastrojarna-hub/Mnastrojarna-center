@@ -13,7 +13,7 @@ ctx.onmessage = async (e: MessageEvent<FlightReq>) => {
   try {
     await loadLang(e.data.lang);
     setLang(e.data.lang);
-    say({ out: viewFlight(e.data.cmd, e.data.width) });
+    say({ out: viewFlight(e.data) });
   } catch (err) {
     noteBug(err, "flight.worker");
     say({ error: err instanceof Error ? err.message : String(err) });

@@ -37,6 +37,7 @@ export function aeroKv(r: AeroReport): string {
     ["CL", num(t.at.CL, 5)], ["CD", num(t.at.CD, 5)], ["CDi", num(t.at.CDi, 5)], ["CD0", num(t.cd0, 5)], ["Cm", num(t.at.Cm, 5)],
     ...D.flatMap(([n, k]) => C.filter((x) => Math.abs(t.at.d[k][x]) > 1e-6).map((x) => [`${x}.${n}`, num(t.at.d[k][x], 4)] as const)),
     ...Object.values(t.at.d.ctrl).flatMap((d, i) => C.filter((x) => Math.abs(d[x]) > 1e-6).map((x) => [`${x}.d${i + 1}`, num(d[x], 4)] as const)),
+    ...(t.lag ? ([["CL.ad", num(t.lag.CLad, 4)], ["Cm.ad", num(t.lag.Cmad, 4)], ["downwash", num(t.lag.eps, 4)]] as const) : []),
     ["np.x", num(t.np * 1000, 1, "mm")], ["margin", num(t.margin, 2, "%")],
     ["alpha.ok", t.limits.alpha ? t.limits.alpha.join("..") : "none"], ["mach.crit", num(t.limits.mCrit, 3)], ["grid.err", num(Math.abs(t.grid), 2, "%")],
     ["verdict", aeroJudge(r).state],
@@ -50,6 +51,7 @@ export function derivRows(t: AeroTable): string[][] {
   const row = (n: string, d: Deriv) => [n, ...C.map((x) => (Math.abs(d[x]) < 1e-6 ? "–" : nf(d[x], 3)))];
   return [
     row(tr("úhlu náběhu [1/rad]"), t.at.d.a), row(tr("vybočení [1/rad]"), t.at.d.b), row(tr("klonění pb/2V"), t.at.d.p), row(tr("klopení qc/2V"), t.at.d.q), row(tr("zatáčení rb/2V"), t.at.d.r),
+    ...(t.lag ? [row(tr("změny náběhu α̇c/2V"), { CL: t.lag.CLad, CD: 0, CY: 0, Cl: 0, Cm: t.lag.Cmad, Cn: 0 })] : []),
     ...Object.entries(t.at.d.ctrl).map(([id, d]) => row(tr("výchylky: {0} [1/rad]", nameOf(id)), d)),
   ];
 }
@@ -71,6 +73,7 @@ export function aeroLines(r: AeroReport): string[] {
     tr("Odpor bez vztlaku CD0 {0}: {1}", nf(t.cd0, 4), t.drag.map((d) => `${d.name} ${nf(d.cd, 4)}`).join(", ")),
     t.limits.alpha ? tr("Platí pro náběh {0} až {1}°, do Machova čísla asi {2}", nf(t.limits.alpha[0], 0), nf(t.limits.alpha[1], 0), nf(t.limits.mCrit, 2)) : tr("V zadaném rozsahu úhlů není žádný, kde by výpočet platil"),
     ...t.notes,
+    ...(t.lag ? [tr("Derivace podle rychlosti změny náběhu: zpoždění srázu na ocasní ploše, dε/dα {0}, rameno {1} m (Etkin, Reid: Dynamics of Flight, kap. 5.5); zpoždění vztlaku křídla v nich není.", nf(t.lag.eps, 3), nf(t.lag.arm, 2))] : []),
     aeroLimits(),
   ];
 }

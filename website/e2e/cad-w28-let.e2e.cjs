@@ -102,7 +102,7 @@ async function flow(b, name, opts, tap) {
   ok(await p.locator(`${P} button:has-text("Zapsáno do protokolu")`).count(), `${name}: výpočet šel do protokolu`);
 
   if (!(await p.locator(P).count())) await ribbon(p, 'flight', tap);
-  await hit(p, `${P} button:has-text("Vlastní letadlo")`, tap);
+  await hit(p, `${P} button:text-is("Vlastní")`, tap);
   await example(p, 'light');
   ok((await settled(p)) === 'ok' && /vlastní letadlo|1,3 t/.test(await result(p)), `${name}: vlastní malé letadlo vyhoví`);
   await view(p, '[data-flight-plane]');
@@ -168,6 +168,41 @@ async function controls(b, name, opts, tap) {
   ok(!p.errs.length, `${name}: řízení bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
 }
+/** LT28-08 → 09: letadlo z otevřeného draku, původ údajů, vlastní tah, mez platnosti, výpadek motoru */
+async function craft(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'flight', tap);
+  await p.waitForSelector(P);
+  await hit(p, `${P} button:text-is("Z draku")`, tap);
+  await p.waitForTimeout(500);
+  ok((await p.getAttribute(P, 'data-flight-state')) === 'none' && /není drak/.test(await p.locator('[data-flight-craft]').innerText()), `${name}: bez draku okno řekne, co udělat`);
+  await p.evaluate(() => window.mcad.run('drak ukázka'));
+  await p.waitForFunction(() => !window.mcad.progress(), null, { timeout: 120000 }).catch(() => {});
+  await p.waitForTimeout(1500);
+  if (!(await p.locator(P).count())) { await tab(p, 'Nástroje').catch(() => {}); await ribbon(p, 'flight', tap); }
+  if (!(await p.locator('[data-flight-craft]').count())) await hit(p, `${P} button:text-is("Z draku")`, tap);
+  await p.waitForFunction((s) => ['ok', 'warn', 'bad', 'error'].includes(document.querySelector(s)?.getAttribute('data-flight-state')), P, { timeout: 180000 });
+  const first = await settled(p);
+  ok(first === 'ok' && /200,\d+ t/.test(await p.locator('[data-flight-craft]').innerText()) && /holandský krok/.test(await result(p)), `${name}: nakreslený drak se zváží a vyváží (${first}, ${(await verdict(p)).replace(/\s+/g, ' ').slice(0, 200)})`);
+  await p.screenshot({ path: `${S}${name}-drak.png` });
+  const from = await result(p);
+  ok(/Odkud jsou údaje/i.test(from) && /z modelu/.test(from) && /odhad/.test(from), `${name}: u údajů je původ`);
+  await view(p, ':text("Odkud jsou údaje")');
+  await p.screenshot({ path: `${S}${name}-drak-puvod.png` });
+  await field(p, 'Tah jednoho motoru').fill('300');
+  ok((await settled(p)) === 'ok' && /motor 300 kN/.test(await p.getAttribute(P, 'data-flight-line')) && /zadáno/.test(await result(p)), `${name}: zadaný tah nahradí odhad`);
+  await field(p, 'Klapky').fill('20');
+  ok((await settled(p)) === 'warn' && /mimo ověřený rozsah/.test(await verdict(p)), `${name}: velká výchylka je jen orientační`);
+  await field(p, 'Klapky').fill('');
+  await example(p, 'turn');
+  ok((await settled(p)) === 'ok' && /^let drak;/.test(await p.getAttribute(P, 'data-flight-line')), `${name}: zatáčka nakresleného draku vyhoví`);
+  ok(await fits(p, P), `${name}: okno s drakem se vejde na šířku`);
+  const log = String(await p.evaluate(() => window.mcad.run('let drak; výška 3 km; rychlost 150 m/s; výpadek motor 1 v 2 s; čas 20 s')));
+  ok(/Odkud jsou údaje o letadle/.test(log) && /kurz: na začátku 0°, na konci -/.test(log), `${name}: textový příkaz letí s drakem a po výpadku zatáčí k motoru ${/Odkud/.test(log) ? '' : log.slice(-500)}`);
+  ok(!p.errs.length, `${name}: drak bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
 /** vlákno výpočtu mluví jazykem stránky */
 async function german(b) {
   const p = await openCad(b, {}, '/de/cad');
@@ -190,8 +225,10 @@ async function german(b) {
   try {
     await flow(b, 'pc', {}, false);
     await controls(b, 'pc', {}, false);
+    await craft(b, 'pc', {}, false);
     await flow(b, 'mobil', PHONE, true);
     await controls(b, 'mobil', PHONE, true);
+    await craft(b, 'mobil', PHONE, true);
     await german(b);
   } catch (e) {
     ok(false, `zkouška spadla: ${String(e).slice(0, 600)}`);

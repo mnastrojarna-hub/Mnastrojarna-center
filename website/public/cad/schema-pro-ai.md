@@ -5428,6 +5428,10 @@ v šesti stupních volnosti ve standardní atmosféře: vyvážený let, vlastn�
 
 - **Letadlo:** `let ukázka` je vlastní dvoumotorový stroj 200 t; jednotlivá část (`palivo 20 t`, `součinitele Cma -0.8`) ho upraví. Vlastní letadlo
   bez slova ukázka musí být celé: hmotnost s těžištěm, setrvačnost, křídlo, součinitele; nic se potichu nedoplní z ukázky.
+- **Letadlo z modelu:** `let drak` vezme otevřenou sestavu draku (`drak …`): hmotnost, těžiště a setrvačnost ze zvážených těles a zadaných hmot,
+  palivo z hmot s názvem palivo, součinitele z vírové mříže pro tři Machova čísla kolem letu. Tah motorů, pérování a odpor klapek jsou odhad;
+  přepište je, např. `motor 300 kN`, `součinitele CDdf 0.06`. Oddíl „Odkud jsou údaje o letadle“ (strojově `src.mass=model`,
+  `src.engine=estimate|given`) **předejte s výsledkem.** Mimo úhly náběhu a Machovo číslo tabulky a u výchylky nad 15° platí `reliable=no`.
 - **Osy poloh:** X dozadu od přídě, Y doprava, Z nahoru (stejné jako model draku). `souměrně` přidá zrcadlovou dvojici.
 - **Součinitele** jsou na radián a bezrozměrnou rychlost (`q·c/2V`, `p·b/2V`): `CL0 CLa CD0 CDk Cm0 Cma Cmq Cmad Cmde CYb Clb Clp Clr Clda Cnb Cnp Cnr Cndr` a další;
   `CL` je vztlak, `Cl` klonění. `M 0.8` uvede sadu pro Machovo číslo, `náběh -6 12` rozsah platnosti ve stupních.
@@ -5441,6 +5445,7 @@ v šesti stupních volnosti ve standardní atmosféře: vyvážený let, vlastn�
 
 ```mcad
 let ukázka; výška 11 km; rychlost M 0.8
+let drak; výška 3 km; rychlost 150 m/s; motor 300 kN
 let ukázka; výška 3 km; rychlost 150 m/s; náklon 25°; čas 60 s; graf
 let ukázka; poryv svislý 10 m/s délka 100 m v 2 s; čas 20 s; mez nz nejvýš 2.5
 let ukázka; vzlet; klapky 15°; dráha 2500 m; graf; záznam

@@ -2321,6 +2321,11 @@
    "scenarios": [],
    "rows": 3
   },
+  "let drak": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "drak": {
    "cat": "sestava",
    "scenarios": [],

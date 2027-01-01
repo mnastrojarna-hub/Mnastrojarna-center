@@ -9,12 +9,24 @@ const IX = Object.fromEntries(COEFS.map((k, i) => [k, i])) as Record<Coef, numbe
 /** součinitele proložené podle Machova čísla; pole v pořadí COEFS, na konci meze α */
 export class AeroTable {
   private sets: Float64Array[];
+  /** součinitele závislé na úhlu náběhu: úhly, čísla součinitelů a hodnoty po sadách i proložené podle M (součinitel × úhel) */
+  private bendA: readonly number[] = [];
+  private bendK: number[] = [];
+  private bends: Float64Array[] = [];
+  private bendNow = new Float64Array(0);
   readonly c: Float64Array;
   /** vzdálenost od M nejbližší sady; příspěvek CLM, CDM, CmM */
   dM = 0;
   constructor(readonly a: Aero) {
     this.sets = a.sets.map((s) => Float64Array.from([...COEFS.map((k) => s.c[k] ?? 0), ...s.alpha]));
     this.c = Float64Array.from(this.sets[0]);
+    const t0 = a.sets[0].tab;
+    if (t0) {
+      this.bendA = t0.a;
+      this.bendK = COEFS.flatMap((k, i) => (a.sets.some((s) => s.tab?.c[k]) ? [i] : []));
+      this.bends = a.sets.map((s) => Float64Array.from(this.bendK.flatMap((i) => s.tab?.c[COEFS[i]] ?? t0.a.map(() => s.c[COEFS[i]] ?? 0))));
+      this.bendNow = Float64Array.from(this.bends[0]);
+    }
   }
   at(M: number): void {
     const { sets } = this.a;
@@ -26,12 +38,26 @@ export class AeroTable {
       const k = i;
       this.dM = M - sets[k].M;
       this.c.set(this.sets[k]);
+      if (this.bends.length) this.bendNow.set(this.bends[k]);
       return;
     }
     const t = (M - sets[i].M) / (sets[i + 1].M - sets[i].M);
     const r = this.sets[i + 1];
     for (let k = 0; k < s.length; k++) this.c[k] = s[k] + t * (r[k] - s[k]);
     this.dM = 0;
+    if (!this.bends.length) return;
+    const [p, q] = [this.bends[i], this.bends[i + 1]];
+    for (let k = 0; k < p.length; k++) this.bendNow[k] = p[k] + t * (q[k] - p[k]);
+  }
+  /** po `at`: součinitele závislé na úhlu náběhu v úhlu `al`, za krajem tabulky krajní hodnota */
+  bend(al: number): void {
+    const { bendA: A, bendK: K, bendNow: v, c } = this;
+    const n = A.length;
+    if (!n) return;
+    let i = 0;
+    while (i < n - 2 && al > A[i + 1]) i++;
+    const t = Math.max(0, Math.min(1, (al - A[i]) / (A[i + 1] - A[i])));
+    for (let k = 0; k < K.length; k++) c[K[k]] = v[k * n + i] + t * (v[k * n + i + 1] - v[k * n + i]);
   }
   get(k: Coef): number {
     return this.c[IX[k]];
@@ -72,6 +98,7 @@ export class AeroForce {
     this.alpha = al;
     this.beta = be;
     const a = Math.max(t.amin, Math.min(t.amax, al));
+    t.bend(a);
     const B = Math.max(-2 * bmax, Math.min(2 * bmax, be));
     this.over = al - a;
     const Q = 0.5 * air.rho * V * V * S;

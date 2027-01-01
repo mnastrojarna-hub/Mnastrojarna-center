@@ -235,6 +235,54 @@ Aerodynamické součinitele celého letounu vírovou mříží: vztlak, odpor, m
 {0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu	{0}: der Rumpf reicht an der Wurzel bis {1} % ihrer Länge; das Ruder frühestens bei {2} % beginnen oder die Fläche weiter vom Rumpf weg setzen
 {0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu	{0}: liegt fast ganz im Rumpf; nach hinten oder weiter von der Rumpfachse weg setzen
 ⚠ díly draku nejsou všechny platné ({0}), těžiště nejde změřit; momenty jsou ke čtvrtině střední tětivy	⚠ nicht alle Teile des Flugwerks sind gültig ({0}), der Schwerpunkt lässt sich nicht messen; Momente gelten für das Viertel der mittleren Flügeltiefe
+Derivace podle rychlosti změny náběhu: zpoždění srázu na ocasní ploše, dε/dα {0}, rameno {1} m (Etkin, Reid: Dynamics of Flight, kap. 5.5); zpoždění vztlaku křídla v nich není.	Ableitungen nach der Anstellwinkeländerung: Abwindverzug am Leitwerk, dε/dα {0}, Hebelarm {1} m (Etkin, Reid: Dynamics of Flight, Kap. 5.5); der Verzug des Flügelauftriebs ist nicht enthalten.
+Drak se nepodařilo zvážit; důvod je v protokolu.	Das Flugwerk konnte nicht gewogen werden; der Grund steht im Protokoll.
+Hmotnost, těžiště, setrvačnost a součinitele jsou z otevřeného draku, {0} t.	Masse, Schwerpunkt, Trägheit und Beiwerte stammen aus dem offenen Flugwerk, {0} t.
+Kormidla	Ruder
+Mach {0} je nad odhadem kritického: na křídle začíná nadzvuková oblast a vlnový odpor, které součinitele nemají	Mach {0} liegt über dem geschätzten kritischen Wert: am Flügel beginnen Überschallgebiet und Wellenwiderstand, die in den Beiwerten fehlen
+Odkud	Herkunft
+Odkud jsou údaje	Woher die Daten stammen
+Odkud jsou údaje o letadle:	Woher die Flugzeugdaten stammen:
+Odpor klapek a podvozku	Widerstand von Klappen und Fahrwerk
+Otevřený dokument není drak. Postavte letoun v okně Drak letadla, pak se sem načte.	Das offene Dokument ist kein Flugwerk. Bauen Sie das Flugzeug im Fenster Flugwerk, dann wird es hier geladen.
+Tah jednoho motoru	Schub je Triebwerk
+Těžiště a setrvačnost	Schwerpunkt und Trägheit
+Ukázkové	Beispiel
+Vážím model draku…	Flugwerkmodell wird gewogen…
+Z draku	Aus Flugwerk
+drak má neplatné díly: {0}	das Flugwerk hat ungültige Teile: {0}
+drak nemá gondolu s motorem, letadlo klouže; doplň: motor 3 kN v 0.3 0 0 m vrtule 120 kW	das Flugwerk hat keine Triebwerksgondel, das Flugzeug gleitet; ergänze: triebwerk 3 kN bei 0.3 0 0 m propeller 120 kW
+drak nemá hmotu s názvem palivo, hmotnost se za letu nemění	das Flugwerk hat keine Masse namens Kraftstoff, die Masse ändert sich im Flug nicht
+drak nemá křídlo	das Flugwerk hat keinen Flügel
+kN, prázdné = odhad z hmotnosti motoru	kN, leer = Schätzung aus der Triebwerksmasse
+letadlo z draku ještě není načtené	das Flugzeug aus dem Flugwerk ist noch nicht geladen
+momenty setrvačnosti zůstaly z modelu, změnila se jen hmotnost bez paliva	die Trägheitsmomente blieben aus dem Modell, nur die Masse ohne Kraftstoff wurde geändert
+odpor vysunutého podvozku v součinitelích není, doplň ho: součinitele CDg 0.018	der Widerstand des ausgefahrenen Fahrwerks fehlt in den Beiwerten, ergänze ihn: beiwerte CDg 0.018
+odpor vysunutých klapek v součinitelích není, doplň ho: součinitele CDdf 0.08	der Widerstand der ausgefahrenen Klappen fehlt in den Beiwerten, ergänze ihn: beiwerte CDdf 0.08
+oprav je v zadání draku, jinak nejde zvážit	korrigiere sie in der Flugwerkdefinition, sonst ist kein Wiegen möglich
+otevřený dokument není drak	das offene Dokument ist kein Flugwerk
+otevři sestavu draku, nebo ji postav příkazem: drak ukázka	öffne eine Flugwerk-Baugruppe oder baue sie mit dem Befehl: flugwerk beispiel
+plocha {0} m², rozpětí {1} m, střední tětiva {2} m z parametrů draku	Fläche {0} m², Spannweite {1} m, mittlere Flügeltiefe {2} m aus den Flugwerkparametern
+podle Raymera, kap. 12: klapky o 30° přidají {0}, podvozek {1} k součiniteli odporu	nach Raymer, Kap. 12: Klappen bei 30° erhöhen den Widerstandsbeiwert um {0}, das Fahrwerk um {1}
+poloha kol z draku, pérování a zdvih jsou odhad z velikosti kol	Radpositionen aus dem Flugwerk, Federung und Hub aus der Radgröße geschätzt
+poloha z draku, tah {0} kN na motor je odhad: {1}násobek tíhy motoru; přepiš ho: motor 360 kN	Position aus dem Flugwerk, Schub {0} kN je Triebwerk ist geschätzt: das {1}-Fache des Triebwerksgewichts; überschreibe ihn: triebwerk 360 kN
+postav ho příkazem: drak ukázka	baue es mit dem Befehl: flugwerk beispiel
+rozsah kormidel z draku, rychlost přestavení {0}°/s je odhad	Ruderausschläge aus dem Flugwerk, Stellgeschwindigkeit {0}°/s ist geschätzt
+rozsah ze zadání místo z draku: {0}	Ausschlag aus der Eingabe statt aus dem Flugwerk: {0}
+rychlost {0} m/s je zvolená pro součinitel vztlaku 0,4	Geschwindigkeit {0} m/s ist für den Auftriebsbeiwert 0,4 gewählt
+sady součinitelů musí mít stejné úhly náběhu	Beiwertsätze müssen dieselben Anstellwinkel haben
+těžiště a setrvačnost ze změřených těles a zadaných hmot	Schwerpunkt und Trägheit aus gemessenen Körpern und angegebenen Massen
+ukázka i drak najednou nejdou, vyber jedno letadlo	Beispiel und Flugwerk gehen nicht zugleich, wähle ein Flugzeug
+vypočteno z modelu	aus dem Modell berechnet
+vírová mříž a třecí odpor pro Mach {0} ve výšce {1} m; platí pro náběh {2} až {3}°, výchylky do 15° a Mach asi do {4}	Wirbelgitter und Reibungswiderstand für Mach {0} in {1} m Höhe; gültig für Anstellwinkel {2} bis {3}°, Ausschläge bis 15° und Mach bis etwa {4}
+výchylka {0}° je nad {1}°, kde se proud na kormidle odtrhává a účinek je menší	Ausschlag {0}° liegt über {1}°, wo die Strömung am Ruder ablöst und die Wirkung kleiner ist
+z modelu	aus dem Modell
+zadané součinitele nahradily vypočtené: {0}	angegebene Beiwerte ersetzen die berechneten: {0}
+zadáno v příkazu: {0}	im Befehl angegeben: {0}
+změny náběhu α̇c/2V	Anstellwinkeländerung α̇c/2V
+{0} bez paliva: {1} zvážené z modelu, {2} zadané hmoty	{0} ohne Kraftstoff: {1} aus dem Modell gewogen, {2} angegebene Massen
+{0} z hmot draku s názvem palivo	{0} aus Flugwerkmassen namens Kraftstoff
+Údaj	Angabe
 #!dynamic
 {0} t	{0} t
 příďový	Bug

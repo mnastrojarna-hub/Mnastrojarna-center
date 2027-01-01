@@ -6,23 +6,26 @@
  *   let ukázka; vzlet; klapky 15°; graf                             vzlet z dráhy, přistání stejně
  *   let hmotnost 1200 kg těžiště 2.1 0 0 m; setrvačnost 1400 4000 4800; křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m; součinitele CL0 0.3 …; motor …
  *
+ *   let drak; výška 3 km; rychlost 150 m/s                         letadlo z otevřeného draku: hmotnost, těžiště, setrvačnost a součinitele
+ *
  * Bez letadla se vezme ukázkové; jakmile je zadaná hmotnost, křídlo nebo součinitele bez slova ukázka, je letadlo celé vlastní.
  */
 import { tr } from "../i18n";
 import { fold } from "../w28potrubi/units";
-import { CALM, EARTH, type Earth, type Wind } from "./atmos";
+import { CALM, EARTH, isa, type Earth, type Wind } from "./atmos";
 import { approach, type Channel, type Job, type Move } from "./job";
-import { COEFS, FlightError, RAD, type AeroPoint, type Coef, type Ctrl, type CtrlId, type Engine, type Leg, type Plane, type V3 } from "./plane";
+import { COEFS, FlightError, RAD, type AeroPoint, type Coef, type Ctrl, type CtrlId, type Engine, withCoef, type Leg, type Plane, type Source, type V3 } from "./plane";
 import { leg, sample } from "./sample";
 import { designQ, letter, rigFor, type Axis, type Circuit, type Given, type Pilot } from "./rig";
 import { type Speed } from "./trim";
 import { headOf, isNum, optOf, readNum, RIG_KEYS, signal, type Head, type Kind, type Opt, type Read } from "./words";
 
 export type Bound = { key: string; max?: number; min?: number };
-export type FlightCmd = { k: "run"; job: Job; bounds: Bound[]; show: string[]; chart: boolean; record: boolean; /** vlastní kmity kolem vyváženého letu */ modes: boolean; sample: boolean; notes: string[]; /** délka dráhy m, do které se má vzlet nebo přistání vejít */ runway?: number };
+export type FlightCmd = { k: "run"; job: Job; bounds: Bound[]; show: string[]; chart: boolean; record: boolean; /** vlastní kmity kolem vyváženého letu */ modes: boolean; sample: boolean; notes: string[]; /** letadlo z otevřeného draku, které se teprve dosadí (craft.ts): řádek a co je z něj potřeba předem */ craft?: { line: string; h: number; speed?: Speed; phase?: boolean }; /** délka dráhy m, do které se má vzlet nebo přistání vejít */ runway?: number };
 const HEAD = new Set(["let", "flight", "flug"]);
 export const FLIGHT_COMMANDS = [
   { cmd: "let [ukázka] [; výška 11 km] [; rychlost M 0.8] [; náklon 25°] [; výškovka skok -1° v 1 s po 2 s] [; poryv svislý 10 m/s délka 100 m v 2 s] [; čas 60 s] [; graf]", en: "flight [sample] [; altitude 11 km] [; speed M 0.8] [; bank 25°] [; elevator step -1° at 1 s for 2 s] [; gust up 10 m/s length 100 m at 2 s] [; time 60 s] [; chart]", de: "flug [beispiel] [; höhe 11 km] [; geschwindigkeit M 0.8] [; querneigung 25°] [; höhenruder sprung -1° bei 1 s für 2 s] [; böe vertikal 10 m/s länge 100 m bei 2 s] [; zeit 60 s] [; diagramm]", desc: "Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli." },
+  { cmd: "let drak [; výška 3 km] [; rychlost 150 m/s] [; motor 360 kN] [; náklon 25°] [; výpadek motor 1 v 2 s] [; čas 60 s] [; graf]", en: "flight airframe [; altitude 3 km] [; speed 150 m/s] [; engine 360 kN] [; bank 25°] [; failure engine 1 at 2 s] [; time 60 s] [; chart]", de: "flug flugwerk [; höhe 3 km] [; geschwindigkeit 150 m/s] [; triebwerk 360 kN] [; querneigung 25°] [; ausfall triebwerk 1 bei 2 s] [; zeit 60 s] [; diagramm]", desc: "Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad." },
   { cmd: "let [ukázka]; vzlet | přistání [; klapky 15°] [; vítr 5 m/s od 360] [; graf] [; záznam]", en: "flight [sample]; takeoff | landing [; flaps 15°] [; wind 5 m/s from 360] [; chart] [; record]", de: "flug [beispiel]; start | landung [; klappen 15°] [; wind 5 m/s von 360] [; diagramm] [; aufzeichnung]", desc: "Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D." },
   { cmd: "let [ukázka]; řízení signál | táhla [; okruh A 207 bar] [; autopilot výška 3100 m kurz 90° rychlost 155 m/s] [; tlumič vybočení] [; knipl pulz 20 % v 1 s po 2 s] [; porucha okruh A v 5 s] [; graf]", en: "flight [sample]; controls signal | cables [; circuit A 207 bar] [; autopilot altitude 3100 m heading 90° speed 155 m/s] [; damper yaw] [; stick pulse 20 % at 1 s for 2 s] [; failure circuit A at 5 s] [; chart]", de: "flug [beispiel]; steuerung signal | gestänge [; kreis A 207 bar] [; autopilot höhe 3100 m kurs 90° geschwindigkeit 155 m/s] [; dämpfer gieren] [; steuerknüppel impuls 20 % bei 1 s für 2 s] [; ausfall kreis A bei 5 s] [; diagramm]", desc: "Řízení letadla: řídidla přes táhla nebo signál k hydraulickým válcům a kormidlům se závěsovým momentem, autopilot, tlumič vybočení, ztráta hydraulického okruhu." },
 ];
@@ -83,16 +86,27 @@ const COEF = new Map(COEFS.map((c) => [c.toLowerCase(), c]));
 /** CL vztlak a Cl klonění se liší jen velikostí písmene; přesný zápis má přednost */
 const coefOf = (s: string): Coef | undefined => (COEFS as readonly string[]).includes(s) ? (s as Coef) : /^c[lndmy]/i.test(s) && !/^cl/i.test(s) ? COEF.get(s.toLowerCase()) : undefined;
 
-export function parseFlightLine(line: string): FlightCmd | null {
+/** klidná rychlost letu m/s: při ní letadlo letí se součinitelem vztlaku 0,4 */
+export const easySpeed = (kg: number, S: number, h: number): number => Math.round(Math.sqrt((2 * kg * 9.80665) / (isa(h).rho * S * 0.4)));
+
+/** `base` = letadlo z draku pro řádek `let drak …`; bez něj se řádek jen přečte a výsledek má `craft` */
+export function parseFlightLine(line: string, base?: Plane): FlightCmd | null {
   const m = /^(\S+)(?:\s+([\s\S]*))?$/.exec(line.trim());
   if (!m || !HEAD.has(fold(m[1]).replace(/;$/, ""))) return null;
   const parts = (m[2] ?? "").split(";").map((t) => t.trim()).filter(Boolean);
   // `let` je i běžné slovo: bez známé první části to není tento příkaz
   if (parts.length && !headOf(parts[0].split(/\s+/)[0])) throw new FlightError(tr("neznám „{0}“", parts[0].split(/\s+/)[0]), flightUsage());
   const heads = parts.map((t) => ({ h: headOf(t.split(/\s+/)[0]), t }));
-  const own = !heads.some((q) => q.h === "sample") && heads.some((q) => q.h === "wing" || q.h === "coef" || q.h === "inertia" || (q.h === "mass" && / /.test(q.t)) || q.h === "leg" || (q.h === "engine" && !optOf(q.t.split(/\s+/)[1])));
+  const drawn = heads.some((q) => q.h === "craft");
+  if (drawn && heads.some((q) => q.h === "sample")) throw new FlightError(tr("ukázka i drak najednou nejdou, vyber jedno letadlo"));
+  const from: Source[] = drawn && base?.from ? [...base.from] : [];
+  const given = (key: Source["key"], text: string) => {
+    const i = from.findIndex((q) => q.key === key);
+    if (i >= 0) from[i] = { key, how: "given", text: tr("zadáno v příkazu: {0}", text) };
+  };
+  const own = !drawn && !heads.some((q) => q.h === "sample") && heads.some((q) => q.h === "wing" || q.h === "coef" || q.h === "inertia" || (q.h === "mass" && / /.test(q.t)) || q.h === "leg" || (q.h === "engine" && !optOf(q.t.split(/\s+/)[1])));
   const p: Plane & { tanks: Plane["tanks"][number][]; engines: Engine[]; gear: Leg[] } = (() => {
-    const q = own ? empty() : sample();
+    const q = own ? empty() : drawn && base ? base : sample();
     return { ...q, tanks: [...q.tanks], engines: [...q.engines], gear: [...q.gear] };
   })();
   const notes: string[] = [];
@@ -128,7 +142,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
     if (!head) s.bad(tr("neznám slovo „{0}“", s.w[0]), flightUsage());
     const ch = CHAN[head!] ?? LEVER[head!];
     switch (head!) {
-      case "sample": break;
+      case "sample": case "craft": break;
       case "name": {
         const n = s.w.slice(1).join(" ").replace(/^["„]|["“]$/g, "").trim();
         if (!n) s.bad(tr("chybí název"));
@@ -140,7 +154,9 @@ export function parseFlightLine(line: string): FlightCmd | null {
         const kg = s.num("kg", 0.1, 2e6);
         p.mass = { ...p.mass, m: kg };
         if (s.opt("cog")) (p.mass = { ...p.mass, cog: s.point() }), (had.cog = true);
-        if (!own) notes.push(tr("momenty setrvačnosti zůstaly z ukázky, změnila se jen hmotnost bez paliva"));
+        given("mass", t);
+        if (drawn) notes.push(tr("momenty setrvačnosti zůstaly z modelu, změnila se jen hmotnost bez paliva"));
+        else if (!own) notes.push(tr("momenty setrvačnosti zůstaly z ukázky, změnila se jen hmotnost bez paliva"));
         break;
       }
       case "inertia": {
@@ -148,6 +164,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
         let xz = 0;
         if (fold(s.w[s.i] ?? "") === "xz") s.i++, (xz = s.num("J"));
         p.mass = { ...p.mass, I: [v[0], v[1], v[2], 0, xz, 0] };
+        given("inertia", t);
         break;
       }
       case "fuel": {
@@ -163,6 +180,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
         }
         if (!had.fuel) p.tanks.length = 0;
         had.fuel = true;
+        given("fuel", t);
         const at = s.point();
         const pair = p.tanks.length + 1;
         if (s.opt("pair")) p.tanks.push({ at, kg: kg / 2, pair }, { at: mirror(at), kg: kg / 2, pair });
@@ -179,11 +197,12 @@ export function parseFlightLine(line: string): FlightCmd | null {
           else s.rest();
         }
         p.aero = a;
+        given("wing", t);
         break;
       }
       case "coef": {
         const set: { -readonly [K in keyof AeroPoint]: AeroPoint[K] } = { M: 0.2, alpha: [-8 * RAD, 12 * RAD], c: {} };
-        if (!had.coef && !own) notes.push(tr("součinitele ukázky se mění jen v těch, které jsou napsané"));
+        if (!had.coef && !own && !drawn) notes.push(tr("součinitele ukázky se mění jen v těch, které jsou napsané"));
         let given = false;
         const c: Partial<Record<Coef, number>> = {};
         while (!s.end) {
@@ -202,7 +221,8 @@ export function parseFlightLine(line: string): FlightCmd | null {
         }
         set.c = c;
         if (own) p.aero = { ...p.aero, sets: [...(had.coef ? p.aero.sets : []), set] };
-        else p.aero = { ...p.aero, sets: p.aero.sets.map((q) => (!given || Math.abs(q.M - set.M) < 1e-6 ? { ...q, c: { ...q.c, ...c } } : q)) };
+        else p.aero = { ...p.aero, sets: p.aero.sets.map((q) => (!given || Math.abs(q.M - set.M) < 1e-6 ? withCoef(q, c) : q)) };
+        if (drawn) notes.push(tr("zadané součinitele nahradily vypočtené: {0}", Object.keys(c).join(", ")));
         had.coef = true;
         break;
       }
@@ -222,8 +242,15 @@ export function parseFlightLine(line: string): FlightCmd | null {
           else if (o === "lag") e.tau = s.num("time", 0.01, 60);
           else s.rest();
         }
+        // motor bez polohy v draku: nový tah na místech nakreslených motorů
+        const spots = drawn && !placed && !had.engine ? p.engines.map((q) => q.at) : [];
         if (!had.engine) p.engines.length = 0;
         had.engine = true;
+        given("engine", t);
+        if (spots.length) {
+          for (const at of spots) p.engines.push({ ...e, at });
+          break;
+        }
         const where = placed ? null : e;
         p.engines.push(e);
         if (pair) p.engines.push({ ...e, at: mirror(e.at) });
@@ -242,6 +269,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
         }
         if (!had.leg) p.gear.length = 0;
         had.leg = true;
+        given("legs", t);
         for (const q of o.pair ? [at, mirror(at)] : [at]) p.gear.push(leg(q, o.stroke, 1, o));
         break;
       }
@@ -284,6 +312,7 @@ export function parseFlightLine(line: string): FlightCmd | null {
           if (!(q.max > q.min)) s.bad(tr("meze jsou obráceně"));
           if (c.length > 1) s.bad(tr("meze má jen kormidlo"));
           p.ctrls = { ...p.ctrls, [c as CtrlId]: q };
+          if (drawn) notes.push(tr("rozsah ze zadání místo z draku: {0}", t));
           break;
         }
         if (c === "gear") {
@@ -503,7 +532,10 @@ export function parseFlightLine(line: string): FlightCmd | null {
     }
     s.rest();
   }
+  if (drawn && !base)
+    return { k: "run", bounds, show, chart, record, modes: !phase, sample: false, notes, craft: { line, h: h ?? (phase ? ground : 3000), ...(speed ? { speed } : {}), ...(phase ? { phase: true } : {}) }, ...(runway === undefined ? {} : { runway }), job: { plane: p, want: { h: h ?? 3000, speed: speed ?? { kind: "V", v: 1 } }, wind, dT, ground, time, moves, fail, ...(phase ? { phase } : {}) } };
   for (const f of todo) f();
+  if (drawn) p.from = from;
   if (own) {
     const need = (ok: boolean, what: string, fix: string) => {
       if (!ok) throw new FlightError(what, fix);
@@ -517,17 +549,18 @@ export function parseFlightLine(line: string): FlightCmd | null {
   // nohy nesou podíl hmotnosti podle polohy; tuhost se z něj dopočítá
   if (had.leg) p.gear = shares(p);
   for (const f of fail) if (f.engine >= p.engines.length) throw new FlightError(tr("motor {0} letadlo nemá", String(f.engine + 1)));
-  const fast: Speed | undefined = speed ?? (phase?.k === "land" ? { kind: "cas", v: Math.round(approach(p, flap ?? 0, burned) * 2) / 2 } : phase ? { kind: "V", v: 1 } : own ? undefined : { kind: "M", v: 0.8 });
+  const fast: Speed | undefined = speed ?? (phase?.k === "land" ? { kind: "cas", v: Math.round(approach(p, flap ?? 0, burned) * 2) / 2 } : phase ? { kind: "V", v: 1 } : own ? undefined : drawn ? { kind: "V", v: easySpeed(p.mass.m + p.tanks.reduce((a, q) => a + q.kg, 0) - (burned ?? 0), p.aero.S, h ?? 3000) } : { kind: "M", v: 0.8 });
   if (!fast) throw new FlightError(tr("chybí rychlost letu"), tr("napiš třeba: rychlost 60 m/s"));
   if (!speed && phase?.k === "land") notes.push(tr("rychlost přiblížení {0} m/s je 1,3násobek nejmenší rychlosti", String(fast.v)));
   // v zatáčce a při pevném plynu se sklon dráhy řídí jinak
   if (thr !== undefined && gamma !== undefined && !phase) throw new FlightError(tr("plyn i sklon dráhy najednou zadat nejde, jedno plyne z druhého"));
   const want = {
-    h: h ?? (phase ? ground : own ? 0 : 11_000), speed: fast,
+    h: h ?? (phase ? ground : own ? 0 : drawn ? 3000 : 11_000), speed: fast,
     ...(gamma === undefined ? {} : { gamma }), ...(thr === undefined || phase ? {} : { thr }), ...(bank ? { bank } : {}), ...(psi === undefined ? {} : { psi }),
     ...(flap === undefined ? {} : { flap }), ...(spoiler === undefined ? {} : { spoiler }), ...(gear === undefined ? {} : { gear }), ...(burned ? { burned } : {}),
   };
   if (h === undefined && !phase) notes.push(tr("výška {0} m", String(want.h)));
+  if (drawn && !speed && !phase) notes.push(tr("rychlost {0} m/s je zvolená pro součinitel vztlaku 0,4", String(fast.v)));
   if (runway !== undefined && !phase) throw new FlightError(tr("délka dráhy patří ke vzletu nebo přistání"));
   const need = [...show, ...bounds.map((b) => b.key)].find((k) => RIG_KEYS.has(k));
   if (need && !rig.on) throw new FlightError(tr("veličina {0} patří k řízení", need), tr("napiš třeba: řízení signál"));
@@ -545,12 +578,13 @@ export function parseFlightLine(line: string): FlightCmd | null {
   }
   const lively = moves.length || wind.gusts.length || fail.length || wired;
   return {
-    k: "run", ...(runway === undefined ? {} : { runway }), bounds, show: [...new Set(show)], chart, record, modes: !phase, sample: !own, notes,
+    k: "run", ...(runway === undefined ? {} : { runway }), bounds, show: [...new Set(show)], chart, record, modes: !phase, sample: !own && !drawn, notes,
     job: { plane: p, want, wind, dT, ...(earth ? { earth } : {}), ground, time: time || (!phase && lively ? (wired?.pilot ? 90 : 30) : 0), moves, fail, ...(wired ? { rig: wired } : {}), ...(phase ? { phase } : {}) },
   };
 }
 const known = (): string => tr("známé jsou: {0}", "h V cas mach vz alpha beta phi theta psi gamma p q r nz thrust fuel N1 e a rud f thr pA Me Fe ec");
-function shares(p: Plane): Leg[] {
+/** nohy nesou podíl hmotnosti podle polohy těžiště */
+export function shares(p: Plane): Leg[] {
   const xs = p.gear.map((l) => l.at[0]);
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   const all = p.mass.m + p.tanks.reduce((a, t) => a + t.kg, 0);

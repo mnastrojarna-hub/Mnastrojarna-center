@@ -235,6 +235,54 @@ Aerodynamické součinitele celého letounu vírovou mříží: vztlak, odpor, m
 {0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu	{0}: at the root the fuselage reaches up to {1} % of its length; start the control surface at {2} % or more, or move the surface away from the fuselage
 {0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu	{0}: lies almost entirely inside the fuselage; move it aft or away from the fuselage axis
 ⚠ díly draku nejsou všechny platné ({0}), těžiště nejde změřit; momenty jsou ke čtvrtině střední tětivy	⚠ not all airframe parts are valid ({0}), the centre of gravity cannot be measured; moments refer to the quarter of the mean chord
+Derivace podle rychlosti změny náběhu: zpoždění srázu na ocasní ploše, dε/dα {0}, rameno {1} m (Etkin, Reid: Dynamics of Flight, kap. 5.5); zpoždění vztlaku křídla v nich není.	Derivatives with the rate of change of the angle of attack: downwash lag at the tail, dε/dα {0}, arm {1} m (Etkin, Reid: Dynamics of Flight, ch. 5.5); the lag of the wing lift is not included.
+Drak se nepodařilo zvážit; důvod je v protokolu.	The airframe could not be weighed; the reason is in the log.
+Hmotnost, těžiště, setrvačnost a součinitele jsou z otevřeného draku, {0} t.	Mass, centre of gravity, inertia and coefficients come from the open airframe, {0} t.
+Kormidla	Control surfaces
+Mach {0} je nad odhadem kritického: na křídle začíná nadzvuková oblast a vlnový odpor, které součinitele nemají	Mach {0} is above the estimated critical value: supersonic flow and wave drag start on the wing and the coefficients do not include them
+Odkud	From
+Odkud jsou údaje	Where the data come from
+Odkud jsou údaje o letadle:	Where the aircraft data come from:
+Odpor klapek a podvozku	Flap and gear drag
+Otevřený dokument není drak. Postavte letoun v okně Drak letadla, pak se sem načte.	The open document is not an airframe. Build the aircraft in the Airframe window and it will load here.
+Tah jednoho motoru	Thrust per engine
+Těžiště a setrvačnost	Centre of gravity and inertia
+Ukázkové	Sample
+Vážím model draku…	Weighing the airframe model…
+Z draku	From airframe
+drak má neplatné díly: {0}	the airframe has invalid parts: {0}
+drak nemá gondolu s motorem, letadlo klouže; doplň: motor 3 kN v 0.3 0 0 m vrtule 120 kW	the airframe has no engine nacelle, the aircraft glides; add: engine 3 kN at 0.3 0 0 m propeller 120 kW
+drak nemá hmotu s názvem palivo, hmotnost se za letu nemění	the airframe has no mass named fuel, the mass does not change in flight
+drak nemá křídlo	the airframe has no wing
+kN, prázdné = odhad z hmotnosti motoru	kN, empty = estimate from engine mass
+letadlo z draku ještě není načtené	the aircraft from the airframe is not loaded yet
+momenty setrvačnosti zůstaly z modelu, změnila se jen hmotnost bez paliva	the moments of inertia stayed from the model, only the mass without fuel changed
+odpor vysunutého podvozku v součinitelích není, doplň ho: součinitele CDg 0.018	the drag of the extended gear is not in the coefficients, add it: coefficients CDg 0.018
+odpor vysunutých klapek v součinitelích není, doplň ho: součinitele CDdf 0.08	the drag of the extended flaps is not in the coefficients, add it: coefficients CDdf 0.08
+oprav je v zadání draku, jinak nejde zvážit	fix them in the airframe definition, otherwise it cannot be weighed
+otevřený dokument není drak	the open document is not an airframe
+otevři sestavu draku, nebo ji postav příkazem: drak ukázka	open an airframe assembly, or build one with the command: airframe sample
+plocha {0} m², rozpětí {1} m, střední tětiva {2} m z parametrů draku	area {0} m², span {1} m, mean chord {2} m from the airframe parameters
+podle Raymera, kap. 12: klapky o 30° přidají {0}, podvozek {1} k součiniteli odporu	after Raymer, ch. 12: flaps at 30° add {0}, the gear {1} to the drag coefficient
+poloha kol z draku, pérování a zdvih jsou odhad z velikosti kol	wheel positions from the airframe, springing and stroke estimated from the wheel size
+poloha z draku, tah {0} kN na motor je odhad: {1}násobek tíhy motoru; přepiš ho: motor 360 kN	position from the airframe, thrust {0} kN per engine is an estimate: {1} times the engine weight; override it: engine 360 kN
+postav ho příkazem: drak ukázka	build it with the command: airframe sample
+rozsah kormidel z draku, rychlost přestavení {0}°/s je odhad	control travel from the airframe, rate {0}°/s is an estimate
+rozsah ze zadání místo z draku: {0}	travel from the command instead of the airframe: {0}
+rychlost {0} m/s je zvolená pro součinitel vztlaku 0,4	speed {0} m/s is chosen for a lift coefficient of 0.4
+sady součinitelů musí mít stejné úhly náběhu	coefficient sets must share the same angles of attack
+těžiště a setrvačnost ze změřených těles a zadaných hmot	centre of gravity and inertia from measured bodies and given masses
+ukázka i drak najednou nejdou, vyber jedno letadlo	sample and airframe cannot be combined, choose one aircraft
+vypočteno z modelu	calculated from the model
+vírová mříž a třecí odpor pro Mach {0} ve výšce {1} m; platí pro náběh {2} až {3}°, výchylky do 15° a Mach asi do {4}	vortex lattice and friction drag for Mach {0} at {1} m; valid for angle of attack {2} to {3}°, deflections up to 15° and Mach up to about {4}
+výchylka {0}° je nad {1}°, kde se proud na kormidle odtrhává a účinek je menší	deflection {0}° is above {1}°, where the flow on the control surface separates and the effect is smaller
+z modelu	from the model
+zadané součinitele nahradily vypočtené: {0}	given coefficients replaced the calculated ones: {0}
+zadáno v příkazu: {0}	given in the command: {0}
+změny náběhu α̇c/2V	rate of angle of attack α̇c/2V
+{0} bez paliva: {1} zvážené z modelu, {2} zadané hmoty	{0} without fuel: {1} weighed from the model, {2} given masses
+{0} z hmot draku s názvem palivo	{0} from airframe masses named fuel
+Údaj	Item
 #!dynamic
 {0} t	{0} t
 příďový	nose
