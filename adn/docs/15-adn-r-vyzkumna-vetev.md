@@ -1012,6 +1012,52 @@ Co se z toho dá říct už teď (předběžně):
 Skripty jsou vyzkoušené na procesoru v malém od začátku do konce (dva nejmenší modely, tři a šest otázek každého
 druhu, tabulka i rozdíly s intervaly).
 
+**Konečné výsledky, 1. 1. 2027 20:40 UTC (hotovo 8 modelů z 9; závěr platí až po kontrole oponenta).** Největší
+model se třemi hodnotami váhy (8 mld. vah) se nestáhl: na stroji došlo místo na síťovém disku. Pouští se znovu na
+stroji s větším diskem; meze M1, M2, M4 a M5 na něj čekají. Tabulky:
+[`g2.csv`](../experiments/vetev/results/g2/g2.csv),
+[`g2_differences.csv`](../experiments/vetev/results/g2/g2_differences.csv) (rozdíly na stejných otázkách
+s intervaly). Všechny modely jsou **neupravené veřejné**, jeden běh od každého.
+
+| Model (nic naše) | soubor | otázky bez paměti | paměť: počítání slov | paměť: naučená adresa | odstavec, který k otázce patří | dva fakty bez textu | dva fakty s texty | slovní úlohy z aritmetiky |
+|---|---|---|---|---|---|---|---|---|
+| Qwen3 0,6 mld. vah, přesné váhy | 1,2 GB | 3,8 % | 24,4 % | 35,6 % | 60,0 % | 8,2 % | 29,7 % | 55,2 % |
+| Qwen3 1,7 mld. vah, přesné váhy | 3,4 GB | 10,4 % | 29,1 % | 43,4 % | 69,8 % | 11,6 % | 46,3 % | 79,6 % |
+| tři hodnoty váhy, 1,7 mld. vah | 0,46 GB | 8,9 % | 29,4 % | 42,9 % | 72,0 % | 12,0 % | 44,4 % | 73,0 % |
+| Qwen3 4 mld. vah, přesné váhy | 8,0 GB | 17,2 % | 34,1 % | 47,7 % | 75,7 % | 18,3 % | 59,3 % | 91,2 % |
+| tři hodnoty váhy, 4 mld. vah | 1,07 GB | 13,5 % | 32,5 % | 46,5 % | 74,0 % | 14,8 % | 53,3 % | 84,2 % |
+| Qwen3 8 mld. vah, přesné váhy | 16,4 GB | 23,5 % | 37,6 % | 50,2 % | 76,8 % | 21,7 % | 61,3 % | 91,8 % |
+| malý čtenář 0,6 mld. vah | 1,2 GB | – | – | 40,1 % | 67,6 % | – | 56,2 % | – |
+| malý čtenář 1,7 mld. vah | 3,4 GB | – | – | 42,4 % | 70,2 % | – | 59,8 % | – |
+
+Meze tak, jak je vypsal `g2.py limits`:
+
+| | Mez | Vyšlo |
+|---|---|---|
+| M1, M2, M4, M5 | srovnání modelů s 8 mld. vah | **neběželo** (chybí model se třemi hodnotami váhy a 8 mld. vah) |
+| M3 u 4 mld. vah | paměť vrátí znalosti, které hrubé váhy vzaly | **ano:** ztráta bez paměti 3,7 bodu (2,2 až 5,2), s pamětí 1,2 (−0,3 až 2,6); zbude 32 % ztráty |
+| M3 u 4 mld. vah | hrubý model s pamětí proti přesnému bez paměti | **ano:** o 29,3 bodu víc (soubor 1,07 proti 8,0 GB); na otázkách ze dvou faktů o 35,0 bodu víc |
+| M3 u 1,7 mld. vah | paměť vrátí znalosti | **nerozhoduje:** ztráta bez paměti je jen 1,5 bodu |
+| M3 u 1,7 mld. vah | hrubý model s pamětí proti přesnému bez paměti | **ano:** o 32,4 a o 32,8 bodu víc (soubor 0,46 proti 3,4 GB) |
+| M6 | malý čtenář s pamětí proti velkému modelu bez paměti | **ano:** čtenář s 1,7 mld. vah má o 18,8 bodu víc než model s 8 mld. vah bez paměti (na otázkách ze dvou faktů o 38,1 bodu) |
+| M6 | když paměť mlčí, nevymýšlí si | **ano:** u otázek, jejichž odstavec byl z paměti vyjmut, odpoví čtenář špatně ve 27,9 % (ve 46,2 % odmítne), obecný model stejné velikosti v 73,6 % |
+
+Co z toho plyne:
+
+- **Velmi hrubé váhy berou hlavně počítání a úvahu, ne znalosti čtené z paměti.** Na slovních úlohách ztrácí model
+  se třemi hodnotami váhy 6,6 bodu (1,7 mld. vah) a 7,0 bodu (4 mld. vah); na otázkách ze dvou faktů s texty
+  1,9 a 6,0 bodu. Na znalostech s pamětí jen 0,5 a 1,2 bodu. Paměť tedy vrátí znalosti, úvahu ne.
+- **Větší model v hrubých vahách překoná menší přesný, i když má menší soubor.** Hrubý se 4 mld. vah (1,07 GB)
+  proti přesnému s 1,7 mld. vah (3,4 GB): o 3,0 bodu víc bez paměti, o 3,1 s pamětí, o 7,0 na dvou faktech,
+  o 4,6 na slovních úlohách. Potvrzuje to převzatý díl (vrstva 1 stavby) na další dvojici modelů.
+- **Paměť dělá víc než velikost:** model 15× menší v megabajtech (hrubý, 4 mld. vah, s pamětí) odpoví 46,5 %,
+  přesný model s 8 mld. vah bez paměti 23,5 %.
+- **Malý čtenář učený na čtení paměti se vyplatí hlavně tam, kde se skládají dva fakty, a tam, kde paměť mlčí.**
+  Na jednoduchých otázkách je stejný jako obecný model stejné velikosti (42,4 proti 43,4 %); proti modelu
+  s 8 mld. vah se stejnou pamětí ztrácí 7,8 bodu.
+- **Hledání zůstává hlavní brzdou:** s odstavcem, který k otázce patří, odpoví modely 60 až 77 %, s tím, co
+  najde naučená adresa, 36 až 50 %.
+
 ## 8. Série G4: potřebuje malý model s rostoucí pamětí větší model čím dál méně?
 
 Otázky 5 a 7 plánu ([README](../README.md), kap. 4). Skripty [`g4.py`](../gpu/g4.py), [`run4.sh`](../gpu/run4.sh).
@@ -1123,6 +1169,50 @@ Co se z toho dá říct už teď (předběžně):
 
 Skripty jsou vyzkoušené na procesoru od začátku do konce v malém (nejmenší Qwen jako větší model i student,
 1 200 otázek proudu, desítky zkušebních) a tabulka s mezemi na vymyšlených odpovědích se známými podíly.
+
+**Konečné výsledky prvního proudu (otázky z vyhledávače), 1. 1. 2027 20:09 UTC; závěr platí až po kontrole
+oponenta.** Druhý proud (kvízové otázky) dobíhá; mez platí jen tehdy, když vyjde na obou. Tabulka
+[`g4.csv`](../experiments/vetev/results/g4/a/g4.csv), výpis [`g4a.out`](../experiments/vetev/results/g4/a/g4a.out).
+Všechny modely **neupravené veřejné**, nic se neučí. 2 000 zkušebních otázek, v paměti 50 419 dřívějších otázek
+proudu. Větší model sám: 27,8 %.
+
+| Malý model | soubor | sám | paměť náhodných odpovědí (kontrola) | paměť jeho vlastních potvrzených odpovědí | paměť odpovědí většího modelu | jen potvrzené odpovědi většího | paměť správných odpovědí (strop) |
+|---|---|---|---|---|---|---|---|
+| Qwen3 0,6 mld. vah | 1,2 GB | 3,8 % | 4,2 % | 4,6 % | 15,3 % | 15,4 % | 30,4 % |
+| Qwen3 1,7 mld. vah | 3,4 GB | 10,5 % | 10,1 % | 11,5 % | 18,7 % | 19,2 % | 34,1 % |
+| tři hodnoty váhy, 1,7 mld. vah | 0,46 GB | 9,2 % | 8,2 % | 9,8 % | 17,0 % | 17,2 % | 32,4 % |
+| Qwen3 4 mld. vah | 8,0 GB | 17,3 % | 16,8 % | 19,0 % | 22,6 % | 23,5 % | 38,7 % |
+| **tři hodnoty váhy, 4 mld. vah (hlavní student)** | 1,07 GB | 13,2 % | 13,4 % | 14,2 % | 19,6 % | 20,5 % | 32,9 % |
+
+Jak roste podíl otázek, které si hlavní student s pamětí vezme sám (brána nastavená tak, aby na nich nebyl horší
+než větší model), a co to stojí celek:
+
+| záznamů v paměti | 300 | 1 000 | 3 000 | 10 000 | 30 000 | 50 419 |
+|---|---|---|---|---|---|---|
+| student si vezme | 1,7 % | 4,3 % | 10,8 % | 24,6 % | 43,2 % | 52,8 % |
+| celek proti většímu modelu samotnému | −0,1 | −0,2 | −0,9 | −2,2 | −2,2 | −2,4 bodu |
+
+Meze na tomto proudu tak, jak je vypsal skript:
+
+| | Vyšlo |
+|---|---|
+| S1 | **ne.** Student si vezme 52,8 % otázek (při 3 000 záznamech 10,8 %), ale celek je o 2,4 bodu pod větším modelem samotným a dolní okraj intervalu je −3,4 (mez −2,5) |
+| S2 | **ano** (na tomto proudu): odpovědi většího modelu přidají 6,3 bodu (dolní okraj 4,8), vlastní potvrzené odpovědi studenta 0,9 |
+| S3 | **ne.** Žádná brána nedá 90 % správných odpovědí: blízká otázka v paměti není stejná otázka. S potvrzenými záznamy si student vezme 45,6 % otázek a má z nich správně 35,7 % |
+| S4 | **ano** (na tomto proudu): student se třemi hodnotami váhy získá z paměti stejně jako přesný (rozdíl −0,3 bodu u 1,7 mld. vah, +1,1 u 4 mld.) |
+| S5 | **ne.** Student s pamětí má 19,6 %, nejbližší uložená odpověď doslova 13,4 %: rozdíl 6,2 bodu (mez 10). Náhodné záznamy mu neškodí (+0,2) |
+
+Co z toho plyne:
+
+- **Paměť plněná provozem malý model zvedá, ale větší model u otevřených otázek nenahradí.** Na otázkách, které
+  si student vezme, odpoví správně ve 24,9 %, větší model na stejných otázkách ve 29,4 %. Podle pravidla zapsaného
+  předem je tato podoba (hotové modely, paměť otázek a odpovědí, tři nejbližší záznamy) zavřená a otázka přechází
+  na učený tvar (série G4t).
+- **Růst je z dodaných odpovědí, ne z verdiktů** (6,3 proti 0,9 bodu). Stejně to vyšlo ve světě faktů (kapitola 4).
+- **O výsledku rozhoduje kvalita toho, co se do paměti zapíše:** s pamětí správných odpovědí je i nejmenší model
+  (0,6 mld. vah) nad větším modelem bez paměti (30,4 proti 27,8 %).
+- **Paměti otázek a odpovědí se nedá věřit naslepo** (S3): záznam musí nést jistotu a síť se musí učit poznat,
+  jestli se k otázce hodí (předpis U31, U4).
 
 ## 9. Série G7: pyramida učená v jedné síti
 
