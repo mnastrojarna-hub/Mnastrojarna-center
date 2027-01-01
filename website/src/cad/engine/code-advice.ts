@@ -244,6 +244,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "aero.warn": A("zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu", "check"),
   "airframe.fail": A("díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu", "check"),
   "airframe.warn": A("doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu", "check"),
+  "print.fail": A("zvol jinou polohu, větší podložku nebo díl rozděl; neuzavřený povrch oprav v modelu (kontrola přesně)", "check"),
+  "print.warn": A("závěr jmenuje místo; tenkou stěnu a malou díru změň v modelu, polohu slovem orientace", "check"),
   "turbo.fail": A("uprav rozměr, otáčky nebo průtok podle závěru; kde se proud odtrhává, ukáže obrázek a tabulka po listu nebo po stupních", "check"),
   "turbo.warn": A("závěr jmenuje, co je na hraně nebo mimo ověřený rozsah; mimo něj je výsledek jen orientační", "check"),
   "circuit.fail": A("větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž", "check"),

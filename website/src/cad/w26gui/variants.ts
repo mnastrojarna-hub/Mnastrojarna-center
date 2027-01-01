@@ -70,7 +70,7 @@ export const FAMILIES: Record<string, Family[]> = {
   tools: [
     F("measure", () => tr("Měření"), ["measure", "inspect", "mass"]),
     F("calc", () => tr("Výpočty"), ["strength", "heat", "channel", "flow", "hydro", "pneu", "circuit", "system", "flight", "cockpit", "turbo", "tunnel", "airframe", "aero"], { big: true }),
-    F("check", () => tr("Kontroly modelu"), ["adv.check", "adv.wallThickness", "dfm", "compare", "mbd", "techCond", "adv.simplify"], { big: true }),
+    F("check", () => tr("Kontroly modelu"), ["adv.check", "adv.wallThickness", "dfm", "print3d", "compare", "mbd", "techCond", "adv.simplify"], { big: true }),
     F("params", () => tr("Proměnné a stavy dílu"), ["vars", "cfg"], { big: true }),
   ],
   view: [

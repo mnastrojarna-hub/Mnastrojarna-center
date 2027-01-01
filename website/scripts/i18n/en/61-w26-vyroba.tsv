@@ -157,10 +157,7 @@ Vyrobitelnost	Manufacturability
 vyrobitelnost [díl "A"] [obrábění | drát | laser | plech | tisk | auto] [mez=hodnota …] · vyrobitelnost meze	manufacturability [part "A"] [machining | wire | laser | sheet | print | auto] [limit=value …] · manufacturability limits
 vyrobitelnost: {0} musí být číslo {1} až {2}	manufacturability: {0} must be a number from {1} to {2}
 vyrobitelnost: díl nemá žádné těleso	manufacturability: the part has no body
-vyrobitelnost: komponenta „{0}“ není díl s historií	manufacturability: component “{0}” is not a part with history
 vyrobitelnost: nerozumím „{0}“ – {1}	manufacturability: cannot read “{0}” – {1}
-vyrobitelnost: otevřený dokument je 2D výkres, kontroluje se model dílu	manufacturability: the open document is a 2D drawing, the check needs the part model
-vyrobitelnost: v sestavě zvolte díl – vyrobitelnost díl "{0}"	manufacturability: choose a part of the assembly – manufacturability part "{0}"
 z žádného zkoušeného směru na ně není vidět	they cannot be seen from any direction tried
 zaoblit aspoň hranu ve směru osy frézy, nebo počítat s hloubicím jiskřením	round at least the edge along the cutter axis, or plan for die-sinking EDM
 zaoblit roh aspoň na R{0}, nebo ho odlehčit dírkou	round the corner to at least R{0}, or relieve it with a small hole

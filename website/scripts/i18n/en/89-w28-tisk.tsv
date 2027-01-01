@@ -1,0 +1,154 @@
+# 3D tisk (vlna 28, 3T28-01)
+ {0} děr zůstalo beze změny (neúplné nebo protnuté).	 {0} holes stayed unchanged (incomplete or intersecting).
+, část stojí na dílu a nechá na něm stopy	, some of them stand on the part and leave marks
+{0} g/cm³, podpory vyplněné z {1}	{0} g/cm³, supports {1} solid
+{0} mm/s, {1} s na vrstvu navíc, {2} g/cm³	{0} mm/s, {1} s extra per layer, {2} g/cm³
+{0}, vejde se {1}	{0}, {1} would fit
+{0}: {1} kusů, {2} trojúhelníků, přečteno zpět a souhlasí	{0}: {1} copies, {2} triangles, read back and matches
+{0}: komponenta „{1}“ není díl s historií	{0}: component “{1}” is not a part with history
+{0}: otevřený dokument je 2D výkres, počítá se model dílu	{0}: the open document is a 2D drawing, a part model is needed
+{0}: v sestavě zvolte díl – {0} díl "{1}"	{0}: choose a part of the assembly – {0} part "{1}"
+3D tisk {0}	3D printing {0}
+asi {0} (od {1} do {2}), {3} vrstev	about {0} ({1} to {2}), {3} layers
+asi {0} g, z toho podpory {1} g	about {0} g, supports {1} g of it
+asi {0} prostoru pod {1} cm² převisů{2}	about {0} of space under {1} cm² of overhangs{2}
+bez podpory stěna od {0}°	no support for walls from {0}°
+bez podpory stěna od {0}° a most do {1}	no support for walls from {0}° and bridges up to {1}
+Čas a materiál jsou hrubý odhad, přesné číslo dá až kráječ s nastavením vaší tiskárny. Podpory program netvoří, jen říká, kde budou potřeba.	Time and material are rough estimates; the slicer with your printer settings gives the exact number. The program does not create supports, it only says where they will be needed.
+čas navíc na vrstvu	extra time per layer
+Čas navíc na vrstvu	Extra time per layer
+Čas tisku	Print time
+délka mostu	bridge length
+Díl má {0} samostatná tělesa, tisknou se najednou tak, jak k sobě leží.	The part has {0} separate bodies; they are printed together as they lie.
+díl nemá plochu F{0}	the part has no face F{0}
+díl nemá žádné těleso	the part has no body
+díl se na podložku nevejde, soubor by byl k ničemu	the part does not fit on the plate, the file would be useless
+Díry jsou přesně podle modelu; tištěné vycházejí menší, obvyklý přídavek je asi {0} mm na průměru. Ověřte ho zkušebním kusem.	Holes are exactly as modelled; printed ones come out smaller, the usual allowance is about {0} mm on diameter. Verify it with a test piece.
+Díry naležato ({0}) vyjdou nahoře mírně propadlé; na lícování je vrtejte.	Horizontal holes ({0}) sag slightly at the top; drill them where a fit is needed.
+Dolů míří plocha F{0}	Face F{0} points down
+jak je nakreslený	as modelled
+Jen {0} ks	Only {0} pcs
+Kolem {0}	About {0}
+Kroucení rohů, přilnavost a pevnost napříč vrstvami se nepočítají; napříč vrstvami bývá díl slabší.	Corner warping, adhesion and strength across layers are not calculated; a part is usually weaker across the layers.
+Kusů na podložce	Copies on the plate
+Kusy jsou v řadách podle obdélníku kolem dílu; ruční skládání do sebe může ušetřit místo.	Copies are in rows by the rectangle around the part; nesting them by hand may save space.
+malá opora na podložce ({0} cm² při výšce {1}) – přidejte lem nebo podpory	small contact with the plate ({0} cm² at height {1}) – add a brim or supports
+malé díry: {0}	small holes: {0}
+materiál „{0}“ neznám	unknown material “{0}”
+materiál podle názvu umím jen u struny	a material by name works for filament only
+mezera mezi kusy	gap between copies
+Mezera mezi kusy	Gap between copies
+Most bez podpory do	Bridge without support up to
+na hloubku {0}	{0} in depth
+Na jeden kus	Per copy
+na podložce	on the plate
+Na podložce	On the plate
+na podložku se vejde jen {0} z {1} kusů	only {0} of {1} copies fit on the plate
+na šířku {0}	{0} in width
+na výšku {0}	{0} in height
+najít nejlepší	find the best
+Naplnit podložku	Fill the plate
+Nastavení tisku	Print settings
+Natočení modelu	Model rotation
+natočit ručně	rotate by hand
+nejlepší z {0}	best of {0}
+nejmenší díra	smallest hole
+Nejmenší díra	Smallest hole
+nejsou potřeba	not needed
+nejsou potřeba, díl drží okolní prášek	not needed, the surrounding powder holds the part
+nejsou potřeba; přemostí se {0} cm²	not needed; {0} cm² is bridged
+nejtenčí stěna	thinnest wall
+Nejtenčí stěna	Thinnest wall
+nevejde se	does not fit
+nevejde se na podložku, chybí {0}	does not fit on the plate, short by {0}
+objem sítě se od tělesa liší o {0} %	mesh volume differs from the body by {0} %
+objem tělesa se nezměřil, síť není s čím porovnat	the body volume was not measured, the mesh cannot be compared
+objem za sekundu	volume per second
+Objem za sekundu	Volume per second
+Obrázek podložky	Plate picture
+Obvyklý přídavek {0} mm	Usual allowance {0} mm
+okraj podložky	plate margin
+Okraj podložky	Plate margin
+Opora	Contact
+Opora na podložce	Contact with the plate
+orientace nejlepší, model, −Z, plocha 3, nebo natočit 90 0 0	orientation best, model, −Z, face 3, or rotate 90 0 0
+osou {0} dolů	axis {0} down
+plocha F{0} není rovná, díl na ni položit nejde	face F{0} is not flat, the part cannot lie on it
+plochou F{0} dolů	face F{0} down
+počet obvodů	number of perimeters
+Počet obvodů	Perimeters
+podle hustoty	by density
+podložka {0} mm, okraj {1}, mezera {2}	plate {0} mm, margin {1}, gap {2}
+podložka se píše šířka x hloubka x výška v mm	the plate is written width x depth x height in mm
+podložka shora, {0} × {1} mm, výška {2} mm	plate from above, {0} × {1} mm, height {2} mm
+Podložka X	Plate X
+Podložka Y	Plate Y
+Podpory	Supports
+Podpory na dílu	Supports on the part
+podpory vyplněné z {0}	supports {0} solid
+Poloha dílu	Part position
+poloha na podložce, podpory barevně na dílu, tenké stěny, odhad materiálu a času, soubor 3MF nebo STL s více kusy	position on the plate, supports in colour on the part, thin walls, material and time estimate, 3MF or STL file with several copies
+Porovnání poloh	Positions compared
+potřebuje podporu	needs support
+Použít F{0}	Use F{0}
+povrch je obrácený naruby	the surface is inside out
+povrch je uzavřený	the surface is closed
+povrch není uzavřený ({0} volných hran, první u {1})	the surface is not closed ({0} free edges, the first at {1})
+prášek	powder
+Průměr {0} děr je v souboru pro tisk větší o {1} mm, model se nezměnil.{2}	The diameter of {0} holes is {1} mm larger in the print file, the model has not changed.{2}
+pryskyřice	resin
+Předpoklady	Assumptions
+přemostí se	bridged
+převis bez podpory	overhang without support
+Převis bez podpory od	Overhang without support from
+přídavek na díry	hole allowance
+Přídavek na díry	Hole allowance
+příprava dílu na 3D tisk: navrhne polohu na podložce, řekne, zda se vejde, kde budou podpory, které stěny a díry jsou na tisk malé a kolik materiálu a času to asi vezme. Technologie je struna, pryskyřice nebo prášek	prepares a part for 3D printing: suggests its position on the plate, says whether it fits, where supports will be, which walls and holes are too small to print and roughly how much material and time it takes. The technology is filament, resin or powder
+Rozměr na podložce	Size on the plate
+rychlost tisku	print speed
+Rychlost tisku	Print speed
+síť {0}, těleso {1}	mesh {0}, body {1}
+Soubor pro tisk	Print file
+soubor pro tisk je 3mf nebo stl	the print file is 3mf or stl
+soubor pro tisk v navržené poloze a s více kusy na podložce (kusů max = kolik se vejde), formát 3mf nebo stl. Přídavek rozšíří kruhové díry o zadanou hodnotu na průměru; model se nemění	print file in the suggested position with several copies on the plate (copies max = as many as fit), format 3mf or stl. The allowance widens round holes by the given value on diameter; the model does not change
+soubor přečtený zpět nesouhlasí s dílem, proto se neuložil	the file read back does not match the part, so it was not saved
+Stěny a díry se nezkontrolovaly celé: {0}.	Walls and holes were not fully checked: {0}.
+struna	filament
+šířka čáry	line width
+Šířka čáry	Line width
+Tah při odlepení vrstvy se nepočítá. Největší vrstva má {0} cm²; u velkých ploch díl nakloňte.	The pull when a layer peels off is not calculated. The largest layer is {0} cm²; tilt parts with large areas.
+tělesa se protínají nebo povrch nesedí, odhad podpor je nejistý	bodies intersect or the surface does not match, the support estimate is uncertain
+tenké stěny: {0}	thin walls: {0}
+tisk	print
+tisk3d	print3d
+u pryskyřice a prášku zadejte hustotu	for resin and powder enter the density
+úhel natočení	rotation angle
+umím {0}; jiný zadejte hustotou: hustota 1,3 g/cm3	known: {0}; enter another by density: density 1.3 g/cm3
+uzavřená dutina – zůstane v ní prášek, přidejte otvor na vysypání	closed cavity – powder stays inside, add an opening to empty it
+uzavřená dutina – zůstane v ní pryskyřice, přidejte odtokovou díru	closed cavity – resin stays inside, add a drain hole
+V čase není ohřev ani chladnutí komory, často trvají déle než samotný tisk.	The time excludes heating and cooling of the chamber, which often take longer than the print itself.
+Ve vzduchu začíná {0} hrotů nebo hran, každý potřebuje podporu.	{0} tips or edges start in mid-air, each needs a support.
+vejde se na podložku ({0} × {1} × {2} mm)	fits on the plate ({0} × {1} × {2} mm)
+vlastní natočení	own rotation
+vlastní poloha: orientace nejlepší, model (jak je nakreslený), −Z (osa dolů), plocha 3 dolů, nebo natočit kolem X, Y, Z. V sestavě se vybere díl názvem	own position: orientation best, model (as modelled), −Z (axis down), face 3 down, or rotate about X, Y, Z. In an assembly the part is chosen by name
+vratká	unstable
+vrstva {0}, {1} s na vrstvu	layer {0}, {1} s per layer
+vrstva {0}, {1} s na vrstvu, {2} mm³ za sekundu	layer {0}, {1} s per layer, {2} mm³ per second
+vrstva {0}, čára {1}, {2} obvody, výplň {3}	layer {0}, line {1}, {2} perimeters, infill {3}
+Vyberte plochu v modelu	Select a face in the model
+vybranou plochou dolů	selected face down
+Výchozí hodnoty ({0})	Default values ({0})
+výplň	infill
+vyrobitelnost	manufacturability
+výška vrstvy	layer height
+Výška vrstvy	Layer height
+vzor je v seznamu příkazů u slova tisk	an example is in the command list under print
+za slovem díl čekám název v uvozovkách	after part I expect a name in quotes
+za slovem plocha čekám číslo plochy	after face I expect a face number
+zvětšete podložku, změňte polohu, nebo díl rozdělte	enlarge the plate, change the position or split the part
+#!dynamic
+3D tisk nevyhovuje: {0}	3D printing does not pass: {0}
+3D tisk – pozor: {0}	3D printing – note: {0}
+závěr jmenuje místo; tenkou stěnu a malou díru změň v modelu, polohu slovem orientace	the conclusion names the place; change a thin wall or small hole in the model, the position with the word orientation
+zvol jinou polohu, větší podložku nebo díl rozděl; neuzavřený povrch oprav v modelu (kontrola přesně)	choose another position, a larger plate or split the part; repair an open surface in the model (check exact)
+3D tisk (tisk …)	3D printing (print …)
