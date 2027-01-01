@@ -2,7 +2,7 @@
 # Zkouška tarifů v jednorázové místní databázi PostgreSQL 16+; po sobě uklidí.
 set -euo pipefail
 R=$(cd "$(dirname "$0")/.." && pwd); B=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1); D=$(mktemp -d /var/tmp/cad-billing-XXXXXX)
-cp "$R"/migrations/20261205150000_cad_agent_reports.sql "$R"/migrations/20261228*.sql "$R"/tests/test_cad_billing.sql "$D"/
+cp "$R"/migrations/20261205150000_cad_agent_reports.sql "$R"/migrations/2026122809*.sql "$R"/migrations/20270101090000_cad_server.sql "$R"/tests/test_cad_billing.sql "$R"/tests/test_cad_server.sql "$D"/
 cat > "$D/0.sql" <<'S'
 create role anon; create role authenticated; create role service_role; create schema auth;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz);
@@ -16,7 +16,7 @@ trap '"${P[@]}" "$B/pg_ctl" -D "$D/d" -m immediate stop >/dev/null 2>&1; rm -rf 
 "${P[@]}" "$B/initdb" -D "$D/d" -U postgres -A trust --locale=C.UTF-8 -E UTF8 >/dev/null
 "${P[@]}" "$B/pg_ctl" -D "$D/d" -o "-k $D -c listen_addresses='' -c fsync=off" -l "$D/log" -w start >/dev/null
 q() { "${P[@]}" "$B/psql" -h "$D" -U postgres -d postgres -qAt -v ON_ERROR_STOP=1 "$@"; }
-for f in "$D"/0.sql "$D"/2026*.sql "$D"/test_*.sql; do q -f "$f" | tail -1; done
+for f in "$D"/0.sql "$D"/20[0-9][0-9]*.sql "$D"/test_*.sql; do q -f "$f" | tail -1; done
 
 # Dva zároveň na poslední místo: první drží otevřenou transakci, druhý musí počkat a už se nevejde.
 q <<'S'
