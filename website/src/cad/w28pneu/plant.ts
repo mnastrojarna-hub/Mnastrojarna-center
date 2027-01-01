@@ -31,6 +31,11 @@ export abstract class Plant implements Model {
     this.extra.push(extra);
     return this.slides.push(new Slide(s, i)) - 1;
   }
+  /** přidá k pístu sílu zvenčí (zátěž ze systémové simulace) */
+  push(k: number, f: () => number): void {
+    const own = this.extra[k];
+    this.extra[k] = (x) => own(x) + f();
+  }
   /** další hlídače (řízení) */
   watch(w: Watch): void {
     this.more.push(w);

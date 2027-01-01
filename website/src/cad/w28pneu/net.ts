@@ -9,7 +9,7 @@ import { Plant, type Face } from "./plant";
 /** výměna tepla se stěnou: součinitel přestupu W/(m²·K), 0 = žádná, Infinity = vzduch má stále teplotu stěny */
 export type Heat = number;
 type Node = {
-  /** uzel se stálým tlakem: počítadlo hmoty je na `i`; jinak m na `i` a E na `i + 1` */
+  /** uzel se stálým tlakem: na `i` počítadlo hmoty, na `i + 1` energie, která do něj přitekla; jinak m na `i` a E na `i + 1` */
   fixed?: { p: number; t: number };
   i: number;
   /** pevný objem m³ a stěna m² */
@@ -29,12 +29,24 @@ const CRACK = 0.005;
 export class AirNet extends Plant {
   nodes: Node[] = [];
   links: Link[] = [];
+  readonly idle = new Set<number>();
+  /** teplo, které stěny předaly vzduchu J */
+  readonly warmth: number;
   constructor(readonly heat: Heat, readonly tw = T0) {
     super();
+    this.warmth = this.count(1e9);
+  }
+  /** stav, který jen sčítá */
+  private count(scale: number): number {
+    const i = this.state(0, scale);
+    this.idle.add(i);
+    return i;
   }
 
   fixed(p: number): number {
-    return this.nodes.push({ fixed: { p, t: this.tw }, i: this.state(0, 1e-3), v: 0, wall: 0, p, t: this.tw, vol: 0 }) - 1;
+    const i = this.count(1e-3);
+    this.count(1e9);
+    return this.nodes.push({ fixed: { p, t: this.tw }, i, v: 0, wall: 0, p, t: this.tw, vol: 0 }) - 1;
   }
   /** `near` = objem, ke kterému malý mezilehlý uzel patří: chyba v něm se měří proti setině tohoto objemu */
   volume(v: number, wall: number, p: number, face?: Node["face"], near = 0): number {
@@ -78,28 +90,31 @@ export class AirNet extends Plant {
       const e = q * CP * flowTemp(a.p, a.t, b.p, b.t);
       dy[a.i] -= q;
       dy[b.i] += q;
-      if (!a.fixed) dy[a.i + 1] -= e;
-      if (!b.fixed) dy[b.i + 1] += e;
+      dy[a.i + 1] -= e;
+      dy[b.i + 1] += e;
     }
     this.move(y, dy);
     for (const n of this.nodes) {
       if (n.fixed) continue;
-      if (iso) {
-        dy[n.i + 1] = dy[n.i] * CV * this.tw;
-        continue;
-      }
       let wall = n.wall;
       if (n.face) {
         const s = this.slides[n.face.slide];
         dy[n.i + 1] -= n.p * n.face.area * n.face.sign * (s.dir ? y[s.i + 1] : 0);
         wall += n.face.rim * (n.face.sign > 0 ? y[s.i] : s.s.stroke - y[s.i]);
       }
-      if (this.heat) dy[n.i + 1] += this.heat * wall * (this.tw - n.t);
+      // stálá teplota: stěna dodá přesně tolik, aby vzduch zůstal na její teplotě
+      const q = iso ? dy[n.i] * CV * this.tw - dy[n.i + 1] : this.heat ? this.heat * wall * (this.tw - n.t) : 0;
+      dy[n.i + 1] += q;
+      dy[this.warmth] += q;
     }
   };
   /** součet hmoty v objemech a v počítadlech kg – stálý, ať se děje cokoli */
   mass(y: ArrayLike<number>): number {
     return this.nodes.reduce((a, n) => a + y[n.i], 0);
+  }
+  /** energie J ve vzduchu a v tom, co odešlo do zdroje a okolí, bez tepla od stěn; mění ji jen práce pístů */
+  energy(y: ArrayLike<number>): number {
+    return this.nodes.reduce((a, n) => a + y[n.i + 1], -y[this.warmth]);
   }
   /** nejrychlejší poměrná změna hmoty v uzlech 1/s */
   rate(t: number, y: Float64Array, dy: Float64Array): number {

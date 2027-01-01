@@ -18,10 +18,17 @@ export type Model = {
   next?: (t: number) => number;
   /** veličiny, na kterých pravá strana nezávisí (měřidla, počítadla) – ušetří výpočet citlivosti */
   idle?: ReadonlySet<number>;
+  /** okamžik z `next` nastal: přepne zdroje, vzorkovače a časovače (LT28-06) */
+  tick?: (t: number, y: Float64Array) => void;
 };
-export type SolveOpts = { tol?: number; hmax?: number; maxSteps?: number; /** po každém přijatém kroku; true = konec */ step?: (t: number, y: Float64Array) => boolean | void };
+export type SolveOpts = { /** metoda 4. řádu pro hladké soustavy (regulace, mechanika, obvody); bez ní 2. řád s plným útlumem pro tekutiny */ fine?: boolean; tol?: number; hmax?: number; maxSteps?: number; /** po každém přijatém kroku; true = konec */ step?: (t: number, y: Float64Array) => boolean | void };
 export type SolveEnd = { t: number; y: Float64Array; why: "end" | "stop"; steps: number };
 
+/** Kaps, Rentrop se Shampinovými koeficienty: 4 stupně, 4. řád, odhad chyby 3. řádem (Numerical Recipes, kap. 16.6) */
+const K4 = {
+  a: [[2], [48 / 25, 6 / 25]], at: [1, 3 / 5], x: [1 / 2, -3 / 2, 121 / 50, 29 / 250],
+  c: [[-8], [372 / 25, 12 / 5], [-112 / 125, -54 / 125, -2 / 5]], b: [19 / 9, 1 / 2, 25 / 108, 125 / 108], e: [17 / 54, 7 / 36, 0, 125 / 108],
+};
 const D = 1 / (2 + Math.SQRT2);
 const E32 = 6 + Math.SQRT2;
 
@@ -68,6 +75,10 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
   const n = y0.length;
   const tol = o.tol ?? 1e-4;
   const vec = () => new Float64Array(n);
+  const fine = !!o.fine;
+  const pow = fine ? (e: number) => e ** -0.25 : (e: number) => 1 / Math.cbrt(e);
+  const G = Array.from({ length: fine ? 4 : 0 }, vec) as [Float64Array, Float64Array, Float64Array, Float64Array];
+  const [g1, g2, g3, g4] = G;
   let y = Float64Array.from(y0);
   let [f0, f1, f2, k1, k2, k3, yn, yt] = Array.from({ length: 8 }, vec);
   const dfdt = vec();
@@ -119,28 +130,60 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
         last = true;
       }
       if (!(h > 1e-15 * Math.max(1, Math.abs(t)))) throw new Error("solve: step too small");
-      for (let i = 0; i < n * n; i++) W[i] = -h * D * J[i];
-      for (let i = 0; i < n; i++) W[i * n + i] += 1;
-      lu(W, n, piv);
-      for (let i = 0; i < n; i++) k1[i] = f0[i] + h * D * dfdt[i];
-      back(W, n, piv, k1);
-      for (let i = 0; i < n; i++) yt[i] = y[i] + 0.5 * h * k1[i];
-      rhs(t + 0.5 * h, yt, f1);
-      for (let i = 0; i < n; i++) k2[i] = f1[i] - k1[i];
-      back(W, n, piv, k2);
-      for (let i = 0; i < n; i++) yn[i] = y[i] + h * (k2[i] += k1[i]);
-      // na hraně zadání se pravá strana bere zleva
-      rhs(last ? t + h * (1 - 1e-9) : t + h, yn, f2);
-      for (let i = 0; i < n; i++) k3[i] = f2[i] - E32 * (k2[i] - f1[i]) - 2 * (k1[i] - f0[i]) + h * D * dfdt[i];
-      back(W, n, piv, k3);
       let err = 0;
-      for (let i = 0; i < n; i++) err = Math.max(err, Math.abs((h / 6) * (k1[i] - 2 * k2[i] + k3[i])) / (tol * Math.max(Math.abs(y[i]), Math.abs(yn[i]), scale[i])));
+      const far = (i: number) => tol * Math.max(Math.abs(y[i]), Math.abs(yn[i]), scale[i]);
+      if (fine) {
+        for (let i = 0; i < n * n; i++) W[i] = -J[i];
+        for (let i = 0; i < n; i++) W[i * n + i] += 2 / h;
+        lu(W, n, piv);
+        for (let s = 0; s < 4; s++) {
+          // stupeň 4 bere pravou stranu stupně 3
+          const f = s ? f1 : f0;
+          if (s === 1 || s === 2) {
+            for (let i = 0; i < n; i++) yt[i] = y[i] + K4.a[s - 1][0] * g1[i] + (s > 1 ? K4.a[1][1] * g2[i] : 0);
+            rhs(t + K4.at[s - 1] * h, yt, f1);
+          }
+          for (let i = 0; i < n; i++) {
+            let v = f[i] + h * K4.x[s] * dfdt[i];
+            for (let k = 0; k < s; k++) v += (K4.c[s - 1][k] * G[k][i]) / h;
+            G[s][i] = v;
+          }
+          back(W, n, piv, G[s]);
+        }
+        for (let i = 0; i < n; i++) yn[i] = y[i] + K4.b[0] * g1[i] + K4.b[1] * g2[i] + K4.b[2] * g3[i] + K4.b[3] * g4[i];
+        for (let i = 0; i < n; i++) err = Math.max(err, Math.abs(K4.e[0] * g1[i] + K4.e[1] * g2[i] + K4.e[3] * g4[i]) / far(i));
+      } else {
+        for (let i = 0; i < n * n; i++) W[i] = -h * D * J[i];
+        for (let i = 0; i < n; i++) W[i * n + i] += 1;
+        lu(W, n, piv);
+        for (let i = 0; i < n; i++) k1[i] = f0[i] + h * D * dfdt[i];
+        back(W, n, piv, k1);
+        for (let i = 0; i < n; i++) yt[i] = y[i] + 0.5 * h * k1[i];
+        rhs(t + 0.5 * h, yt, f1);
+        for (let i = 0; i < n; i++) k2[i] = f1[i] - k1[i];
+        back(W, n, piv, k2);
+        for (let i = 0; i < n; i++) yn[i] = y[i] + h * (k2[i] += k1[i]);
+        // na hraně zadání se pravá strana bere zleva
+        rhs(last ? t + h * (1 - 1e-9) : t + h, yn, f2);
+        for (let i = 0; i < n; i++) k3[i] = f2[i] - E32 * (k2[i] - f1[i]) - 2 * (k1[i] - f0[i]) + h * D * dfdt[i];
+        back(W, n, piv, k3);
+        for (let i = 0; i < n; i++) err = Math.max(err, Math.abs((h / 6) * (k1[i] - 2 * k2[i] + k3[i])) / far(i));
+      }
       if (!(err <= 1)) {
-        h *= Number.isFinite(err) ? Math.max(0.1, 0.8 / Math.cbrt(err)) : 0.1;
+        h *= Number.isFinite(err) ? Math.max(0.1, 0.8 * pow(err)) : 0.1;
         continue;
       }
       // událost uvnitř kroku: okamžik půlením nad spojitým výstupem metody
+      let ends = false;
       const at = (s: number, to: Float64Array): Float64Array => {
+        if (fine) {
+          // kubický výstup z obou konců kroku
+          if (!ends) rhs(t + h, yn, f2);
+          ends = true;
+          const [q, r] = [s * s * (3 - 2 * s), s * (1 - s)];
+          for (let i = 0; i < n; i++) to[i] = y[i] + q * (yn[i] - y[i]) + h * r * ((1 - s) * f0[i] - s * f2[i]);
+          return to;
+        }
         const [a, b] = [(s * (1 - s)) / (1 - 2 * D), (s * (s - 2 * D)) / (1 - 2 * D)];
         for (let i = 0; i < n; i++) to[i] = y[i] + h * (a * k1[i] + b * k2[i]);
         return to;
@@ -159,7 +202,7 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
       }
       t = s < 1 ? t + s * h : last ? brk : t + h;
       [y, yn] = [yn, y];
-      if (s === 1) h *= Math.min(5, 0.8 / Math.cbrt(Math.max(err, 1e-6)));
+      if (s === 1) h *= Math.min(5, 0.8 * pow(Math.max(err, 1e-6)));
       if (o.step?.(t, y)) return out("stop");
       const ev = guards(t, y).some((g) => g < 0);
       if (settle()) return out("stop");
@@ -168,6 +211,12 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
         h = Math.min(h, 1e-5 * Math.max(1e-3, hmax) * 20);
         if (o.step?.(t, y)) return out("stop");
       } else if (last) h = Math.min(h, hmax / 100);
+      if (last && m.tick && t < tEnd) {
+        m.tick(t, y);
+        if (settle()) return out("stop");
+        h = Math.min(h, 0.02 * ((m.next?.(t) ?? Infinity) - t));
+        if (o.step?.(t, y)) return out("stop");
+      }
       break;
     }
   }
