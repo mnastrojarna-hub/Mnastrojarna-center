@@ -7,6 +7,7 @@
  *  – pomocná osa (`datumAxis`), pomocný bod (`datumPoint`), souřadný systém (`csys`) – bez geometrie, jen ověření.
  * Vše přes `registerFeatureBuilder`; stavitel nástrojového prvku uloží nástroj do `ctx.tools` (pro pole / zrcadlení).
  */
+import { pipeThread } from "../pipe-thread";
 import { tr } from "../i18n";
 import { hostFont } from "../host-assets";
 import * as r from "replicad";
@@ -158,11 +159,12 @@ toolBuilder("thread", (f, ctx) => {
   if (pn) noteFeatureWarning(pn, "thread.pitch-nonstandard");
   // K6 (vlna 24): STEJNÁ validace kosmetického i modelovaného závitu – kosmetický s neznámým označením (M60×2 dřív mimo
   // katalog) se dřív uložil bez geometrie i bez kontroly; třída ISO 965 musí odpovídat straně závitu (R11)
-  if (!t) throw new Error(tr("Neznámý závit „{0}“ – {1}.", f.designation, tr(THREAD_HINT)));
+  // trubkový závit G (ISO 228-1) jen značkou – šroubovici k němu nemáme
+  if (!t && (f.modeled || !pipeThread(f.designation))) throw new Error(tr("Neznámý závit „{0}“ – {1}.", f.designation, tr(THREAD_HINT)));
   if (!(f.length > 0)) throw new Error(tr("Délka závitu musí být kladná."));
   const ce = f.cls?.trim() ? threadClassError(f.cls.trim(), !!f.internal) : null;
   if (ce) throw new Error(ce);
-  if (!f.modeled) return null; // kosmetický závit – jen ve výkrese
+  if (!f.modeled || !t) return null; // kosmetický závit – jen ve výkrese
   // skutečná šroubovice z označení (sdílené jádro s Tažením po šroubovici, kontrola, že drážka řeže povrch – 22a/22d)
   if (f.helix) return threadHelixTool(f, t, ctx.body, p.at, p.dir);
   return alignZ(revolvedZ(threadProfile(t, f.length, f.internal)), p.dir).translate(p.at);

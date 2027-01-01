@@ -1,0 +1,250 @@
+# Díly pneumatiky (vlna 28, PN28-01 až 04)
+„{0}“ a „{1}“ jsou oba {2} – chybí mezi nimi spojka	“{0}” and “{1}” are both {2} – a connector is missing between them
+„{0}“ a „{1}“ k sobě nepatří – závit, hadice i deska musí mít stejný rozměr	“{0}” and “{1}” do not belong together – thread, tube and plate must have the same size
+„{0}“ a „{1}“ už jsou spojené vazbami	“{0}” and “{1}” are already joined by mates
+„{0}“ i „{1}“ jsou ukotvené – jeden uvolněte	both “{0}” and “{1}” are fixed – release one of them
+„{0}“ má takových přípojek víc – napište označení: {1}	“{0}” has several such ports – write the name: {1}
+„{0}“ nemá přípojky – spojit jdou díly pneumatiky z knihovny	“{0}” has no ports – pneumatic parts from the library can be joined
+„{0}“ přípojku „{1}“ nemá – má: {2}	“{0}” has no port “{1}” – it has: {2}
+{0} – pístnice	{0} – rod
+{0} – závit	{0} – thread
+{0}: díl, ke kterému vedla, v sestavě není	{0}: the part it led to is not in the assembly
+{0}: konec nesedí na přípojce – díly se pohnuly, použijte pneumatika hadice obnovit	{0}: the end is off the port – the parts have moved, use pneumatics hose update
+✓ {0}: {1} → {2}, {3} ohybů s poloměrem {4} mm	✓ {0}: {1} → {2}, {3} bends with radius {4} mm
+✓ hadice sedí na přípojkách, nic se neměnilo	✓ the hoses sit on their ports, nothing changed
+✓ hadice vedena znovu: {0}	✓ hose routed again: {0}
+✓ normálie „{0}“ vložena do sestavy, pístnice se vysouvá o zdvih	✓ standard part “{0}” inserted into the assembly, the rod extends by the stroke
+✓ spojeno: {0} {1} – {2} {3}	✓ joined: {0} {1} – {2} {3}
+0 = podle objemu	0 = from the volume
+3/2, v klidu otevřený	3/2, normally open
+3/2, v klidu zavřený	3/2, normally closed
+5/2, drží polohu (dvě ovládání)	5/2, holds position (two pilots)
+5/2, vrací se pružinou	5/2, spring return
+bezpístnicový válec	rodless cylinder
+C, šířka 4 mm	C, width 4 mm
+celý válec	whole cylinder
+Cívka s konektorem {0} – {1} {2} W	Solenoid coil with connector {0} – {1} {2} W
+Co nakreslit	What to draw
+Čelist	Jaw
+Čelní deska	Front plate
+čep Ø{0}	pin Ø{0}
+Čep oka	Eye pin
+deska	plate
+díl, ke kterému vedla, v sestavě není	the part it led to is not in the assembly
+Díra pro šroub {0}	Screw hole {0}
+Díra v patce	Foot hole
+Díra v přírubě	Flange hole
+Dno	End cap
+Do dílu	To part
+do přípojky „{0}“ dílu „{1}“ hadice Ø{2} nepatří	a tube Ø{2} does not fit port “{0}” of part “{1}”
+Do závitu se šroubení vloží samo. Hadice drží poloměr ohybu, ale ostatní díly neobchází – cestu zkontrolujte tlačítkem Kolize.	A fitting is added to a thread automatically. The hose keeps its bend radius but does not avoid other parts – check the route with the Interference button.
+Dutina	Cavity
+Dutina pro hadici	Tube socket
+elektromagnet	solenoid
+filtr	filter
+filtr s regulátorem	filter regulator
+Funkce	Function
+Hadice	Hose
+Hadice {0}×{1} PU, {2} mm	Tube {0}×{1} PU, {2} mm
+hadice daného vnějšího průměru z přípojky do přípojky; do závitu vloží nástrčné šroubení sama, drží nejmenší poloměr ohybu a délku napíše do kusovníku. Překážky neobchází, cestu určí body za slovem přes. Po posunu: pneumatika hadice obnovit	hose of the given outside diameter from port to port; it adds a push-in fitting to a thread itself, keeps the smallest bend radius and writes the length to the bill of materials. Obstacles are not avoided, the route follows the points after the word via. After moving: pneumatics hose update
+hadice musí vést mezi dvěma různými přípojkami	the hose must lead between two different ports
+Hadice nesedí na přípojkách, díly se pohnuly: {0}	Hoses are off their ports, the parts have moved: {0}
+hadice Ø{0}	tube Ø{0}
+Hadice, vnější ⌀	Tube, outside ⌀
+hadici Ø{0} knihovna nemá – má {1}	the library has no tube Ø{0} – it has {1}
+Hlava páky	Lever head
+Hlava regulátoru	Regulator head
+Hnízdo	Socket
+chybí díl nebo jeho přípojka	a part or its port is missing
+Chybí druhá volná přípojka.	A second free port is missing.
+chybí vnější průměr hadice	the outside diameter of the hose is missing
+ISO 15407-1 velikost {0} mm	ISO 15407-1 size {0} mm
+ISO 5599-1 velikost {0}	ISO 5599-1 size {0}
+jen pístnice	rod only
+jen těleso	body only
+Jmenovitý průměr	Nominal diameter
+K dílu	To part
+K této přípojce v sestavě nic volného nepasuje.	Nothing free in the assembly fits this port.
+Kabel	Cable
+Kapátko	Drip dome
+Kloubová hlavice ISO 8139 {0}	Rod eye ISO 8139 {0}
+Konektor	Connector
+krk	neck
+Krk	Neck
+kyvný pohon	rotary actuator
+manometr	gauge
+Manometr Ø{0} 0 až {1} bar {2}	Pressure gauge Ø{0} 0 to {1} bar {2}
+Manžeta	Lip
+maznice	lubricator
+mezera {0} mm	gap {0} mm
+mm; u kyvného pohonu a úhlového chapadla stupně	mm; degrees for the rotary actuator and the angular gripper
+Model z knihovny: {0}. Do výroby ho nahraďte modelem skutečného dílu.	Library model: {0}. Replace it with the model of the actual part before production.
+modul {0}	module {0}
+náběhový ventil	soft-start valve
+Nádobka	Bowl
+Nákružek	Collar
+Nátrubek	Boss
+Nejvyšší tlak	Maximum pressure
+obě přípojky jsou na témž dílu „{0}“	both ports are on the same part “{0}”
+Objímka	Sleeve
+Obnovit hadice	Update hoses
+odvaděč kondenzátu	condensate drain
+oko	eye
+Oko	Eye
+oko MP4	eye MP4
+Otevřete sestavu a vložte do ní díly z knihovny Normálie, skupina Pneumatika a hydraulika. Tady je pak spojíte a povedete mezi nimi hadice.	Open an assembly and insert parts from the Standard parts library, group Pneumatics and hydraulics. Then join them here and run hoses between them.
+Otočný knoflík	Knob
+Otvor cívky	Coil bore
+Otvor pro nákružek	Pilot bore
+Ovládací hlava	Pilot head
+paralelní chapadlo	parallel gripper
+Patka	Foot
+patka MS1	foot MS1
+Píst	Piston
+pište: {0}	write: {0}
+pište: pneumatika přípojky "Díl"	write: pneumatics ports "Part"
+Plovák	Float
+pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků, spojení dílů a hadice v sestavě	pneumatic cylinder over time, cylinder and valve design, tank filling, step sequence, joining parts and hoses in an assembly
+pneumatika hadice 8 "Díl 1" přípojka "Díl 2" přípojka [poloměr 30] [přes x y z]	pneumatics hose 8 "Part 1" port "Part 2" port [radius 30] [via x y z]
+pneumatika spojit "Díl 1" přípojka "Díl 2" přípojka [natočení 90] [mezera 2]	pneumatics join "Part 1" port "Part 2" port [turn 90] [gap 2]
+Počet míst	Number of stations
+podle skutečné cívky	from the actual coil
+pohon	actuator
+Poloha od 0 do 1	Position from 0 to 1
+Poloměr ohybu (0 = nejmenší {0})	Bend radius (0 = smallest {0})
+poloměr ohybu {0} mm je menší než obvyklý nejmenší {1} mm pro hadici Ø{2} – může se zlomit	bend radius {0} mm is smaller than the usual minimum {1} mm for tube Ø{2} – it may kink
+poloměr ohybu musí být větší než 0	the bend radius must be greater than 0
+Pouzdro	Case
+pro válec Ø{0}	for cylinder Ø{0}
+průměr {0} mm je na objem {1} l moc velký – nejvýš {2} mm	diameter {0} mm is too large for a volume of {1} l – at most {2} mm
+Průměr přísavky	Cup diameter
+průřez mm²	area mm²
+Příkon cívky	Coil power
+přímá spojka hadic	straight tube union
+Přípoj {0} {1}	Port {0} {1}
+Přípojka	Port
+přípojka „{0}“ dílu „{1}“ je obsazená: {2}	port “{0}” of part “{1}” is taken: {2}
+přípojka dílu: join = co se spojuje (G1/4, tube 8), sex = f vnitřní, m vnější, b stejné	port of the part: join = what is joined (G1/4, tube 8), sex = f female, m male, b same
+přípojky se spojují v sestavě – díly do ní vložte příkazem normálie	ports are joined in an assembly – insert the parts with the command library
+Příruba hřídele	Shaft flange
+příruba MF1 / MF2	flange MF1 / MF2
+Přísavka Ø{0} {1}	Suction cup Ø{0} {1}
+Přisunout díl	Move part
+Rameno	Arm
+regulátor tlaku	pressure regulator
+rovná plocha	flat face
+rozbočka	distribution module
+rozvodič	valve
+Rozvodič {0} {1}	Directional valve {0} {1}
+Rozvodič NAMUR {0} {1}	NAMUR valve {0} {1}
+rychloodvětrávací ventil	quick exhaust valve
+Rychlospojka	Quick coupling
+s poloměrem ohybu {0} mm se hadice mezi přípojky nevejde – oddalte díly, natočte šroubení, nebo ji veďte přes bod	with bend radius {0} mm the hose does not fit between the ports – move the parts apart, turn the fitting or route it via a point
+Snímač polohy pístu	Cylinder position sensor
+Spojit díly	Join parts
+spojka	coupling
+Středicí nákružek vpředu	Front pilot
+Středicí nákružek vzadu	Rear pilot
+Styčná plocha	Mounting interface
+škrticí a zpětný ventil	flow control valve
+Škrticí šroub	Throttle screw
+T šroubení se závitem dole	tee fitting with thread below
+T, šířka 6,5 mm	T, width 6.5 mm
+tlakem	air pilot
+Tlakový spínač {0} {1}	Pressure switch {0} {1}
+Tlumič hluku {0}	Silencer {0}
+trn	stem
+tvar {0}	form {0}
+úhlové chapadlo	angular gripper
+úhlové šroubení	elbow fitting
+úchop	grip
+Úprava vzduchu – {0} {1}	Air preparation – {0} {1}
+uzavírací ventil	shut-off valve
+pneumatická přípojka dosedne na protější přípojku stejného rozměru (závit, deska rozvodiče, upevnění válce, čep, modul úpravy vzduchu) a zamkne se; přisune se první s tím, co je k němu připojené, ukotvený zůstane stát	a pneumatic port is seated on the opposite port of the same size (thread, valve plate, cylinder mounting, pin, air preparation module) and locked; the first one moves with everything attached to it, a fixed one stays
+v sestavě není díl s přípojkami – vložte ho příkazem normálie	there is no part with ports in the assembly – insert one with the command library
+v sestavě není hadice mezi přípojkami	there is no hose between ports in the assembly
+vakuový ejektor	vacuum ejector
+Válec ISO 21287 Ø{0}×{1}	Cylinder ISO 21287 Ø{0}×{1}
+válec s vedením	guided cylinder
+Ventilová lišta {0}, {1} míst	Valve manifold {0}, {1} stations
+Vést hadici	Run a hose
+Víčko s pružinou	Spring cap
+Vidlice	Fork
+Vidlice ISO 8140 {0}	Rod clevis ISO 8140 {0}
+vidlice MP2	clevis MP2
+Vložka	Insert
+vnější závit	male thread
+Vnější závit na pístnici	Male thread on the rod
+Vnitřek	Inside
+Vodicí tyč	Guide rod
+vozík	carriage
+vpředu	front
+Vsuvka	Plug
+Vsuvka rychlospojky	Quick coupling plug
+vypíše pneumatické přípojky (označení, závit nebo průměr, vnitřní či vnější) a hadice, které po posunu nesedí	lists the pneumatic ports (name, thread or diameter, female or male) and hoses that are off after moving
+Vypouštěcí ventil	Drain valve
+Výpust	Outlet
+vysunutý	extended
+Vývod vzadu	Rear connection
+vzadu	rear
+Vzdušník {0} l {1}	Air receiver {0} l {1}
+Z dílu	From part
+za „{0}“ patří trojice x y z	“{0}” must be followed by triples x y z
+Zahloubení {0}	Counterbore {0}
+Zahloubení pro nákružek	Recess for the pilot
+základ	base
+Základová deska {0}	Sub-base {0}
+Zaoblení oka	Eye rounding
+Závit {0}	Thread {0}
+Závit {0} vpředu {1}	Thread {0} front {1}
+Závit {0} vzadu {1}	Thread {0} rear {1}
+Závit na krku {0}	Neck thread {0}
+Závit pístnice	Rod thread
+Závit v pístnici	Thread in the rod
+Zdvih nebo úhel	Stroke or angle
+Zdvih válce	Cylinder stroke
+Zjednodušeno: {0}.	Simplified: {0}.
+zpětný ventil	check valve
+#!dynamic
+obecný obrys	generic outline
+profil tělesa a vnitřek jsou zjednodušené, připojovací rozměry jsou podle normy	the body profile and the inside are simplified, the mounting dimensions follow the standard
+vnitřek a průměr pístnice jsou obvyklé, připojovací rozměry jsou podle normy	the inside and the rod diameter are usual values, the mounting dimensions follow the standard
+trubka, délka závitu na krku a vnitřek jsou obvyklé, připojovací rozměry jsou podle normy	the tube, the neck thread length and the inside are usual values, the mounting dimensions follow the standard
+rozměry obvyklé řady, tabulky upevnění ověřte v normě	dimensions of the usual series, check the mounting tables in the standard
+norma tvar neurčuje, všechny rozměry jsou jen obrys podle průměru pístu a zdvihu	no standard defines the shape, all dimensions are only an outline from the bore and stroke
+drážku pro snímač norma neurčuje, tvar je jen obrys	no standard defines the sensor slot, the shape is only an outline
+styčná plocha je podle normy, těleso a cívka jsou jen obrys; příkon a napětí zadáváte vy	the mounting interface follows the standard, body and coil are only an outline; you enter power and voltage
+styčná plocha a nejmenší rozteč míst jsou podle normy, těleso desky je jen obrys	the mounting interface and the smallest station pitch follow the standard, the plate body is only an outline
+norma tvar neurčuje, všechny rozměry jsou jen obrys podle závitu; čísla přípojů podle ISO 11727	no standard defines the shape, all dimensions are only an outline from the thread; port numbers follow ISO 11727
+rozteče 24 a 32 mm jsou obvyklé, v dokumentu VDI/VDE 3845 je ověřte; těleso je jen obrys	the 24 and 32 mm spacings are usual values, check them in VDI/VDE 3845; the body is only an outline
+tvar konektoru A, B, C podle normy, rozměry cívky i konektoru jsou jen obrys	connector form A, B, C per the standard, coil and connector dimensions are only an outline
+norma tvar neurčuje, rozměry jsou jen obrys podle závitu	no standard defines the shape, the dimensions are only an outline from the thread
+jmenovité průměry podle normy, tloušťka pouzdra a délka vývodu jsou jen obrys	nominal diameters per the standard, case depth and stem length are only an outline
+objem souhlasí se zadáním, stěna a tvar jsou jen obrys; pevnost tlakové nádoby musí doložit výrobce	the volume matches the input, wall and shape are only an outline; the manufacturer must prove the strength of the pressure vessel
+závit a průměr hadice jsou skutečné, těleso je jen obrys	thread and tube diameter are real, the body is only an outline
+vnější tvar je jen obrys, profil vsuvky ověřte v ISO 6150	the outer shape is only an outline, check the plug profile in ISO 6150
+vnější průměr podle šroubení, vnitřní průměr a poloměr ohybu jsou obvyklé hodnoty	outside diameter matches the fitting, inside diameter and bend radius are usual values
+Kompaktní válec ISO 21287	Compact cylinder ISO 21287
+Upevnění válce ISO 15552 (příruba, patka, vidlice, oko)	Cylinder mounting ISO 15552 (flange, foot, clevis, eye)
+Vidlice na pístnici ISO 8140	Rod clevis ISO 8140
+Kloubová hlavice na pístnici ISO 8139	Rod eye ISO 8139
+Pneumatický pohon – obecný obrys (s vedením, bezpístnicový, kyvný, chapadlo)	Pneumatic actuator – generic outline (guided, rodless, rotary, gripper)
+Snímač polohy pístu do drážky	Cylinder position sensor for slot
+Rozvodič na základovou desku ISO 5599-1 / ISO 15407-1	Sub-base valve ISO 5599-1 / ISO 15407-1
+Základová deska a ventilová lišta ISO 5599-1 / ISO 15407-1	Sub-base and valve manifold ISO 5599-1 / ISO 15407-1
+Rozvodič se závity v tělese	Inline directional valve
+Rozvodič na pohon armatury (připojení NAMUR)	Valve for a valve actuator (NAMUR interface)
+Cívka elektromagnetického ventilu s konektorem	Solenoid coil with connector
+Úprava vzduchu (filtr, regulátor, maznice, uzavírací a náběhový ventil)	Air preparation (filter, regulator, lubricator, shut-off and soft-start valve)
+Manometr	Pressure gauge
+Vzdušník ležatý	Air receiver, horizontal
+Tlakový spínač	Pressure switch
+Nástrčné šroubení úhlové, T, spojka a škrticí ventil	Push-in elbow, tee, union and flow control
+Zpětný ventil, rychloodvětrání, odvaděč kondenzátu, ejektor	Check valve, quick exhaust, condensate drain, ejector
+Tlumič hluku	Silencer
+Rychlospojka a vsuvka na vzduch	Air quick coupling and plug
+Vakuová přísavka	Suction cup
+Pneumatická hadice (rovný kus)	Pneumatic tube (straight piece)
+Díly pneumatiky v sestavě (normálie, pneumatika spojit | hadice | přípojky)	Pneumatic parts in an assembly (library, pneumatics join / hose / ports)
+hadice – pozor: {0}	hose – note: {0}
+po posunu dílů spusť pneumatika hadice obnovit; když se hadice nevejde, natoč šroubení, díly oddal, nebo přidej bod slovem přes	after moving parts run pneumatics hose update; if the hose does not fit, turn the fitting, move the parts apart or add a point with the word via

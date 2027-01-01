@@ -18,7 +18,8 @@ import { reportGuiError } from "./gui-error-report"; // vlna 25 kolo 4 (gui, A19
 
 type Props = {
   onInsertPart: (doc: CadDoc) => void;
-  onInsertComponent: (doc: CadDoc, group: string) => void;
+  /** `line` = příkaz, kterým se vloží díl s pohyblivou částí (válec) jako dvě komponenty s vazbami */
+  onInsertComponent: (doc: CadDoc, group: string, line?: string) => void;
   onClose: () => void;
   isAssembly: boolean;
   /** vložit jako těleso do otevřeného dílu (TV27-02) */
@@ -135,7 +136,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
   const insert = (asComponent: boolean) => {
     if (!doc || missing) return;
     pushLibRecent({ familyId: family.id, values, designation });
-    if (asComponent) onInsertComponent(doc, family.group);
+    if (asComponent) onInsertComponent(doc, family.group, family.slide?.(values) ? `normálie ${family.describe(values)}` : undefined);
     else onInsertPart(doc);
     onClose();
   };
@@ -205,7 +206,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
                 <>
                   <span className="rounded bg-[#e6f4ea] px-1.5 py-0.5 font-medium text-[#1e7d3a]">{tr("Rozpoznáno")}</span>
                   <span className="font-medium text-[#1f2933]">{designation}</span>
-                  <span className="text-[#8a95a3]">· {family.standards[0]}</span>
+                  <span className="text-[#8a95a3]">· {tr(family.standards[0])}</span>
                 </>
               ) : (
                 <span className="text-brand">{tr("Nic nenalezeno – zkuste normu (ISO 4762), název (matice, ložisko, jäkl) nebo rozměr (M8x30).")}</span>
@@ -249,7 +250,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
                   <CadIcon name={famIcon(f)} tone="create" className="mt-0.5 h-8 w-8 shrink-0" />
                   <span className="min-w-0">
                     <span className="block truncate text-[12.5px] font-medium text-[#1f2933]">{tr(f.name)}</span>
-                    <span className="block truncate text-[11px] text-[#6b7785]">{sub ?? f.standards.join(" · ")}</span>
+                    <span className="block truncate text-[11px] text-[#6b7785]">{sub ?? f.standards.map((x) => tr(x)).join(" · ")}</span>
                   </span>
                 </button>
                 <button type="button" title={fav.includes(f.id) ? tr("Odebrat z oblíbených") : tr("Přidat do oblíbených")} onClick={() => setFav(toggleFavorite(f.id))} className={cn("text-[14px] leading-none", fav.includes(f.id) ? "text-amber-500" : "text-[#6b7684] opacity-0 [@media(hover:none)]:opacity-100 group-hover:opacity-100 hover:text-amber-500")}>
@@ -265,9 +266,10 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
               <CadIcon name={famIcon(family)} tone="create" className="h-12 w-12 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[13px] font-semibold leading-tight">{tr(family.name)}</p>
-                <p className="text-[11px] text-[#6b7785]">{family.standards.join(" · ")}</p>
+                <p className="text-[11px] text-[#6b7785]">{family.standards.map((x) => tr(x)).join(" · ")}</p>
               </div>
             </div>
+            {family.simple && <p data-lib-simple className="mb-3 rounded border border-[#eadfb8] bg-[#fdf9ec] px-2 py-1.5 text-[11.5px] leading-snug text-[#6b5a1f]">{tr("Zjednodušeno: {0}.", tr(family.simple))}</p>}
             {onOpenSprings && SPRING_FAMILIES.has(family.id) && (
               <button type="button" data-lib-spring-table onClick={() => onOpenSprings(family.id, values)} className="mb-3 w-full rounded border border-brand/40 bg-brand/5 px-2 py-1.5 text-left text-[12px] text-[#26303b] hover:bg-brand/10">
                 <span className="font-semibold text-brand">{tr("Pružina z tabulky s výpočtem")}</span>

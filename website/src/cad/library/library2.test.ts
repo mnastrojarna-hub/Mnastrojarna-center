@@ -43,7 +43,7 @@ describe("registr", () => {
 });
 
 describe("parser 2", () => {
-  const cases: [string, string, Record<string, string | number>][] = [
+  const cases: [string, string, Record<string, string | number | boolean>][] = [
     // ozubení
     ["šikmé kolo m2 z30 β15", "gearHelical", { mn: "2", z: 30, beta: 15 }],
     ["helical gear m3 z20 beta 20 b30", "gearHelical", { mn: "3", z: 20, beta: 20, b: 30 }],
@@ -94,6 +94,38 @@ describe("parser 2", () => {
     // pneumatika
     ["pneumatický válec ISO 15552 50x200", "cyl15552", { bore: "50", stroke: 200 }],
     ["válec ISO 6432 20x50", "cyl6432", { bore: "20", stroke: 50 }],
+    ["válec ISO 21287 32x25", "cyl21287", { bore: "32", stroke: 25 }],
+    ["kompaktní válec 50x10", "cyl21287", { bore: "50", stroke: 10 }],
+    ["compact cylinder 20x15 extended", "cyl21287", { bore: "20", stroke: 15, extended: true }],
+    ["příruba válce 63 MF1", "cylMount", { kind: "flange", bore: "63" }],
+    ["patka válce 50", "cylMount", { kind: "foot", bore: "50" }],
+    ["vidlice válce 40 MP2", "cylMount", { kind: "clevis", bore: "40" }],
+    ["vidlice na pístnici M16x1,5", "iso8140", { thread: "M16×1,5" }],
+    ["ISO 8139 M10", "iso8139", { thread: "M10×1,25" }],
+    ["paralelní chapadlo 20x10", "pneuAct", { kind: "parallel", bore: "20", stroke: 10 }],
+    ["bezpístnicový válec 25x500", "pneuAct", { kind: "rodless", bore: "25", stroke: 500 }],
+    ["válec s vedením 32x100", "pneuAct", { kind: "guided", bore: "32", stroke: 100 }],
+    ["kyvný pohon 25", "pneuAct", { kind: "rotary", bore: "25", stroke: 90 }],
+    ["snímač polohy pístu", "cylSensor", {}],
+    ["rozvaděč ISO 5599-1 velikost 2 5/3 24V DC", "valveIso", { size: "5599-2", fn: "5/3 C", volt: "24 V DC" }],
+    ["rozvaděč ISO 15407-1 18 5/2", "valveIso", { size: "15407-18", fn: "5/2" }],
+    ["ventilová lišta ISO 15407-1 26 6 míst", "subBase", { size: "15407-26", n: 6 }],
+    ["základová deska ISO 5599-1 velikost 1", "subBase", { size: "5599-1", n: 1 }],
+    ["rozvaděč 5/2 G1/8", "valveInline", { fn: "5/2", thread: "G1/8" }],
+    ["ruční ventil 3/2 G1/4", "valveInline", { fn: "3/2 NC", act: "hand", thread: "G1/4" }],
+    ["rozvaděč NAMUR 5/2 230V AC", "valveNamur", { fn: "5/2", volt: "230 V AC" }],
+    ["cívka ventilu 24V DC 4,5W", "valveCoil", { volt: "24 V DC", power: 4.5 }],
+    ["filtr s regulátorem G1/4", "airUnit", { kind: "combo", thread: "G1/4" }],
+    ["maznice G3/8", "airUnit", { kind: "oiler", thread: "G3/8" }],
+    ["manometr 50 G1/4 16 bar", "pneuGauge", { d: "50", thread: "G1/4", bar: 16 }],
+    ["vzdušník 20 l", "airTank", { vol: 20 }],
+    ["úhlové šroubení 8 G1/4", "tubeFit", { kind: "elbow", tube: "8", thread: "G1/4" }],
+    ["škrticí ventil 6 G1/8", "tubeFit", { kind: "throttle", tube: "6", thread: "G1/8" }],
+    ["zpětný ventil G1/4", "pneuInline", { kind: "check", thread: "G1/4" }],
+    ["tlumič hluku G3/8", "pneuSilencer", { thread: "G3/8" }],
+    ["rychlospojka G1/4", "pneuCoupling", { thread: "G1/4" }],
+    ["přísavka 40 G1/8", "suctionCup", { d: 40, thread: "G1/8" }],
+    ["pneumatická hadice 8 délka 300", "pneuHose", { tube: "8", l: 300 }],
     ["nástrčné šroubení 8 G1/4", "pushfit", { tube: "8", thread: "G1/4" }],
     // lineární technika
     ["HGR20 L500", "hgr", { size: "20", l: 500 }],

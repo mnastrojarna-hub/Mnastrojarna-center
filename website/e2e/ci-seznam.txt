@@ -142,3 +142,4 @@ cad-w28-soucinitele
 cad-w28-zatizeni
 cad-soft-pick
 cad-w28-klikani
+cad-w28-pneudily
