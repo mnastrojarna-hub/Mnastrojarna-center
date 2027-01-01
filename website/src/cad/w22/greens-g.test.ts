@@ -177,7 +177,7 @@ describe("✓ dokument … postaven (načtený JSON / otevřený soubor)", () =>
   it("kontrola proběhla a je čistá: ✓ až po stavbě", async () => {
     const st = (d: CadDoc): FeatureStatus[] => d.features.map((f) => ({ id: f.id, ok: true, body: { solids: 1, free: 0, faces: 6, valid: true } }));
     const r = finalizeReport(await runReport(new MemoryWorkspace(), JSON_DOC, hostWith(st)));
-    expect(r.entries.filter((x) => x.line === 1).map((x) => `${x.level}:${x.text}`)).toEqual(["note:dokument „Deska A“ (1 prvků) – otevře se v nové záložce – výsledek po výpočtu níže", "ok:dokument „Deska A“ postaven: prvků 1, bez ⚠ a ✗ · těleso platné"]);
+    expect(r.entries.filter((x) => x.line === 1).map((x) => `${x.level}:${x.text}`)).toEqual(["note:dokument „Deska A“ (1 prvků) – otevře se v nové záložce – výsledek po výpočtu níže", "ok:dokument „Deska A“ postaven: prvků 1, bez ⚠ a ✗ · těleso zběžně platné"]);
     expect(r.protocol).toMatch(/^D "Deska A" part feat=1\/0\/0 .* solids=1 valid=1$/m);
   });
 });
@@ -217,8 +217,8 @@ describe("„· přesná kontrola“, „platné (přesná kontrola)“, vcheck=
     expect(docLine({ ref: "a", name: "Deska A", kind: "part", solids: 1, valid: true, validCheck: "exact" })).toBe('D "Deska A" part V=- bbox=- solids=1 valid=1 vcheck=exact');
     expect(docLine({ ref: "a", name: "Deska A", kind: "part", solids: 1, valid: null, validCheck: "exact" })).toBe('D "Deska A" part V=- bbox=- solids=1 valid=unchecked');
   });
-  it("přesná kontrola z jiné revize modelu neplatí: po změně stav „· rychlá kontrola“, D bez vcheck", { timeout: 180_000 }, async () => {
-    const r = finalizeReport(await runReport(new MemoryWorkspace(), 'nový díl "Deska A"\nkvádr 40 20 10\nkontrola přesně\nkvádr 5 5 5 v 0 0 10\nstav', host()), { full: true });
+  it("přesná kontrola z jiné revize modelu neplatí: větší změněný model nad mezí přesné kontroly má „· rychlá kontrola“, D bez vcheck", { timeout: 180_000 }, async () => {
+    const r = finalizeReport(await runReport(new MemoryWorkspace(), 'nový díl "Deska A"\nkvádr 400 20 10\nkontrola přesně\nkvádr 2 5 5 v 1 5 10\npole 90 rozteč 4 směr X\nstav', host()), { full: true });
     expect(r.full).toMatch(/platné \(přesná kontrola\)/); // řádek kontroly platil pro model řádku 3
     expect(r.full).toMatch(/Geometrie: platná · 1 těleso · rychlá kontrola/);
     expect(r.full).not.toMatch(/Geometrie: [^\n]*přesná kontrola/);
@@ -258,7 +258,7 @@ describe("„věrná kopie modelu“, F check=ok, ✓ export STEP – jen s obje
     expect(r.entries.filter((e) => e.code === "out.no-solid")).toHaveLength(2);
     const solid = await run("nový díl Kostka\nkvádr 10 10 10\nexport step bez kontroly\nexport stl bez kontroly");
     expect(solid.full).not.toMatch(/věrná kopie/); // kontrola se vynechala – „věrná kopie“ by byla nepodložená
-    expect(solid.protocol).not.toMatch(/check=/); // bez kontroly není výsledek kontroly – ani ok, ani fail
+    expect(solid.protocol).not.toMatch(/\bcheck=/); // bez kontroly není výsledek kontroly – ani ok, ani fail
     // vlna 25 kolo 8 (jobfix): STL bez „bez kontroly“ se ověří zpětným čtením sítě (objem + obálka proti modelu) – check=ok
     const stl = await run("nový díl Kostka\nkvádr 10 10 10\nexport stl");
     expect(stl.protocol).toMatch(/^F stl .* check=ok/m);

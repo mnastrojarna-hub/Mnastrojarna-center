@@ -246,7 +246,7 @@ describe("očekávaný typ výsledku u každého prvku objemového typu (ne jen 
     expect(res.metrics).toMatchObject({ solids: 1, free: 1 });
     expect(of(res, face).body).toMatchObject({ solids: 1, free: 1 });
     expect(levelsText(of(res, face))).toMatch(/\+ 1 volná plocha$/);
-    expect(statusKv(d, res)).toMatch(/solids=1 valid=1 free=1$/);
+    expect(statusKv(d, res)).toMatch(/solids=1 valid=1( vcheck=exact)? free=1$/);
   });
   it("prvek ploch (bez operace) plochu dát smí – stav řekne „žádné objemové těleso“, ne „těleso platné“", { timeout: 60_000 }, async () => {
     const sk: Feature = { id: id(), name: "Skica", type: "sketch", plane: { kind: "base", name: "XY", offset: 0 }, entities: [{ id: "e1", type: "rect", cx: 0, cy: 0, w: 20, h: 10, r: 0, angle: 0 }] } as unknown as Feature;

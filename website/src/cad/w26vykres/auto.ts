@@ -9,6 +9,7 @@
  * Každý kandidát se skutečně spočítá (jádro promítnuté pohledy drží v mezipaměti) a rozhoduje výsledek: chybějící kóty,
  * překryvy, vynechané pohledy. Vlastní kóty a značky uživatele na listu zůstávají.
  */
+import { axisTries, ownCuts } from "../w28nalezy/axis-view";
 import { quiet } from "../w28hlaseni/quiet";
 import { bladeCut } from "../w28klikani/blade-cut";
 import { placeBladeCut } from "../w28klikani/blade-auto";
@@ -249,7 +250,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   const base: Partial<DrawingOptions> = {
     ...o0, sheet: "A3", orientation: "landscape", scale: "auto", hidden: false, centerLines: true, dimensions: "smart", section: null, details: [], projection: o0.projection,
     breaks: [...(o0.breaks ?? []).filter((x) => x.id !== AUTO_BREAK), ...(want.breaks ?? [])], breakScale: undefined, profileTable: undefined,
-    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
+    aux: o0.aux?.filter((x) => !x.id.startsWith(AUX_ID)), cuts: ownCuts(o0.cuts), isoNote: true, dimPads: undefined, rowPads: undefined, viewShift: undefined, smartGen: undefined, sectionIn: undefined, smartOff: o0.smartOff?.length ? o0.smartOff : undefined,
   };
   const optsOf = (p: ViewPlan, x: Partial<DrawingOptions>): Partial<DrawingOptions> => ({
     ...base, views: viewsOf(p.views, false), rotation: p.rotation, section: p.section, sectionIn: p.sectionIn, ...x,
@@ -310,6 +311,22 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const e = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
     if (e.missing < top!.missing && !e.lost) top = e;
     else base.aux = old;
+  }
+  // MT28-15: díra nebo oblouk, který na listu není kde okótovat – celý pohled nebo řez navíc, když tím ubude chybějících kót
+  if (!asm) for (let round = 0; round < 3 && top!.missing; round++) {
+    const was = top!;
+    for (const x of axisTries(was.dc?.items ?? [], was.res.views, plan, base)) {
+      const old = base.cuts;
+      if (x.cuts) base.cuts = [...(old ?? []), ...x.cuts];
+      const e = await evalSheet(c, s0, optsOf(x.plan, { sheet: trial }), own);
+      if (e.missing < was.missing && !e.lost) {
+        top = e;
+        plan = x.plan;
+        break;
+      }
+      base.cuts = old;
+    }
+    if (top === was) break;
   }
   // KT28-10: šikmá stěna dutiny není zvenku vidět – řez kolmo na ni místo pohledu, když tím ubude chybějících kót
   if (!asm && top!.missing) {

@@ -140,7 +140,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     }
     const base = tori?.shape ?? surf?.shape ?? shape;
     try {
-      ref = refinePcurves(base);
+      ref = refinePcurves(base, undefined, { touch: true });
     } catch {
       ref = null; // zpřesnění je jen vylepšení – zápis jde dál s původním tvarem
     }
@@ -151,7 +151,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     }
     try {
       // W27: průsečnice, která vedla pólem koule, jde zpřesnit až s natočenou osou
-      if (seam?.turned) again = refinePcurves(seam.shape);
+      if (seam?.turned) again = refinePcurves(seam.shape, undefined, { touch: true });
     } catch {
       again = null;
     }

@@ -18,7 +18,7 @@
 
 Dokument: „Střižník“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 10 × 10 × 0,2 mm (X -5…5, Y -5…5, Z 0…0,2) · objem 0,02 cm³ · ploch 3 · hran 3
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Válec 2 [cylinder, id #] ✓ přidáno 15,71 mm³ · těleso platné – Ø10 × 0,2 mm, new, podstava [0; 0; 0], osa Z
 === run 2 ===

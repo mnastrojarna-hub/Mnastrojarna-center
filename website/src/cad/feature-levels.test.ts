@@ -94,14 +94,17 @@ describe("úroveň „konečné těleso“ – neprovedená kontrola nikdy není
     expect(featureState(undefined)).toBeUndefined();
   });
   it("texty: platné / nezkontrolováno s důvodem a čísly / neplatné / bez tělesa / volné plochy", () => {
-    expect(bodyText(valid)).toBe("těleso platné");
-    expect(bodyText({ ...valid, solids: 2 })).toBe("2 těles, platná");
+    expect(bodyText({ ...valid, exact: true })).toBe("těleso platné");
+    expect(bodyText({ ...valid, solids: 2, exact: true })).toBe("2 těles, platná");
+    // MT28-17: rychlá kontrola sama platnost nepotvrzuje
+    expect(bodyText(valid)).toBe("těleso zběžně platné");
+    expect(bodyText({ ...valid, solids: 2 })).toBe("2 těles, zběžně platná");
     expect(bodyText({ ...valid, faces: 468, valid: null, why: "feature-faces" })).toBe("těleso nezkontrolováno (468 ploch > 400 – platnost se ověří na konci stavby)");
     expect(bodyText({ ...valid, faces: 2040, valid: null, why: "final-faces" })).toBe("těleso nezkontrolováno (2040 ploch > 2000)");
     expect(bodyText({ ...valid, valid: false })).toBe("těleso NEPLATNÉ");
     expect(bodyText({ solids: 0, free: 6, faces: 6, valid: true })).toBe("žádné objemové těleso");
-    expect(bodyText({ solids: 1, free: 2, faces: 8, valid: true })).toBe("těleso platné + 2 volných ploch");
-    expect(levelsText(st({ effect: effectOf("cut", -100, 400, 4000), body: valid }))).toBe("úběr 100 mm³ (25 % nástroje) · těleso platné");
+    expect(bodyText({ solids: 1, free: 2, faces: 8, valid: true, exact: true })).toBe("těleso platné + 2 volných ploch");
+    expect(levelsText(st({ effect: effectOf("cut", -100, 400, 4000), body: valid }))).toBe("úběr 100 mm³ (25 % nástroje) · těleso zběžně platné");
     expect(levelsText(st({ ok: false, error: "x" }))).toBe("");
   });
   it("strojová data (JSON entries[].data.levels): built / effect / body, nezkontrolováno jako „unchecked“", () => {

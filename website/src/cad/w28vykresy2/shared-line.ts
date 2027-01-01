@@ -28,8 +28,10 @@ function dimLines(polys: DrawingResult["polys"]): Line[] {
   return out;
 }
 
+/** blíž než toto (mm listu) čáry dvou kót splývají: šipky jedné leží na čáře druhé (MT28-13: 214 a 133,44 v rozestupu 0,7 mm) */
+const SAME_LINE = 2;
 export type SharedLine = { ids: [string, string]; at: [number, number, number, number] };
-/** dvojice kót, jejichž čáry leží na sobě */
+/** dvojice kót, jejichž čáry leží na sobě nebo těsně vedle sebe */
 export function sharedLines(polys: DrawingResult["polys"]): SharedLine[] {
   const l = dimLines(polys);
   const out: SharedLine[] = [];
@@ -40,7 +42,7 @@ export function sharedLines(polys: DrawingResult["polys"]): SharedLine[] {
     for (let j = i + 1; j < l.length; j++) {
       if (l[j].u === l[i].u) continue;
       const q = [l[j].a, l[j].b];
-      if (q.some((p) => Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux) > 0.6)) continue;
+      if (q.some((p) => Math.abs((p[0] - a[0]) * uy - (p[1] - a[1]) * ux) > SAME_LINE)) continue;
       const t = q.map((p) => (p[0] - a[0]) * ux + (p[1] - a[1]) * uy);
       const [t0, t1] = [Math.max(0, Math.min(...t)), Math.min(L, Math.max(...t))];
       if (t1 - t0 < 1) continue; // řetězec kót: konec na konec

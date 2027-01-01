@@ -10,7 +10,7 @@ import { ownHandles } from "./w28rychlost/owned-handles";
 import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
-import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, type BuildProgress } from "./build";
+import { buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, faceInfo, settleFinal, type BuildProgress } from "./build";
 import { faceOwner } from "./face-owner";
 import { faceShape } from "./w28bezvykresu/face-shape";
 import { resolveDoc } from "./params";
@@ -416,9 +416,13 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         // přísný režim: výsledek prvků bez sítě a bez metrik (řetěz mezipaměti stavby – přidaný prvek se počítá sám)
         const r = await buildShape(m.doc, Infinity, { preferActive: true, onProgress: progressTo(m.id) });
         const solid = !!r.body;
+        // MT28-17: vada, kterou rychlá kontrola po prvku nevidí, zastaví přísný běh hned na řádku prvku
+        const bad = r.status.some((s) => s.ok === false || s.body?.valid === false);
+        const sure = r.body && !bad ? await settleFinal(m.doc, r.body, r.status, { faces: 0 }) : null;
+        const status = sure && sure.exact !== null ? sure.status : r.status;
         for (const b of r.bodies) if (b.shape !== r.body) b.shape.delete?.();
         r.body?.delete?.();
-        reply(post, m, { status: r.status, paramErrors: r.paramErrors, solid });
+        reply(post, m, { status, paramErrors: r.paramErrors, solid });
         break;
       }
       case "topology": {

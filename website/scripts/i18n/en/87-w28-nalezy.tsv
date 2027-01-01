@@ -1,0 +1,14 @@
+{0} těles, zběžně platná	{0} bodies, valid (quick check)
+těleso zběžně platné	body valid (quick check)
+kóta × razítko nebo tabulka	dimension × title block or table
+kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)	dimension on the title block or a table: výkres uspořádat, otherwise a smaller scale or a larger sheet (výkres auto)
+Našla ji přesná kontrola: vadných ploch {0} z {1}{2}. Rychlá kontrola těleso pustila.	Found by the exact check: {0} of {1} faces are faulty{2}. The quick check let the body through.
+Plochu nelze zesílit na {0} mm: má ostrou hranu a odsazené stěny se na ní nepotkají (mezera {1} mm) – těleso by mělo špatný tvar.	The surface cannot be thickened to {0} mm: it has a sharp edge where the offset walls do not meet (gap {1} mm) – the body would have a wrong shape.
+Plochu nelze zesílit na {0} mm: na straně tloušťky je ohnutá na poloměr {1} mm a stěna by protnula sama sebe.	The surface cannot be thickened to {0} mm: on the thickness side it bends to a radius of {1} mm and the wall would intersect itself.
+Zesílení dalo vadné těleso (objem {0} mm³, plocha × tloušťka {1} mm³).	Thickening gave a faulty body (volume {0} mm³, area × thickness {1} mm³).
+Co udělat: postav vnější a vnitřní těleso ze dvou sad profilů (vnitřní posunuté o tloušťku) a vnitřní od vnějšího odečti, nebo ostrou hranu v profilech nahraď obloukem a zmenši tloušťku.	What to do: build an outer and an inner body from two sets of profiles (the inner one moved by the thickness) and subtract the inner from the outer, or replace the sharp edge in the profiles with an arc and reduce the thickness.
+první díra {0}° od osy	first hole {0}° from the axis
+NEPLATNÉ · přesná kontrola	INVALID · exact check
+Přesná kontrola platnosti proběhla hned po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	The exact validity check ran right after the build. Click to repeat it with a list of faulty faces.
+vadné plochy vytvořil: {0} – změňte jeho rozměr, nebo ho nahraďte jiným prvkem	the faulty faces were made by: {0} – change its size or replace it with another feature
+díl je neplatný už v modelu, opravte ho	the part is already invalid in the model, repair it

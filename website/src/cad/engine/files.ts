@@ -174,6 +174,8 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
     const c = withPmi(exportCheck(model, file, label, parts), pmi);
     // vlna 26 (A8): velká sestava – kontrola nad hotovým souborem po dílech, každý v čerstvém jádře
     if (file.byParts) c.line += ` · ${tr("kontrolováno po dílech ({0} různých), umístění odpovídají", file.byParts)}${file.where ? ` · ${tr("neodpovídá: {0}", file.where)}` : ""}`;
+    // MT28-18: ne jen číslo plochy v souboru, ale i prvek ve stromu, který se má změnit
+    if (file.badFeatures?.length) c.line += ` · ${tr("vadné plochy vytvořil: {0} – změňte jeho rozměr, nebo ho nahraďte jiným prvkem", file.badFeatures.map((x) => `„${x}“`).join(", "))}`;
     // MG27-10: barvy dílů a ploch – ať je vidět, že je soubor nese
     if (format === "step" && docHasPaint(d)) {
       const n = await stepColorCount(bytes);

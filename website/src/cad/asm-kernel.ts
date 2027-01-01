@@ -232,6 +232,15 @@ async function readyEntry(key: string): Promise<Entry | null> {
   return null;
 }
 
+/** těleso dílu z hotového tvaru, který jádro dostalo (`asmKnow`); null = žádný nemá, díl se postaví. Těleso patří volajícímu. */
+export async function readyShape(s: ComponentSource): Promise<Shape | null> {
+  const key = sourceKey(s);
+  if (!readyBodies.has(key)) return null;
+  const e = await readyEntry(key);
+  readyBodies.delete(key);
+  return e?.body ?? null;
+}
+
 /** samostatně otevřený těžký díl: konec stavby ze souboru místo celé stavby; cokoli nesouhlasí = staví se z postupu */
 readyStep.of = async (input, docKey, keys, features) => {
   const x = readyBodies.size && input.kind !== "assembly" ? readyBodies.get(sourceKey({ kind: "part", doc: input })) : undefined;

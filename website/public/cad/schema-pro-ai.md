@@ -4185,7 +4185,7 @@ Jen vývojová kopie ze zdrojového repozitáře na skutečnou adresu neposílá
   nedostane ✓ a později ✗.**
 - Stav má čtyři oddělené úrovně: **přijato** (ℹ) → **vznik prvku** (✗ `feature.failed`, když stavitel selže) → **účinek
   booleovské operace** proti nástroji („úběr 352,1 mm³ (>99 % nástroje)“, „přidáno 2000 mm³ (celý nástroj)“; žádný účinek =
-  ⚠) → **konečné těleso** („těleso platné“, „2 těles, platná“, „žádné objemové těleso“, nebo „těleso nezkontrolováno (důvod)“).
+  ⚠) → **konečné těleso** („těleso platné“ po přesné kontrole, „těleso zběžně platné“ po rychlé, „2 těles, platná“, „žádné objemové těleso“, nebo „těleso nezkontrolováno (důvod)“).
   Řádek výsledku je nese všechny: `✓ Díra 1 (hole) · úběr 125,7 mm³ (12 % nástroje) · těleso platné`; JSON má totéž
   strojově v `entries[].data.levels` (`built`, `effect {op, level: none|partial|full|changed, dV_mm3, tool_mm3}`,
   `body {solids, free, valid: true|false|"unchecked"}`).
@@ -4193,8 +4193,9 @@ Jen vývojová kopie ze zdrojového repozitáře na skutečnou adresu neposílá
   nekontroluje vůbec (těleso se měří ze sítě). Prvek bez kontroly **není ✓**, ale ℹ `feature.unchecked` s důvodem; řádek D
   a `= status` pak mají `valid=unchecked` (jinak `solids=N valid=1|0`) a prvek se nepočítá do prvního čísla `feat=`
   (✓), ale do `unchecked=N`. Plochy mimo objemová tělesa (volné plochy, pláště vedle tělesa) hlásí `free=N`.
-- Po stavbě proběhne **rychlá** kontrola platnosti (BRepCheck; odchylka hran od ploch jen v několika bodech) – řádek Geometrie
-  ve `stav` končí „· rychlá kontrola“. **Přesnou** kontrolu (odchylka počítaná přesně) spustí `kontrola přesně` (EN `check
+- Po stavbě proběhne u výsledného tělesa do 400 ploch přesná kontrola platnosti (do 4 s; vadu dostane prvek, u kterého vznikla),
+  jinak jen **rychlá** (BRepCheck; odchylka hran od ploch jen v několika bodech) – řádek Geometrie ve `stav` pak končí
+  „· rychlá kontrola“ a prvky mají „těleso zběžně platné“. Mezikroky se kontrolují rychle. **Přesnou** kontrolu (odchylka počítaná přesně) spustí `kontrola přesně` (EN `check
   exact`, DE `prüfen genau`; v aplikaci čip „platné · rychlá kontrola“ ve stavovém řádku) a sama proběhne před exportem
   STEP / BREP do 400 ploch („✓ těleso: přesná kontrola platnosti … – platné“, vada = ⚠ `geom.exact-invalid`, nad limit ℹ
   s důvodem). Výsledek platí pro tutéž geometrii: Geometrie pak končí „· přesná kontrola“, řádek D nese `vcheck=exact`
@@ -4987,7 +4988,7 @@ MCAD/1 OK lines=5 ops=5 err=0 warn=0 note=2 t=0.1
 = L3 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9LboQwEAWvEr11RzIwJKSvMEd…(288chars) mode=link exp=2026-11-30 view=model pw=0 bytes=188 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
 = L4 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBO…(288chars) mode=link exp=2026-12-20 view=model pw=0 bytes=188 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
 = L5 link "Konzola" url=https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBO…(288chars) ok=1 mode=link exp=2026-12-20 chars=288 content=part comp=0 parts=0 sheets=0 files=0 features=1
-D "Konzola" part feat=1/0/0 V=48cm3 m=0.377kg bbox=80x50x12 solids=1 valid=1
+D "Konzola" part feat=1/0/0 V=48cm3 m=0.377kg bbox=80x50x12 solids=1 valid=1 vcheck=exact
 O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb77JRHsNb-BhKLlxL6ir1hgpuCHqP4KZ_7fuX9tJ1Qz8QqtMbGGuwuoBgwwzeIDEe0EsuKXxK8vI8iwWhasoueHBL8LIqGG_BP8IiIKxSNDlZwAjzqbuqlK-kGTxucPZw6sXW4QP_8_r7Y9NTA0L5jgd5D3cQsnsoeBwMdYaadiLEkF0546MhQ2YizOqLJrXgqyxZ6fwBhtcb9mnf_wA exp=2026-12-20 mode=link
 Σ docs=1 V=48cm3 m=0.377kg files=0 share=link t=0.1
 ```

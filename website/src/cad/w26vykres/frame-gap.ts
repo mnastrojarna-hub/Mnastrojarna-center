@@ -143,6 +143,10 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
     // šipka míří na kružnici ze strany popisu (jinak by vedla přes díru)
     const arc = (v.ents ?? []).flatMap((e) => (e.t === "arc" && Math.abs(Math.hypot(a.tip[0] - e.c[0], a.tip[1] - e.c[1]) - e.r) < 0.02 ? [e] : [])).sort((p, q) => q.r - p.r)[0];
     const r3 = (x: number) => Math.round(x * 1000) / 1000;
+    // MT28-15: z oblouku zaoblení je na dílu jen kus – šipka smí jen na něj, jinak by mířila do prázdna a kóta by se nepočítala
+    const TAU = 2 * Math.PI;
+    const own = (v.ents ?? []).flatMap((e) => (arc && e.t === "arc" && Math.abs(e.r - arc.r) < 0.02 && Math.hypot(e.c[0] - arc.c[0], e.c[1] - arc.c[1]) < 0.02 ? [e] : []));
+    const onArc = (t: number) => own.some((e) => ((((t - Math.min(e.a0, e.a0 + e.da)) % TAU) + TAU) % TAU) <= Math.abs(e.da) + 1e-6);
     // poloha, která při nynějším rozmístění neprošla, ve druhém kole neprojde znovu (MO28-26)
     const failed = new Set<string>();
     // nejdřív jen odkazy, které nevedou přes jinou díru (B6)
@@ -150,7 +154,7 @@ export function moveCallouts(res: DrawingResult, anns0: DrawingAnnotation[]): Dr
     for (const d of [10, 16, 24, 34, 46]) {
       for (const ang of [-45, 45, -135, 135, -60, 60, -120, 120, -20, 20, -160, 160]) {
         const t = (ang * Math.PI) / 180;
-        const tip: Vec2 = arc ? [r3(arc.c[0] + arc.r * Math.cos(t)), r3(arc.c[1] + arc.r * Math.sin(t))] : a.tip;
+        const tip: Vec2 = arc && onArc(t) ? [r3(arc.c[0] + arc.r * Math.cos(t)), r3(arc.c[1] + arc.r * Math.sin(t))] : a.tip;
         const at: Vec2 = [r3(tip[0] + (d * Math.cos(t)) / v.s), r3(tip[1] + (d * Math.sin(t)) / v.s)];
         const next = anns.map((x) => (x.id === id ? ({ ...a, tip, at } as DrawingAnnotation) : x));
         if (clean && throughHole(v, { ...a, tip, at })) continue;

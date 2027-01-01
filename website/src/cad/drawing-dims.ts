@@ -19,7 +19,8 @@ import { edgeSpan, flankPairs } from "./w28klikani/flank-pairs";
 import { wallHolesThrough } from "./w28klikani/through-wall";
 import { AxisIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
-import { lookLayoutTag } from "./w27vykres/dim-look";
+import { dimNumber, lookLayoutTag } from "./w27vykres/dim-look";
+import { dimDigits } from "./w28vykresy2/computed-size";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
 import { camOf, defaultDrawingOptions, holeTableViewOf, makeDrawing, proj, viewExtent, withAnnotations, type Cam, type DrawingMeta, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey, type ViewRotation } from "./drawing";
@@ -1328,14 +1329,15 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       const pcdKey = `pcd:${fmtDim(2 * circ.r)}`;
       if (!c.seen.has(pcdKey)) {
         c.seen.add(pcdKey);
-        const pcdLines = [`Ø${fmtDim(2 * circ.r)}`];
+        // MT28-14: dopočtený Ø („284,156“) se píše na tolik míst jako ostatní kóty, natočení je pojmenované
+        const pcdLines = [`Ø${dimNumber(2 * circ.r, undefined, dimDigits(2 * circ.r))}`];
         if (!equal) {
           const minGap = Math.min(...gaps);
           pcdLines.push(`${fmtDim(Math.round(((minGap * 180) / Math.PI) * 100) / 100)}°`);
         } else {
           // vlna 25 kolo 5 (A15): natočené pole – úhel první díry od osy pohledu místo kót X / Y (w25a21/pcd-angle.ts)
           const a0 = startAngleDeg(angs, n);
-          if (a0 !== null) pcdLines.push(`${fmtDim(a0)}°`);
+          if (a0 !== null) pcdLines.push(tr("první díra {0}° od osy", fmtDim(a0)));
         }
         callQ(c, { key: pcdKey, view: fv.key, tip: circ.c, lines: pcdLines, circle: { c: circ.c, r: circ.r }, ring: { c: circ.c, r: circ.r } }, pcdLines[0]);
       }
@@ -1852,7 +1854,7 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
     const n = g.n * copies;
     const lines = [`${n > 1 ? `${n}× ` : ""}R${k}`];
     if (arc) callQ(c, { key: `ext:${f.id}:arc:${k}`, view: v.key, tip: arc.mid, lines, prefer: arc.out }, lines[0]);
-    else c.skipped.push(tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0]));
+    else skipFeat(c, tr("{0}: oblouk zaoblení v pohledu nenalezen", lines[0])); // MT28-15: R určený v řezu nebo dokótováním poznámku zruší
   }
   // KT28-10: kapsa skicou přesahující díl – odkaz jen na hranu, která na dílu opravdu je
   const tip = tips.find((q) => onVisibleLine(v, q)) ?? tips.find((q) => (v.ents ?? []).some((e) => e.t === "line" && onVisibleLine({ ...v, ents: [{ ...e, hidden: undefined }] }, q))) ?? tips.find((q) => q[0] >= v.x0 && q[0] <= v.x0 + v.w && q[1] >= v.y0 && q[1] <= v.y0 + v.h);

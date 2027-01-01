@@ -60,6 +60,7 @@ import { curveCrossing } from "./w28motor/curve-cross";
 import { loopParts } from "./w28motor/smooth-curve";
 import { curveTo } from "./w28motor/smooth-edge";
 import { flagSplinters } from "./w28motor/splinter";
+import { exactOnlyText, finalExact, forgetFinal } from "./w28nalezy/final-exact";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -1050,6 +1051,7 @@ function disposeCheckpoint(p: Checkpoint): void {
 
 /** Zahodí mezipaměť stavby (testy, uvolnění paměti). */
 export function clearBuildCache() {
+  forgetFinal();
   chains = [];
   lastDocResult = null;
 }
@@ -1839,6 +1841,25 @@ const copyMeshData = (m: MeshData): MeshData => ({ vertices: m.vertices.slice(),
 /** kopie výsledku: pole sítě se do UI předávají přenosem (původní pole tím zanikají) a těleso si jádro po další stavbě uvolní */
 const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyMeshData(x.mesh) : null, vertices: x.vertices?.slice(), status: x.status.map((s) => ({ ...s })), body: x.body ? (x.body.clone() as Shape) : null });
 
+/**
+ * Závěr stavby dílu (MT28-17): `body` = konečné těleso, které prošlo rychlou kontrolou (null = přesná kontrola se nepouští), `m` = verdikt
+ * rychlé kontroly. Vrátí stavy prvků s výsledkem závěrečné kontroly a verdikt přesné kontroly (null = neproběhla).
+ */
+export async function settleFinal(doc: CadDoc, body: Shape | null, status: FeatureStatus[], m: { valid?: boolean; faces: number; approx?: boolean }): Promise<{ status: FeatureStatus[]; exact: boolean | null }> {
+  const sure = body ? finalExact(body) : null;
+  const valid = sure ? sure.valid : m.valid;
+  if (valid === false) {
+    let steps = cachedSteps(doc);
+    // tvar ze souboru nezná mezistavy: bez nich by vinu dostal poslední prvek
+    if (!steps.length && doc.features.length > 1 && !status.some((s) => s.warning?.includes(invalidLeadText()))) {
+      for (const b of (await buildShape(doc, Infinity, { preferActive: true, steps: true })).bodies) b.shape.delete();
+      steps = cachedSteps(doc);
+    }
+    flagInvalidBody(doc.features, status, steps, sure ? (s) => isValidShape(s, true) : undefined, sure ? exactOnlyText(sure) : undefined);
+  }
+  return { status: settleBodyChecks(status, { ...m, valid, exact: !!sure }, invalidLeadText()), exact: sure ? sure.valid : null };
+}
+
 /** `opts.light`: lehká komponenta sestavy (díl velké sestavy STEP) – hrubší síť, objem a plocha ze sítě, bez kontroly platnosti */
 export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgress?: BuildProgressFn; light?: boolean; quality?: MeshQuality } = {}): Promise<DocResult> {
   const t0 = Date.now();
@@ -1862,10 +1883,14 @@ export async function buildDoc(doc: CadDoc, opts: { tolerance?: number; onProgre
       sr = { ...sr, mesh, metrics: { volume: vol, area: refs.reduce((a, x) => a + x.area, 0), bbox: [lo, hi], faces: 0, edges: 0, approx: true, refMesh: tri, ...(closed ? {} : { volumeFailed: true }) } };
     }
   }
-  // neplatné těleso, které žádný prvek nehlásí (velká tělesa se po prvcích nekontrolují) → varování prvku, u kterého vada vznikla
-  if (sr.metrics?.valid === false) flagInvalidBody(doc.features, status, cachedSteps(doc));
+  // neplatné těleso, které žádný prvek nehlásí (velká tělesa se po prvcích nekontrolují) → varování prvku, u kterého vada vznikla;
   // úroveň „konečné těleso“: prvky, po kterých se platnost nekontrolovala, dostanou výsledek závěrečné kontroly (nebo důvod, proč není)
-  const settled = sr.metrics ? settleBodyChecks(status, { valid: sr.metrics.valid, faces: sr.metrics.faces, approx: sr.metrics.approx }, invalidLeadText()) : status;
+  let settled = status;
+  if (sr.metrics) {
+    const f = await settleFinal(doc, sr.metrics.valid && !sr.metrics.approx && !opts.light ? body : null, status, sr.metrics);
+    settled = f.status;
+    if (f.exact !== null) sr = { ...sr, metrics: { ...sr.metrics, valid: f.exact, validCheck: "exact" } };
+  }
   // KT28-16: tělesa zaříznutá do sebe uvnitř jednoho dílu (lehká komponenta velké sestavy se nekontroluje – hlásí se v jejím dílu)
   const checked = opts.light ? settled : flagSplinters(body, solidsOf, doc.features, flagBodyOverlaps(bodies, doc.features, settled));
   const res: DocResult = { ...sr, status: checked, resolved, bodies: bodyInfos(bodies, bodies.length === 1 ? sr.metrics?.volume : undefined) };

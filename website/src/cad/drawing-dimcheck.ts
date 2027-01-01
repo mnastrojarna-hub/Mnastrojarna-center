@@ -899,7 +899,22 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         }
         return accept(list, "e");
       };
-      if (inside) void (byCenter() || byEnds());
+      // MT28-15: středu chybí obě polohy – jedna kóta sama nic nesplní, zkusí se obě najednou (od každého kraje)
+      const byBoth = () => {
+        if (!(["x", "y"] as const).every((q) => it.missing.includes(q))) return false;
+        const ends = ([0, 1] as const).map((j) => (j === 0 ? [v.x0, v.x0 + v.w] : [-(v.y0 + v.h), -v.y0]).filter((e) => Math.abs(e - it.c[j]) > 1e-3).sort((a, b) => Math.abs(a - it.c[j]) - Math.abs(b - it.c[j])));
+        const one = (j: 0 | 1, e: number) => {
+          const kd = j === 0 ? ("horizontal" as const) : ("vertical" as const);
+          const n0 = anns.filter((a) => a.type === "dim" && a.view === it.view && a.kind === kd && !a.auto).length;
+          const ann = manual({ kind: kd, view: it.view, p1: j === 0 ? [e, it.c[1]] : [it.c[0], e], p2: it.c }, 10 + 7 * n0);
+          return ann && { ann, label: tr("střed oblouku R{0} – poloha {1}", fmtR(it.r), j === 0 ? tr("vodorovně") : tr("svisle")), value: Math.abs(e - it.c[j]) };
+        };
+        return ends[0].some((ex) => ends[1].some((ey) => {
+          const list = [one(0, ex), one(1, ey)];
+          return list.every((x) => !!x) && accept(list as NonNullable<(typeof list)[number]>[], "xy");
+        }));
+      };
+      if (inside) void (byCenter() || byBoth() || byEnds());
       else void (byEnds() || byCenter());
     }
   }

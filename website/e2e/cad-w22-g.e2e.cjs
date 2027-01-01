@@ -94,7 +94,7 @@ const start = async (p, url) => {
   ok(linesOf(bFull, /^✓ L[34] /).length === 0, '1: řádek vzniku ani úpravy zaoblení nemá ✓');
   ok(/^ℹ L6 op\.accepted "Plech": výkres: řez XZ odsazení 500 .* – výsledek po vyhodnocení listu níže$/m.test(bFull) && /^✗ L6 drawing\.section-miss /m.test(bFull), '1: příkaz výkresu přijat (ℹ), ✗ řez mimo těleso po vyhodnocení listu');
   ok(greenThenRed(bFull).length === 0, '1: žádný řádek nemá ✓ i ✗ (' + (greenThenRed(bFull).join(',') || 'žádný') + ')');
-  ok(/^✓ L2 Kvádr 1 \(box\) · přidáno 4000 mm³ · těleso platné$/m.test(bFull), '1: ✓ nese úrovně: ' + (linesOf(bFull, /^✓ L2 /)[0] || ''));
+  ok(/^✓ L2 Kvádr 1 \(box\) · přidáno 4000 mm³ · těleso (zběžně )?platné$/m.test(bFull), '1: ✓ nese úrovně: ' + (linesOf(bFull, /^✓ L2 /)[0] || ''));
   const bShort = norm(await runFresh(EDIT, { protocol: 'short' }));
   const cShort = norm(cli(EDIT));
   fs.writeFileSync(S + 'w22g-edit-short-browser.txt', bShort + '\n');
@@ -160,8 +160,8 @@ const start = async (p, url) => {
   }
   const by = Object.fromEntries(rows.map((r) => [r.name, r]));
   ok(by['Kvádr 2'] && by['Kvádr 2'].state === 'warn' && by['Kvádr 2'].effect === 'none' && by['Kvádr 2'].warn, '3: nástroj ležící na ploše: ⚠ ve stromu, účinek none');
-  ok(by['Díra 1'] && by['Díra 1'].state === 'ok' && by['Díra 1'].effect === 'partial' && /^úběr 502,7 mm³ \(\d+ % nástroje\) · těleso platné$/.test(by['Díra 1'].levels || ''), '3: díra: ✓, část nástroje, čísla: ' + (by['Díra 1'] && by['Díra 1'].levels));
-  ok(by['Kvádr 3'] && by['Kvádr 3'].effect === 'full' && by['Kvádr 3'].levels === 'úběr 2000 mm³ (celý nástroj) · těleso platné', '3: kapsa: celý nástroj: ' + (by['Kvádr 3'] && by['Kvádr 3'].levels));
+  ok(by['Díra 1'] && by['Díra 1'].state === 'ok' && by['Díra 1'].effect === 'partial' && /^úběr 502,7 mm³ \(\d+ % nástroje\) · těleso (zběžně )?platné$/.test(by['Díra 1'].levels || ''), '3: díra: ✓, část nástroje, čísla: ' + (by['Díra 1'] && by['Díra 1'].levels));
+  ok(by['Kvádr 3'] && by['Kvádr 3'].effect === 'full' && /^úběr 2000 mm³ \(celý nástroj\) · těleso (zběžně )?platné$/.test(by['Kvádr 3'].levels || ''), '3: kapsa: celý nástroj: ' + (by['Kvádr 3'] && by['Kvádr 3'].levels));
   ok(by['Zaoblení 1'] && by['Zaoblení 1'].state === 'error' && !by['Zaoblení 1'].levels, '3: neproveditelné zaoblení: ✗ ve stromu, bez úrovní');
   // aktivní prvek ukáže úrovně pod řádkem
   await p.locator('[data-feature-row][data-feature-name="Díra 1"]').click();
@@ -276,16 +276,15 @@ const start = async (p, url) => {
     await q.locator('[data-thread-geometry]').getByText('Šroubovice', { exact: true }).click();
     await q.waitForFunction(() => document.querySelector('[data-thread-geometry]')?.getAttribute('data-thread-geometry') === 'helix', null, { timeout: 30000 });
     ok(true, '6b: přepnuto na Šroubovice (data-thread-geometry=helix)');
-    // 6c) stavový řádek: „platné · rychlá kontrola“ → klik → přesná kontrola (data-validity)
+    // 6c) stavový řádek: malé těleso má přesnou kontrolu hned po stavbě (MT28-17), i po změně modelu; kliknutí ji zopakuje
     await q.evaluate((t) => window.mcad.run(t), 'nový díl "Deska V"\nkvádr 40 20 10');
-    await q.waitForSelector('[data-validity]', { timeout: 120000 });
-    ok((await q.locator('[data-validity]').getAttribute('data-validity')) === 'fast' && /rychlá kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: stavový řádek říká „rychlá kontrola“ (ne jen „platné“)');
-    await q.locator('[data-validity]').click();
-    await q.waitForFunction(() => /^exact-/.test(document.querySelector('[data-validity]')?.getAttribute('data-validity') || ''), null, { timeout: 120000 });
-    ok((await q.locator('[data-validity]').getAttribute('data-validity')) === 'exact-ok' && /přesná kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: klik → přesná kontrola „platné · přesná kontrola“');
+    await q.waitForFunction(() => document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'exact-ok', null, { timeout: 120000 });
+    ok(/platné · přesná kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: stavový řádek říká „platné · přesná kontrola“');
     await q.evaluate((t) => window.mcad.run(t), 'kvádr 5 5 5 v 0 0 10');
-    await q.waitForFunction(() => document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'fast', null, { timeout: 120000 });
-    ok(true, '6c: po změně modelu se přesný výsledek neukazuje (zpět „rychlá kontrola“)');
+    await q.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length === 2 && document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'exact-ok', null, { timeout: 120000 });
+    await q.locator('[data-validity]').click();
+    await q.waitForFunction(() => document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'exact-ok', null, { timeout: 120000 });
+    ok(true, '6c: po změně modelu i po kliknutí platí přesný výsledek');
     await q.screenshot({ path: S + 'w22g-g2-validity.png' });
     // 6d) 22d (fáze 2): formulář Tažení po šroubovici s „Závit z katalogu“ ukáže poloměr / stoupání / hloubku z označení živě
     //     (data-ext-derived) – dřív ukazoval uložená čísla 10 / 5 / 1,2, která stavba nepoužila; přepnutí strany je přepočítá
