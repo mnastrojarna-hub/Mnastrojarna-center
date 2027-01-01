@@ -56,3 +56,14 @@ it("křídlo: každé žebro a podélník je samostatný díl, obě strany stejn
   expect(names(right).filter((n) => n.startsWith("Podélník")).length).toBeGreaterThan(100);
   expect(craft.surfs[0].skin).toBe(5); // zadání se nemění
 });
+
+const TAILS = `${WING}; vop v 20,4 m 0,25 m 0,55 m hloubka 2,2 m profil 0010 nastavení -1 stěna 4; úsek 3,6 m hloubka 1,1 m šíp 20 vzepětí 4; sop v 19,2 m 0 0,9 m hloubka 3 m profil 0010 stěna 4; úsek 4 m hloubka 1,5 m šíp 35; výškovka "V" od 20 do 95 hloubka 30 meze -25 20; směrovka "S" od 14 do 92 hloubka 32 meze -25 25`;
+it("ocasní plochy: nosníky, žebra a podélníky; bez konstrukce se nemění", () => {
+  const flat = make(TAILS).leaves.map((l) => l.path[0]);
+  expect(flat.filter((n) => n.includes("nosník")).length).toBe(4); // jen křídlo
+  const { leaves } = make(`${TAILS}; konstrukce 1`);
+  const ribs = leaves.filter((l) => l.comp.name.startsWith("Žebro ocasní plochy"));
+  expect(ribs.length).toBeGreaterThan(20);
+  expect(leaves.filter((l) => l.comp.name.startsWith("Podélník levého potahu")).length).toBeGreaterThan(20);
+  expect(new Set(ribs.map((l) => l.group)).size).toBe(1);
+});

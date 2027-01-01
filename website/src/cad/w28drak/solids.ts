@@ -9,7 +9,7 @@ import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement,
 import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
 import { ribPts, rootOf, sparPts, sparsOf } from "./box";
 import { buildBody } from "./frame-craft";
-import { wingFrame, type WingFrame } from "./frame-wing";
+import { inPlane, planeOf, startOf, wingFrame, type WingFrame } from "./frame-wing";
 import { docOf, drill, outfit, type Hole, type Outfit } from "./outfit";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
@@ -365,11 +365,11 @@ function boneDoc(c: Craft, f: Surf, m: 1 | -1, x: number | null, runs: readonly 
   const k = new Maker();
   const sts = stations(c, f);
   const b = f.box!;
-  const [r, L] = [rootOf(c, f) + 2 * f.skin, spanOf(f)];
+  const [r, L] = [startOf(c, f) + 2 * f.skin, spanOf(f)];
   const t = (s: number) => (s - r) / (L - r);
   const poly = (s: number, seg: number, pts: (q: Cut) => V2[]): string => {
     const q = cutAt(sts, s, seg);
-    return k.sketch(base("XZ", -m * q.le[1]), [{ type: "polyline", points: pts(q).map(([u, v]): [number, number] => [q.le[0] + u, q.le[2] + v]), closed: true }]);
+    return k.sketch(planeOf(f, q, m), [{ type: "polyline", points: pts(q).map((v) => inPlane(f, q, v)), closed: true }]);
   };
   const play = f.skin + FIT;
   const holes: Hole[] = [];
@@ -479,20 +479,23 @@ export function buildCraft(c: Craft, more: Outfit = outfit(c)): CadDoc {
   const label = { wing: tr("Křídlo"), htail: tr("Vodorovná ocasní plocha"), vtail: tr("Svislá ocasní plocha") };
   const sides = (f: { kind: string }): (1 | -1)[] => (f.kind === "vtail" ? [1] : [1, -1]);
   // podélníky nesou část toho, co jinak zastupuje stěna křídla: potah je o to tenčí
+  const plain = c; // kormidla a klapky mají dál zadanou stěnu
   const bones = new Map<Surf, WingFrame>();
-  if (c.detail) c = { ...c, surfs: c.surfs.map((f) => { const w = f.box ? wingFrame(c, f, more.holes.runs, groupName("wing")) : null; if (w) bones.set(w.surf, w); return w?.surf ?? f; }) };
+  if (c.detail) c = { ...c, surfs: c.surfs.map((f) => { const w = wingFrame(c, f, more.holes.runs, groupName(f.kind === "wing" ? "wing" : "tail")); if (w) bones.set(w.surf, w); return w?.surf ?? f; }) };
   for (const f of c.surfs) for (const m of sides(f)) put(f.kind === "vtail" ? label[f.kind] : side(m, label[f.kind]), [...surfDoc(c, f, m), ...drill(more.holes.surf[`${f.kind}${m}`] ?? [])], f.kind === "wing" ? "wing" : "tail", { color: f.kind === "wing" ? "#c3cad3" : "#b3bcc7" });
   for (const f of c.surfs.filter((s) => s.box)) for (const m of sides(f)) {
     const [a, b] = sparsOf(f);
-    put(side(m, tr("Přední nosník")), boneDoc(c, f, m, a), "wing", { color: "#8f9cab" });
-    put(side(m, tr("Zadní nosník")), boneDoc(c, f, m, b), "wing", { color: "#8f9cab" });
+    const g = f.kind === "wing" ? "wing" : "tail";
+    const name = (what: string) => (g === "wing" ? side(m, what) : f.kind === "vtail" ? `${label.vtail}: ${what}` : side(m, `${label.htail}: ${what}`));
+    put(name(tr("Přední nosník")), boneDoc(c, f, m, a), g, { color: "#8f9cab" });
+    put(name(tr("Zadní nosník")), boneDoc(c, f, m, b), g, { color: "#8f9cab" });
     const w = bones.get(f);
-    if (w) comps.push({ name: side(m, tr("Kostra křídla")), source: w.side[m].source, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, id: `k${comps.length + 1}`, fixed: true, group: groupName("wing") });
+    if (w) comps.push({ name: name(g === "wing" ? tr("Kostra křídla") : tr("Kostra")), source: w.side[m].source, placement: { position: [0, 0, 0], rotation: [0, 0, 0] }, id: `k${comps.length + 1}`, fixed: true, group: groupName(g) });
     else put(side(m, tr("Žebra")), boneDoc(c, f, m, null, more.holes.runs[`${f.kind}${m}`]), "wing", { color: "#a9b4c0" });
   }
   for (const x of c.ctrls) {
-    const h = hingeOf(c, x);
-    for (const m of sides({ kind: x.on })) put(x.on === "vtail" ? nameOf(x.id) : side(m, nameOf(x.id)), ctrlDoc(c, x, m), "ctrl", { color: "#e03930", at: placeCtrl(x, h, m), free: true });
+    const h = hingeOf(plain, x);
+    for (const m of sides({ kind: x.on })) put(x.on === "vtail" ? nameOf(x.id) : side(m, nameOf(x.id)), ctrlDoc(plain, x, m), "ctrl", { color: "#e03930", at: placeCtrl(x, h, m), free: true });
   }
   for (const p of c.pods) {
     const ys = p.at[1] ? [p.at[1], -p.at[1]] : [0];
