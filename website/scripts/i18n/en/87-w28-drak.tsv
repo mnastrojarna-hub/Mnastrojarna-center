@@ -1,0 +1,171 @@
+„{0}“ a „{1}“ se na ploše překrývají	"{0}" and "{1}" overlap on the surface
+„{0}“ je moc krátká: na mezery kolem krajní výchylky by nezbylo místo	"{0}" is too short: there would be no room for the gaps at full deflection
+„{0}“ nemá plochu, na které by byla: chybí {1}	"{0}" has no surface to sit on: missing {1}
+„{0}“ přechází přes zlom plochy v {1} % délky a osa by nebyla rovná; rozděl ji na dvě	"{0}" crosses the kink of the surface at {1} % of its length and the hinge would not be straight; split it in two
+„{0}“ začíná uvnitř trupu; posuň začátek aspoň na {1} % délky	"{0}" starts inside the fuselage; move its start to at least {1} % of the length
+{0} – levá strana	{0} – left side
+{0} – pravá strana	{0} – right side
+{0} až {1} %, výchylka {2}°	{0} to {1} %, deflection {2}°
+{0} dvojic dílů se nepodařilo porovnat	{0} pairs of parts could not be compared
+{0} kola ⌀ {1} mm	{0} wheels ⌀ {1} mm
+{0} t na obě strany	{0} t, both sides
+{0} nemá žádný úsek; přidej třeba: úsek 5 m hloubka 1,2 m šíp 20	{0} has no segment; add for example: segment 5 m chord 1.2 m sweep 20
+{0}: stěna {1} mm je na tětivu {2} mm moc silná	{0}: a {1} mm skin is too thick for a {2} mm chord
+{0}: štíhlost nad 60; zkontroluj jednotky (bez jednotky jsou to mm)	{0}: aspect ratio above 60; check the units (without a unit it is mm)
++ klapka, gondola, podvozek, hmota, profil…	+ flap, nacelle, landing gear, mass, airfoil…
+✓ drak „{0}“ – nová sestava, počet dílů {1}	✓ airframe "{0}" – new assembly, number of parts {1}
+✓ drak „{0}“ – znovu použitá záložka, počet dílů {1}	✓ airframe "{0}" – existing tab reused, number of parts {1}
+Bod hmoty	Mass point
+body jsou dvojice x z, zadáno {0} čísel	points are x z pairs, {0} numbers given
+Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět	Points x z (chord = 1): from the trailing edge over the top to the leading edge and back along the bottom
+Celkem {0}: z modelu {1}, zadáno {2}	Total {0}: from the model {1}, entered {2}
+čekám číslo, je tu „{0}“	a number is expected, found "{0}"
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	one of these words is expected: fuselage, wing, htail, vtail, segment, flap, aileron, elevator, rudder, nacelle, gear, mass, airfoil, material, sample
+Délka přídě	Nose length
+Délka zádě	Tail length
+díly do sebe nezasahují	the parts do not overlap
+Díly z modelu by plné vážily {0}; skutečná stěna je {1} % z toho	Solid, the modelled parts would weigh {0}; the real skin is {1} % of that
+Dmychadlo	Fan
+Dosednutí na gondolu	Fit to the nacelle
+Dosednutí na křídlo	Fit to the wing
+Dosednutí na trup	Fit to the fuselage
+Drak	Airframe
+drak hmotnost: otevřený dokument není sestava draku; postav ji příkazem drak	airframe weight: the open document is not an airframe assembly; build one with the command airframe
+Drak letadla	Airframe
+Drak se nepostavil; důvod je v protokolu.	The airframe was not built; the log gives the reason.
+drak: {0}	airframe: {0}
+drak: část „{0}“ – {1}	airframe: part "{0}" – {1}
+drak: příď {0} a záď {1} mm jsou dohromady delší než trup {2} mm	airframe: nose {0} and tail {1} mm together are longer than the fuselage {2} mm
+drak: trup potřebuje délku a průměr (nebo šířku a výšku), třeba: trup délka 59 m průměr 5,8 m; nebo řezy	airframe: the fuselage needs a length and a diameter (or width and height), for example: fuselage length 59 m diameter 5.8 m; or sections
+Dutina – {0}	Cavity – {0}
+Dutina pláště	Cowl cavity
+Dutina trupu	Fuselage cavity
+Dvoumotorový dopravní dolnoplošník	Twin-engine low-wing airliner
+Gondola	Nacelle
+Gondola {0}	Nacelle {0}
+Gondola s motorem	Nacelle with engine
+Gondoly a stojiny	Nacelles and pylons
+hlavní	main
+Hloubka (podíl tětivy)	Depth (share of chord)
+Hloubka na konci	Chord at the end
+Hloubka u kořene	Root chord
+Hmota (palivo, náklad…)	Mass (fuel, cargo…)
+hmota potřebuje název v uvozovkách, třeba "Palivo"	a mass needs a name in quotes, for example "Fuel"
+Hmotnost „z modelu“ je objem skutečných dutých těles krát hustota. Stěna zastupuje potah i s výztuhami, žebry a nosníky, proto se zadává silnější než samotný plech; spoje, nátěr a vybavení v ní nejsou a zadávají se jako hmoty. Je to vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.	The mass "from the model" is the volume of the real hollow bodies times density. The skin stands for the sheet with stringers, ribs and spars, so it is entered thicker than the bare sheet; joints, paint and equipment are not in it and are entered as masses. This is a design for development and teaching, not a basis for operating or approving an aircraft.
+Hmotnost kola	Wheel mass
+Hmotnost motoru	Engine mass
+hodnota {0} je mimo {1} až {2}	the value {0} is outside {1} to {2}
+chybí název profilu	the airfoil name is missing
+Jádro motoru	Engine core
+jednotka „{0}“ sem nepatří	the unit "{0}" does not belong here
+Jen křídlo	Wing only
+Kdyby byl plný	If it were solid
+Klapka	Flap
+kol na jedné noze může být 2, 4 nebo 6	one leg can have 2, 4 or 6 wheels
+Kol na noze	Wheels per leg
+Kolo {0}	Wheel {0}
+Konec (podíl délky)	End (share of length)
+Kormidla a klapky	Control surfaces and flaps
+Krajní výchylka +	Limit deflection +
+Krajní výchylka −	Limit deflection −
+Kroucení na konci	Twist at the end
+Křidélko	Aileron
+křídlo	wing
+Křídlo	Wing
+Křídlo: rozpětí {0}, plocha i přes trup {1} m², střední tětiva {2}, štíhlost {3}	Wing: span {0}, area including the fuselage part {1} m², mean chord {2}, aspect ratio {3}
+Momenty setrvačnosti k těžišti (x dozadu, y doprava, z nahoru): Ixx {0}, Iyy {1}, Izz {2} kg·m²; deviační Pxz {3} kg·m²	Moments of inertia about the centre of gravity (x aft, y right, z up): Ixx {0}, Iyy {1}, Izz {2} kg·m²; product Pxz {3} kg·m²
+Motor {0} (náhradní tvar)	Engine {0} (substitute shape)
+Motory	Engines
+Na zemi nese příďový podvozek {0} % hmotnosti	On the ground the nose gear carries {0} % of the mass
+Náprava {0}	Axle {0}
+Název sestavy	Assembly name
+nebo {0}	or {0}
+není co stavět; zadej trup nebo křídlo, nebo jen: drak	there is nothing to build; enter a fuselage or a wing, or just: airframe
+neplatné nebo nezměřené díly: {0}	invalid or unmeasured parts: {0}
+Noha podvozku {0}	Landing gear leg {0}
+Nosník kol	Wheel beam
+Ocasní plochy	Tail surfaces
+od {0} do {1} %: konec musí být aspoň o 2 % dál než začátek	from {0} to {1} %: the end must be at least 2 % beyond the start
+Osa otáčení	Hinge axis
+platných a změřených dílů {0} z {0}	valid and measured parts {0} of {0}
+Podíl stěny	Skin share
+Podvozek	Landing gear
+Podvozek {0} zasunutý	Landing gear {0} retracted
+podvozek {0}: noha v x {1}, y {2} mm není pod trupem ani pod pevnou částí křídla (ta je v x {3} až {4})	landing gear {0}: the leg at x {1}, y {2} mm is neither below the fuselage nor below the fixed part of the wing (that is at x {3} to {4})
+Podvozková noha	Landing gear leg
+Poloha X od přídě	Position X from the nose
+Poloha Y doprava	Position Y to the right
+Poloha Z nahoru	Position Z up
+Postavit a zvážit	Build and weigh
+profil „{0}“ není zadaný; napiš třeba: profil {0} body 1 0 0,7 0,06 … nebo použij čtyři číslice 2412	airfoil "{0}" is not defined; write for example: airfoil {0} points 1 0 0.7 0.06 … or use four digits 2412
+Profil (čtyři číslice)	Airfoil (four digits)
+Profil {0}	Airfoil {0}
+profil {0}: body musí začít na odtokové hraně, jít po horní straně k náběžné a po dolní zpět	airfoil {0}: the points must start at the trailing edge, run along the top to the leading edge and back along the bottom
+profil {0}: body na jedné straně se vracejí; seřaď je podle obrysu	airfoil {0}: the points on one side go backwards; sort them along the outline
+profil {0}: čekám čtyři číslice, například 2412 nebo 0010 (tloušťka 4 až 30 %)	airfoil {0}: four digits are expected, for example 2412 or 0010 (thickness 4 to 30 %)
+profil {0}: je potřeba aspoň 9 bodů od odtokové hrany přes náběžnou zpět, zadáno {1}	airfoil {0}: at least 9 points are needed from the trailing edge around the leading edge and back, {1} given
+profil {0}: tloušťka {1} % tětivy je mimo 3 až 35 %; zkontroluj body	airfoil {0}: thickness {1} % of the chord is outside 3 to 35 %; check the points
+Profil na konci	Airfoil at the end
+Profil u kořene (čtyři číslice)	Root airfoil (four digits)
+Průchod vzduchu	Air duct
+Průměr kola	Wheel diameter
+Průměr nohy	Leg diameter
+průniků dílů: {0}	overlapping parts: {0}
+průniky dílů se nekontrolovaly	overlaps between parts were not checked
+Přidat část	Add a part
+Přidat úsek	Add a segment
+příďový podvozek nese {0} % hmotnosti, obvykle je to 5 až 20 %	the nose gear carries {0} % of the mass, usually it is 5 to 20 %
+Rozdělit půl na půl vpravo a vlevo	Split half and half, right and left
+Rozpětí {0}, plocha {1} m², střední tětiva {2}, štíhlost {3}	Span {0}, area {1} m², mean chord {2}, aspect ratio {3}
+řezy trupu: aspoň dva, každý x šířka výška z, oddělené lomítkem a seřazené podle x	fuselage sections: at least two, each x width height z, separated by a slash and sorted by x
+Řezy trupu: x šířka výška z [mm], řádek = řez	Fuselage sections: x width height z [mm], one line = one section
+Skica {0}	Sketch {0}
+slovu „{0}“ tady nerozumím	the word "{0}" is not understood here
+Směrové kormidlo	Rudder
+Stavím a měřím díly…	Building and measuring the parts…
+Stojina	Pylon
+Stojina {0}	Pylon {0}
+svislá ocasní plocha	vertical tail
+Svislá ocasní plocha	Vertical tail
+Šíp náběžné hrany	Leading-edge sweep
+Šířka kola	Wheel width
+těžiště je za hlavním podvozkem, letadlo by na zemi kleslo na záď	the centre of gravity is behind the main gear, the aircraft would tip onto its tail on the ground
+Těžiště leží v {0} % střední tětivy	The centre of gravity is at {0} % of the mean chord
+Těžiště: x {0}, y {1}, z {2} mm od přídě a osy trupu	Centre of gravity: x {0}, y {1}, z {2} mm from the nose and the fuselage axis
+Trup	Fuselage
+trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost	fuselage, wing, tail, control surfaces and flaps, nacelles and landing gear from dimensions; mass, centre of gravity and inertia
+Úhel nastavení	Incidence angle
+úsek patří za křídlo, vop nebo sop	a segment belongs after wing, htail or vtail
+úseků {0}, délka {1}	segments {0}, length {1}
+Vlastní profil z bodů	Own airfoil from points
+Vnější plášť	Outer cowl
+Vnější tvar	Outer shape
+vodorovná ocasní plocha	horizontal tail
+Vodorovná ocasní plocha	Horizontal tail
+vyberte letoun, rozměry pak upravíte…	choose an aircraft, then edit the dimensions…
+Výchylka	Deflection
+výchylka {0}° je mimo meze {1} až {2}°	the deflection {0}° is outside the limits {1} to {2}°
+Výškové kormidlo	Elevator
+Vzepětí	Dihedral
+Z modelu	From the model
+Začátek (podíl délky)	Start (share of length)
+zadané body	given points
+Zadané hmoty	Entered masses
+Zadání se od stavby změnilo; výsledek platí pro předchozí.	The input has changed since the build; the result applies to the previous one.
+Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose trupu; X dozadu, Y doprava, Z nahoru.	The right side is entered, the left one is mirrored. Zero is at the nose on the fuselage axis; X aft, Y right, Z up.
+zadává se pravá strana, y musí být kladné nebo nula; levá vznikne zrcadlením	the right side is entered, y must be positive or zero; the left one is mirrored
+Zasunutý (v modelu jen jako hmota)	Retracted (only a mass in the model)
+Zkontrolovat, že díly do sebe nezasahují	Check that the parts do not overlap
+#!dynamic
+{0} t	{0} t
+příďový	nose
+Klapka vnitřní	Inner flap
+Klapka vnější	Outer flap
+Náklad	Cargo
+Palivo	Fuel
+Vybavení a soustavy	Equipment and systems
+drak nevyhovuje: {0}	the airframe does not meet the requirement: {0}
+drak – pozor: {0}	airframe – caution: {0}
+Drak letadla (drak …)	Airframe (airframe …)
+díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu	move or change the part named in the conclusion in the airframe input (position, chord, flap start) and build the airframe again
+doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu	add the value named in the conclusion; change the position of masses or landing gear in the airframe input and build it again

@@ -5200,6 +5200,41 @@ teplo teplota -X 200 teplota +X 20 pevnost podpora -X
 - Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
 - U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
 
+## Drak letadla (\`drak …\`)
+
+**\`drak ["Název"] <část>; <část>; …\`** (EN \`airframe\`, DE \`flugwerk\`; v aplikaci Nástroje › Analýza › Výpočty › Drak letadla) postaví
+letoun jako novou sestavu běžných dílů – dají se dál upravovat, měřit i exportovat – a vypíše hmotnost po celcích, těžiště,
+setrvačnost a průniky. Jen \`drak\` nebo \`drak ukázka\` = vymyšlený dvoumotorový dopravní dolnoplošník; další části ho mění.
+Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá se zrcadlí. Bez jednotky platí mm, kg, stupně, %.
+
+| zápis | význam |
+|---|---|
+| \`trup délka 59 m průměr 5,8 m příď 8 m záď 18 m stěna 5\` | trup; místo průměru i \`šířka\` a \`výška\` |
+| \`trup řezy 0 400 400 0 / 2000 1200 1400 0 / …\` | vlastní řezy: x, šířka, výška, z středu |
+| \`křídlo v 20 m 1,8 m -1,6 m hloubka 11 m profil 2412 nastavení 2 stěna 9\` | kořen křídla; \`vop\`, \`sop\` = vodorovná a svislá ocasní plocha |
+| \`úsek 7 m hloubka 7 m šíp 34 vzepětí 6 kroucení -1 [profil 2410]\` | další úsek plochy, před kterou stojí; hodnoty na jeho konci |
+| \`profil P1 body 1 0 0,6 0,05 … 0 0 … 0,6 -0,02\` | vlastní profil: od odtokové hrany horem k náběžné a spodem zpět |
+| \`klapka "K" od 10 do 60 hloubka 25 meze 0 35 výchylka 20\` | od–do v % délky plochy, hloubka v % tětivy, + = dolů |
+| \`křidélko\`, \`výškovka\`, \`směrovka\` | totéž; křidélko + = pravé nahoru, směrovka + = odtoková hrana doleva |
+| \`gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t\` | gondola se stojinou pod křídlem a motorem jako hmotou |
+| \`podvozek "P" v X Y Z kola 2 kolo 1050 400 110 noha 220 [zasunutý]\` | kolo = průměr, šířka, hmotnost jednoho |
+| \`hmota "Palivo" 60 t v X Y Z [souměrně]\` | zadaná hmota jako bod; 0 kg ji odebere |
+| \`materiál hliník\`, \`bez kolizí\` | materiál dílů; přeskočí kontrolu průniků |
+
+\`\`\`
+drak ukázka; klapka "Klapka vnější" výchylka 20; hmota "Náklad" 15 t
+drak "Zkušební křídlo"; křídlo v 0 0 0 hloubka 300 profil 2412 stěna 1; úsek 900 hloubka 180 šíp 10; klapka "K" od 20 do 70
+drak hmotnost
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`airframe.fail\`, výhrada \`airframe.warn\`; strojově
+  \`mass=\` celkem, \`mass.model=\` z objemu dílů, \`mass.given=\` zadané, \`mass.solid=\` kdyby díly byly plné, \`cog=\`, \`cog.mac=\`,
+  \`Ixx=\` až \`Pyz=\` (k těžišti; \`P\` jsou součty m·x·y), \`S=\`, \`b=\`, \`mac=\`, \`clash=\`.
+- Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
+- \`drak hmotnost\` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
+- Kde křídlo prochází trupem, je kořen ořezaný po obrysu trupu; nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
+- **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
+
 ## Elektrický obvod (\`obvod …\`)
 
 **\`obvod <prvek>; <prvek>; … [volby]\`** (EN \`circuit\`, DE \`schaltung\`; v aplikaci Nástroje › Analýza › Výpočty › Elektrický obvod)

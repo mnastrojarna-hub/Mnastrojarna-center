@@ -1,0 +1,171 @@
+„{0}“ a „{1}“ se na ploše překrývají	„{0}“ und „{1}“ überlappen sich auf der Fläche
+„{0}“ je moc krátká: na mezery kolem krajní výchylky by nezbylo místo	„{0}“ ist zu kurz: Für die Spalte bei vollem Ausschlag bliebe kein Platz
+„{0}“ nemá plochu, na které by byla: chybí {1}	„{0}“ hat keine Fläche, auf der sie sitzt: es fehlt {1}
+„{0}“ přechází přes zlom plochy v {1} % délky a osa by nebyla rovná; rozděl ji na dvě	„{0}“ geht über den Knick der Fläche bei {1} % der Länge, die Achse wäre nicht gerade; teile sie in zwei
+„{0}“ začíná uvnitř trupu; posuň začátek aspoň na {1} % délky	„{0}“ beginnt im Rumpf; verschiebe den Anfang auf mindestens {1} % der Länge
+{0} – levá strana	{0} – linke Seite
+{0} – pravá strana	{0} – rechte Seite
+{0} až {1} %, výchylka {2}°	{0} bis {1} %, Ausschlag {2}°
+{0} dvojic dílů se nepodařilo porovnat	{0} Teilepaare konnten nicht verglichen werden
+{0} kola ⌀ {1} mm	{0} Räder ⌀ {1} mm
+{0} t na obě strany	{0} t auf beide Seiten
+{0} nemá žádný úsek; přidej třeba: úsek 5 m hloubka 1,2 m šíp 20	{0} hat keinen Abschnitt; füge zum Beispiel hinzu: abschnitt 5 m tiefe 1,2 m pfeilung 20
+{0}: stěna {1} mm je na tětivu {2} mm moc silná	{0}: Wand {1} mm ist für die Flügeltiefe {2} mm zu dick
+{0}: štíhlost nad 60; zkontroluj jednotky (bez jednotky jsou to mm)	{0}: Streckung über 60; prüfe die Einheiten (ohne Einheit sind es mm)
++ klapka, gondola, podvozek, hmota, profil…	+ Klappe, Gondel, Fahrwerk, Masse, Profil…
+✓ drak „{0}“ – nová sestava, počet dílů {1}	✓ Flugwerk „{0}“ – neue Baugruppe, Anzahl Teile {1}
+✓ drak „{0}“ – znovu použitá záložka, počet dílů {1}	✓ Flugwerk „{0}“ – vorhandener Tab wiederverwendet, Anzahl Teile {1}
+Bod hmoty	Massenpunkt
+body jsou dvojice x z, zadáno {0} čísel	Punkte sind Paare x z, angegeben sind {0} Zahlen
+Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět	Punkte x z (Tiefe = 1): von der Hinterkante oben zur Vorderkante und unten zurück
+Celkem {0}: z modelu {1}, zadáno {2}	Gesamt {0}: aus dem Modell {1}, eingegeben {2}
+čekám číslo, je tu „{0}“	eine Zahl wird erwartet, gefunden „{0}“
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, beispiel
+Délka přídě	Länge des Bugs
+Délka zádě	Länge des Hecks
+díly do sebe nezasahují	die Teile durchdringen sich nicht
+Díly z modelu by plné vážily {0}; skutečná stěna je {1} % z toho	Voll würden die Modellteile {0} wiegen; die wirkliche Wand sind {1} % davon
+Dmychadlo	Bläser
+Dosednutí na gondolu	Anschluss an die Gondel
+Dosednutí na křídlo	Anschluss an den Flügel
+Dosednutí na trup	Anschluss an den Rumpf
+Drak	Flugwerk
+drak hmotnost: otevřený dokument není sestava draku; postav ji příkazem drak	flugwerk gewicht: Das offene Dokument ist keine Flugwerk-Baugruppe; baue sie mit dem Befehl flugwerk
+Drak letadla	Flugwerk
+Drak se nepostavil; důvod je v protokolu.	Das Flugwerk wurde nicht gebaut; der Grund steht im Protokoll.
+drak: {0}	flugwerk: {0}
+drak: část „{0}“ – {1}	flugwerk: Teil „{0}“ – {1}
+drak: příď {0} a záď {1} mm jsou dohromady delší než trup {2} mm	flugwerk: Bug {0} und Heck {1} mm sind zusammen länger als der Rumpf {2} mm
+drak: trup potřebuje délku a průměr (nebo šířku a výšku), třeba: trup délka 59 m průměr 5,8 m; nebo řezy	flugwerk: Der Rumpf braucht Länge und Durchmesser (oder Breite und Höhe), zum Beispiel: rumpf länge 59 m durchmesser 5,8 m; oder Schnitte
+Dutina – {0}	Hohlraum – {0}
+Dutina pláště	Hohlraum der Verkleidung
+Dutina trupu	Hohlraum des Rumpfs
+Dvoumotorový dopravní dolnoplošník	Zweimotoriges Verkehrsflugzeug, Tiefdecker
+Gondola	Gondel
+Gondola {0}	Gondel {0}
+Gondola s motorem	Gondel mit Triebwerk
+Gondoly a stojiny	Gondeln und Pylone
+hlavní	Haupt
+Hloubka (podíl tětivy)	Tiefe (Anteil der Flügeltiefe)
+Hloubka na konci	Tiefe am Ende
+Hloubka u kořene	Tiefe an der Wurzel
+Hmota (palivo, náklad…)	Masse (Kraftstoff, Fracht…)
+hmota potřebuje název v uvozovkách, třeba "Palivo"	eine Masse braucht einen Namen in Anführungszeichen, zum Beispiel "Kraftstoff"
+Hmotnost „z modelu“ je objem skutečných dutých těles krát hustota. Stěna zastupuje potah i s výztuhami, žebry a nosníky, proto se zadává silnější než samotný plech; spoje, nátěr a vybavení v ní nejsou a zadávají se jako hmoty. Je to vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.	Die Masse „aus dem Modell“ ist das Volumen der wirklichen Hohlkörper mal Dichte. Die Wand steht für die Haut mit Stringern, Rippen und Holmen, deshalb wird sie dicker als das bloße Blech eingegeben; Verbindungen, Lack und Ausrüstung sind nicht enthalten und werden als Massen eingegeben. Entwurf für Entwicklung und Lehre, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs.
+Hmotnost kola	Masse des Rads
+Hmotnost motoru	Masse des Triebwerks
+hodnota {0} je mimo {1} až {2}	der Wert {0} liegt außerhalb von {1} bis {2}
+chybí název profilu	der Name des Profils fehlt
+Jádro motoru	Triebwerkskern
+jednotka „{0}“ sem nepatří	die Einheit „{0}“ gehört nicht hierher
+Jen křídlo	Nur Flügel
+Kdyby byl plný	Wenn es voll wäre
+Klapka	Klappe
+kol na jedné noze může být 2, 4 nebo 6	ein Bein kann 2, 4 oder 6 Räder haben
+Kol na noze	Räder je Bein
+Kolo {0}	Rad {0}
+Konec (podíl délky)	Ende (Anteil der Länge)
+Kormidla a klapky	Ruder und Klappen
+Krajní výchylka +	Grenzausschlag +
+Krajní výchylka −	Grenzausschlag −
+Kroucení na konci	Schränkung am Ende
+Křidélko	Querruder
+křídlo	Flügel
+Křídlo	Flügel
+Křídlo: rozpětí {0}, plocha i přes trup {1} m², střední tětiva {2}, štíhlost {3}	Flügel: Spannweite {0}, Fläche auch durch den Rumpf {1} m², mittlere Tiefe {2}, Streckung {3}
+Momenty setrvačnosti k těžišti (x dozadu, y doprava, z nahoru): Ixx {0}, Iyy {1}, Izz {2} kg·m²; deviační Pxz {3} kg·m²	Trägheitsmomente um den Schwerpunkt (x nach hinten, y nach rechts, z nach oben): Ixx {0}, Iyy {1}, Izz {2} kg·m²; Deviationsmoment Pxz {3} kg·m²
+Motor {0} (náhradní tvar)	Triebwerk {0} (Ersatzform)
+Motory	Triebwerke
+Na zemi nese příďový podvozek {0} % hmotnosti	Am Boden trägt das Bugfahrwerk {0} % der Masse
+Náprava {0}	Achse {0}
+Název sestavy	Name der Baugruppe
+nebo {0}	oder {0}
+není co stavět; zadej trup nebo křídlo, nebo jen: drak	es gibt nichts zu bauen; gib einen Rumpf oder Flügel ein, oder nur: flugwerk
+neplatné nebo nezměřené díly: {0}	ungültige oder nicht gemessene Teile: {0}
+Noha podvozku {0}	Fahrwerksbein {0}
+Nosník kol	Radträger
+Ocasní plochy	Leitwerk
+od {0} do {1} %: konec musí být aspoň o 2 % dál než začátek	von {0} bis {1} %: Das Ende muss mindestens 2 % hinter dem Anfang liegen
+Osa otáčení	Drehachse
+platných a změřených dílů {0} z {0}	gültige und gemessene Teile {0} von {0}
+Podíl stěny	Anteil der Wand
+Podvozek	Fahrwerk
+Podvozek {0} zasunutý	Fahrwerk {0} eingefahren
+podvozek {0}: noha v x {1}, y {2} mm není pod trupem ani pod pevnou částí křídla (ta je v x {3} až {4})	Fahrwerk {0}: Das Bein bei x {1}, y {2} mm liegt weder unter dem Rumpf noch unter dem festen Teil des Flügels (der liegt bei x {3} bis {4})
+Podvozková noha	Fahrwerksbein
+Poloha X od přídě	Position X ab Bug
+Poloha Y doprava	Position Y nach rechts
+Poloha Z nahoru	Position Z nach oben
+Postavit a zvážit	Bauen und wiegen
+profil „{0}“ není zadaný; napiš třeba: profil {0} body 1 0 0,7 0,06 … nebo použij čtyři číslice 2412	Profil „{0}“ ist nicht definiert; schreibe zum Beispiel: profil {0} punkte 1 0 0,7 0,06 … oder nimm vier Ziffern 2412
+Profil (čtyři číslice)	Profil (vier Ziffern)
+Profil {0}	Profil {0}
+profil {0}: body musí začít na odtokové hraně, jít po horní straně k náběžné a po dolní zpět	Profil {0}: Die Punkte müssen an der Hinterkante beginnen, oben zur Vorderkante und unten zurück laufen
+profil {0}: body na jedné straně se vracejí; seřaď je podle obrysu	Profil {0}: Die Punkte auf einer Seite laufen zurück; ordne sie entlang des Umrisses
+profil {0}: čekám čtyři číslice, například 2412 nebo 0010 (tloušťka 4 až 30 %)	Profil {0}: Vier Ziffern werden erwartet, zum Beispiel 2412 oder 0010 (Dicke 4 bis 30 %)
+profil {0}: je potřeba aspoň 9 bodů od odtokové hrany přes náběžnou zpět, zadáno {1}	Profil {0}: Mindestens 9 Punkte von der Hinterkante über die Vorderkante zurück sind nötig, angegeben {1}
+profil {0}: tloušťka {1} % tětivy je mimo 3 až 35 %; zkontroluj body	Profil {0}: Dicke {1} % der Tiefe liegt außerhalb von 3 bis 35 %; prüfe die Punkte
+Profil na konci	Profil am Ende
+Profil u kořene (čtyři číslice)	Profil an der Wurzel (vier Ziffern)
+Průchod vzduchu	Luftkanal
+Průměr kola	Raddurchmesser
+Průměr nohy	Beindurchmesser
+průniků dílů: {0}	Durchdringungen der Teile: {0}
+průniky dílů se nekontrolovaly	Durchdringungen wurden nicht geprüft
+Přidat část	Teil hinzufügen
+Přidat úsek	Abschnitt hinzufügen
+příďový podvozek nese {0} % hmotnosti, obvykle je to 5 až 20 %	das Bugfahrwerk trägt {0} % der Masse, üblich sind 5 bis 20 %
+Rozdělit půl na půl vpravo a vlevo	Je zur Hälfte rechts und links
+Rozpětí {0}, plocha {1} m², střední tětiva {2}, štíhlost {3}	Spannweite {0}, Fläche {1} m², mittlere Tiefe {2}, Streckung {3}
+řezy trupu: aspoň dva, každý x šířka výška z, oddělené lomítkem a seřazené podle x	Rumpfschnitte: mindestens zwei, jeder x Breite Höhe z, mit Schrägstrich getrennt und nach x geordnet
+Řezy trupu: x šířka výška z [mm], řádek = řez	Rumpfschnitte: x Breite Höhe z [mm], eine Zeile = ein Schnitt
+Skica {0}	Skizze {0}
+slovu „{0}“ tady nerozumím	das Wort „{0}“ ist hier nicht verständlich
+Směrové kormidlo	Seitenruder
+Stavím a měřím díly…	Teile werden gebaut und gemessen…
+Stojina	Pylon
+Stojina {0}	Pylon {0}
+svislá ocasní plocha	Seitenleitwerk
+Svislá ocasní plocha	Seitenleitwerk
+Šíp náběžné hrany	Pfeilung der Vorderkante
+Šířka kola	Radbreite
+těžiště je za hlavním podvozkem, letadlo by na zemi kleslo na záď	der Schwerpunkt liegt hinter dem Hauptfahrwerk, das Flugzeug würde am Boden auf das Heck kippen
+Těžiště leží v {0} % střední tětivy	Der Schwerpunkt liegt bei {0} % der mittleren Tiefe
+Těžiště: x {0}, y {1}, z {2} mm od přídě a osy trupu	Schwerpunkt: x {0}, y {1}, z {2} mm ab Bug und Rumpfachse
+Trup	Rumpf
+trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost	Rumpf, Flügel, Leitwerk, Ruder und Klappen, Gondeln und Fahrwerk aus Maßen; Masse, Schwerpunkt und Trägheit
+Úhel nastavení	Einstellwinkel
+úsek patří za křídlo, vop nebo sop	ein Abschnitt gehört hinter flügel, höhenleitwerk oder seitenleitwerk
+úseků {0}, délka {1}	Abschnitte {0}, Länge {1}
+Vlastní profil z bodů	Eigenes Profil aus Punkten
+Vnější plášť	Äußere Verkleidung
+Vnější tvar	Äußere Form
+vodorovná ocasní plocha	Höhenleitwerk
+Vodorovná ocasní plocha	Höhenleitwerk
+vyberte letoun, rozměry pak upravíte…	Flugzeug wählen, Maße danach ändern…
+Výchylka	Ausschlag
+výchylka {0}° je mimo meze {1} až {2}°	der Ausschlag {0}° liegt außerhalb der Grenzen {1} bis {2}°
+Výškové kormidlo	Höhenruder
+Vzepětí	V-Stellung
+Z modelu	Aus dem Modell
+Začátek (podíl délky)	Anfang (Anteil der Länge)
+zadané body	angegebene Punkte
+Zadané hmoty	Eingegebene Massen
+Zadání se od stavby změnilo; výsledek platí pro předchozí.	Die Eingabe hat sich seit dem Bau geändert; das Ergebnis gilt für die vorige.
+Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose trupu; X dozadu, Y doprava, Z nahoru.	Eingegeben wird die rechte Seite, die linke entsteht durch Spiegeln. Null liegt am Bug auf der Rumpfachse; X nach hinten, Y nach rechts, Z nach oben.
+zadává se pravá strana, y musí být kladné nebo nula; levá vznikne zrcadlením	eingegeben wird die rechte Seite, y muss positiv oder null sein; die linke entsteht durch Spiegeln
+Zasunutý (v modelu jen jako hmota)	Eingefahren (im Modell nur als Masse)
+Zkontrolovat, že díly do sebe nezasahují	Prüfen, dass sich die Teile nicht durchdringen
+#!dynamic
+{0} t	{0} t
+příďový	Bug
+Klapka vnitřní	Klappe innen
+Klapka vnější	Klappe außen
+Náklad	Fracht
+Palivo	Kraftstoff
+Vybavení a soustavy	Ausrüstung und Systeme
+drak nevyhovuje: {0}	das Flugwerk erfüllt die Anforderung nicht: {0}
+drak – pozor: {0}	Flugwerk – Achtung: {0}
+Drak letadla (drak …)	Flugwerk (flugwerk …)
+díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu	das im Ergebnis genannte Teil in der Flugwerk-Eingabe verschieben oder ändern (Position, Tiefe, Klappenanfang) und das Flugwerk neu bauen
+doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu	den im Ergebnis genannten Wert ergänzen; Position von Massen oder Fahrwerk in der Flugwerk-Eingabe ändern und neu bauen

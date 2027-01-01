@@ -138,6 +138,13 @@ export default {
     cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
   },
+  airframe: {
+    what: "Postaví drak letadla z rozměrů: trup, křídlo, ocasní plochy, kormidla a klapky, gondoly, podvozek; zváží ho.",
+    when: "Při návrhu letounu nebo modelu: kolik draku váží, kde má těžiště a jaké má momenty setrvačnosti?",
+    steps: ["Vyberte ukázku a upravte části, nebo přidejte vlastní.", "Náhled ukazuje letoun shora, z boku a zepředu.", "Klikněte na Postavit a zvážit – vznikne sestava běžných dílů."],
+    cmd: "drak ukázka; klapka \"Klapka vnější\" výchylka 20",
+    note: "Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.",
+  },
   circuit: {
     what: "Spočítá elektrický obvod: napětí, proudy, výkony, průběhy v čase, úbytek ve vedení, jištění a motory.",
     when: "Při návrhu napájení stroje, topení formy nebo pohonu: stačí průřez, vypne jistič, jak se motor rozběhne?",

@@ -258,6 +258,8 @@ export const CODES = [
   { code: "hydro.warn", level: "note", key: "hydraulika – pozor: {0}" },
   { code: "pneu.fail", level: "warn", key: "pneumatika nevyhovuje: {0}" },
   { code: "pneu.warn", level: "note", key: "pneumatika – pozor: {0}" },
+  { code: "airframe.fail", level: "warn", key: "drak nevyhovuje: {0}" },
+  { code: "airframe.warn", level: "note", key: "drak – pozor: {0}" },
   { code: "circuit.fail", level: "warn", key: "elektrický obvod nevyhovuje: {0}" },
   { code: "circuit.warn", level: "note", key: "elektrický obvod – pozor: {0}" },
   { code: "check.hole-missing", level: "warn", key: "prvek díry „{0}“ nemá v geometrii díru" },

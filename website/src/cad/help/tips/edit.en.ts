@@ -138,6 +138,13 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  airframe: {
+    what: "Builds an airframe from dimensions: fuselage, wing, tail, control surfaces, flaps, nacelles, landing gear; weighs it.",
+    when: "When designing an aircraft or a model: how heavy is the airframe, where is its centre of gravity, what is its inertia?",
+    steps: ["Choose the sample and edit its parts, or add your own.", "The preview shows the aircraft from above, the side and the front.", "Click Build and weigh – you get an assembly of ordinary parts."],
+    cmd: "airframe sample; flap \"Outer flap\" deflection 20",
+    note: "A design for development and teaching, not a basis for operating or approving an aircraft.",
+  },
   circuit: {
     what: "Calculates an electric circuit: voltages, currents, power, curves over time, cable voltage drop, protection and motors.",
     when: "When designing a machine supply, mould heating or a drive: is the cable thick enough, does the breaker trip, how does the motor start?",

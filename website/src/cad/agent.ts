@@ -80,6 +80,7 @@ import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
 import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
+import { AIRFRAME_COMMANDS, parseAirframeLine } from "./w28drak/parse";
 import { CIRCUIT_COMMANDS, parseCircuitLine } from "./w28obvody/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
@@ -217,6 +218,8 @@ export type AgentOp =
   /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
   | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
+  /** vlna 28 (LT28-07): drak letadla z parametrů (w28drak/) */
+  | { k: "airframe"; cmd: import("./w28drak/parse").AirframeCmd; line: number }
   /** vlna 28 (LT28-04): elektrický obvod (w28obvody/) */
   | { k: "circuit"; cmd: import("./w28obvody/parse").CircuitCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
@@ -889,6 +892,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (pneu) {
         endBlock();
         ops.push({ k: "pneu", cmd: pneu, line: no });
+        return;
+      }
+      // drak letadla (vlna 28, LT28-07) – null = jiný příkaz
+      const craft = parseAirframeLine(line);
+      if (craft) {
+        endBlock();
+        ops.push({ k: "airframe", cmd: craft, line: no });
         return;
       }
       // elektrický obvod (vlna 28, LT28-04) – null = jiný příkaz
@@ -2306,6 +2316,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,
   ...CIRCUIT_COMMANDS,
+  ...AIRFRAME_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit stav", en: "issue \"…\" / issue status", de: "melden \"…\" / melden status", desc: tr("zádrhel při obsluze odešle MCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); stav vypíše odesláno a ve frontě; každé ✗, ⚠, STOP a pád hlásí MCAD sám a vypnout to nejde") },
