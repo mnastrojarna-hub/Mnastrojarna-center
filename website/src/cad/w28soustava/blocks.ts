@@ -40,7 +40,7 @@ export function dimOf(e: Sig, dim: (ref: string) => Dim): Dim {
     case "sum": return same(e.in.map((q) => q.s), e.in.map((q) => q.dim));
     case "limit": case "slew": case "dead": case "play": case "delay": case "hold": return dim(e.in);
     case "gain": return e.K === 1 || e.K === -1 ? dim(e.in) : "";
-    case "func": return e.f === "abs" ? dim(e.in) : "";
+    case "func": return e.f === "abs" || e.f === "wrap" ? dim(e.in) : "";
     case "int": return integrated(dim(e.in));
     case "der": return derived(dim(e.in));
     case "cmp": same([e.a, e.b], [undefined, e.dim]); return "";
@@ -142,7 +142,7 @@ export function addSignal(b: Board, e: Sig): void {
     }
     case "func": {
       const a = arg(e.in);
-      const f = { abs: Math.abs, sin: Math.sin, cos: Math.cos, square: (v: number) => v * v, sqrt: (v: number) => (v < 0 ? (b.alarms.add(tr("{0}: odmocnina ze záporného čísla, počítá se 0", e.name)), 0) : Math.sqrt(v)) }[e.f];
+      const f = { abs: Math.abs, sin: Math.sin, cos: Math.cos, square: (v: number) => v * v, wrap: (v: number) => v - 2 * Math.PI * Math.round(v / (2 * Math.PI)), sqrt: (v: number) => (v < 0 ? (b.alarms.add(tr("{0}: odmocnina ze záporného čísla, počítá se 0", e.name)), 0) : Math.sqrt(v)) }[e.f];
       return cell(a.needs, () => f(a.get()));
     }
     case "int": {
@@ -202,7 +202,7 @@ export function addSignal(b: Board, e: Sig): void {
       cell([], (_t, y) => y[i]);
       b.after.push((_t, y) => void (size = Math.max(size, Math.abs(y[i]), Math.abs(a.get()))));
       let size = 1e-9;
-      b.rates.push((_t, y, dy) => void (dy[i] = clamp((a.get() - y[i]) * ((1000 * e.rate) / size), -e.rate, e.rate)));
+      b.rates.push((_t, y, dy) => void (dy[i] = clamp((a.get() - y[i]) * (e.T ? 1 / e.T : (1000 * e.rate) / size), -e.rate, e.rate)));
       return;
     }
     case "dead": {

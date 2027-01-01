@@ -22,8 +22,8 @@ export interface Custom {
   y0: readonly number[];
   scale: readonly number[];
   outputs: readonly { key: string; dim: Dim }[];
-  /** výstupy závisejí přímo na vstupech (ne jen na stavech) */
-  direct?: boolean;
+  /** výstupy závisejí přímo na vstupech (ne jen na stavech); seznam = jen vyjmenované */
+  direct?: boolean | readonly string[];
   out(t: number, y: ArrayLike<number>, u: ArrayLike<number>, to: Float64Array): void;
   rate(t: number, y: ArrayLike<number>, u: ArrayLike<number>, dy: Float64Array): void;
   /** hlídače: záporná hodnota = událost; `fire` smí změnit stav */
@@ -48,13 +48,13 @@ export type SignalEl =
   | { k: "mul"; in: readonly Arg[] }
   | { k: "div"; a: Arg; b: Arg }
   | { k: "gain"; in: string; K: number; off: number }
-  | { k: "func"; in: string; f: "abs" | "sqrt" | "sin" | "cos" | "square" }
+  | { k: "func"; in: string; f: "abs" | "sqrt" | "sin" | "cos" | "square" | /** úhel do −180° až 180° */ "wrap" }
   | { k: "int"; in: string; y0: number; lo: number; hi: number }
   | { k: "der"; in: string; T: number }
   /** přenos: čitatel a jmenovatel od nejvyšší mocniny */
   | { k: "tf"; in: string; num: readonly number[]; den: readonly number[] }
   | { k: "limit"; in: string; lo: number; hi: number }
-  | { k: "slew"; in: string; rate: number }
+  | { k: "slew"; in: string; rate: number; /** časová konstanta, se kterou vstup dohání (servo); bez ní ho sleduje téměř přesně */ T?: number }
   | { k: "dead"; in: string; d: number }
   | { k: "play"; in: string; d: number }
   | { k: "delay"; in: string; T: number }
