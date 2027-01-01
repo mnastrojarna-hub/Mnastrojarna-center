@@ -83,6 +83,7 @@ import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
 import { parseSystemLine, SYSTEM_COMMANDS } from "./w28soustava/parse";
 import { FLIGHT_COMMANDS, parseFlightLine } from "./w28let/parse";
 import { AERO_COMMANDS, parseAeroLine } from "./w28drak/aero-parse";
+import { LOAD_COMMANDS, parseLoadLine } from "./w28zatizeni/parse";
 import { AIRFRAME_COMMANDS, parseAirframeLine } from "./w28drak/parse";
 import { COCKPIT_COMMANDS, parseCockpitLine } from "./w28kabina/parse";
 import { parsePrintLine, PRINT_COMMANDS } from "./w28tisk/parse";
@@ -226,6 +227,7 @@ export type AgentOp =
   | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
   /** vlna 28 (LT28-07): drak letadla z parametrů (w28drak/) */
+  | { k: "wingload"; cmd: import("./w28zatizeni/parse").LoadCmd; line: number }
   | { k: "aero"; cmd: import("./w28drak/aero-parse").AeroCmd; line: number }
   | { k: "airframe"; cmd: import("./w28drak/parse").AirframeCmd; line: number }
   /** vlna 28 (LT28-04): elektrický obvod (w28obvody/) */
@@ -954,6 +956,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         return;
       }
       // součinitele letounu (vlna 28, LT28-08) – null = jiný příkaz
+      // zatížení křídla z letu (vlna 28, LT28-13) – null = jiný příkaz
+      const load = parseLoadLine(line);
+      if (load) {
+        endBlock();
+        ops.push({ k: "wingload", cmd: load, line: no });
+        return;
+      }
       const aero = parseAeroLine(line);
       if (aero) {
         endBlock();
@@ -2379,6 +2388,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...FLIGHT_COMMANDS,
   ...AIRFRAME_COMMANDS,
   ...AERO_COMMANDS,
+  ...LOAD_COMMANDS,
   ...COCKPIT_COMMANDS,
   ...PRINT_COMMANDS,
   ...TURBO_COMMANDS,

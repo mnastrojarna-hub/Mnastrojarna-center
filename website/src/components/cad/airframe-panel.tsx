@@ -104,6 +104,8 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
               {f.segs.length > 1 && <Btn onClick={() => put({ ...f, segs: swap(f.segs, j, null) })}>{tr("Odebrat úsek {0}", j + 1)}</Btn>}
             </fieldset>
           ))}
+          {f.kind === "wing" && <Toggle label={tr("Nosníky a žebra")} checked={!!f.box} onChange={(on) => put({ ...f, box: on ? parseCraft(`${craftText({ ...c, surfs: [{ ...f, box: undefined }], ctrls: [] })}; nosníky`).surfs[0].box : undefined })} />}
+          {f.box && <div data-airframe-box>{fields(f.box, FIELDS.box().filter((d) => f.box!.str || !d.k.startsWith("str.")), (box) => put({ ...f, box }))}</div>}
           <Btn className="mt-1 w-full" onClick={() => put({ ...f, segs: [...f.segs, { ...f.segs[f.segs.length - 1], chord: f.segs[f.segs.length - 1].chord * 0.8 }] })}>{tr("Přidat úsek")}</Btn>
         </>
       ),

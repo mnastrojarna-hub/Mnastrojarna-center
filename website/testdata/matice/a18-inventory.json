@@ -2346,6 +2346,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "zatížení": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "kabina": {
    "cat": "kontrola",
    "scenarios": [],
@@ -3092,6 +3097,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "součinitele náběh 3 mach 0,4 výška 3000 m; ukázka"
+  },
+  "wingload": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "zatížení VC 160 m/s VD 200 m/s materiál \"EN AW-7075-T6\""
   },
   "circuit": {
    "cat": "kontrola",

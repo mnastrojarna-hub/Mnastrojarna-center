@@ -2,7 +2,8 @@
 import { tr } from "../i18n";
 import { cutAt, nameOf, planform, ringAt, spanOf, stations, type Craft, type SurfKind } from "./craft";
 import { podFlow } from "./outfit";
-import { hingeOf, pieces, rootReach } from "./solids";
+import { capAt, ribPts, rootOf, sparCos } from "./box";
+import { fixedKind, hingeOf, pieces, rootReach } from "./solids";
 
 export const surfName = (k: SurfKind): string => ({ wing: tr("křídlo"), htail: tr("vodorovná ocasní plocha"), vtail: tr("svislá ocasní plocha") })[k];
 
@@ -28,6 +29,21 @@ export function checkCraft(c: Craft): void {
     const on = c.pods.filter((p) => p.engine > 0);
     if (!on.length) bad(tr("motory nemají gondolu; přidej: gondola \"M\" v 20 m 9,6 m -3,5 m průměr 3,7 m délka 5,6 m motor 7,5 t"));
     for (const p of on) if (podFlow(p) < c.engines.flow) bad(tr("dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m", p.id, Math.floor(podFlow(p)), c.engines.flow, (Math.ceil((p.d / 100) * Math.sqrt(c.engines.flow / podFlow(p))) / 10).toFixed(1)));
+  }
+  for (const f of c.surfs) {
+    if (!f.box) continue;
+    const [sts, L, r] = [stations(c, f), spanOf(f), rootOf(c, f)];
+    // zadní pásnice musí zůstat v pevné části před klapkou a profil ji musí pobrat
+    for (const p of pieces(c, f)) for (const s of [p.s0, p.s1]) {
+      if (s < r) continue;
+      const q = cutAt(sts, s, p.seg);
+      const t = (s - r) / (L - r);
+      const x = f.box.rear / 100;
+      const back = x + capAt(f, t)[0] / sparCos(q, x) / 2 / q.chord;
+      const free = (fixedKind(p)(q) as { to: number }).to - (3 * f.skin + 10) / q.chord;
+      if (back > free) bad(tr("zadní nosník s pásnicí zasahuje na {0} % délky křídla do místa pro klapku; posuň ho nejvýš na {1} % hloubky", ((100 * s) / L).toFixed(0), String(Math.floor(100 * (x - back + free)))));
+      ribPts(q, f, t);
+    }
   }
   for (const x of c.ctrls) {
     const f = c.surfs.find((s) => s.kind === x.on);

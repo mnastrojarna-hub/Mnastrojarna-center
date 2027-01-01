@@ -8,7 +8,7 @@ import { HOLLOW } from "./solids";
 import type { BuildResult, CadDoc, Vec3 } from "../types";
 
 export type Row = { group: string; n: number; /** kg z modelu a kg zadané */ model: number; given: number; /** kg týchž dílů bez dutin; null = nezměřeno */ full: number | null };
-export type Weight = { rows: Row[]; model: number; given: number; full: number | null; total: number; cog: Vec3; /** kg·m² k těžišti: xx, yy, zz, xy, xz, yz (deviační členy ∫xy) */ I: [number, number, number, number, number, number]; bad: string[]; parts: { name: string; kg: number; given: boolean }[] };
+export type Weight = { rows: Row[]; model: number; given: number; full: number | null; total: number; cog: Vec3; /** kg·m² k těžišti: xx, yy, zz, xy, xz, yz (deviační členy ∫xy) */ I: [number, number, number, number, number, number]; bad: string[]; parts: { id: string; name: string; kg: number; given: boolean; /** těžiště [m] */ at: Vec3 }[] };
 
 type Get = (key: string) => BuildResult | undefined;
 /** objem dílu bez dutin [mm³]: skutečný objem + co dutiny podle měření jádra odebraly; null = nezměřeno */
@@ -59,7 +59,7 @@ export function weigh(leaves: readonly Leaf[], get: Get): Weight {
       return (v * kg) / 1e6;
     });
     pt.push({ m: kg, c, I: J });
-    parts.push({ name: l.comp.name, kg, given });
+    parts.push({ id: l.comp.id, name: l.comp.name, kg, given, at: c });
   }
   const total = pt.reduce((v, p) => v + p.m, 0);
   const cog = [0, 1, 2].map((k) => pt.reduce((v, p) => v + p.m * p.c[k], 0) / (total || 1)) as Vec3;
