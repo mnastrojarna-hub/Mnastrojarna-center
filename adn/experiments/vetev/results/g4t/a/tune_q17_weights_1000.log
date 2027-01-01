@@ -10,3 +10,17 @@
 22:18:00 after pass 1 right on the gate questions: {'passes': 1, 'nq': 10.9, 'trivia': 26.4}
 22:18:05 step 72 of 187 | loss 0.9443 | minutes 2.1
 22:18:09 step 81 of 187 | loss 0.9211 | minutes 2.1
+22:18:14 step 90 of 187 | loss 1.0031 | minutes 2.2
+22:18:18 step 99 of 187 | loss 0.8687 | minutes 2.3
+22:18:24 step 108 of 187 | loss 0.9581 | minutes 2.4
+22:18:28 step 117 of 187 | loss 0.8945 | minutes 2.5
+22:19:29 after pass 2 right on the gate questions: {'passes': 2, 'nq': 11.1, 'trivia': 25.2}
+22:19:29 step 126 of 187 | loss 0.9325 | minutes 3.5
+22:19:34 step 135 of 187 | loss 0.5794 | minutes 3.5
+22:19:38 step 144 of 187 | loss 0.5229 | minutes 3.6
+22:19:44 step 153 of 187 | loss 0.492 | minutes 3.7
+22:19:48 step 162 of 187 | loss 0.4838 | minutes 3.8
+22:19:53 step 171 of 187 | loss 0.4633 | minutes 3.9
+22:19:59 step 180 of 187 | loss 0.4981 | minutes 4.0
+22:26:35 nq trained (weights, size 1000), right on probe and gate questions: plain 11.2 memory 12.0
+22:26:35 trivia trained (weights, size 1000), right on probe and gate questions: plain 25.9 memory 26.5
