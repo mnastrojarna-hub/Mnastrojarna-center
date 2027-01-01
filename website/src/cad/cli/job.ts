@@ -629,7 +629,9 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   if (edited.length) rb.code("out.edited", { args: [edited.slice(0, 5).join(", ") + (edited.length > 5 ? " …" : "")] });
   if (req.resume) rb.code("session.history");
   let sentEntries = 0;
-  let sentFiles = 0;
+  // AU28-01: přepsaný soubor téhož názvu se pošle znovu – soupis přerušeného běhu nesmí nést otisk prvního uložení
+  const sent = new Map<string, string>();
+  const changedFiles = (files: readonly OutFile[]): OutFile[] => files.filter((f) => sent.get(f.name) !== f.sha256 && !!sent.set(f.name, f.sha256));
   // L5: živá relace – dokument záložky relace dovnitř, po každé operaci změna ven (cli/live-run.ts)
   let live: LiveBoxRun | null = null;
   if (req.live) {
@@ -664,9 +666,8 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
       const mem = memorySample();
       relief.afterOp(mem.heapMB, op, mem.jsMB);
       publishWasmHeap(st.init.memSab, mem.heapMB);
-      post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: files.slice(sentFiles), mem });
+      post({ t: "op-end", id, line, op, ms, entries: rb.entries.slice(sentEntries) as Entry[], files: changedFiles(files), mem });
       sentEntries = rb.entries.length;
-      sentFiles = files.length;
       live?.sync(cur);
       snap?.(line, cur);
       cont?.opEnd(line, cur);
@@ -714,7 +715,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
     await cont?.done();
     const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save());
-    const report = withUserNames(attachAgentState(rb.finish({ docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present()), ws);
+    const report = withUserNames(attachAgentState(rb.finish({ ops: parseAgentText(req.script).ops, docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present()), ws);
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
   } finally {

@@ -797,8 +797,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 
 | Bod | Co opravit | Zkouška | Řeší |
 | --- | --- | --- | --- |
-| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit | B |
-| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť | B |
+| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B |
+| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B |
 | AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní |
 | AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní |
 | AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A |

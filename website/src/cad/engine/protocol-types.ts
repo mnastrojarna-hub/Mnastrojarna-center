@@ -116,6 +116,8 @@ export type OutFile = {
   /** `sha256` (N19-21) = otisk souboru, ke kterému výsledek kontroly patří (jiný soubor = jiná kontrola) */
   check?: { ok: boolean; text: string; unchecked?: boolean; sha256?: string };
   run?: "fail";
+  /** AU28-02: stav samotného souboru v neúspěšném běhu (w28behy/file-state.ts) */
+  own?: "ok" | "open" | "fail";
   /** revize modelu, ze které soubor vznikl (`r·a1b2c3` – řádek F `rev=`; vlna 22, bod 12) */
   modelRev?: string;
   /** časy fází exportu 3D modelu (model / convert / verify / write – engine/export-job.ts, bod 22h) */
@@ -156,6 +158,8 @@ export type RunReport = {
   entries: Entry[];
   docs: DocSummary[];
   files: OutFile[];
+  /** AU28-02: vyžádané soubory, které kvůli ✗ nevznikly (řádek F `written=no`) */
+  unwritten?: { name: string; format: string; doc?: string; line: number; code?: string }[];
   share?: ShareInfo;
   /**
    * všechny odkazy běhu v pořadí vzniku (vlna 22, bod 16: tři `sdílet` = tři adresy); `share` = poslední (řádek O,
