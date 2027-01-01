@@ -33,6 +33,15 @@ kousek). Z toho plyne: krátký stůl pro každého agenta, společný začátek
 pracovat se 4 až 10 miliony kousků textu; cesta je paměť, která se sama rozvíjí, ne obří okno (otázka 15 v
 kapitole 4).
 
+**Pronajatý výkon, který se mění podle úlohy (majitel, 1. 1. 2027).** První verze poběží na pronajatých kartách a
+sama si jich podle úlohy přidá nebo ubere: lehký úkol jedna karta, těžký třeba třicet. Platí se jen za čas, kdy
+karty běží. Co z toho plyne pro stavbu: (1) víc karet znamená víc agentů vedle sebe, větší část modelu a víc
+paměti, ne rychlejší jednu úvahu, takže těžký úkol se musí umět rozdělit mezi agenty; (2) rozjezd karty trvá
+minuty, takže jedna běží stále a další se přidávají jen pro úkol, který za to stojí; (3) pojistky, které nastavuje jen
+majitel: strop počtu karet (když se na něj často naráží, zvedne se) a strop průměrné útraty za hodinu; do stropu
+se systém neptá.
+Navazuje na organický růst (kapitola 5a) a na pyramidu (lehké vyřídí malá část, těžké celek).
+
 **Nejdůležitější vlastnost hotového systému je samozdokonalování** (kapitola 5a). Bez něj nemá zbytek efekt.
 
 **Konečná meta je lidský mozek.** Pracuje s příkonem asi 20 wattů, učí se průběžně a ví, co neví. Slouží jako
@@ -332,6 +341,26 @@ učicí program při tom dělat (rušená paměť, vrstvy jistoty, opravy, pořa
 4. **Hodnotitel** učený spolu s řešitelem (série G8) a zapisovatel do nejjistější vrstvy paměti.
 5. **Provoz:** samozdokonalování a organický růst podle kapitoly 5a. Výzkum běží dál; každý nový díl, který obstojí,
    se přidá do stavby.
+
+## 5d. Co má hotový model umět: zásobník myšlenek majitele
+
+Není na pořadu dne; sem se zapisuje každá myšlenka o tom, co má hotový model umět a jak se má učit, aby se při
+stavbě a učení žádná neztratila. Co se z pokusů ukáže jako pokyn pro učení, jde do
+[předpisu učení](docs/17-predpis-uceni.md).
+
+| Co má model umět | Kde je to v plánu | Stav |
+|---|---|---|
+| zlepšovat se sám provozem | kapitola 5a | část změřena (paměť roste z dodaných oprav: 48 → 94 % správně) |
+| růst, když je plný: víc paměti, další karta, širší nebo hlubší síť | kapitola 5a, otázka 13 | série G10 navržena |
+| vědět, co neví, a říct „nevím“ | otázky 1 a 2; předpis U1 až U5 | změřeno v umělém světě a na skutečných otázkách |
+| při nejistotě si nejdřív dohledat, potom se zeptat staršího bráchy, až nakonec „nevím“; z odpovědi se poučit | otázka 14; série G7b, G4, G4t | kusy změřené; celek navržen |
+| pracovat se 4 až 10 miliony kousků textu přes paměť, která se sama rozvíjí | otázka 15 | rešerše běží |
+| sloužit jednotkám uživatelů, ale tisícům agentů naráz se společnou pamětí | kapitola 1 (cílový provoz) | návrh |
+| sám si brát a vracet pronajaté karty podle úlohy, se stropy od majitele | kapitola 1 | návrh |
+| lehké vyřídit malou částí sítě, těžké celkem | otázka 8; série G7 | změřeno: úspora 1,3× až 1,8×, strop 3,9× |
+| mít váhy jako adresy do jedné tabulky čísel (šachovnice) | otázka 3; série G3a | připraveno na kartu |
+| skládat se z menších sítí a pamětí propojených jako schéma; vracet jen část, které se týká kritika | kapitola 5a (růst po dílech) | myšlenka, zatím bez pokusu |
+| učit se od učitele přes API a od hodnotitelů | kapitola 5c, série G4, G8 | část změřena; podmínky služby se ověří předem |
 
 ## 6. Co je změřeno
 
