@@ -1,0 +1,19 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+streams here: only=nq
+17:11 start data   [0 min since the start]
+nq | stream 50419 | sizes of the memory [300, 1000, 3000, 10000, 30000, 50419] | probe 2000 | gate questions 1000 | stored questions that any model must answer 17517 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85: 0.
+trivia | stream 87622 | sizes of the memory [300, 1000, 3000, 10000, 30000, 87622] | probe 2000 | gate questions 1000 | stored questions that any model must answer 19846 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85
+17:15:15 nq no memory: probe 12 right 0.0 | stored questions 117 right 4.3 | pieces per second 515.6 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the ", "Iron Maiden"]]
+17:15:17 trivia no memory: probe 12 right 8.3 | stored questions 116 right 6.9 | pieces per second 638.9 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The narrative poem by Lord Byron is \"Chi", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "\"Veni, vid
+17:15:41 nq no memory: probe 12 right 0.0 | stored questions 117 right 5.1 | pieces per second 392.3 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The song \"666 the Number of the Beast\" w", "Iron Maiden"]]
+17:15:43 trivia no memory: probe 12 right 8.3 | stored questions 116 right 16.4 | pieces per second 451.4 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "\"**The Masque of the Red Death**\"", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "**War**", "CASUS
+17:15:57 nq with the whole memory, right: own 0.0 teacher 0.0 trusted 0.0 gold 16.7 both 0.0 random 0.0 | replies written 95 of 180 | pieces per second 266.1 | e.g. [["0|0|own", "2000."], ["0|0|teacher", "1996"]]
+17:16:00 trivia with the whole memory, right: own 0.0 teacher 0.0 trusted 0.0 gold 33.3 both 0.0 random 0.0 | replies written 99 of 180 | pieces per second 242.9 | e.g. [["0|0|own", "\"**The Masque of the Red Death**\""], ["0|0|teacher", "The lengthy narrative poem by Lord Byron"]]
+17:16 trial passed
+17:16 start answer_q14   [5 min since the start]
+17:32:09 nq no memory: probe 3000 right 27.3 | stored questions 17517 right 27.2 | pieces per second 126.3 | e.g. [["when was womens water polo added to the olympics", "1980", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden", "Ir
+17:32 start answer_q06   [21 min since the start]
+17:36:49 nq no memory: probe 3000 right 4.0 | stored questions 17517 right 4.6 | pieces per second 815.0 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the 
+17:36 start read_q06   [26 min since the start]
+17:48:33 nq with the whole memory, right: own 4.6 teacher 15.3 trusted 15.3 gold 30.4 both 15.7 random 4.2 | replies written 33290 of 56000 | pieces per second 326.2 | e.g. [["0|0|own", "2020."], ["0|0|teacher", "1996"]]
+17:48 start answer_q17   [38 min since the start]
