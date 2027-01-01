@@ -3,6 +3,10 @@
 Plán a pravidla: [../README.md](../README.md). Co série měří a jaké meze musí vyjít:
 [../docs/15-adn-r-vyzkumna-vetev.md](../docs/15-adn-r-vyzkumna-vetev.md), kapitola 5.
 
+**Souhlas se stroji (majitel, 1. 1. 2027).** Stroje s kartou se pro výzkum zakládají, prodlužují a mažou podle
+potřeby, i několik naráz, bez dalšího dotazu. Platí se jen z předplaceného kreditu. Stroj jen pro připravenou
+sérii (rešerše, meze předem, zkouška v malém), vždy s automatickým vypnutím; po zkopírování výsledků se maže.
+
 ## Série G1: paměť ve vrstvách jistoty na skutečných otázkách
 
 Na pronajatém stroji s jednou kartou s 24 GB paměti (například RTX 4090), v terminálu:
@@ -54,7 +58,9 @@ Pojistky proti utrácení:
   první série.
 - Třetí série (G2: hromada převzatých dílů na veřejných modelech, nic se neučí) má stejně tak vlastní stroj
   (`adn-g2`), složku stavu (`g2_state`) a skripty [run3.sh](run3.sh) a [g2.py](g2.py). Ovládá se přes
-  `bash adn/gpu/g2.sh …` (například `bash adn/gpu/g2.sh up hours=8`). Modely si stahuje sama a po každém běhu
+  `bash adn/gpu/g2.sh …` (například `bash adn/gpu/g2.sh up hours=8`). Na dvou strojích zároveň:
+  `G2_PART=a bash adn/gpu/g2.sh …` (stroj `adn-g2a`, modely do 4 mld. vah) a `G2_PART=b bash adn/gpu/g2.sh …`
+  (stroj `adn-g2b`, dva modely s 8 mld. vah). Tabulka a vyhodnocení mezí se pak spočítají ze spojených výsledků. Modely si stahuje sama a po každém běhu
   je maže, takže stačí výchozí disk.
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Než se na novém stroji cokoli spustí, ověří se, že výpočet kartu opravdu vidí. Stroj s vadnou kartou se hned

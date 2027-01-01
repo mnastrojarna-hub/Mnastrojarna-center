@@ -28,6 +28,12 @@ else
   RUNS="q06|Qwen/Qwen3-0.6B| occ06|occ-ai/OCC-RAG-0.6B|style=occ q17|Qwen/Qwen3-1.7B| t17|prism-ml/Ternary-Bonsai-1.7B-unpacked|weight_bits=2.125
         occ17|occ-ai/OCC-RAG-1.7B|style=occ q4|Qwen/Qwen3-4B| t4|prism-ml/Ternary-Bonsai-4B-unpacked|weight_bits=2.125
         q8|Qwen/Qwen3-8B| t8|prism-ml/Ternary-Bonsai-8B-unpacked|weight_bits=2.125"
+  # on two machines at once: the results folder g2a takes the models up to 4 billion weights, g2b the two with 8 billion
+  case "$(basename "$WORK")" in
+    g2a) RUNS=$(for r in $RUNS; do case $r in q8\|*|t8\|*) ;; *) echo "$r";; esac; done);;
+    g2b) RUNS=$(for r in $RUNS; do case $r in q8\|*|t8\|*) echo "$r";; esac; done);;
+  esac
+  echo "runs here: $(for r in $RUNS; do echo -n "${r%%|*} "; done)"
 fi
 
 step() {  # step NAME g2.py-arguments...

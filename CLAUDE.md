@@ -21,6 +21,7 @@
    - **Samozdokonalování je nejdůležitější vlastnost hotového systému** (majitel, 1. 1. 2027): systém se musí zlepšovat sám provozem; každý díl se posuzuje i podle toho. Podrobnosti a pojistky: `adn/README.md`, kap. 5a.
    - **Smyčka výzkumu:** pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
    - **Oponent po každé sérii.** Po každé větší sérii pokusů (nejpozději po dvou) připrav balíček pro nezávislého oponenta (`adn/oponent/`); závěr platí až po jeho kontrole.
+   - **Grafické karty bez dotazu** (majitel, 1. 1. 2027): v rámci výzkumu a ověřování smíš pronajaté stroje s grafickou kartou zakládat, prodlužovat a mazat podle potřeby, i několik naráz, a na souhlas se neptáš. Testuj víc hypotéz zároveň, když to zrychlí práci. Platí se jen z kreditu, který majitel u poskytovatele předplatil; kredit dobíjí jen majitel. Ne na zbytečnosti a ne zbrkle: stroj jen pro připravenou sérii (rešerše, meze zapsané předem, zkouška v malém), vždy s automatickým vypnutím, po zkopírování výsledků smazat. Cíl: ověřit všechny hypotézy a nakonec všechny ověřené díly naskládat na sebe a ověřit, že fungují dohromady.
 
 ---
 

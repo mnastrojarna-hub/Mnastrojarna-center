@@ -29,6 +29,9 @@ NAME = "adn-" + SERIES
 PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
         "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json"),
         "g2": (["adn/gpu/run3.sh", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g2_*.json g2*.csv *.log")}
+# the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion
+# (run3.sh reads which part it is from the name of its results folder)
+PLAN["g2a"] = PLAN["g2b"] = PLAN["g2"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"

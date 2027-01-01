@@ -70,6 +70,10 @@ analogie a zdroj nápadů, ne jako důkaz:
     majitelovy návrhy (šachovnice, hemisféry, pyramida, odborníci a hodnotitelé, paměť, vrstvy jistoty) počítají
     s tím, že se díl učí při tréninku. Zkouška na hotovém modelu bez učení je jen levná předzkouška. Když
     nevyjde, zavírá se jen podoba „přidáno na hotový model“, nápad sám zůstává otevřený a měří se s učením.
+13. **Grafické karty bez dotazu** (majitel, 1. 1. 2027). Stroje s kartou se pro výzkum zakládají podle potřeby,
+    i několik naráz, bez dalšího souhlasu; víc hypotéz se zkouší zároveň. Platí se jen z předplaceného kreditu.
+    Ne na zbytečnosti a ne zbrkle: stroj jen pro připravenou sérii (rešerše, meze předem, zkouška v malém),
+    s automatickým vypnutím. Na konci se všechny ověřené díly naskládají na sebe a ověří se celek (série G6).
 
 ## 3. Přebíráme: základ z nejlepšího, co je ověřené
 
@@ -306,10 +310,11 @@ nejde doučit Qwen.
 |---|---|---|---|
 | G1 | Qwen doučený s pamětí ve vrstvách jistoty a s koeficientem, na skutečných otázkách | nový prvek 2 (díra A-5) | běží na kartě od 1. 1. 2027; meze v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 5 |
 | G1b | Svět pravidel v několika velikostech sítě a na třech losováních; dva veřejné modely stejné velikosti, jeden s pamětí a druhý bez, doučené na skládání faktů; naše dvě sítě ze světa faktů na třech pořadích učení | nový prvek 4 (díra A-2) | běží na druhé kartě od 1. 1. 2027 ([run2.sh](gpu/run2.sh)). Řada síly rušení paměti byla stažena: je známá z cizích měření. |
-| G2 | **Hromada z převzatých dílů** na veřejných modelech, bez učení: neupravený Qwen3 (0,6 až 8 mld. vah), veřejný model se třemi hodnotami váhy stejné velikosti, malý čtenář učený na dodaný text; každý bez paměti a s pamětí. Jedno číslo kvality a megabajty pro všechny řádky, potom vždy jeden díl vyjmout. Na ní otázka 1 z kapitoly 4: vrátí paměť modelu se třemi hodnotami váhy znalosti, o které přišel? | převzatá stavba; nové jsou otázky 1 a 2 z kapitoly 4 | připraveno a vyzkoušeno v malém ([run3.sh](gpu/run3.sh)); meze M1–M6 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 7; čeká na schválení stroje |
+| G2 | **Hromada z převzatých dílů** na veřejných modelech, bez učení: neupravený Qwen3 (0,6 až 8 mld. vah), veřejný model se třemi hodnotami váhy stejné velikosti, malý čtenář učený na dodaný text; každý bez paměti a s pamětí. Jedno číslo kvality a megabajty pro všechny řádky, potom vždy jeden díl vyjmout. Na ní otázka 1 z kapitoly 4: vrátí paměť modelu se třemi hodnotami váhy znalosti, o které přišel? | převzatá stavba; nové jsou otázky 1 a 2 z kapitoly 4 | připraveno a vyzkoušeno v malém ([run3.sh](gpu/run3.sh)); meze M1–M6 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 7. První stroj přišel s vadnou kartou a byl smazán (1. 1. 2027); série se pouští znovu na dvou strojích zároveň |
 | G3 | Jádro na uvažování učené v hrubých vahách spolu s pamětí | nový prvek 3 | po G2 |
 | G4 | Samozdokonalování na skutečných otázkách s převzatými pojistkami. Proud 20 až 50 tisíc otevřených otázek; malý model (Qwen3 4 a 8 mld. vah, přesné váhy a 4 bity) si plní paměť z odpovědí většího. Každých 1 000 otázek: kolik otázek ještě potřebuje velký model a kolik umí malý sám na pevné sadě. Čtyři větve podle toho, co se do paměti zapisuje: nic; jen vlastní odpovědi, které hodnotitel potvrdil; jen opravy od učitele s postupem; obojí. K tomu zamčená vrstva jako kontrolní otázky. Kontroly: stejně dlouhý text bez obsahu, náhodný záznam, pevná kaskáda bez paměti. Brána se nastaví znovu s pamětí (jinak se úspora neprojeví: dokument 16, slepá cesta D16). | nový prvek 2b a otázky 5 a 7 z kapitoly 4; návrh podle rešerše z 1. 1. 2027 | po G2 |
 | G5 | Jedna adresa pro síť i paměť | nový prvek 1 | po G3 |
+| G6 | **Celek:** všechno, co v sériích G1 až G5 obstálo, naskládané na převzatou hromadu v jednom modelu. Jedno číslo kvality a megabajty proti neupravenému modelu; potom se vždy jeden díl vyjme, aby bylo vidět, jestli se zisky násobí, nebo perou. | ověření celku (majitel, 1. 1. 2027) | po G3 až G5 |
 
 První rozpočet majitele je 1000 Kč. Série G1 má čas učení omezený skriptem na nejvýš 11 hodin jedné karty s 24 GB;
 vyhodnocení omezené není (odhad 2 až 4 hodiny). Po sérii se podle mezí rozhodne, jestli pokračovat.
