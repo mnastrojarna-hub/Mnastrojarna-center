@@ -921,9 +921,10 @@ nejde připsat jedné příčině. Je to ale jediná veřejná dvojice stejné v
 Když N5 nevyjde, platí pro skutečný jazyk dál to, co změřili autoři: stejná kvalita, ne lepší. Zisk z paměti je
 pak v tom, že fakta neleží ve vahách (menší model na znalosti), ne v lepším uvažování.
 
-**Výsledky části B (1. 1. 2027; dva a tři kroky hotové, čtyři kroky ještě poběží). Závěr platí až po kontrole
+**Výsledky části B (1. 1. 2027; dva, tři i čtyři kroky hotové). Závěr platí až po kontrole
 oponenta.** Oba modely jsou **neupravené veřejné** (382 mil. vah), doučené stejně; čísla jsou správné odpovědi na
 pořadích vztahů, která v učení nebyla. Tabulky: [`h3/twins.csv`](../experiments/vetev/results/g1b/h3/twins.csv),
+[`h4/twins.csv`](../experiments/vetev/results/g1b/h4/twins.csv),
 běhy pro dva kroky `results/g1b/tw_*_h2_s*.json`.
 
 | | model učený s fakty v paměti | jeho dvojče bez paměti | rozdíl (pět pořadí učení) |
@@ -931,6 +932,9 @@ běhy pro dva kroky `results/g1b/tw_*_h2_s*.json`.
 | 3 kroky, průměr během učení (mez N5) | **57,6 %** | 45,0 % | +12,6 bodu (10,8 až 17,1; všech pět) |
 | 3 kroky, po 100 krocích učení | 42,8 % | 20,7 % | +22,1 bodu |
 | 3 kroky, na konci (3 000 kroků) | 66,3 % | 60,3 % | +6,0 bodu (3,0 až 12,3; všech pět) |
+| **4 kroky, průměr během učení** | **61,8 %** | 48,2 % | +13,6 bodu (11,7 až 15,5; všech pět) |
+| 4 kroky, po 100 krocích učení | 44,5 % | 21,2 % | +23,3 bodu |
+| 4 kroky, na konci (3 000 kroků) | 73,9 % | 62,4 % | +11,4 bodu (8,8 až 15,6; všech pět) |
 | 2 kroky, průměr během učení | 70,9 % | 70,3 % | +0,6 bodu (−1,7 až +2,8) |
 | 2 kroky, na konci | 99,2 % | 99,9 % | −0,7 bodu |
 
@@ -940,6 +944,10 @@ běhy pro dva kroky `results/g1b/tw_*_h2_s*.json`.
 - **Co to neříká:** u lehké úlohy (dva kroky) rozdíl není, oba se ji naučí celou. Na konci učení se rozdíl u tří
   kroků zmenšuje (12 bodů po 1 000 krocích, 6 po 3 000) a model bez paměti ještě pomalu roste; jestli ho při
   delším učení dožene, není změřeno. Jisté je „učí se rychleji“, ne „skončí výš“.
+- **Čtyři kroky (doběhlo 1. 1. 2027 ve 22:12 UTC, deset běhů, žádný neselhal):** rozdíl je větší a na konci
+  učení se nezavírá: +11,4 bodu po 3 000 krocích (u tří kroků +6,0). Čím delší řetěz faktů, tím víc model
+  s fakty v paměti vede: dva kroky 0, tři kroky +6, čtyři kroky +11 bodů na konci učení. Oba modely na konci
+  ještě rostou.
 - **Omezení platí dál:** modely se liší i jinak než pamětí (čtyři zvláštní značky, jiný výpočet chyby při
   učení), takže příčinu nejde připsat jen uvolněnému místu. Rozhodnutí o příčině dává série G1c (kapitola 13).
 
@@ -2236,7 +2244,11 @@ Vedle mezí se vypíše rozklad (bez meze): kolik z rozdílu mezi prostou a nau�
 **Stav 1. 1. 2027, 22:03 UTC:** kód je hotový a vyzkoušený. Každý krok (`g13.py`: data, neupravený model, doučení
 obou polovin) i tabulka s mezemi (`pyramid_trained.py`) doběhly na procesoru s nejmenším modelem rodiny a 240
 otázkami; ta čísla nic neříkají a nepočítají se. Zkouška ovládání karet prošla s novým jedenáctým scénářem. Série
-je předaná pomocné relaci ke spuštění na dvou kartách; ta si k tomu vyžádala souhlas majitele a čeká na něj.
+je předaná pomocné relaci ke spuštění na dvou kartách; majitel to tam ve 22:05 UTC schválil.
+
+**Stav 22:18 UTC:** první část (patro se 14 mld. vah) běží na kartě RTX A6000 se 48 GB (stroj `adn-g13a`, kód
+`44521671`, pojistka vypnutí 06:15 UTC); začíná zkouškou skriptu na nejmenším modelu. Druhá část (čtyři menší
+patra) čeká na volné místo.
 
 ## 16. Série G14: pyramida po oborech, která roste podle zaplnění (návrh)
 

@@ -1,0 +1,67 @@
+{"step": 0, "right": 0.1, "first_piece_right": 0.5, "loss": 3.2396}
+step 0 loss 3.2608 seconds 9
+step 50 loss 1.7487 seconds 39
+{"step": 100, "right": 22.4, "first_piece_right": 25.6, "loss": 1.3424}
+step 100 loss 1.3056 seconds 78
+step 150 loss 1.0951 seconds 108
+step 200 loss 0.4189 seconds 138
+{"step": 250, "right": 46.5, "first_piece_right": 50.2, "loss": 0.7722}
+step 250 loss 0.6935 seconds 176
+step 300 loss 0.9369 seconds 206
+step 350 loss 0.8061 seconds 236
+step 400 loss 0.7637 seconds 267
+step 450 loss 0.4655 seconds 297
+{"step": 500, "right": 47.2, "first_piece_right": 50.3, "loss": 0.6459}
+step 500 loss 0.6649 seconds 335
+step 550 loss 0.7004 seconds 365
+step 600 loss 0.4293 seconds 396
+step 650 loss 0.4087 seconds 426
+step 700 loss 0.5681 seconds 456
+step 750 loss 0.4499 seconds 486
+step 800 loss 0.5121 seconds 517
+step 850 loss 0.5355 seconds 547
+step 900 loss 0.4288 seconds 577
+step 950 loss 0.6166 seconds 607
+{"step": 1000, "right": 51.1, "first_piece_right": 53.9, "loss": 0.5731}
+step 1000 loss 0.6998 seconds 645
+step 1050 loss 0.5523 seconds 676
+step 1100 loss 0.3634 seconds 706
+step 1150 loss 0.4360 seconds 736
+step 1200 loss 0.5590 seconds 766
+step 1250 loss 0.7241 seconds 796
+step 1300 loss 0.4209 seconds 826
+step 1350 loss 0.9760 seconds 856
+step 1400 loss 0.5612 seconds 887
+step 1450 loss 0.4661 seconds 917
+step 1500 loss 0.5032 seconds 947
+step 1550 loss 0.5942 seconds 977
+step 1600 loss 0.2913 seconds 1007
+step 1650 loss 0.4199 seconds 1038
+step 1700 loss 0.4454 seconds 1068
+step 1750 loss 0.5760 seconds 1098
+step 1800 loss 0.4559 seconds 1128
+step 1850 loss 0.3384 seconds 1158
+step 1900 loss 0.4151 seconds 1188
+step 1950 loss 0.3798 seconds 1219
+{"step": 2000, "right": 55.2, "first_piece_right": 57.7, "loss": 0.4725}
+step 2000 loss 0.4323 seconds 1257
+step 2050 loss 0.5837 seconds 1287
+step 2100 loss 0.3638 seconds 1317
+step 2150 loss 0.4486 seconds 1347
+step 2200 loss 0.4686 seconds 1377
+step 2250 loss 0.5303 seconds 1407
+step 2300 loss 0.3475 seconds 1438
+step 2350 loss 0.4944 seconds 1468
+step 2400 loss 0.5189 seconds 1498
+step 2450 loss 0.2023 seconds 1528
+step 2500 loss 0.2895 seconds 1558
+step 2550 loss 0.4673 seconds 1588
+step 2600 loss 0.5883 seconds 1618
+step 2650 loss 0.7266 seconds 1649
+step 2700 loss 0.2927 seconds 1679
+step 2750 loss 0.4950 seconds 1709
+step 2800 loss 0.4442 seconds 1739
+step 2850 loss 0.3640 seconds 1769
+step 2900 loss 0.2766 seconds 1800
+step 2950 loss 0.5454 seconds 1830
+{"step": 3000, "right": 60.9, "first_piece_right": 63.6, "loss": 0.4014}
