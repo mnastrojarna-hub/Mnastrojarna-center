@@ -404,6 +404,13 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
         if (o.tolerance && !keep.tolerance) keep.tolerance = o.tolerance;
         // vlna 27 (VM27-06): druh kóty, desetinná místa a vlastní předpona zůstanou i po změně modelu
         if (o.role) keep.role = o.role;
+        // závorka pomocné kóty přidaná až po generování (řetězec 8 + 50 + 58, `výkres upravit aN pomocná=ano`) zůstane
+        if (o.paren !== undefined) {
+          const own = o.paren === isAuxDim(keep) ? keep : (patchAnn({ ...keep, auto: undefined } as DrawingAnnotation, { aux: o.paren }) as typeof keep);
+          keep.prefix = own.prefix;
+          keep.suffix = own.suffix;
+          keep.paren = o.paren;
+        }
         if (o.places !== undefined) keep.places = o.places;
         if (!keep.prefix && o.prefix && !/^\(?(\d+×\s*)?[MØR□]?$/.test(o.prefix)) keep.prefix = o.prefix;
       }
@@ -1031,7 +1038,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       return [tr("✓ poznámka přidána: {0} (řádků {1})", v, String(m.note).split("\n").length)];
     }
     m.note = v;
-    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; ponechat obě: výkres poznámka přidat \"…\")", v, old.replace(/\n/g, " / ")) : tr("✓ poznámka: {0}", v)];
+    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat \"{2}\")", v, old.replace(/\n/g, " / "), old.replace(/\n/g, "\\n").replace(/"/g, "”")) : tr("✓ poznámka: {0}", v)];
   };
   const extras = env.extras?.(doc);
   // vlna 27 (MG27-06): první list velké sestavy s podsestavami – kusovník a pozice po podsestavách (stejně jako list z okna výkresu)
@@ -1474,7 +1481,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const vals = nNew ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", nNew, [...r.settled.slice(0, 8).map((x) => settledText(x, res.views)), ...regen].slice(0, 8).join(", ") + (nNew > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
         log.push(head + vals);
         if (r.views.length) log.push(tr("  změněné pohledy: {0}", r.views.map((c) => changeText(c)).join(", ")));
-        const orph = orphanText(r.orphans, o);
+        const orph = orphanText(r.orphans, o, res.views);
         if (orph) log.push(`  ${orph}`);
         if (s0.issued && sheetState(doc, s0) === "stale") log.push(tr("  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})", s0.issued.rev, s0.issued.modelRev, nextRevOf(s0.issued.rev)));
         // R15e: znovu kontrola úplnosti kót (stopa f) a překryvů listu – nový prvek bez kóty je hned vidět
@@ -1621,7 +1628,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // ramena a body doplněných kót rovnou na geometrii pohledu – jinak by je export měl za kóty posunuté změnou modelu
       f.anns = f.anns.map((a) => {
         const x = f.added.find((y) => y.ann === a);
-        return x && a.type === "dim" && !a.auto ? (x.ann = settleDim(res.views, a as DimAnn)) : a;
+        if (!x || a.type !== "dim" || a.auto) return a;
+        // konec u kraje (střed výřezu 1,5 mm od hrany) se nesmí usadit na sousední hranu – z 58,5 by bylo podruhé 60
+        const b = settleDim(res.views, a as DimAnn);
+        return Math.abs(dimValue(res.views, b) - dimValue(res.views, a)) > 0.02 ? a : (x.ann = b);
       });
       markFilled(f.added);
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann), f.anns)} ${annLabel(res.views, x.ann)} (${x.item.label})`);

@@ -297,7 +297,7 @@ async function exportDrawingCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind
   const d = runOf(ctx).doc;
   assertDrawable(d); // 2D výkres / prázdný model → ✗ s důvodem
   // PNG je rastr přes canvas – jen v prohlížeči
-  if (cmd.format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres export png")] });
+  if (cmd.format === "png" && typeof document === "undefined") return coded(ctx, "host.app-only", { args: [tr("výkres export png – v příkazovém řádku vyexportujte list jako PDF, SVG nebo DXF (výkres export pdf)")] });
   // „vše“ u sestavy s výkresy dílů v komponentách = všechny listy dokumentu (files.ts `sheetScope`)
   const scope = sheetScope(d, cmd.sheet);
   // nálezy tohoto exportu od prvního řádku: i ⚠ výchozího listu (22c kolo 7 – oponentura: dřív se `before` bralo až za ním,

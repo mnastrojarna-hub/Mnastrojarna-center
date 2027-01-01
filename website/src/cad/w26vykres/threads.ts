@@ -125,6 +125,7 @@ export function withThreads<P extends PolyLike>(cam: Cam, polys: P[], ents: read
   let out = polys;
   const add = (l: P) => (out = [...out, l]);
   const W = 0.25;
+  const drawn: { c: Vec2; R: number }[] = [];
   for (const g of ths) {
     const face = Math.abs(dot(g.a, cam.d));
     if (face > 0.9999) {
@@ -133,6 +134,9 @@ export function withThreads<P extends PolyLike>(cam: Cam, polys: P[], ents: read
       // kružnice sražení se u závitu nekreslí
       const bevel = (l: P) => l.layer === "visible" && l.pts.length > 4 && g.bevel.some((r) => l.pts.every((q) => Math.abs(Math.hypot(q[0] - c[0], q[1] - c[1]) - r) < 0.02));
       if (out.some(bevel)) out = out.filter((l) => !bevel(l));
+      // dva závity za sebou v téže ose (příčný závit skrz trubku) mají v pohledu jednu kružnici, ne dvě na sobě
+      if (drawn.some((q) => Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) < 0.02 && Math.abs(q.R - g.R) < 0.02)) continue;
+      drawn.push({ c, R: g.R });
       const pts: Vec2[] = [];
       for (let i = 0; i <= 54; i++) {
         const t = ((-5 + 5 * i) * Math.PI) / 180;
@@ -165,5 +169,5 @@ export function faceMarks(cam: Cam, ents: readonly { t: string }[], ths: readonl
     if (Math.abs(dot(g.a, cam.d)) < 0.9999) return [];
     const c = img(cam, at(g, g.tmin));
     return (ents as readonly Ent[]).some((e) => circleAt(e, c, g.r)) ? [{ c, r: g.r, R: g.R }] : [];
-  });
+  }).filter((m, i, l) => l.findIndex((q) => Math.hypot(q.c[0] - m.c[0], q.c[1] - m.c[1]) < 0.02 && Math.abs(q.R - m.R) < 0.02) === i);
 }

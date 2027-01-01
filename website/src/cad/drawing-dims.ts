@@ -17,6 +17,7 @@
  */
 import { edgeSpan, flankPairs } from "./w28klikani/flank-pairs";
 import { wallHolesThrough } from "./w28klikani/through-wall";
+import { holesFromMouth } from "./w28hlaseni/hole-mouth";
 import { AxisIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
 import { dimNumber, lookLayoutTag } from "./w27vykres/dim-look";
@@ -47,6 +48,7 @@ import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
 import { drillDir, drilledFromViewer } from "./w25a21e/hole-side";
 import { HOLE_SPLIT, kindLetter, type HoleText } from "./drawing-holetable";
 import { faceFit, OWN_FIT, ownFitKey } from "./w28vety/fit-of-face";
+import { shaftThread } from "./w28hlaseni/shaft-thread";
 import { noteBug } from "./w28hlaseni/quiet"; // vlna 25 kolo 8: díra shora do čela se zubením
 
 export type SmartReport = {
@@ -533,6 +535,7 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   // prvky z vysunutých skic (kapsy, výstupky, drážky): rozměry, poloha, hloubka
   if (!turned) extrudeDims(c);
   if (!turned) boxDims(c);
+  if (!turned) shaftThreadDims(c);
   // doplňky výkresu, bod 2: kde šikmá plocha začíná – v řadě s ostatními kótami; její úhel doplní w27vykres/slant-dims.ts
   if (!turned)
     for (const s of slantCorners(g, doc, views)) for (const axis of [0, 1] as const) {
@@ -596,7 +599,7 @@ function holeTextsOf(doc: CadDoc, g: PartGeom): HoleText[] {
  */
 export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMeta, opts: Partial<DrawingOptions> = {}, extra: Record<string, r.Shape3D> = {}, geom?: PartGeom): DrawingResult & { smart: SmartDims } {
   const g = geom ?? partGeom(shape);
-  doc = wallHolesThrough(doc, g); // MO28-113: díra hlubší než stěna = „skrz“
+  doc = holesFromMouth(wallHolesThrough(doc, g), g); // MO28-113: díra hlubší než stěna = „skrz“
   meta = { ...meta, holeTexts: holeTextsOf(doc, g) };
   // tabulka děr zapnutá na listu: polohy děr v jejím pohledu jsou v tabulce – kótami se neopakují (auto)
   const sheetTable = opts.holeTable ? holeTableViewOf(shape, meta, opts) : null;
@@ -1215,7 +1218,11 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       const had = axisNear(e.inst.map((y) => y.line), tol);
       const fresh = inst.filter((x) => !had(x.line.p, x.line.dir).some((l) => sameAxis(l, x.line, tol)));
       // vlna 27 (UK27-09): stejné slepé díry z protějšího čela na společných osách nejsou tytéž díry – mají popis v pohledu ze své strany
-      if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) (e.opp ??= []).push({ f, inst });
+      if (!fresh.length && f.depth > 0 && drilledFromViewer(f, dir) !== drilledFromViewer(e.f, dir)) {
+        // víc skupin z téhož čela (závity na dvou nábojích) = jeden popis s celkovým počtem; druhý se stejným textem by se zahodil
+        if (e.opp) e.opp[0].inst.push(...inst);
+        else e.opp = [{ f, inst }];
+      }
       e.inst.push(...fresh);
     }
     else groups.set(key, { lines: base, f, inst, dir, head, ...(row ? { row: exp.length } : {}) });
@@ -1258,6 +1265,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const gaps = angs.map((a, i) => (i ? a - angs[i - 1] : a + 2 * Math.PI - angs[angs.length - 1]));
     return { circ, mid, angs, gaps, equal: !!circ && gaps.every((x) => Math.abs(x - (2 * Math.PI) / pts.length) < 1e-3) };
   };
+  const rowKeys = new Set<string>();
   const inView = new Map<string, HoleGroup[]>();
   for (const grp of groups.values()) {
     const v = positions ? groupView(c, grp) : null;
@@ -1309,7 +1317,13 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
     const sv = !fv && !alongSeen && n === 1 ? c.views.filter((v) => v.sec && Math.abs(dot(v.cam.d, grp.dir)) < 1e-3).map((v) => ({ v, w: wallIn(v) })).find((x) => x.w) : undefined;
     if (sv?.w) {
       const { m, up } = sv.w;
-      call(c, { key: `call:${label[0]}`, view: sv.v.key, tip: [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)], lines: label, prefer: up }, label[0]);
+      // LT28: druhá řada stejných radiálních děr (M8 zevnitř věnce ve dvou rovinách) má stejný popis, ale jiné díry – vlastní klíč,
+      // jinak by se zahodil jako už zapsaný a list by nesl jen polovinu děr
+      const k0 = `call:${label[0]}`;
+      const more = !!grp.row && rowKeys.has(k0);
+      const key = more ? `${k0}#${grp.f.id}` : k0;
+      rowKeys.add(k0);
+      call(c, { key, view: sv.v.key, tip: [m[0] + up[0] * holeR(grp.f), m[1] + up[1] * holeR(grp.f)], lines: label, prefer: up, ...(more ? { own: true } : {}) }, label[0]);
       continue;
     }
     if (!fv) {
@@ -1718,6 +1732,24 @@ function prismaticDims(c: Ctx) {
   }
   // zaoblení a sražení hran (prvky Zaoblení / Sražení)
   edgeFeatureDims(c);
+}
+
+/** vnější závit na čepu dílu, který není rotační: „M8-6g“ na volném konci čepu a délka závitu (rotační díl viz `turnedDims`) */
+function shaftThreadDims(c: Ctx) {
+  for (const f of threadsOfFeatures(c.doc.features)) {
+    const t = shaftThread(f, c.g.bbox);
+    const v = t && viewSide(c, t.dir).find((x) => !x.brk);
+    if (!t || !v) continue;
+    const [free, root] = [P(v, t.free), P(v, t.root)];
+    const horiz = Math.abs(free[0] - root[0]) > Math.abs(free[1] - root[1]);
+    const Q = (p: Vec2, s: number): Vec2 => (horiz ? [p[0], p[1] + s] : [p[0] + s, p[1]]);
+    const end: Side = horiz ? (free[0] > root[0] ? "right" : "left") : free[1] > root[1] ? "bottom" : "top";
+    const back: Side = end === "right" ? "left" : end === "left" ? "right" : end === "bottom" ? "top" : "bottom";
+    lin(c, v, { key: `dia:${f.designation}:${f.id}`, dir: horiz ? "v" : "h", a: Q(free, -t.r), b: Q(free, t.r), sides: [end, back], prefix: t.prefix, suffix: t.suffix }, f.designation);
+    const sides: Side[] = horiz ? ["bottom", "top"] : ["right", "left"];
+    const at = (s: number) => ({ a: Q(free, s), b: Q(root, s) });
+    linQ(c, v, { key: `thr:${f.id}`, dir: horiz ? "h" : "v", ...at(t.r), sides }, tr("délka závitu {0}", f.designation), horiz ? { bottom: at(t.r), top: at(-t.r) } : { right: at(t.r), left: at(-t.r) });
+  }
 }
 
 /** prvek nechaný na ruční kótu (text do „vynecháno“) */

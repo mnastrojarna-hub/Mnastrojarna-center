@@ -219,6 +219,8 @@ export async function applyViewsCmd(ctx: ViewsCtx, cmd: ViewsCmd): Promise<{ log
     }
     case "break-del": {
       const list = o().breaks ?? [];
+      // úklid před přestavbou listu: není co mazat = hotovo, ne chyba skriptu
+      if (!list.length && cmd.which === "all") return { log: [tr("ℹ na listu není žádné přerušení")], changed: false, open: false };
       if (!list.length) throw new Error(tr("na listu není žádné přerušení"));
       if (cmd.which !== "all" && cmd.which > list.length) throw new Error(tr("přerušení {0} na listu není – je jich {1}", cmd.which, list.length));
       setOpts({ breaks: cmd.which === "all" ? [] : list.filter((_, i) => i !== (cmd.which as number) - 1) });

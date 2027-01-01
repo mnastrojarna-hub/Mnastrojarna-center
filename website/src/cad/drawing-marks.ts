@@ -15,7 +15,7 @@ import type { ManualDim, MarkSpec, MarkTarget, AnnPatch } from "./agent-drawing"
 import { VIEW_CS } from "./agent-drawing";
 import { detailToSheet, devWidth, dimDetailRef } from "./drawing"; // B07b (kolo 4)
 import { badLead, leadOf, segsCross } from "./w27vykres/lead";
-import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt } from "./drawing";
+import { angleGeom, annotationGeometry, annToSheet, axisEnts, detailScaleAt, viewExtent, dimLabel, GDT_LABEL, isRadialDim, modelViewKey, pickViewEnt, scaleLabel, sheetToAnn, textBox, type DimAnn, type DrawingOptions, type DrawingResult, type PlacedView, type ViewEnt, type ViewKey } from "./drawing";
 import { calloutLines, textWidth } from "./drawing-symbols";
 import { dimTextSize } from "./w27vykres/dim-look";
 import { segInBox } from "./drawing-overlaps";
@@ -170,6 +170,7 @@ export const viewToAgent = (q: Vec2): Vec2 => [q[0], -q[1]];
 export const agentToSheet = (H: number, p: Vec2): Vec2 => [p[0], H - p[1]];
 export const sheetToAgent = (H: number, q: Vec2): Vec2 => [q[0], H - q[1]];
 
+const ORTHO_VIEWS: ViewKey[] = ["front", "top", "left", "right", "back", "bottom"];
 /** Pohled výkresu podle odkazu (front…, section, model:<název>) – chyba se seznamem pohledů na listu. */
 export function findView(res: Pick<DrawingResult, "views">, o: Partial<DrawingOptions>, ref: string): PlacedView {
   let key = ref;
@@ -183,6 +184,9 @@ export function findView(res: Pick<DrawingResult, "views">, o: Partial<DrawingOp
   if (v) return v;
   const list = res.views.map((x) => NAME(x.key, o)).join(", ") || "—";
   if (ref === "iso") throw new Error(tr("izometrie nemá souřadnice pro značky a kóty – použijte pravoúhlý pohled ({0}) nebo místo na listu", list));
+  const add = ORTHO_VIEWS.includes(ref as ViewKey) ? res.views.filter((x) => ORTHO_VIEWS.includes(x.key as ViewKey)).map((x) => NAME(x.key, o)) : [];
+  // pohled, který list umí mít, jen je vypnutý: hláška rovnou řekne příkaz, který ho přidá
+  if (add.length) throw new Error(tr("pohled „{0}“ na listu není – pohledy: {1}; přidáte ho příkazem výkres pohledy {2}", NAME(ref, o), list, [...add, NAME(ref, o)].join(",")));
   throw new Error(tr("pohled „{0}“ na listu není – pohledy: {1}", ref.startsWith("model:") ? ref.slice(6) : NAME(ref, o), list));
 }
 
@@ -810,7 +814,7 @@ export function patchAnn(a: DrawingAnnotation, p: AnnPatch, scale = 1): DrawingA
         // pomocná kóta v závorce (ISO 129-1, vlna 24 R18): „(“ před hodnotou a „)“ za příponou; ne = závorky pryč
         const pre = (n.prefix ?? "").replace(/^\s*\(/, "");
         const suf = (n.suffix ?? "").replace(/\)\s*$/, "");
-        n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf) } as DimAnn;
+        n = { ...n, prefix: p.aux ? `(${pre}` : opt(pre), suffix: p.aux ? `${suf})` : opt(suf), ...(n.auto ? { paren: p.aux } : {}) } as DimAnn;
       }
       if (p.prefix !== undefined) n = { ...n, prefix: opt(p.prefix) } as DimAnn;
       if (p.places !== undefined) n = { ...n, places: p.places ?? undefined };

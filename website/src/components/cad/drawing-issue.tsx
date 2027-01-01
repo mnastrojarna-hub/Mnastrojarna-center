@@ -124,7 +124,7 @@ export function OutdatedBadge({ od }: { od: Outdated | null }) {
  * Seznam osiřelých kót (R15b): kóty, jejichž geometrie po změně modelu zanikla – zůstávají na listu červeně; u každé
  * „Připojit jinam“ (výběr nové geometrie nástrojem Kóta – id, tolerance a text zůstanou) a „Smazat“.
  */
-export function OrphanStrip({ items, picking, onAttach, onDelete }: { items: { id: string; ref: string; label: string; view: string }[]; picking?: string | null; onAttach: (id: string, ref: string) => void; onDelete: (id: string) => void }) {
+export function OrphanStrip({ items, picking, onAttach, onDelete }: { items: { id: string; ref: string; label: string; view: string; /** nejpravděpodobnější nová geometrie (w28hlaseni/reattach.ts) */ offer?: { label: string; apply: () => void } }[]; picking?: string | null; onAttach: (id: string, ref: string) => void; onDelete: (id: string) => void }) {
   if (!items.length) return null;
   return (
     <div data-drawing-orphans={items.length} className="flex shrink-0 flex-wrap items-center gap-2 border-b border-red-300 bg-red-50 px-3 py-1.5 text-[12px] text-red-900">
@@ -134,6 +134,11 @@ export function OrphanStrip({ items, picking, onAttach, onDelete }: { items: { i
         <span key={x.id} data-orphan={x.ref} className="flex items-center gap-1 rounded-md border border-red-300 bg-white px-1.5 py-0.5">
           <span className="font-mono text-[11.5px]">{x.ref} {x.label}</span>
           <span className="text-red-800/60">({x.view})</span>
+          {x.offer ? (
+            <button type="button" data-orphan-offer={x.ref} title={tr("nejbližší odpovídající geometrie v pohledu – hodnota bude z modelu, tolerance zůstane")} onClick={x.offer.apply} className="min-h-[28px] rounded bg-emerald-700 px-2 text-[11.5px] font-semibold text-white hover:bg-emerald-800">
+              {tr("Připojit k {0}", x.offer.label)}
+            </button>
+          ) : null}
           <button type="button" data-orphan-attach={x.ref} onClick={() => onAttach(x.id, x.ref)} className={cn("min-h-[28px] rounded bg-red-600 px-2 text-[11.5px] font-semibold text-white hover:bg-red-700", picking === x.id && "ring-2 ring-blue-400")}>
             {picking === x.id ? tr("vybírám…") : tr("Připojit jinam")}
           </button>

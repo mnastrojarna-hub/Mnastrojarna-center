@@ -5,6 +5,7 @@
  * ℹ `drawing.tol-nonfunctional` (přesná tolerance na rozměru, který není funkční). Stejné pro `výkres stav`, vyhodnocení
  * listu na konci bloku / běhu, export a okno výkresu.
  */
+import { holeSides } from "./w28hlaseni/hole-sides";
 import { tableDims } from "./w28vykresy2/profile-table";
 import { withoutEndThreads } from "./w28trubky/table";
 import { angSuggest } from "./dim-angles";
@@ -25,6 +26,8 @@ import { clearAutoOverlaps } from "./w26koty/auto-clear"; // Q26-02
 import { facesText } from "./dim-brep";
 import { setbackText } from "./dim-freeform";
 import { dimDupRank, dimDuplicates, dimSameMeaning } from "./drawing-dimdup";
+import { holeCallout } from "./drawing-dims";
+import { holeDrillD } from "./hole-spec";
 import { tr } from "./i18n";
 import { openChains } from "./w27vykres/open-chains";
 import { rowsOutside } from "./w27vykres/rows-outside";
@@ -33,6 +36,7 @@ import { lengthSuggestions } from "./w27vykres/angle-or-length";
 import { pcdSuggest } from "./w25drw6/pair-ring";
 import { CodedError } from "./engine/codes";
 import { uid, type CadDoc, type DrawingAnnotation, type DrawingDoc, type Vec2, type Vec3 } from "./types";
+import { bindAnchors } from "./drawing-anchors";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /** kontrola listu; sestava, 2D výkres a prázdný díl → null (kontrola zná jen díly z historie prvků) */
@@ -66,7 +70,8 @@ export function sheetDimCheck(doc: CadDoc, res: Pick<DrawingResult, "views" | "t
   const free = r.items.filter((q) => isMissing(q) && q.id.startsWith("cylpos:") && q.point);
   if (free.length) {
     const cc = centerCheck(res.views, anns, o);
-    for (const q of free) if (centerFixed(cc, res.views, q.point!)) {
+    // řada výřezů rovnoměrně na kružnici: samotné R neřekne, kde výřezy jsou – platí roztečná kružnice s počtem
+    for (const q of free) if (q.pcd?.n === undefined && centerFixed(cc, res.views, q.point!)) {
       q.status = "ok";
       delete q.why;
       r.pos.ok++;
@@ -375,24 +380,28 @@ export function suggestionAnn(res: DrawingResult, o: Partial<DrawingOptions>, it
     p2[k] = 2 * mid - dim.p1[k];
     wide = { ...dim, p2 };
   }
+  // šikmý závit: v pomocném pohledu je jen kružnice vrtáku – jmenovitý poloměr by ji v měřítku 1:1 minul (a `výkres auto` by zvolil
+  // list bez místa na pohled, který dokótovat vzápětí přidá)
+  if (wide.kind === "diameter" && wide.view.startsWith("aux:") && item.dim === "thread" && item.holes?.spec) wide = { ...wide, r: holeDrillD(item.holes.spec) / 2 };
   let ann = withGroupCount(item, makeManualDim(res, o, wide, dim.kind === "diameter" ? 8 : 10 + 7 * n).ann);
   // vlna 26 (V26-07): bod polohy díry se nesmí přichytit k cizímu vrcholu vedle (ústí šikmé díry na válci dalo 11,82 místo 12)
   if ((item.hole || ("raw" in dim && dim.raw)) && item.kind === "pos" && (dim.kind === "horizontal" || dim.kind === "vertical") && ann.type === "dim" && ann.kind === dim.kind) {
     const k = dim.kind === "horizontal" ? 0 : 1;
     const [p1, p2]: Vec2[] = [[dim.p1[0], -dim.p1[1]], [dim.p2[0], -dim.p2[1]]];
-    if (Math.abs(Math.abs(ann.b[k] - ann.a[k]) - Math.abs(p2[k] - p1[k])) > 0.005) ann = { ...ann, a: p1, b: p2, snap: ["", ""] } as DrawingAnnotation;
+    if (Math.abs(Math.abs(ann.b[k] - ann.a[k]) - Math.abs(p2[k] - p1[k])) > 0.005) ann = bindAnchors(res.views, { ...ann, a: p1, b: p2, snap: ["", ""] } as typeof ann); // i vazba na prvek podle nových bodů, ne podle přichycených
   }
   // Q26-01: slepá šikmá díra v pomocném pohledu – popis „Ø6 ↧15“ (hloubka se v pohledu podél osy jinak okótovat nedá)
-  if (dim.kind === "diameter" && dim.view.startsWith("aux:") && item.holes?.depth && ann.type === "dim" && ann.kind === "diameter") {
+  // šikmý závit má popis závitu: kružnice v pohledu je vrták, „Ø12,8 ↧19“ by závit zamlčelo a jeho popis pak odmítlo jako duplicitní
+  if (dim.kind === "diameter" && dim.view.startsWith("aux:") && (item.holes?.depth || item.dim === "thread") && item.holes && ann.type === "dim" && ann.kind === "diameter") {
     const s = res.views.find((v) => v.key === dim.view)?.s ?? 1;
     const [cx, cy] = ann.c;
     const tip: Vec2 = [cx + ann.r * Math.SQRT1_2, cy - ann.r * Math.SQRT1_2];
-    return { id: ann.id, view: dim.view, type: "callout", tip, at: [tip[0] + 8 / s, tip[1] - 8 / s], lines: [`${dimLabel(ann, 2 * ann.r)} ↧${fmtR(item.holes.depth)}`], circle: { c: ann.c, r: ann.r }, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
+    return { id: ann.id, view: dim.view, type: "callout", tip, at: [tip[0] + 8 / s, tip[1] - 8 / s], lines: item.holes.spec ? holeCallout(item.holes.spec, item.holes.n) : [`${dimLabel(ann, 2 * ann.r)} ↧${fmtR(item.holes.depth ?? 0)}`], circle: { c: ann.c, r: ann.r }, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
   }
   // C4: Ø válce z boku = délková kóta s předponou „Ø“ (počet kusů skupiny „2× Ø…“)
   if ("prefix" in dim && dim.prefix && ann.type === "dim") {
     const cnt = item.entity ? Number(/^(\d+)× /.exec(item.label)?.[1] ?? 1) : 1;
-    return { ...ann, prefix: `${cnt > 1 ? `${cnt}× ` : ""}${dim.prefix}` };
+    return { ...ann, prefix: `${cnt > 1 ? `${cnt}× ` : ""}${dim.prefix}`, ...("suffix" in dim && dim.suffix ? { suffix: dim.suffix } : {}) };
   }
   return ann;
 }
@@ -605,8 +614,8 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   if (!r) return { anns, added, failed: [], after: null };
   const passes = Math.max(1, opt.passes ?? 1);
   for (let pass = 0; pass < passes; pass++) {
-    const cur = r!;
-    const sug = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
+    const cur: DimCompleteResult = r!;
+    const sug: { item: DimReq; dim: DimSuggestion | null }[] = suggestionsFor(cur, doc, res.views, opt.which ?? "all").filter((x) => !failedM.has(x.item.id) && (!opt.only || opt.only(x.item, cur.items.indexOf(x.item) + 1)));
     if (!sug.length) break;
     // rozměr dutiny patří do řezu, kde jsou jeho hrany vidět; původní návrh zůstává v záloze
     const plain = new Map<DimSuggestion, DimSuggestion>();
@@ -660,7 +669,8 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
       const pcdT = item.kind === "pos" ? pcdSuggest(item.pcd, res.views, projQ) : null;
       // odvozený úhel (30,96°) s okrouhlými délkami: nejdřív délka, která ho určí, úhel až když nestačí
       const lens = item.byLen?.length ? lengthSuggestions(item, res.views) : [];
-      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : [...lens, ...tries0];
+      const sides = holeSides(item, res.views, anns, o);
+      const tries: DimSuggestion[] = pcdT ? [pcdT, ...tries0] : [...sides.tries, ...lens, ...tries0];
       const spare = plain.get(dim0);
       if (spare) tries.push(spare);
       // úhel: když v prvním pohledu rameno padne na cizí hranu (hustý věnec zubů), další pohled nebo řez
@@ -710,7 +720,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         // pomocná kóta „(10)“ z Chytrých kót, která je jedinou kótou rozměru, polohu neurčuje (R18a, OPP1-13) – dokótovat ji
         // převede na funkční (bez závorky, na jejím místě), místo aby hlásil duplicitu (tupý svar: tloušťka desky „(10)“)
         const auxSwap = !!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && isAuxDim(dup) && !/^\s*\(/.test(newPre);
-        const swap = auxSwap || (!!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && !/^\s*[ØM⌀(]/.test(dup.prefix ?? "") && /^\s*(?:\d+×\s*)?[Ø⌀]/.test(newPre));
+        const swap: boolean = auxSwap || (!!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && !/^\s*[ØM⌀(]/.test(dup.prefix ?? "") && /^\s*(?:\d+×\s*)?[Ø⌀]/.test(newPre)) || (item.shaft !== undefined && !!dup && dup.type === "dim" && (!!dup.auto || ours) && !dup.text && !/^\s*[M(]/.test(dup.prefix ?? ""));
         if (dup && !swap) {
           why ||= tr("navržená kóta by byla duplicitní (stejný rozměr v pohledu už je) – kontrola ji k položce nepřiřadila; zadejte kótu ručně");
           continue;
@@ -739,7 +749,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
           const { auto: _auto, placed: _placed, ...keep } = dup;
           void _auto;
           void _placed;
-          const suffix = auxSwap ? (keep.suffix ?? "").replace(/\)\s*$/, "") || undefined : keep.suffix;
+          const suffix = item.shaft ? item.shaft.suffix : auxSwap ? (keep.suffix ?? "").replace(/\)\s*$/, "") || undefined : keep.suffix;
           ann = { ...keep, id: ann.id, prefix: newPre || undefined, suffix, ...(ann.by ? { by: ann.by } : {}) } as DrawingAnnotation;
         }
         const next = cntUp ? anns.map((b) => (b === cntUp ? ann : b)) : [...anns.filter((b) => (!swap || b !== dup) && !xd.includes(b)), ann];
@@ -755,7 +765,7 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
         why = tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …");
       }
       if (!ok) {
-        failedM.set(item.id, { item, why: why || err || tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
+        failedM.set(item.id, { item, why: sides.why || why || err || tr("navržená kóta položku nesplnila (kontrola ji k ploše nepřiřadila) – zadejte ji nástrojem Kóta / výkres kóta …") });
         continue;
       }
       anns = ok.next;
@@ -842,8 +852,10 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
   if (r && (opt.which ?? "all") !== "size" && !opt.only) {
     const chainN = (l: readonly DrawingAnnotation[]) => dimRuleIssues(res.views, l, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).filter((q) => q.code === "drawing.dim-chain-closed").length;
     const tried = new Set<string>();
-    for (let guard = 0; guard < 12 && r; guard++) {
+    for (let guard = 0, most = 12; guard < most && r; guard++) {
       const cc = centerCheck(res.views, anns, o);
+      // lišta s řadou výřezů: každý střed smí chybět ve dvou osách
+      if (!guard) most = Math.min(80, Math.max(12, 2 * cc.items.length));
       const it = cc.items.find((x) => x.missing.some((m) => m !== "mark" && !tried.has(`${x.view}:${x.c[0].toFixed(3)}:${x.c[1].toFixed(3)}:${x.r.toFixed(3)}:${m}`)));
       if (!it) break;
       const m = it.missing.find((q) => q !== "mark" && !tried.has(`${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${it.r.toFixed(3)}:${q}`)) as "x" | "y";
@@ -865,9 +877,21 @@ export function fillDims(doc: CadDoc, res: DrawingResult, anns0: readonly Drawin
           if (next.some((b) => sameLinDim(b, ann)) || dimSameMeaning(res.views, next, ann).some((b) => !isAuxDim(b)) || (!inside && outsideFrame(res, ann))) return false;
           next.push(ann);
         }
-        const r2 = sheetDimCheck(doc, res, next, o);
+        let r2 = sheetDimCheck(doc, res, next, o);
         if (!r2 || missingItems(r2).length > missingItems(r!).length || r2.size.ok < r!.size.ok || r2.pos.ok < r!.pos.ok) return false;
-        if (centerCheck(res.views, next, o).ok <= cc.ok || chainN(next) > c0) return false;
+        const ok2 = centerCheck(res.views, next, o).ok;
+        if (ok2 <= cc.ok) return false;
+        if (chainN(next) > c0) {
+          // kóta středu uzavře řetězec (38 od kraje + 6 do kraje + celková 44): jedna z kót do závorky, střed zůstane určený
+          const ids = (l: readonly DrawingAnnotation[]) => dimRuleIssues(res.views, l, { agent: true, ...(o.dimFunctional ? { functional: o.dimFunctional } : {}) }).filter((q) => q.code === "drawing.dim-chain-closed").map((q) => q.ids);
+          const fr = openChains(res.views, next, { ...r2, overdet: [] }, (l) => (centerCheck(res.views, l, o).ok < ok2 ? null : sheetDimCheck(doc, res, l, o)), ids, new Set([...added, ...list].map((x) => x.ann.id)), (x) => missingItems(x).length);
+          if (chainN(fr.anns) > c0) return false;
+          const at = (id: string) => fr.made.find((b) => b.id === id);
+          for (const x of [...added, ...list]) x.ann = at(x.ann.id) ?? x.ann;
+          changedAux.push(...fr.made);
+          next.splice(0, next.length, ...fr.anns);
+          r2 = fr.r;
+        }
         anns = next;
         r = r2;
         list.forEach((x, q) => added.push({ item: { id: `center:${it.view}:${it.c[0].toFixed(3)}:${it.c[1].toFixed(3)}:${key}${q || ""}`, kind: "pos", status: "ok", label: x.label, source: tr("středy oblouků"), dim: "lin", value: x.value }, ann: x.ann }));

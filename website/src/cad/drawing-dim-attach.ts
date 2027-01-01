@@ -17,6 +17,7 @@ import { annLabel, annViewName, dimValue } from "./drawing-marks";
 import { deadFeatureDim, isStaleAuto } from "./w25drw5/stale-feature"; // vlna 25 kolo 14 (drw5): prvek kóty smazán
 import { annNos } from "./w25e/ann-ids"; // vlna 25 kolo 5: stálá id kót
 import { dimLabel } from "./drawing";
+import { reattachText } from "./w28hlaseni/reattach"; // AU28-09: nejpravděpodobnější nová geometrie s příkazem
 import { tr } from "./i18n";
 import type { DrawingAnnotation, Vec2 } from "./types";
 
@@ -158,14 +159,15 @@ function itemText(x: DimAttach, o?: Partial<DrawingOptions>): string {
 }
 
 /** text hlášení ⚠ drawing.dim-detached (null = všechny ruční kóty odpovídají geometrii) */
-export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOptions>): string | null {
+export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOptions>, views: readonly PlacedView[] = []): string | null {
   if (!list.length) return null;
   const items = list.slice(0, 6).map((x) => itemText(x, o)).join("; ") + (list.length > 6 ? tr("; a dalších {0}", list.length - 6) : "");
   const mv = list.find((x) => x.state === "moved");
   const gone = list.find((x) => x.state !== "moved" && x.why !== "unbound");
   const free = list.find((x) => x.why === "unbound");
   const fix = [
-    mv ? tr("přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)", attachRef(mv)) : "",
+    mv ? tr("nové hodnoty zkontrolujte a zapište (výkres přepočítat)") : "",
+    reattachText(views, list.filter((x) => x.state === "lost").map((x) => ({ ann: x.ann, ref: attachRef(x) }))),
     gone ? tr("kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})", attachRef(gone)) : "",
     free ? tr("úhlovou kótu vložte mezi dvě hrany nebo osy pohledu (výkres kóta úhel … místo {0}) nebo smažte (výkres smazat {0})", attachRef(free)) : "",
   ].filter(Boolean).join("; ");
@@ -178,7 +180,7 @@ export function dimAttachText(list: readonly DimAttach[], o?: Partial<DrawingOpt
 export function dimAttachIssue(views: PlacedView[], anns: readonly DrawingAnnotation[], o?: Partial<DrawingOptions>, sheetId?: string): DrawingIssue | null {
   const list = userDimAttach(views, anns);
   const stale = staleAutoAttach(views, anns, o);
-  const text = [dimAttachText(list, o), stale.text].filter(Boolean).join("; ");
+  const text = [dimAttachText(list, o, views), stale.text].filter(Boolean).join("; ");
   if (!text) return null;
   return { level: "warn", code: "drawing.dim-detached", kind: "dim-detached", text, ...(sheetId ? { sheetId } : {}), data: { dims: [...list.map((x) => ({ id: attachRef(x), state: x.state, was: x.was, now: x.now })), ...stale.items.map((x) => ({ id: x.ref, state: "stale" }))] } };
 }

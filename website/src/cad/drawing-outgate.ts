@@ -81,7 +81,7 @@ export async function openPoints(sheets: readonly GateSheet[], extra: readonly s
     // vlna 26 (M1, A18): i otevřený bod jmenuje kótu id listu a1…aN („čára kóty a5“, dřív vnitřní „fzzw1nb“, které výkres upravit nezná)
     const all = fullOverlaps(s.out);
     const ref = s.out.annRefs;
-    const ov = overlapIssueText(ref ? { ...all, hits: all.hits.map((h) => ({ ...h, what: h.what.replace(/\S+$/, (id) => ref[id] ?? id) })) } : all);
+    const ov = overlapIssueText(ref ? { ...all, hits: all.hits.map((h) => ({ ...h, what: h.what.replace(/(\S+)(?=$| × )/g, (id) => ref[id] ?? id) })) } : all);
     if (ov) out.push(at + tr("překryvy na listu: {0}", ov));
   }
   out.push(...extra);
