@@ -294,6 +294,7 @@ pneumatika přípojky => u:pneu-panel.tsx#Díly
 drak => g:airframe
 drak hmotnost => g:airframe
 drak celé => u:airframe-panel.tsx#Celé letadlo: i motory, soustavy a kabina
+drak celé; konstrukce 1 => u:airframe-panel.tsx#Konstrukce trupu a křídla
 součinitele => g:aero
 zatížení => g:wingload
 obvod => g:circuit

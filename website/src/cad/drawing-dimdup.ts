@@ -107,7 +107,8 @@ function calloutCircle(v: PlacedView, a: Extract<DrawingAnnotation, { type: "cal
   const val = Number(m[2].replace(",", "."));
   const rad = m[1] === "R";
   const r = rad ? val : val / 2;
-  const tol = Math.max(0.01, 2e-3 * r);
+  // LT28-20: u velkých poloměrů nejvýš 0,1 mm – R2859,2 a R2857,2 plechu síly 2 mm jsou dva rozměry
+  const tol = Math.max(0.01, Math.min(0.1, 2e-3 * r));
   // popis díry nese svou kružnici (Chytré kóty / dokótovat) – jen když má hodnotu popisu (zahloubení: první řádek = díra)
   if (a.circle && Math.abs(a.circle.r - r) <= tol) return { c: a.circle.c, r: a.circle.r, rad };
   // nejbližší poloměr: u velkých průměrů (Ø726 a Ø726,8) vyhoví toleranci i sousední kružnice (MO28-22)
@@ -231,7 +232,9 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     const c = v ? calloutCircle(v, a) : null;
     // stejné díry rovnoměrně na dvou roztečných kružnicích (20× Ø18 a 12× Ø18) jsou dvě skupiny – popis patří své kružnici
     const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : "";
-    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`);
+    // LT28-20: 10× Ø4,9 a 2× Ø4,9 jsou dvě skupiny nýtových děr; popis bez počtu se porovná podle kružnice
+    const many = /^\s*(\d+)× /.exec(a.lines[0] ?? "")?.[1];
+    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}${many && c ? `#${many}` : ""}`);
     if (v && c) {
       keys.push(...circleKeys(v, c, !c.rad));
       if (c.rad) keys.push(...torusKeys(views, v, c));

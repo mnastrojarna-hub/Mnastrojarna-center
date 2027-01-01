@@ -1119,14 +1119,16 @@ function findArc(v: PV, c: Vec2, rad: number): { mid: Vec2; out: Vec2 } | null {
   let best: Extract<ViewEnt, { t: "arc" }> | null = null;
   let bd = Infinity;
   for (const e of v.ents ?? []) {
-    if (e.t !== "arc" || e.hidden || Math.abs(e.r - rad) > 0.02 + 0.01 * rad) continue;
-    const dd = Math.hypot(e.c[0] - c[0], e.c[1] - c[1]);
+    // LT28-20: u velkých poloměrů nejvýš 0,5 mm – R2857,2 pásnice dřív dostal šipku na R2859,2 stojiny
+    const dr = Math.abs(e.r - rad);
+    if (e.t !== "arc" || e.hidden || dr > Math.min(0.5, 0.02 + 0.01 * rad)) continue;
+    const dd = Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) + dr;
     if (dd < bd) {
       bd = dd;
       best = e;
     }
   }
-  if (!best || bd > Math.max(0.05, 0.05 * rad) + 0.02) return null;
+  if (!best || bd > Math.max(0.05, 0.05 * rad) + 0.52) return null;
   const a = best.a0 + best.da / 2;
   const out: Vec2 = [Math.cos(a), Math.sin(a)];
   return { mid: [best.c[0] + best.r * out[0], best.c[1] + best.r * out[1]], out };
