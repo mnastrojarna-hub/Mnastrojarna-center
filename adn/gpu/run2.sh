@@ -1,0 +1,82 @@
+#!/bin/bash
+# Series G1b on one rented card: the toy worlds in depth and on several draws, and the two public models of the
+# same size (one pre-trained with a memory of facts, one without).  docs/15-adn-r-vyzkumna-vetev.md, chapters 3, 4, 6.
+#
+#   bash run2.sh WORK_DIR        (world.py, world2.py, net.py and twins.py lie next to this script)
+#
+# Every run writes NAME.json when it is finished and is skipped when that file exists, so the script can be started
+# again after a stop.  G1B_SMALL=1: everything tiny, to try the script on a processor.
+W=${1:?work dir}; CODE=$(dirname "$(readlink -f "$0")"); mkdir -p $W/w1 $W/w2; cd $W
+command -v python > /dev/null || ln -s "$(command -v python3)" /usr/local/bin/python
+NEED='transformers>=4.45 pandas sentencepiece protobuf huggingface_hub accelerate'
+if ! python -c "import transformers, pandas, sentencepiece" 2> /dev/null; then
+  python -m pip install -q -U $NEED || python -m pip install -q -U --break-system-packages $NEED
+fi
+python -c "import torch; print('card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
+export THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
+JOBS=${JOBS:-$(( $(nproc) > 8 ? 8 : $(nproc) ))}; echo "runs side by side: $JOBS"
+
+if [ -n "${G1B_SMALL:-}" ]; then
+  WORLDS="0"; SIZES="24 32"; Q2=0.2; W2="things=2000 rules=20"; SEEDS="0"; NOISES="0.0 0.2"; Q1=0.2; W1="main=300 middle=300 side=2000 new=300"
+  TWINS=${TWINS:-}; TW="steps=4 batch=2 test=50"; TWSEEDS="0"
+else
+  WORLDS="0 1 2"; SIZES="24 32 48 64 96 128"; Q2=32; W2=""; SEEDS="0 1 2"; NOISES="0.0 0.05 0.1 0.2 0.4 0.6"; Q1=8; W1="main=5000 middle=5000 side=200000 new=5000"
+  TWINS="kilian-group/Standard-llama2-382M kilian-group/LMLM-llama2-382M kilian-group/Standard-llama2-176M kilian-group/LMLM-llama2-176M"; TW=""; TWSEEDS="0 1 2"
+fi
+
+say() { echo "$(date -u +%H:%M) $*"; }
+# one run in the background, at most $JOBS at once; a run that fails is reported and the series goes on
+go() { local out=$1 name=$2; shift 2; [ -f $out/$name.json ] && return
+  while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done
+  ( "$@" > $out/$name.out 2>&1 || echo "$(date -u +%H:%M) FAILED $name: $(tail -1 $out/$name.out | cut -c1-200)" ) & }
+
+# 0. a two-minute trial: one tiny run of each script on this machine
+say "start trial"
+python $CODE/world2.py train $W trial2 things=2000 rules=20 questions=0.1 d=32 > trial2.out 2>&1
+python $CODE/world.py train $W trial1 main=300 middle=300 side=2000 new=300 questions=0.1 > trial1.out 2>&1
+if [ -f trial1.json ] && [ -f trial2.json ]; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -5 trial1.out trial2.out; exit 1; fi
+
+# 1. the world of rules (new element 4): six sizes, with and without the memory, three draws of the world; then the
+#    same with a memory that cannot be trusted (half of the records are guesses)
+say "start rules"
+for w in $WORLDS; do for d in $SIZES; do
+  for m in 1 0; do go w2 a_d${d}_m${m}_w${w} python $CODE/world2.py train w2 a_d${d}_m${m}_w${w} memory=$m d=$d world=$w questions=$Q2 $W2; done
+  go w2 u_d${d}_m1_w${w} python $CODE/world2.py train w2 u_d${d}_m1_w${w} memory=1 hard=0.5 d=$d world=$w questions=$Q2 $W2
+done; done; wait
+for w in $WORLDS; do
+  names=$(cd w2 && ls a_d*_w${w}.json u_d*_w${w}.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
+  [ -n "$names" ] && python $CODE/world2.py table w2 rules_w${w}.csv $names > rules_w${w}.out 2>&1
+done
+touch rules.done; say "done rules"
+
+# 2. the world of facts (new element 2): how strongly the memory is disturbed during training (the opponent's row),
+#    the targeted clashes, three orders of training; then the life of the memory with evaluators on each of them
+say "start facts"
+for s in $SEEDS; do
+  go w1 b0_s$s python $CODE/world.py train w1 b0_s$s memory=0 changes=1 seed=$s questions=$Q1 $W1
+  for n in $NOISES; do go w1 n${n}_s$s python $CODE/world.py train w1 n${n}_s$s memory=1 changes=1 noise=$n seed=$s questions=$Q1 $W1; done
+  go w1 c0.1_s$s python $CODE/world.py train w1 c0.1_s$s memory=1 changes=1 clash=0.1 seed=$s questions=$Q1 $W1
+  go w1 n0.2c0.1_s$s python $CODE/world.py train w1 n0.2c0.1_s$s memory=1 changes=1 noise=0.2 clash=0.1 seed=$s questions=$Q1 $W1
+done; wait
+for s in $SEEDS; do
+  names=$(cd w1 && ls n*_s$s.json c*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
+  [ -f w1/b0_s$s.json ] && python $CODE/world.py table w1 $W/facts_s$s.csv b0_s$s $names > facts_s$s.out 2>&1
+  for n in $names; do for a in "" "together=0.5" "cap=0.97" "teach=0.5 cap=0.97"; do
+    python $CODE/world.py life w1 $n $W/life_s$s.csv seed=$s $a >> life_s$s.out 2>&1
+  done; done
+done
+touch facts.done; say "done facts"
+
+# 3. the two public models of the same size (new element 4, part B)
+say "start twins"
+JOBS=2
+for m in $TWINS; do for s in $TWSEEDS; do
+  name=tw_$(basename $m | tr -c 'A-Za-z0-9\n' '_')_s$s
+  go $W $name python $CODE/twins.py run $W $name $m seed=$s $TW
+done; done; wait
+names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
+[ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
+touch twins.done; say "done twins"
+
+echo "=== G1B RESULTS BEGIN ==="; for f in rules_w*.csv facts_s*.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
+say "series finished"

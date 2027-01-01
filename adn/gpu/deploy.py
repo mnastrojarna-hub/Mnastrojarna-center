@@ -20,15 +20,20 @@ stops the machine by itself when it is done and the results were copied, and not
 import base64, gzip, json, os, subprocess, sys, time, urllib.error, urllib.request, uuid
 
 API = os.environ.get("G1_API", "https://api.runpod.io/v2")      # G1_API: a stand-in for tests
-NAME = "adn-g1"
+SERIES = os.environ.get("G1_SERIES", "g1")          # g1: the first series; g1b: the toy worlds in depth and the two public models
+NAME = "adn-" + SERIES
+# what a series downloads from the repository (the first file is the script that is started) and which results are copied
+PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
+        "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json")}
+FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
-WORK = "/workspace/g1"
+WORK, LOG = "/workspace/" + SERIES, f"/workspace/{SERIES}.out"
 PREFER = ["RTX 4090", "RTX 5090", "L40S", "RTX 6000 Ada", "RTX A6000", "A40", "RTX 3090", "RTX A5000"]   # 24 GB or more
 # exact names from the provider's list of cards (docs.runpod.io/references/gpu-types), for a key that may not read the catalogue
 KNOWN = [("NVIDIA GeForce RTX 4090", 24), ("NVIDIA GeForce RTX 5090", 32), ("NVIDIA L40S", 48), ("NVIDIA RTX 6000 Ada Generation", 48),
          ("NVIDIA RTX A6000", 48), ("NVIDIA A40", 48), ("NVIDIA GeForce RTX 3090", 24), ("NVIDIA RTX A5000", 24)]
-STATE = os.environ.get("G1_STATE", "g1_state")
+STATE = os.environ.get("G1_STATE", f"{SERIES}_state")
 LEASE = 1.0         # hours: the automatic stop set at creation, replaced by the full time once the series runs
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
@@ -151,11 +156,11 @@ STARTER = r"""
 set -u
 mkdir -p %(work)s /workspace/code && cd /workspace/code
 get() { if command -v curl > /dev/null; then curl -fsSL --retry 5 -o "$2" "$1"; else python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" "$1" "$2"; fi; }
-for f in g1.py run.sh; do get https://raw.githubusercontent.com/%(repo)s/%(commit)s/adn/gpu/$f $f || exit 1; done
-echo "code at commit %(commit)s: $(sha256sum g1.py run.sh | cut -c1-16 | tr '\n' ' ')"
+for f in %(files)s; do get https://raw.githubusercontent.com/%(repo)s/%(commit)s/$f $(basename $f) || exit 1; done
+echo "code at commit %(commit)s: $(sha256sum %(names)s | cut -c1-16 | tr '\n' ' ')"
 cat > /workspace/code/whole.sh <<'EOS'
 #!/bin/bash
-bash /workspace/code/run.sh %(work)s; echo "run.sh ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
+bash /workspace/code/%(script)s %(work)s; echo "%(script)s ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
 for i in $(seq 1 540); do [ -f %(work)s/picked_up ] && break; sleep 10; done
 echo "stopping this machine (results copied: $([ -f %(work)s/picked_up ] && echo yes || echo no))"
 if command -v curl > /dev/null; then
@@ -165,7 +170,7 @@ else
   python3 -c "import os, urllib.request as u; print(u.urlopen(u.Request('https://api.runpod.io/v2/pods/' + os.environ['RUNPOD_POD_ID'] + '/action', data=b'{\"action\":\"stop\"}', headers={'Authorization': 'Bearer ' + os.environ['RUNPOD_API_KEY'], 'Content-Type': 'application/json'}), timeout=60).read()[:300])"
 fi
 EOS
-nohup setsid bash /workspace/code/whole.sh > /workspace/g1.out 2>&1 < /dev/null &
+nohup setsid bash /workspace/code/whole.sh > %(log)s 2>&1 < /dev/null &
 echo started
 """
 
@@ -176,8 +181,9 @@ def up(args):
     have = pods()
     if have: raise SystemExit(f"a machine named {NAME} already exists: {have[0]['id']} ({have[0]['status']}). Use status, or down yes.")
     commit = o["commit"] or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/adn/gpu/g1.py", timeout=30).status != 200:
-        raise SystemExit("the commit is not on GitHub yet - push first")
+    for f in FILES:  # the machine takes the code from GitHub at exactly this commit
+        try: urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/{f}", timeout=30)
+        except urllib.error.HTTPError as e: raise SystemExit(f"{f} at commit {commit[:8]} is not on GitHub ({e.code}) - push first")
     money = balance()
     missing = [m for m in probe() if m != "read the catalogue of cards"]
     if missing: raise SystemExit(f"the key lacks the right to: {', '.join(missing)}. Nothing was created. A key with all permissions is needed.")
@@ -205,7 +211,7 @@ def up(args):
         call("DELETE", f"/pods/{made['id']}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state)
     if not pod: raise SystemExit("no machine could be created")
     print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
-    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
+    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit, log=LOG, files=" ".join(FILES), names=" ".join(os.path.basename(f) for f in FILES), script=os.path.basename(FILES[0])), seconds=25).strip())
     state["started"] = stamp(0); save(state)
     # the series runs: the lease is replaced by the full time
     status, d = call("PATCH", f"/pods/{pod}", {"stopAt": stamp(o["hours"])}, ok=None)
@@ -234,9 +240,9 @@ def ready(pod, wait=1500):
 
 
 LOOK = rf"""
-cd {WORK} 2>/dev/null || {{ echo "no results folder yet"; tail -5 /workspace/g1.out; exit 0; }}
+cd {WORK} 2>/dev/null || {{ echo "no results folder yet"; tail -5 {LOG}; exit 0; }}
 echo "== done: $(ls *.done 2>/dev/null | sed 's/.done//' | tr '\n' ' ')"
-echo "== main log:"; tail -n 12 /workspace/g1.out
+echo "== main log:"; tail -n 12 {LOG}
 now=$(ls -t *.log 2>/dev/null | head -1); [ -n "$now" ] && {{ echo "== $now:"; tail -n 3 "$now" | cut -c1-300; }}
 echo "== card: $(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader)"
 echo "== disk: $(df -h /workspace | tail -1)"
@@ -267,7 +273,7 @@ def fetch(pod, path):
 def pull(args):
     state = load(); pod = machine(state)
     out = f"{STATE}/results"; os.makedirs(out, exist_ok=True)
-    listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' res_*.json g1.csv *.log /workspace/g1.out 2>/dev/null; true")
+    listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' {COPY} {LOG} 2>/dev/null; true")
     fetched, new = state.setdefault("fetched", {}), []
     for line in listing.splitlines():
         name, size, changed = line.rsplit(" ", 2)

@@ -33,7 +33,7 @@ stand_ins = {
     "curl": f'''#!/bin/bash
 out=""; url=""; while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift;; http*) url="$1";; esac; shift; done
 case "$url" in
-  *raw.githubusercontent.com*run.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+  *raw.githubusercontent.com*run.sh|*raw.githubusercontent.com*run2.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'head -c 2300000 /dev/urandom | base64 > res_big_tiers.json; echo "{{}}" > res_small.json; touch tune_big.done; echo "line" > tune_big.log' \\
      'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
   *raw.githubusercontent.com*) echo "print(1)" > "$out";;
@@ -180,6 +180,15 @@ last = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
 must(len(last) == 1 and last[0]["gpu"]["id"] == "NVIDIA GeForce RTX 4090" and last[0]["cloud"] == "COMMUNITY" and "the series is running" in out,
      "with a key that may not read the catalogue, the series still starts on the first known card")
 deploy("down", "yes", "force")
+# fourth scenario: the second series (its own machine name, its own list of files, its own results)
+narrow[0] = False; env["G1_STATE"] = f"{box}/state4"; env["G1_SERIES"] = "g1b"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+out = deploy("up"); time.sleep(3); got = deploy("pull")
+last = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
+code = set(os.listdir(f"{box}/workspace/code"))
+must(len(last) == 1 and last[0]["name"] == "adn-g1b" and {"run2.sh", "twins.py", "world.py", "world2.py", "net.py"} <= code and "the series is running" in out
+     and os.path.exists(f"{box}/state4/results/g1.csv") and os.path.exists(f"{box}/state4/results/res_small.json") and os.path.exists(f"{box}/state4/results/g1b.out"),
+     "the second series runs under its own machine name, downloads its own files, and its results are copied")
+deploy("down", "yes", "force"); env.pop("G1_SERIES")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
 sys.exit(1 if failures else 0)

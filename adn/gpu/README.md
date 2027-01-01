@@ -48,6 +48,8 @@ Pojistky proti utrácení:
 - Stroj se zakládá s časem automatického zastavení za 1 hodinu. Teprve když na něm série opravdu běží, posune se
   zastavení na plnou dobu (výchozí 20 hodin). Zastaví ho poskytovatel sám, i kdyby relace, která ho řídí, přestala
   existovat.
+- Druhá série (G1b: umělé světy do hloubky a dva veřejné modely stejné velikosti) se spouští stejnými příkazy
+  s `G1_SERIES=g1b` před nimi. Má vlastní stroj (`adn-g1b`), vlastní složku stavu a skript [run2.sh](run2.sh).
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Když klíč nesmí číst nabídku karet, zkoušejí se známé karty v pevném pořadí a cena se kontroluje hned po založení;
   dražší stroj se okamžitě smaže.
@@ -60,6 +62,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 20 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 21 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

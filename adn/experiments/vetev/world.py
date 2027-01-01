@@ -21,6 +21,8 @@ of certainty: one number per answer, learned with the network from whether its o
         keys: memory (1 = the network sees the record, 0 = never)   changes (1 / 0)   questions (millions asked)
               noise (share of training questions where the memory returns something else than the fact's own
               record: nothing, or a record of a freshly drawn layer, true as often as that layer is; default 0)
+              clash (share of training questions where the memory shows a wrong guess of layer 3, whatever the
+              fact's own record is; default 0)
               main middle side new (numbers of facts)   d layers heads hidden groups active table   batch lr seed
               (the network is net.py's)
         a stopped run continues from OUT_DIR/NAME.ckpt
@@ -65,7 +67,8 @@ TRUE = np.array([0.0, 1.0, 0.9, 0.6])  # how often a record of layer 1, 2, 3 hol
 SHARE = [0.3, 0.3, 0.2, 0.2]  # facts with no record, with a record of layer 1, 2, 3
 MOVED, MIX = 0.3, ("main", "middle", "side", "new")
 WEIGHT = (25.0, 6.0, 1.0)  # how much more often a main, middle and side fact is asked
-DEFAULT = dict(noise=0.0, memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
+DEVICE = "cuda" if t.cuda.is_available() else "cpu"
+DEFAULT = dict(noise=0.0, clash=0.0, memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
 
 
 class World:
@@ -88,7 +91,7 @@ class World:
         self.weight = np.r_[np.full(MAIN, WEIGHT[0]), np.full(MIDDLE, WEIGHT[1]), np.full(SIDE, WEIGHT[2])]
         self.weight /= self.weight.sum()
 
-    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None, noise=0.0, rng=None):
+    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None, noise=0.0, rng=None, clash=0.0):
         late = (progress >= self.change_at[ids]).astype(int)
         truth = self.truth[late, ids] if truth is None else truth
         record = self.record[late, ids] if record is None else record
@@ -101,6 +104,11 @@ class World:
             wrong = (truth + rng.integers(1, VALUES, truth.shape)) % VALUES
             tier = np.where(other, drawn, tier)
             record = np.where(other[:, None], np.where(good[:, None], truth, wrong), record)
+        if clash > 0:  # in this share of the questions the memory shows a wrong guess (layer 3): the network meets
+            # its own knowledge against the memory on purpose (the opponent's targeted group, 1. 1. 2027)
+            hit = rng.random(len(ids)) < clash
+            tier = np.where(hit, 3, tier)
+            record = np.where(hit[:, None], (truth + rng.integers(1, VALUES, truth.shape)) % VALUES, record)
         has = (tier > 0) & bool(memory)
         seq = np.empty((len(ids), LENGTH), np.int64)
         seq[:, 0], seq[:, 1], seq[:, 2:5] = FIELD + self.rel[ids] // 2, REL + self.rel[ids], self.name[ids]
@@ -127,7 +135,7 @@ class World:
 def make(c):
     net.VOCAB, net.CTX = VOCAB, LENGTH - 1
     t.manual_seed(c["seed"])
-    return net.Net(c), nn.Linear(c["d"], 1)
+    return net.Net(c).to(DEVICE), nn.Linear(c["d"], 1).to(DEVICE)
 
 
 @t.no_grad()
@@ -135,14 +143,14 @@ def answer(model, head, seq):
     """greedy answer (two pieces, as numbers 0..255) and the coefficient of certainty"""
     out, sure = [], []
     for a in range(0, len(seq), 2048):
-        x = t.from_numpy(seq[a : a + 2048, :10]).clone()
+        x = t.from_numpy(seq[a : a + 2048, :10]).clone().to(DEVICE)
         w = model.words.get()
         h = model.hidden(x, w)
         first = (h[:, 8] @ w.T).argmax(-1)
         x[:, 9] = first
         second = (model.hidden(x, w)[:, 9] @ w.T).argmax(-1)
-        out.append(t.stack([first, second], 1).numpy() - NAMES)
-        sure.append(t.sigmoid(head(h[:, 8])).squeeze(1).numpy())
+        out.append(t.stack([first, second], 1).cpu().numpy() - NAMES)
+        sure.append(t.sigmoid(head(h[:, 8])).squeeze(1).cpu().numpy())
     return np.concatenate(out), np.concatenate(sure)
 
 
@@ -165,7 +173,7 @@ def train(out, name, args):
         for m in model.mats():
             m.fit()
     if os.path.exists(keep):
-        saved = t.load(keep)
+        saved = t.load(keep, map_location=DEVICE)
         model.load_state_dict(saved["state"]), head.load_state_dict(saved["head"]), opt.load_state_dict(saved["opt"])
         first, spent, curve = saved["step"], saved["seconds"], saved["curve"]
     began = time.time() - spent
@@ -182,7 +190,7 @@ def train(out, name, args):
         for group in opt.param_groups:
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
-        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"], noise=c["noise"], rng=rng))
+        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"], noise=c["noise"], rng=rng, clash=c["clash"])).to(DEVICE)
         w = model.words.get()
         h = model.hidden(seq[:, :10], w)
         logits = h[:, 8:10] @ w.T
@@ -301,7 +309,7 @@ def life(out, name, csv, args):
     for a in args:
         k, v = a.split("=")
         c[k] = type(c[k])(v)
-    saved = t.load(f"{out}/{name}.pt")
+    saved = t.load(f"{out}/{name}.pt", map_location=DEVICE)
     world, (model, head) = World(saved["config"]), make(saved["config"])
     for m, on in zip(model.mats(), saved["on"]):
         m.on = on

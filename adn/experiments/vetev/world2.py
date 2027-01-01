@@ -232,7 +232,7 @@ def controls(c):
     world, steps = World(c), int(c["questions"] * 1e6 / c["batch"])
     seen_pair = np.zeros((world.E, world.R), bool)
     cell = np.zeros((world.R, V, V), bool)  # which cells of the rule tables an example has shown
-    two = {}
+    two = []  # the questions with two steps that were asked (thing, rule, rule), as one number each
     for step in range(steps):
         kind, e, r1, r2, attr, _, _ = world.draw(np.random.default_rng([c["seed"] + 1, step]), c["batch"])
         a, b = world.fact[e, 0], world.fact[e, 1]
@@ -241,8 +241,8 @@ def controls(c):
         cell[r1[one], a[one], b[one]] = True
         d1 = world.table[r1[both], a[both], b[both]]
         cell[r2[both], d1, b[both]] = True
-        for key in (e[both].astype(np.int64) * world.R + r1[both]) * world.R + r2[both]:
-            two[int(key)] = True
+        two.append((e[both].astype(np.int64) * world.R + r1[both]) * world.R + r2[both])
+    two = np.unique(np.concatenate(two))
     rows = []
     for name in ("exact_table", "rule_table"):
         row = dict(name=name, memory=1, hard=c["hard"], world=c["world"], questions=c["questions"], weights=0)
@@ -251,7 +251,7 @@ def controls(c):
             if s["kind"][0] == 0:  # a fact: both programs keep every fact they were shown, and the memory has it too
                 ok = np.ones(len(a), bool)
             elif name == "exact_table":  # knows an answer only when this very question was asked before
-                ok = seen_pair[s["e"], s["r1"]] if s["kind"][0] == 1 else np.array([int((int(x) * world.R + int(y)) * world.R + int(z)) in two for x, y, z in zip(s["e"], s["r1"], s["r2"])])
+                ok = seen_pair[s["e"], s["r1"]] if s["kind"][0] == 1 else np.isin((s["e"].astype(np.int64) * world.R + s["r1"]) * world.R + s["r2"], two)
             else:  # knows the build of the world: the answer follows when the needed cells were shown
                 ok = cell[s["r1"], a, b]
                 if s["kind"][0] == 2:
