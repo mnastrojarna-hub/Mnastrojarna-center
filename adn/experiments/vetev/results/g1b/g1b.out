@@ -1,0 +1,5 @@
+card: NVIDIA A40
+processors: 96, runs side by side: 8
+14:17 start trial
+14:17 trial passed
+14:17 start rules
