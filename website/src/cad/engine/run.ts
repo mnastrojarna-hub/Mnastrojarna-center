@@ -54,6 +54,7 @@ import { MAX_DEPTH } from "../assembly";
 import { massSig } from "../mass-model";
 import type { Workspace } from "./workspace";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { gatedHost, RestrictedError } from "../w28omezeni/gate";
 
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
 export type RunHooks = {
@@ -95,6 +96,7 @@ const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
 function errorCode(e: unknown): Code {
   if (e instanceof CodedError) return e.code;
   if (e instanceof OutPathError) return "out.path";
+  if (e instanceof RestrictedError) return "share.restricted";
   if (e instanceof MissingInputError) return "file.missing";
   return "op.failed";
 }
@@ -113,7 +115,8 @@ export async function runScript(ws: Workspace, text: string, host: EngineHost, o
  * Smyčka běhu do daného reportu (CLI k němu pak přidá závěrečné souhrny a výstupy – cli/job.ts). Vrací text konzole.
  * Výjimky obsluh se nepolykají tiše: každá je ✗ s kódem na řádku operace; zrušený výpočet (tlačítko Zrušit) ukončí běh.
  */
-export async function runInto(ws: Workspace, text: string, host: EngineHost, rb: ReportBuilder, o: EngineRunOptions = {}): Promise<string> {
+export async function runInto(ws: Workspace, text: string, host0: EngineHost, rb: ReportBuilder, o: EngineRunOptions = {}): Promise<string> {
+  const host = gatedHost(host0); // soubory jen s právem omezeného odkazu (SO28)
   ws.beginRun?.();
   if (o.resumeAt) await (await import("../w26pohyb/continue-ws")).restorePoint(ws, o.resumeAt);
   // vlna 23, kolo 5 (bypass-F5): pravidla textu výkresu vidí ostatní dokumenty běhu („druhý výkres téhož dílu“ MN-1-B)

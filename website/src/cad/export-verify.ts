@@ -314,7 +314,7 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
   if (!body) throw new Error(tr("Model je prázdný."));
   // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
   let modelStats = shapeStats(body, true, full, exactMax);
-  if (modelStats.validExact === false && exactSound(body).valid) {
+  if (modelStats.validExact === false && (await exactSound(body)).valid) {
     const sound = soundOf(body);
     if (sound) {
       free(body);

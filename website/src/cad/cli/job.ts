@@ -54,6 +54,7 @@ import { opLabel, runInto } from "../engine/run";
 import { docSummaries, pickMain, summarize, workspaceDocs, type DocItem } from "../engine/run-summary";
 import { verifyKeyOf } from "../engine/verify";
 import { hostAssets, setHostAssets } from "../host-assets";
+import { allowed, gatedHost, refreshGate, RestrictedError, setGate } from "../w28omezeni/gate";
 import { selfStoreBase } from "../share";
 import { asmDocNotes, hasDrawings, sheetCacheScope, writeDocFormat } from "../engine/files";
 import { drawingMemoScope, sameSheetFinding } from "../engine/sheet-eval";
@@ -79,6 +80,7 @@ import { withAsmWorkers } from "../w26vykon/asm-jobs";
 import { cliWorkers } from "./part-worker";
 import { makeKernelClient, type KernelClient } from "../kernel-client";
 import { inProcessTransport, type InProcessTransport } from "../kernel-inprocess";
+import { installSentLinks } from "../w28omezeni/sent-cli";
 import { installCloud, withCloud, type CloudInit } from "../w26cloud/cli";
 import { fsLiteCache, fsSource, withLiteCache } from "../w26vykon/lite-fs";
 import { memRelief, type MemRelief } from "../w25gui18/mem-relief";
@@ -415,6 +417,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
         if (e instanceof OutPathError) rb.code("out.path", { doc: it.doc.name, args: [e.fileName] });
         // chybějící písma PDF / textu modelu (hostitel bez složky fonts) – ✗ host.fonts, ne obecná chyba (5.2 č. 36)
         else if (/Písmo se nenačetlo|font|fonts\//i.test(errText(e))) rb.code("host.fonts", { doc: it.doc.name });
+        else if (e instanceof RestrictedError) rb.code("share.restricted", { doc: it.doc.name, args: [e.message] });
         else rb.code("op.failed", { doc: it.doc.name, args: [`${fmt}: ${errText(e)}`] });
       }
       hooks.opEnd(null, `out:${fmt}`, Date.now() - t1);
@@ -447,7 +450,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
         rb.measure(null, "link", shareLinkKv(share, content), { doc, data: share });
       }
     } catch (e) {
-      rb.code("share.rejected", { doc: mainItem.doc.name, args: [errText(e)] });
+      rb.code(e instanceof RestrictedError ? "share.restricted" : "share.rejected", { doc: mainItem.doc.name, args: [errText(e)] });
     }
     hooks.opEnd(null, "share", Date.now() - t1);
     if (strictStop(rb, rb.entries.slice(beforeShare), strict)) {
@@ -460,6 +463,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     hooks.opStart(null, "out:write");
     await staging.flush((e, f) => {
       if (e instanceof OutPathError) rb.code("out.path", { doc: f.doc, args: [e.fileName] });
+      else if (e instanceof RestrictedError) rb.code("share.restricted", { doc: f.doc, args: [e.message] });
       else rb.code("op.failed", { doc: f.doc, args: [`${f.format}: ${errText(e)}`] });
     });
     hooks.opEnd(null, "out:write", Date.now() - t1);
@@ -555,11 +559,14 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   if (req.resume) {
     try {
       st.ws = loadWorkspace(req.resume);
+      setGate(null); // uložená relace omezený odkaz nikdy nenese (SO28)
     } catch (e) {
       post({ t: "failed", id, error: tr("relaci nelze načíst: {0}", errText(e)) });
       return;
     }
   }
+  if (!st.ws) setGate(null);
+  await refreshGate(); // práva mohl majitel od minulého běhu změnit
   const ws = (st.ws ??= new MemoryWorkspace());
   let sink: FileSink & { written?: OutFile[] };
   let mem: MemoryFiles | null = null;
@@ -573,7 +580,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   const writtenList = () => (mem ? [...mem.files.values()].map((x) => x.file) : ((sink as CliFileSink).written ?? []));
   const inputs = req.inputs.kind === "dirs" ? new CliFileSource(req.inputs.roots, req.inputs.explicit) : memoryFileSource(req.inputs.files);
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
-  const host: EngineHost = { kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }; // kolo 18: předloha PDF i v CLI
+  const host: EngineHost = gatedHost<OutWrite, OutFile, EngineHost>({ kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }); // kolo 18: předloha PDF i v CLI
   let calcAt = 0;
   host.calc = (op, part) => {
     if (Date.now() - calcAt < 1000) return;
@@ -653,7 +660,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     }
   }
   // kolo 16 (CLI16-03): snímek relace pro přerušení / limit (jen CLI se složkou a relací)
-  const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => post({ t: "snap", id, ...x })) : null;
+  const snap = req.out.kind === "dir" && req.saveSession && !req.live ? snapshotter(ws, req.script, () => rb.entries, (x) => void (allowed("save") && post({ t: "snap", id, ...x }))) : null;
   const relief = st.relief; // kolo 18 gui (bod 4): úklid V8 po růstu haldy WASM – replicad pak smaže mrtvé objekty OCCT
   // vlna 26 N20-06: kontrolní body pro `--continue` (stav před chybným řádkem)
   const cont = snap && req.out.kind === "dir" ? await runPoints(req, ws, rb, req.out.dir, () => !!st.crashed) : null;
@@ -716,7 +723,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (main.ts finishOutput)
     // vlna 25 kolo 4: STOP relaci nemění (cli/session-atomic.ts) – ℹ do protokolu ještě před uzavřením
     await cont?.done();
-    const session = sessionAfterRun(rb, req.saveSession, req.resume, () => ws.save(), !!req.lives);
+    const session = sessionAfterRun(rb, req.saveSession && allowed("save"), req.resume, () => ws.save(), !!req.lives);
     const report = withUserNames(attachAgentState(rb.finish({ ops: parseAgentText(req.script).ops, docs: fin.docs, files, ...(fin.share ? { share: fin.share } : {}) }), ws.present()), ws);
     const done: DoneFile[] = mem ? [...mem.files.values()].map((x) => ({ file: x.file, data: x.data, mime: x.mime })) : files.map((file) => ({ file }));
     post({ t: "done", id, report, files: done, ...(session ? { session } : {}), mem: m });
@@ -913,6 +920,7 @@ export async function jobMain(): Promise<void> {
   const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0, stats)) : one;
   // vlna 26 (C1): bez --cloud žádný požadavek; složka --cache má přednost
   installCloud(init.cloud);
+  installSentLinks();
   const far = init.cloud ? withCloud(base, init.version) : base;
   const kernel = init.cacheDir ? withLiteCache(far, fsLiteCache(init.cacheDir, init.version)) : far;
   const st: JobState = { kernel, transport, shims, ws: null, init, relief, journal };

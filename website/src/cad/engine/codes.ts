@@ -59,6 +59,7 @@ export const CODES = [
   // vlna 22, bod 16: vypnuté úložiště je vidět (ℹ, ne tichý dlouhý odkaz) a ověření odkazu textem (`odkaz ověřit`)
   { code: "share.picked", level: "warn", key: "ve sdíleném výběru chybí část projektu, nebo zmiňuje nevybranou položku" },
   { code: "share.store-off", level: "note", short: true, key: "úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)" },
+  { code: "share.restricted", level: "error", key: "odkaz je jen k prohlížení – akci nepovolil odesílatel: {0}" },
   { code: "share.link-broken", level: "error", key: "odkaz se neotevře ({0}): {1}" },
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště ≠ poškozený odkaz – obsah se neověřil, nic nesvědčí o poškození
   { code: "share.link-unverified", level: "warn", key: "odkaz nelze ověřit jako příjemce – úložiště není dostupné ({0}): {1}; obsah odkazu neověřen (není to doklad poškození)" },

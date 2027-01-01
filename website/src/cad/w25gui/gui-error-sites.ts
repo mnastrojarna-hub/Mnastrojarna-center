@@ -86,6 +86,7 @@ export const GUI_ERROR_SITES = {
   "sketch.draft-annot": { area: "sketch", file: "draft/ui-annot.tsx", line: "2d text" },
   "sketch.draft-scale": { area: "sketch", file: "draft/ui-layout.tsx", line: "2d měřítko" },
   // výkres
+  "drawing.reattach": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóta" },
   "drawing.rows": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres kóty zarovnat" },
   "drawing.compute": { area: "drawing", file: "drawing-workspace.tsx", line: "výkres list" },
   "drawing.title-import": { area: "drawing", file: "w28razitko/title-designer.tsx", line: "výkres vzhled-razítka dovoz" },

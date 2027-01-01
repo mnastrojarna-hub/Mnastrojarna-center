@@ -830,7 +830,7 @@ export type CompareApiResult = {
   csv: string;
   regions: { n: number; side: "extra" | "missing"; volume: number; center: [number, number, number]; hint: string }[];
 };
-export type ShareApiOptions = { days?: number | null; password?: string; from?: string; view?: "model" | "drawing"; mode?: "link" | "store" | "self" };
+export type ShareApiOptions = { days?: number | null; password?: string; from?: string; view?: "model" | "drawing"; mode?: "link" | "store" | "self"; /** co příjemce smí (SO28): [] = jen prohlížení, jinak save | export | print | share | edit; bez volby vše */ rights?: ("save" | "export" | "print" | "share" | "edit")[] };
 /**
  * výsledek share(): self = krátký odkaz z úložiště na webu (/cad/share/; `code` = desetimístný kód za #, odkaz ≈ 36 znaků),
  * store = Supabase, link = celý dokument v odkazu (`note` = proč)

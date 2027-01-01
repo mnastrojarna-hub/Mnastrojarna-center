@@ -32,7 +32,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): `baugruppe schraube "D1" Ø9
 `zeichnung vollbemaßen` · `zeichnung schriftfeld vorlage=iso7200` · `zeichnung allgemein ISO 2768-mK` (+ Ra 3,2, Kanten ISO 13715 bestätigen) · `zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"` · `zeichnung blatt neu "Detail"` · `bemaßen keine` · `zeichnung detail vorne bei 25 8 radius 6` · `zeichnung maß senkrecht detail A 25 4 25 12` · `zeichnung status alle` · `zeichnung aktualisieren` · `zeichnung export pdf alle` · `zeichnung prüfen ausgabe` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): `zeichnung stückliste ja`
 
 ## Ausgaben und Links
-`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst (Speicher): `freigeben tage 30` · `exportieren step link`
+`speichern` · `exportieren step` · `export skript` · `freigeben` · `link` (⚠ share.stale → neu) · CLI `--formats step,pdf,dxf`, `--share`, `--live`. Sonst: `freigeben tage 30` · `freigeben nur ansehen` · `exportieren step link`
 
 ## 2D-Zeichnung
 `2d neu "P"` · `2d linie 0,0 100,0` · `2d export dwg` (Modell: zeichnung auto)

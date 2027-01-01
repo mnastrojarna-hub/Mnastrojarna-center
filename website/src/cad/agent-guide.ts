@@ -1044,7 +1044,10 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    \`gears=2 wrong=0 senses=1:external:opposite:ok,2:belt:same:ok\`. \`sestava vazba 1 druh vnější\` zadá druh a obrátí vazbu, je-li to třeba.
    KT28-18: **řetěz a řemen po dráze** – \`soukolí řetězové 08B z1 17 z2 34 a 400 uložení\` a pak \`sestava řetěz vazba 1\` (EN \`assembly chain
    mate 1\`, DE \`baugruppe kette verknüpfung 1\`) rozmístí skutečné články kolem kol, druhé kolo pootočí zuby do článků a články jdou
-   s koly i v pohybové studii. Volby \`článků 84\` (řetěz sudý počet), \`napínák "Kladka" zvenku\` (kolo z téže tabulky, 3 a více kol).
+   s koly i v pohybové studii. Volby \`článků 84\` (řetěz sudý počet), \`napínák "Kladka" zvenku\` (kolo z téže tabulky, 3 a více kol),
+   \`držet fáze\` (EN \`keep phase\`, DE \`phase halten\`) = kola se nepootočí; bez ní výpis řekne, které kolo se o kolik pootočilo
+   (\`turned="Kolo 2:-2.2117deg"\`) – s perem nebo časováním na hřídeli to rozhoduje. Zub řemene je zjednodušený (v kusovníku poznámka),
+   skutečný profil mají řemeny v normáliích.
    Výpis \`sestava řetěz\`: \`chain no=1 kind=chain type=08B p=12.7 links=84 path=…mm slack=…mm pitch.err=…mm wrap=…,… phase=…,…
    plane=…mm tension=…mm\`; \`slack\` = přebytek délky, \`tension\` = o kolik posunout napínané kolo. Nesoulad = ⚠ \`chain.check\`. Články jsou
    zjednodušené (destičky, válečky, čepy podle ISO 606), kolize článků se kontrolují příkazem \`kolize\`, v pohybu ne.
@@ -2463,6 +2466,8 @@ je na jejich řádku.
 | \`výkres export pdf|dxf|dwg|svg|csv|png [list N|N|vše] [název]\` (\`drawing export\` · \`zeichnung export\`) | list výkresu (bez listu aktivní; \`list 2\` i holé \`2\` = list 2, jen celá čísla od 1; \`vše\` = každý list zvlášť, \`…_list2.pdf\`; číselný název souboru: \`jako 2\`); výkres nejdřív \`výkres A3 …\` a \`kótovat\` |
 | \`skica export dxf ["Skica 1"] [jako název]\` (\`sketch export dxf\` · \`skizze export dxf\`) | skica jako DXF (bez názvu otevřená, jinak poslední skica) |
 | \`sdílet [celý projekt] [model|výkres] [jen …] [dní N|bez omezení] [heslo X] [od "Jméno"]\` (\`share\` · \`freigeben\` – německé \`teilen\` je rozdělit tělesa) | sdílený odkaz jako tlačítko Sdílet odkazem (výchozí 10 dní, bez hesla); **adresa je v konzoli prohlížeče na řádku \`URL: …\`**, ve stručném / plném protokolu a JSON (CLI, \`protocol: "short"\`) ve výpisu \`= L<n> link "<dokument>" url=… mode=… exp=… content=…\` a na řádku \`O\`; zkopíruje se do schránky, když to prohlížeč dovolí (na schránku se nikdy nečeká) |
+| \`sdílet jen prohlížení\` · \`sdílet smí uložit, export, tisk, sdílet, upravovat\` (\`share view only\`, \`share allow save, export, print, share, edit\` · \`freigeben nur ansehen\`, \`freigeben erlaubt speichern, export, drucken, teilen, bearbeiten\`) | **omezený odkaz** (SO28; výchozí je vše): příjemce model otáčí, řeže, měří a na zkoušku v něm maže nebo kreslí, ale co není povoleno, neudělá – v prohlížeči, v CLI ani přes agenta (✗ \`share.restricted\` s tím, kdo to může povolit). Bez \`upravovat\` odkaz nenese postup tvorby, jen výsledné tvary a listy jako obraz. \`uložit\` dává celou kopii, se kterou už jde dělat cokoli. Jen krátký odkaz přes úložiště; snímku obrazovky zabránit nejde |
+| \`odkaz práva\` · \`odkaz práva [<kód>] uložit, export, tisk, sdílet | vše | nic\` (\`link rights …\` · \`link rechte …\`) | seznam odkazů odeslaných z tohoto počítače / změna práv omezeného odkazu i po odeslání (bez kódu poslední omezený), příjemce ji převezme do minuty; výpis \`= L<n> link act=rights code=… limited=1 rights=…\`. Měnit může jen počítač, který odkaz vytvořil; \`upravovat\` dodatečně přidat nejde. CLI: seznam je v \`~/.mcad/links.json\` |
 | \`odkaz ověřit [<odkaz>|<kód>] [heslo X]\` (\`link verify\` · \`link prüfen\`) | otevře odkaz jako příjemce (stažení z úložiště webu odkazu, dešifrování, kontrola dokumentu a platnosti) a vypíše \`✓ odkaz se otevře (…): <obsah>\` + \`= L<n> link url=… ok=1 mode=… exp=… content=…\`, jinak ✗ \`share.link-broken\` s důvodem \`truncated\` (useknutý), \`corrupt\` (změněný), \`password\`, \`expired\`, \`notfound\`, \`network\`; u odkazu na úložiště webu (\`…/s#KÓD\`) se otevře i stránka odkazu – stránka mimo HTTP 2xx (místní server bez \`/s\`) = ✗ \`notfound\`; bez odkazu = poslední odkaz běhu. Kód bez \`#\` nebo celý odkaz (\`#\` za mezerou je komentář) |
 | \`odkaz\` (\`link\`) | vypíše poslední sdílený odkaz znovu |
 | \`odkaz qr\` (\`link qr\`) | **QR kód posledního odkazu běhu** (\`sdílet\` i soubor \`výkres export pdf odkaz\`) vlastním kodérem MCADu jako soubor \`qr-<název>.svg\` (úroveň M) a výpis \`= L<n> link act=qr version=… modules=… url=…\` – **nikdy externí generátor QR**. \`výkres export pdf odkaz\` vypíše vedle \`URL:\` i **přímý odkaz \`PDF: …#f=…&open\`** (stránka PDF po dešifrování rovnou otevře; QR ho kóduje); \`odkaz ověřit <odkaz na soubor>\` ho otevře anonymně jako příjemce (stažení, dešifrování, SHA-256, úplné PDF) |
@@ -2803,7 +2808,7 @@ svarů, Tloušťka stěn, \`sketch.dxf\`. Textem \`akce tabulka ohybů\` (EN \`a
 – text okna jde do protokolu. \`prvek sheet.dxf\` skončí chybou s odkazem na \`akce\`. Bez okna (CLI, \`--out\`) zapíše
 \`akce sheet.dxf\` / \`sheet.svg\` soubor \`<díl>_rozvin.dxf|svg\` (✓ rozvin DXF: … – N ohybů, Š × V mm), \`akce tabulka ohybů\` a
 \`svar tabulka\` vypíšou tabulku do protokolu.
-\`await window.mcad.share({ days: 10, password, from, view: "model" | "drawing", mode: "link" | "store" | "self" })\`
+\`await window.mcad.share({ days: 10, password, from, view: "model" | "drawing", mode: "link" | "store" | "self", rights })\`
 vytvoří sdílený odkaz (jako tlačítko Sdílet odkazem) a vrátí \`{ url, mode, bytes, exp, message, chars, code?, note? }\`.
 Výchozí je **nejkratší odkaz** \`https://mnastrojarna.cz/s#Ab3kZ9xQ2m\` (\`mode: "self"\`, \`chars\` 36; \`/en/s\`, \`/de/s\`
 pro další jazyky): za \`#\` je jen desetimístný kód (\`code\`; base58 bez 0 O I l – dá se přečíst nahlas nebo opsat).
@@ -5074,7 +5079,7 @@ Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí
 \`drak\`, \`součinitele\`, \`tisk\`) přidá za výsledek řádek \`proof\`. Má vždy stejný tvar, stejný je i v okně výpočtu.
 
 \`\`\`
-= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings ref=moody,poiseuille,textbook
+= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings open=pipe-strength,noise ref=moody,poiseuille,textbook
 \`\`\`
 
 | klíč | význam |
@@ -5085,6 +5090,7 @@ Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí
 | \`dev\` | největší odchylka od vzorce, měření nebo jiného programu v ověřovacích úlohách |
 | \`covers\` | hodnoty výsledku, kterých se stav týká; ostatní ověřené nejsou |
 | \`range\`, \`assume\`, \`ref\` | ověřený rozsah, předpoklady a s čím se srovnávalo |
+| \`open\` | co výpočet neposuzuje (\`fatigue\` únava, \`buckling\` vzpěr…); uživateli to řekněte spolu s výsledkem |
 
 - **Číslo se stavem \`outside\` nebo \`unverified\` předejte vždy s tímto stavem, nikdy jako jisté.**
 - \`verified\` potvrzuje výpočet, ne zadání: platí pro předpoklady v \`assume=\` a nenahrazuje zkoušku. Jeden příkaz může mít protokolů víc
@@ -5821,6 +5827,18 @@ kolize
 - Po posunu dílů hlásí \`pneu.hose\`, že hadice nesedí; \`pneumatika hadice obnovit\` je povede znovu.
 - **Co je podle normy a co jen obrys**, říká poznámka dílu. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
   úprava vzduchu, šroubení a pohony bez normy jsou obecný obrys. **Do výroby je nahraďte modelem skutečného dílu.**
+
+## Síť a hlášení (kam MCAD posílá data)
+
+Seznam cílů a obsahu vypíše \`mcad help network\`, přesné znění čekajících hlášení \`mcad report --status\`. Geometrie, výkresy a soubory
+vznikají na počítači, kde MCAD běží; samy se neodesílají.
+
+- \`www.mnastrojarna.cz/cad/report/\` – po chybě nebo upozornění: kód a text hlášky, text příkazu, krok, doba, verze. Může v nich být
+  rozměr nebo název z příkazu. Hesla, klíče a kontakty se nahradí; soubor, model ani celý skript v hlášení není.
+- \`www.mnastrojarna.cz/cad/share/\` – jen na příkaz \`sdílet\` nebo s \`--share\`: model zašifrovaný klíčem, který je jen v odkazu.
+- Živá relace – jen když ji někdo založí: zašifrované kroky konstrukce.
+
+Když prostředí odeslání nepovolí, pokračuj v práci; hlášení počká v \`mcad-reports.json\`. Povolení neobcházej, zeptej se člověka.
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
 

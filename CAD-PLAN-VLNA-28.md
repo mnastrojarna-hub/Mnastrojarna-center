@@ -814,7 +814,7 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní |
 | AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich – **HOTOVO (`w28behy/clash-open.test.ts`): hláška, výpis, řádek D, `stav`, otevřené body výkresu i titulek okna uvádějí nevyřešené páry; pokračování dojde ke stejnému výsledku** | B |
 | AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba – **HOTOVO (`w28behy/repeat.test.ts`): doložené opakované smazání = poznámka, ne ✗; u pořadových čísel řekne, že zmizela další položka** | B |
-| AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní |
+| AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní – HOTOVO (vydání 26) |
 | AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
 | AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |
 | AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
@@ -829,6 +829,8 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 | AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní – HOTOVO (vydání 26) |
 | AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
+
+**Po vydání 26 (přání majitele 1. 1. 2027):** připravit aktualizovaný balíček pluginu pro GPT (texty, seznam nástrojů, oddíl o datech), zkusit ho proti živému serveru a poslat majiteli s postupem nasazení.
 
 ## Zpětná vazba pro agenty i lidi (ZV28, zadání majitele 1. 1. 2027)
 

@@ -67,6 +67,12 @@ describe("stav podle důkazů", () => {
     for (const t of ["yes", "no"]) expect(one("turbo", `machine=fan dp=170Pa reliable=${t}`).state).toBe("unverified");
     expect(() => proofsOf("turbo", "machine=nový")).toThrow();
   });
+  it("AU28-15: protokol vyjmenuje, co výpočet neposuzuje", () => {
+    const p = one("strength", "vm.max=19.87MPa trend=-1% mesh.error=3%");
+    expect(p.m.get("open")).toBe("fatigue,buckling,contact,preload,dynamic");
+    expect(p.rows.find((r) => r[0] === "Neposuzuje")?.[1]).toContain("vzpěr");
+    expect(proofsOf("strength", "vm.max=130MPa fatigue.limit=150MPa")[0].kv).not.toMatch(/open=\S*fatigue/);
+  });
   it("nedokončený výpočet má protokol bez hodnoty; neznámá hodnota se nedomýšlí", () => {
     expect(one("hydro", "steps=4 p=160bar done=no").m.get("value")).toBe("-");
     expect(one("cockpit", "case=cockpit ias=? reliable=yes").m.get("value")).toBe("?");

@@ -50,7 +50,8 @@ import { stripModelRev } from "@/cad/engine/project-json";
 import { appAttachments, attachBytes, type AttachInput } from "@/cad/engine/attachments";
 import { referenceStore } from "@/cad/reference/store";
 import { parseReferenceLine } from "@/cad/reference/parse";
-import { createShareLink, shareMessage, SHARE_DEFAULT_DAYS } from "@/cad/share";
+import { createShareLink, shareMessage, SHARE_DEFAULT_DAYS, type ShareOptions } from "@/cad/share";
+import { RIGHTS, type Right } from "@/cad/w28omezeni/rights";
 import { booleansInexact, compareOk, compareReportCsv, compareReportText, regionHint, regionList } from "@/cad/compare-report";
 import type { CompareOptions, ReferenceFile } from "@/cad/compare";
 import { distanceColors } from "@/cad/mesh-distance";
@@ -86,6 +87,8 @@ type SketchFeature = Extract<Feature, { type: "sketch" }>;
 
 /** Přístup ke stavu aplikace (cad-app.tsx). Funkce čtou vždy poslední vykreslený stav. */
 export type ApiHost = {
+  /** omezení příjemce sdíleného odkazu (SO28) */
+  limitOf?: (d: CadDoc, r: readonly Right[]) => Pick<ShareOptions, "limit">;
   doc: () => CadDoc;
   /** výsledek stavby zobrazeného dílu (u sestavy null) */
   result: () => BuildResult | null;
@@ -750,8 +753,9 @@ async function share(host: ApiHost, o: ShareApiOptions = {}) {
   if (o.view !== undefined && o.view !== "model" && o.view !== "drawing") throw new Error(tr("share: view je model | drawing"));
   if (o.mode !== undefined && o.mode !== "link" && o.mode !== "store" && o.mode !== "self") throw new Error(tr("share: mode je link | store | self"));
   if (o.days !== undefined && o.days !== null && !(typeof o.days === "number" && o.days > 0)) throw new Error(tr("share: days je počet dní (např. 10) nebo null = bez omezení"));
-  const r = await createShareLink(doc, { days: o.days === undefined ? SHARE_DEFAULT_DAYS : o.days, password: o.password || undefined, from: o.from || undefined, view: o.view ?? "model", mode: o.mode, ...(host.shapes ? { shapes: async () => host.shapes!(doc) } : {}) }); // VE28-17: příjemce díly nestaví
-  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), snap: shareSnap(doc), ...(r.code ? { code: r.code } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
+  if (o.rights !== undefined && !(Array.isArray(o.rights) && o.rights.every((x) => RIGHTS.includes(x)))) throw new Error(tr("share: rights je seznam z {0}; prázdný = jen prohlížení", RIGHTS.join(", ")));
+  const r = await createShareLink(doc, { ...(host.limitOf?.(doc, o.rights ?? RIGHTS) ?? {}), days: o.days === undefined ? SHARE_DEFAULT_DAYS : o.days, password: o.password || undefined, from: o.from || undefined, view: o.view ?? "model", mode: o.mode, ...(host.shapes ? { shapes: async () => host.shapes!(doc) } : {}) }); // VE28-17: příjemce díly nestaví
+  rememberLink({ url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, name: doc.name, view: o.view ?? "model", password: r.password, content: shareContent(doc), snap: shareSnap(doc), ...(r.code ? { code: r.code } : {}), ...(r.id ? { id: r.id } : {}), ...(r.del ? { del: r.del } : {}), ...(r.rights ? { rights: r.rights } : {}) }); // příkaz „odkaz“ (s obsahem odkazu – bod 16)
   return { url: r.url, mode: r.mode, bytes: r.bytes, exp: r.exp, message: shareMessage(doc.name, r), chars: r.url.length, ...(r.code ? { code: r.code } : {}), ...(r.note ? { note: r.note } : {}) };
 }
 

@@ -6,6 +6,9 @@
  */
 import { blobOf, blobRefsIn, putBlobAs } from "@/cad/blobs";
 import { tr } from "@/cad/i18n";
+import { keepsWork, permit, setGate } from "@/cad/w28omezeni/gate";
+import { claimViewer, leaveViewer, viewerOn } from "@/cad/w28omezeni/viewer";
+import type { Right } from "@/cad/w28omezeni/rights";
 import { AutoTransport } from "@/cad/live/auto";
 import { liveConfig, liveStoreBase, LIVE_PROTOCOL } from "@/cad/live/config";
 import { LIVE_HOST_KEY, LIVE_NAME_KEY, liveCodeFrom, liveUrl, readLiveEntry, stashLive } from "@/cad/live/link";
@@ -42,6 +45,8 @@ export type LiveHost = {
   setCamera: (c: unknown) => void;
   screenOf: (p: Vec3) => { x: number; y: number } | null;
   flash: (m: string) => void;
+  /** načte okno znovu v režimu prohlížení (omezená pozvánka, SO28); null = kód je už odložený */
+  toViewer: (hash: string | null) => Promise<void>;
   /** aplikace obnovila záložky (po načtení stránky) – až pak se připojuje */
   loaded: () => boolean;
   /** klasický sdílený odkaz (snímek) – po odloučení */
@@ -99,6 +104,8 @@ const joinErrorText = (e: unknown): string => {
       return tr("Relace je plná (nejvýš 10 účastníků).");
     case "version":
       return tr("Zakladatel má jinou verzi aplikace – obnovte stránku (F5).");
+    case "restricted":
+      return tr("Pozvánka má omezení – otevřete ji v prohlížeči; příkazový řádek a agent se s ní nepřipojí.");
     case "ended":
       return tr("Zakladatel živou relaci ukončil – požádejte o novou pozvánku.");
     default:
@@ -399,6 +406,7 @@ export function useLive(host: LiveHost) {
       hostRef.current.flash(tr("Živé sdílení není v této instalaci zapnuté."));
       return;
     }
+    if (!permit("share") || !permit("save")) return; // omezený odkaz se živě dál nesdílí (SO28)
     setStatus("starting");
     try {
       const name = readName() || tr("Zakladatel");
@@ -423,8 +431,23 @@ export function useLive(host: LiveHost) {
       setStatus("joining");
       saveName(name); // i když se připojení nepovede – příště (nová pozvánka) se už nevyplňuje
       try {
-        const s = await LiveSession.join(code, { transport: newTransport(), store: newStore(), name, ver: liveBuild(), blobs });
+        const s = await LiveSession.join(code, { transport: newTransport(), store: newStore(), name, ver: liveBuild(), blobs, limited: true });
         stashLive(code);
+        // omezená pozvánka (SO28) patří do okna prohlížení, obyčejná do obyčejného – okno se případně načte znovu a připojí samo
+        if (s.limit || viewerOn()) {
+          if (!s.limit || !claimViewer()) {
+            await s.leave();
+            transport.current?.close();
+            transport.current = null;
+            setJoin(null);
+            setStatus("off");
+            if (s.limit) await hostRef.current.toViewer(null);
+            else leaveViewer(null);
+            return null;
+          }
+          const from = s.peers().find((p) => p.role === "owner")?.name;
+          setGate({ rights: s.limit, live: true, ...(from ? { from } : {}), ask: async () => s.askLimit().then((r) => (r ? { rights: r } : { rights: [], silent: true as const })) });
+        }
         setJoin(null);
         setMyUrl({ url: liveUrl(code), role: s.role === "edit" ? "edit" : "view" });
         firstApply.current = false;
@@ -465,7 +488,7 @@ export function useLive(host: LiveHost) {
       if (stop) return;
       let saved: LiveHostSaved | null = null;
       try {
-        const raw = sessionStorage.getItem(LIVE_HOST_KEY);
+        const raw = keepsWork() ? sessionStorage.getItem(LIVE_HOST_KEY) : null; // okno omezeného odkazu vlastní relaci neobnovuje
         saved = raw ? (JSON.parse(raw) as LiveHostSaved) : null;
       } catch {
         saved = null;
@@ -855,10 +878,14 @@ export function useLive(host: LiveHost) {
     );
   }, []);
 
-  const createInvite = useCallback(async (role: InviteRole) => {
+  const setInviteRights = useCallback(async (id: string, rights: Right[]) => {
+    const ok = await sess.current?.setInviteRights(id, rights);
+    hostRef.current.flash(ok ? tr("Práva pozvánky změněna – účastník je převezme do minuty.") : tr("Práva pozvánky se nezměnila – úložiště neodpovědělo, zkuste to znovu."));
+  }, []);
+  const createInvite = useCallback(async (role: InviteRole, lim?: Right[]) => {
     const s = sess.current;
     if (!s?.isOwner) return;
-    await s.createInvite(role);
+    await s.createInvite(role, undefined, lim);
   }, []);
   const revokeInvite = useCallback(async (id: string) => {
     const s = sess.current;
@@ -1045,6 +1072,7 @@ export function useLive(host: LiveHost) {
     setFollow,
     setLead,
     createInvite,
+    setInviteRights,
     revokeInvite,
     end,
     detach,

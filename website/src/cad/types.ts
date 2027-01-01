@@ -407,7 +407,7 @@ export type ComponentSource = { kind: "part"; doc: CadDoc } | { kind: "file"; fi
  * v souřadnicích komponenty; `out` = napínák tlačí zvenku. Články jsou komponenty `links`, polohu jim dává dráha, ne vazby.
  */
 export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; z: number; out?: true };
-export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number };
+export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number; /** AU28-14: kola drží své natočení, zuby se do článků nesrovnávají */ keep?: true };
 
 /** Pole komponenty; osa kruhového pole je globální X / Y / Z nebo libovolný směr zadaný vektorem. */
 export type CompPattern = { kind: "linear"; count: number; spacing: number; direction: Vec3 } | { kind: "circular"; count: number; angle: number; axis: "X" | "Y" | "Z" | Vec3; center: Vec3 };

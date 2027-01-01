@@ -92,10 +92,11 @@ export function linkKvUrl(url: string): string {
  * Strojová část výpisu `= L<n> link "<dokument>" …` pro vytvořený / vypsaný odkaz: adresa, režim, platnost, pohled,
  * heslo, velikost obsahu, délka odkazu a obsah.
  */
-export function shareLinkKv(s: ShareInfo & { view?: string; password?: boolean }, c: ShareContent | undefined): string {
+export function shareLinkKv(s: ShareInfo & { view?: string; password?: boolean; /** omezený odkaz (SO28) */ rights?: string[] }, c: ShareContent | undefined): string {
   const kv = [`url=${linkKvUrl(s.url)}`, `mode=${s.mode}`, `exp=${s.exp ?? "none"}`];
   if (s.view) kv.push(`view=${s.view}`);
   if (s.password !== undefined) kv.push(`pw=${s.password ? 1 : 0}`);
+  if (s.rights) kv.push(`rights=${s.rights.join(",") || "view"}`);
   kv.push(`bytes=${Math.max(0, Math.round(s.bytes || 0))}`, `chars=${String(s.url ?? "").length}`);
   if (c) kv.push(shareContentKv(c));
   return kv.join(" ");
