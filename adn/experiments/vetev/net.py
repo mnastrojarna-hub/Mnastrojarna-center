@@ -157,12 +157,16 @@ class Net(nn.Module):
     def mats(self):
         return [m for m in self.modules() if isinstance(m, Mat)]
 
-    def forward(self, ids):
-        w = self.words.get()
+    def hidden(self, ids, w=None):
+        w = self.words.get() if w is None else w
         x = w[ids] + self.place[: ids.shape[1]]
         for b in self.blocks:
             x = b(x)
-        return self.norm(x) @ w.T
+        return self.norm(x)
+
+    def forward(self, ids):
+        w = self.words.get()
+        return self.hidden(ids, w) @ w.T
 
     def bill(self):
         """megabytes and multiply-adds per token"""
