@@ -255,8 +255,12 @@ def table(out, csv, names):
         else:
             schemes["čtecí nástroj nad odstavcem, odpoví vždy"] = (lambda i, cut: (judge(P[i], i), cost(P[i]), 0), False)
             schemes["čtecí nástroj nad odstavcem, smí říct, že odpověď v odstavci není"] = (lambda i, cut: (judge(P[i], i) if cut is None or P[i]["mean_log"] >= cut else "unknown", cost(P[i]), P[i]["mean_log"]), True)
-        for label, (decide, uses) in schemes.items():
-            cut = threshold(decide) if uses else None
+        plans = [(label, decide, threshold(decide) if uses else None) for label, (decide, uses) in schemes.items()]
+        for label, (decide, uses) in schemes.items():  # the same way at fixed shares of answered questions (set on the validation questions)
+            if uses:
+                sure = sorted(decide(i, None)[2] for i in valid)
+                plans += [(f"{label}; práh pro {share} % odpovědí", decide, sure[int(len(sure) * (1 - share / 100))]) for share in (25, 50, 75)]
+        for label, decide, cut in plans:
             got = {i: decide(i, cut) for i in test}
             for half, keep in (("vše", None), ("odpověď v paměti je", True), ("odpověď v paměti není", False)):
                 ids = [i for i in test if keep is None or items[i]["kept"] == keep]
@@ -272,7 +276,7 @@ def table(out, csv, names):
         # from how sure the model was and whether the memory holds the answer; then checked on the test questions
         for way, R, k in ((("sám", A.get("alone"), 5), ("s vloženým odstavcem", P, 1)) if tag else (("čtecí nástroj", P, 1),)):
             feats = lambda ids: np.array([[R[i]["mean_log"], float(found(R[i], items[i], k))] for i in ids])
-            fit = LogisticRegression(C=10.0).fit(feats(valid), [right(R[i]["text"], items[i]["answers"]) for i in valid])
+            fit = LogisticRegression().fit(feats(valid), [right(R[i]["text"], items[i]["answers"]) for i in valid])
             stated, truth = fit.predict_proba(feats(test))[:, 1], np.array([right(R[i]["text"], items[i]["answers"]) for i in test])
             for low in (0.0, 0.2, 0.4, 0.6, 0.8):
                 pick = (stated >= low) & (stated < low + 0.2 + 1e-9)
