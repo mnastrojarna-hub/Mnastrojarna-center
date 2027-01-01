@@ -4840,8 +4840,6 @@ export const EN: Record<string, string> = {
  "Dosedací roviny musí být protilehlé a rovnoběžné.": "The seat planes must face each other and be parallel.",
  "Dosedka (opěrná podložka)": "Rest button (support pad)",
  "Dosedka Ø{0}×{1}": "Rest button Ø{0}×{1}",
- "Dosednutí na gondolu": "Fit to the nacelle",
- "Dosednutí na křídlo": "Fit to the wing",
  "Dosednutí na trup": "Fit to the fuselage",
  "dostanete od své firmy; jde zadat i později": "your company gives it to you; you can enter it later",
  "Dostatečný {0} % · Malý {1} % · Svislá stěna {2} % · Podkos {3} %": "Sufficient {0} % · Small {1} % · Vertical wall {2} % · Undercut {3} %",

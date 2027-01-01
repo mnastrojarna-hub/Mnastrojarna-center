@@ -4840,8 +4840,6 @@ export const DE: Record<string, string> = {
  "Dosedací roviny musí být protilehlé a rovnoběžné.": "Die Auflageebenen müssen gegenüberliegen und parallel sein.",
  "Dosedka (opěrná podložka)": "Auflageknopf (Stützscheibe)",
  "Dosedka Ø{0}×{1}": "Auflageknopf Ø{0}×{1}",
- "Dosednutí na gondolu": "Anschluss an die Gondel",
- "Dosednutí na křídlo": "Anschluss an den Flügel",
  "Dosednutí na trup": "Anschluss an den Rumpf",
  "dostanete od své firmy; jde zadat i později": "bekommen Sie von Ihrer Firma; geht auch später",
  "Dostatečný {0} % · Malý {1} % · Svislá stěna {2} % · Podkos {3} %": "Ausreichend {0} % · Klein {1} % · Senkrechte Wand {2} % · Hinterschnitt {3} %",

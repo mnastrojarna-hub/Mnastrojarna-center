@@ -51,16 +51,52 @@ function drawCut(k: Maker, f: Surf, c: Cut, o: Outline, m: 1 | -1): string {
   ]);
 }
 
-/** kus plochy mezi dvěma řezy, dutý se stěnou `skin` a s žebry na koncích */
-function slab(k: Maker, f: Surf, sts: Station[], seg: number, s0: number, s1: number, kind: (c: Cut) => Kind, m: 1 | -1, name: string, trim?: () => void): void {
+/** rovina, kterou kus plochy končí místo svislého řezu; `n` míří do ponechané části */
+type Seat = { o: V3; n: V3 };
+const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** rovina osy `k` (1 = Y, 2 = Z) se sklony `a`, `b` podle zbylých os, posunutá za všechny body ve směru `way` o vůli */
+function seat(pts: V3[], a: number, b: number, k: 1 | 2, way: 1 | -1): Seat {
+  const j = k === 1 ? 2 : 1;
+  const d = way * (Math.max(...pts.map((p) => way * (p[k] - a * p[0] - b * p[j]))) + FIT);
+  const L = Math.hypot(1, a, b);
+  const n: V3 = [0, 0, 0];
+  [n[0], n[j], n[k]] = [(-a * way) / L, (-b * way) / L, way / L];
+  const o: V3 = [pts[0][0], 0, 0];
+  o[j] = pts[0][j];
+  o[k] = a * o[0] + b * o[j] + d;
+  return { o, n };
+}
+
+/** obrys v rovině `e`: body povrchových přímek mezi řezy `a` a `b` – táž přímková plocha, jen jinak ukončená, bez průniku těles */
+function seatCut(k: Maker, f: Surf, [a, b]: Cut[], [oa, ob]: Outline[], m: 1 | -1, e: Seat, deep: number): string {
+  if (oa.k !== "front" || ob.k !== "front") throw new Error("seatCut");
+  const P = (c: Cut, [x, n]: readonly [number, number]): V3 => (f.kind === "vtail" ? [c.le[0] + x, c.le[1] + n, c.le[2]] : [c.le[0] + x, m * c.le[1], c.le[2] + n]);
+  const o = e.o.map((v, i) => v + e.n[i] * deep) as V3;
+  const ux = Math.hypot(1 - e.n[0] ** 2, e.n[0] * e.n[1], e.n[0] * e.n[2]);
+  const x = [(1 - e.n[0] ** 2) / ux, (-e.n[0] * e.n[1]) / ux, (-e.n[0] * e.n[2]) / ux] as V3;
+  const y: V3 = [e.n[1] * x[2] - e.n[2] * x[1], e.n[2] * x[0] - e.n[0] * x[2], e.n[0] * x[1] - e.n[1] * x[0]];
+  const p = oa.pts.map((q, i): [number, number] => {
+    const [u, v] = [P(a, q), P(b, ob.pts[i])];
+    const [du, dv] = [u, v].map((w) => dot(w.map((t, j) => t - o[j]) as V3, e.n));
+    const t = du / (du - dv);
+    const w = u.map((t0, j) => t0 + t * (v[j] - t0) - o[j]) as V3;
+    return [dot(w, x), dot(w, y)];
+  });
+  return k.sketch({ kind: "custom", origin: o, normal: e.n, xDir: x }, [{ type: "spline", points: p, closed: false, smooth: true }, { type: "line", a: p[p.length - 1], b: p[0] }]);
+}
+
+/** kus plochy mezi dvěma řezy, dutý se stěnou `skin` a s žebry na koncích; `ends` = ukončení rovinou místo řezu */
+function slab(k: Maker, f: Surf, sts: Station[], seg: number, s0: number, s1: number, kind: (c: Cut) => Kind, m: 1 | -1, name: string, trim?: () => void, ends: [Seat?, Seat?] = []): void {
+  const draw = (cuts: Cut[], outs: Outline[], deep: number) => cuts.map((c, i) => (ends[i] ? seatCut(k, f, cuts, outs, m, ends[i]!, deep) : drawCut(k, f, c, outs[i], m)));
   const cuts = [cutAt(sts, s0, seg), cutAt(sts, s1, seg)];
-  k.loft(cuts.map((c) => drawCut(k, f, c, outline(c, kind(c)), m)), "new", name, name);
+  k.loft(draw(cuts, cuts.map((c) => outline(c, kind(c))), 0), "new", name, name);
   trim?.();
   const e0 = cutAt(sts, s0 + f.skin, seg);
   const e1 = cutAt(sts, s1 - f.skin, seg);
   // obrys stěny se bere z koncových řezů téže přímkové plochy, aby se dutina nekřížila s povrchem
   const inner = [e0, e1].map((c) => inset(c, kind(c), f.skin));
-  if (inner[0] && inner[1]) k.loft([e0, e1].map((c, i) => drawCut(k, f, c, inner[i]!, m)), "cut", tr("Dutina – {0}", name), undefined, true);
+  if (inner[0] && inner[1]) k.loft(draw([e0, e1], inner as Outline[], f.skin), "cut", tr("Dutina – {0}", name), undefined, true);
 }
 
 const ringSketch = (k: Maker, r: Ring, grow: number, cy = 0): string => {
@@ -148,38 +184,12 @@ function placeCtrl(x: Ctrl, h: Hinge, m: 1 | -1): Placement {
 /** kde (po délce křídla) leží souřadnice y */
 const alongWing = (c: Craft, f: Surf, y: number) => Math.abs(y) - f.at[1];
 
-/** obal křídla kolem místa y jako odečítaný nástroj (stojina, podvozek) */
-function wingTool(k: Maker, c: Craft, y: number, half: number, grow: number): void {
-  const f = c.surfs.find((s) => s.kind === "wing");
-  if (!f) return;
-  const sts = stations(c, f);
-  const L = spanOf(f);
-  const s = alongWing(c, f, y);
-  const m = y < 0 ? -1 : 1;
-  const lo = Math.max(0, s - half);
-  const hi = Math.min(L, s + half);
-  for (const p of pieces(c, f)) {
-    const [a, b] = [Math.max(lo, p.s0), Math.min(hi, p.s1)];
-    if (b - a < 1) continue;
-    // stačí spodní strana křídla: před náběžnou hranou pokračuje rovně, nahoře se zavře nad křídlem
-    const ids = [cutAt(sts, a, p.seg), cutAt(sts, b, p.seg)].map((q) => {
-      const P = (x: number): [number, number] => [q.le[0] + x * q.chord, q.le[2] + q.p(x, false)[1] - grow];
-      const low = Array.from({ length: 11 }, (_, i) => P(0.02 + 0.06 * i));
-      const top = q.le[2] + 0.4 * q.chord;
-      const nose: [number, number] = [q.le[0] - 0.6 * q.chord, low[0][1]];
-      const end = low[low.length - 1];
-      return k.sketch(base("XZ", -m * q.le[1]), [
-        { type: "spline", points: low, closed: false, smooth: true },
-        { type: "line", a: end, b: [end[0], top] },
-        { type: "line", a: [end[0], top], b: [nose[0], top] },
-        { type: "line", a: [nose[0], top], b: nose },
-        { type: "line", a: nose, b: low[0] },
-      ]);
-    });
-    k.loft(ids, "cut", tr("Dosednutí na křídlo"));
-  }
-}
 
+const lerp = (t: [number, number][], x: number): number => {
+  let i = 1;
+  while (i < t.length - 1 && t[i][0] < x) i++;
+  return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
+};
 const podRings = (p: Pod, list: [number, number][], at: V3 = [0, 0, 0]): Ring[] => list.map(([s, r]) => ({ x: at[0] + s * p.len, w: r * p.d, h: r * p.d, z: at[2] }));
 const COWL: [number, number][] = [[0, 0.86], [0.04, 0.93], [0.12, 0.98], [0.3, 1], [0.5, 0.97], [0.75, 0.86], [1, 0.7]];
 const DUCT: [number, number][] = [[0, 0.79], [0.06, 0.76], [0.2, 0.78], [0.5, 0.78], [0.75, 0.72], [1, 0.64]];
@@ -189,11 +199,6 @@ function podDoc(p: Pod): Feature[] {
   const k = new Maker();
   loftRings(k, podRings(p, COWL), 0, "new", tr("Vnější plášť"));
   const s = p.skin / p.len;
-  const lerp = (t: [number, number][], x: number): number => {
-    let i = 1;
-    while (i < t.length - 1 && t[i][0] < x) i++;
-    return t[i - 1][1] + ((t[i][1] - t[i - 1][1]) * (x - t[i - 1][0])) / (t[i][0] - t[i - 1][0]);
-  };
   const clip = (t: [number, number][]): [number, number][] => [[2 * s, lerp(t, 2 * s)], ...t.filter(([x]) => x > 3 * s && x < 1 - 3 * s), [1 - 2 * s, lerp(t, 1 - 2 * s)]];
   loftRings(k, podRings(p, DUCT), 0, "cut", tr("Průchod vzduchu"));
   // dutina mezi vnějším pláštěm a kanálem: mezikruží v každém řezu
@@ -225,16 +230,39 @@ function pylonDoc(c: Craft, p: Pod, y: number): Feature[] | null {
   const ta = q.le[0] + 0.06 * q.chord;
   const tb = q.le[0] + 0.5 * q.chord;
   const st: Surf = { kind: "vtail", at: [xa, y, z0], chord: xb - xa, foil: "0008", twist: 0, skin: 5, segs: [{ len: top - z0, chord: tb - ta, sweep: Math.atan2(ta - xa, top - z0) / RAD, dihedral: 0, twist: 0, foil: "0008" }] };
+  // horní konec: rovina těsně pod spodní stranou křídla
+  const under = [-1, 1].flatMap((v) => Array.from({ length: 12 }, (_, i): V3 => {
+    const e = cutAt(stations(c, f), Math.max(0, Math.min(spanOf(f), s + v * 0.045 * (xb - xa))));
+    const u = 0.01 + 0.045 * i;
+    return [e.le[0] + u * e.chord, y + (y < 0 ? -v : v) * 0.045 * (xb - xa), e.le[2] + e.p(u, false)[1]];
+  }));
+  const roof = seat(under, (under[11][2] - under[2][2]) / (under[11][0] - under[2][0]), (under[17][2] - under[5][2]) / (under[17][1] - under[5][1]), 2, -1);
+  // dolní konec: rovina těsně nad hřbetem gondoly
+  const ridge = Array.from({ length: 21 }, (_, i): V3 => [xa + ((xb - xa) * i) / 20, y, p.at[2] + (lerp(COWL, Math.min(1, (xa + ((xb - xa) * i) / 20 - p.at[0]) / p.len)) * p.d) / 2]);
+  const floor = seat(ridge, (ridge[20][2] - ridge[0][2]) / (xb - xa), 0, 2, 1);
   const k = new Maker();
-  slab(k, st, stations(c, st), 0, 0, top - z0, () => ({ k: "front", to: 1 }), 1, tr("Stojina"), () => {
-    // stojina je úzká: stačí hřbet gondoly protažený do stran
-    const ridge = podRings(p, COWL, p.at).map((r): [number, number] => [r.x, r.z + r.h / 2 + FIT]);
-    const [x0, x1, low] = [ridge[0][0], ridge[ridge.length - 1][0], p.at[2] - p.d];
-    const w = 0.1 * (xb - xa);
-    k.loft([y - w, y + w].map((v) => k.sketch(base("XZ", -v), [{ type: "polyline", points: [[x0, low], ...ridge, [x1 + p.len, ridge[ridge.length - 1][1]], [x1 + p.len, low]], closed: true }])), "cut", tr("Dosednutí na gondolu"));
-    wingTool(k, c, y, 0.045 * (xb - xa), FIT);
-  });
+  slab(k, st, stations(c, st), 0, 0, top - z0, () => ({ k: "front", to: 1 }), 1, tr("Stojina"), undefined, [floor, roof]);
   return k.f;
+}
+
+/** rovina těsně nad trupem podél kořene ocasní plochy: dotýká se nejvyššího místa trupu pod kořenem */
+function tailSeat(b: Body, f: Surf, sts: Station[], m: 1 | -1): Seat {
+  const q = cutAt(sts, 0);
+  const end = b.rings[b.rings.length - 1].x;
+  const R = (x: number) => ringAt(b, Math.min(x, end));
+  const xs = Array.from({ length: 11 }, (_, i) => q.le[0] + (q.chord * i) / 10);
+  if (f.kind === "vtail") {
+    const top = (x: number) => R(x).z + R(x).h / 2;
+    const t = Math.max(...[0, 0.3, 0.6].map((u) => q.p(u, true)[1]));
+    return seat(xs.flatMap((x) => [-t, t].map((y): V3 => [x, q.le[1] + y, top(x)])), (top(xs[10]) - top(xs[0])) / q.chord, 0, 2, 1);
+  }
+  const half = (x: number, z: number): number => (R(x).w / 2) * Math.sqrt(Math.max(0, 1 - ((z - R(x).z) / (R(x).h / 2)) ** 2));
+  const span = [0, 0.25, 0.5, 0.75, 1].flatMap((t) => [q.p(t, true)[1], q.p(t, false)[1]]);
+  const [z0, z1] = [q.le[2] + Math.min(...span), q.le[2] + Math.max(...span) + 0.03 * q.chord];
+  const [xm, zm] = [xs[5], (z0 + z1) / 2];
+  const pts = xs.flatMap((x) => [0, 0.25, 0.5, 0.75, 1].map((t): V3 => [x, half(x, z0 + t * (z1 - z0)), z0 + t * (z1 - z0)]));
+  const s = seat(pts, (half(xs[10], zm) - half(xs[0], zm)) / q.chord, (half(xm, z1) - half(xm, z0)) / (z1 - z0), 1, 1);
+  return { o: [s.o[0], m * s.o[1], s.o[2]], n: [s.n[0], m * s.n[1], s.n[2]] };
 }
 
 function surfDoc(c: Craft, f: Surf, m: 1 | -1): Feature[] {
@@ -242,15 +270,17 @@ function surfDoc(c: Craft, f: Surf, m: 1 | -1): Feature[] {
   const sts = stations(c, f);
   pieces(c, f).forEach((p, i) => {
     let trim: (() => void) | undefined;
+    let root: Seat | undefined;
     if (!i && c.body) {
       // kořen dosedá na trup: co je uvnitř trupu, se odečte
       const b = c.body;
       const q = cutAt(sts, p.s0, p.seg);
       const r = ringAt(b, q.le[0] + q.chord / 2);
       const inside = f.kind === "vtail" ? q.le[2] < r.z + r.h / 2 : q.le[1] < r.w / 2;
-      if (inside) trim = () => bodyLoft(k, b, FIT, "cut", tr("Dosednutí na trup"), Math.max(b.rings[0].x + 1, q.le[0] - 1500), Math.min(b.rings[b.rings.length - 1].x - 1, q.le[0] + q.chord + 1500));
+      if (inside && f.kind !== "wing") root = tailSeat(b, f, sts, m);
+      else if (inside) trim = () => bodyLoft(k, b, FIT, "cut", tr("Dosednutí na trup"), Math.max(b.rings[0].x + 1, q.le[0] - 1500), Math.min(b.rings[b.rings.length - 1].x - 1, q.le[0] + q.chord + 1500));
     }
-    slab(k, f, sts, p.seg, p.s0, p.s1, fixedKind(p), m, tr("Úsek {0}", i + 1), trim);
+    slab(k, f, sts, p.seg, p.s0, p.s1, fixedKind(p), m, tr("Úsek {0}", i + 1), trim, [root]);
   });
   return k.f;
 }

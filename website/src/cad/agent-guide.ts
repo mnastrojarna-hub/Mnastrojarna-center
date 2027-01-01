@@ -5232,7 +5232,8 @@ drak hmotnost
   \`Ixx=\` až \`Pyz=\` (k těžišti; \`P\` jsou součty m·x·y), \`S=\`, \`b=\`, \`mac=\`, \`clash=\`.
 - Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
 - \`drak hmotnost\` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
-- Kde křídlo prochází trupem, je kořen ořezaný po obrysu trupu; nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
+- Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
+  (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
 - **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
 
 ## Elektrický obvod (\`obvod …\`)

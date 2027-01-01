@@ -305,6 +305,8 @@
 "obvod U1 A 0 24 V; R1 A B 100; [L1 B C 10 mH R 0.5;] C1 B 0 100 uF; [S1 A B sepnout 5 ms;] [čas 50 ms;] [od ustáleného;] [graf [B] [I(R1)];] [schéma]",
 "obvod U1 L N 230 V 50 Hz Ri 0.2; F1 L A B16; W1 A K 2x25 m 1.5 mm2 Cu Iz 16 A; R1 K N 2 kW 230 V; dovoleno 3 %; zkrat K; [vypnutí 0.4 s]",
 "obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C C16; M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 [zátěž 20 Nm] [rozběh 6.5] [přetížitelnost 2.8]",
+"drak [\"Název\"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka \"K\" od 10 do 40]",
+"drak hmotnost",
 "{ … } nebo [ … ] (JSON)",
 "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]",
 "nahlásit \"popis\" · nahlásit stav"
