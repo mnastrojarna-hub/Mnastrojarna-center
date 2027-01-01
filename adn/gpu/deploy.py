@@ -41,7 +41,17 @@ STATE = os.environ.get("G1_STATE", f"{SERIES}_state")
 LEASE = 1.0         # hours: the automatic stop set at creation, replaced by the full time once the series runs
 # asked in the machine before anything is started there: can the computation use the card?  A host with a broken driver
 # shows the card to nvidia-smi and not to the computation (seen on 1. 1. 2027).  G1_CARD: a stand-in for tests
-CARD = os.environ.get("G1_CARD", """python3 -c 'import torch; torch.zeros(1).cuda(); print("card usable")' 2>&1 | tail -2""")
+CARD = os.environ.get("G1_CARD", """python3 -c 'import torch; torch.zeros(1).cuda(); print("card usable")'""")
+# the question is started detached and its answer read afterwards: one call into the machine may last 25 seconds at most,
+# and the first start of the computation's library on a cold machine can take longer
+ASK_CARD = f"""
+mkdir -p /workspace && cat > /workspace/card_check.sh <<'EOS'
+{CARD}
+echo "check ended"
+EOS
+nohup setsid bash /workspace/card_check.sh > /workspace/card.check 2>&1 < /dev/null &
+echo asked
+"""
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
 
@@ -270,8 +280,13 @@ def ready(pod, wait=1500):
     for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
         if status == 200 and "ready" in (r.get("stdout") or ""):
-            seen = run(pod, CARD, seconds=120, must=False).strip()
-            return None if "card usable" in seen else f"the computation cannot use its card: {seen[-200:] or 'no answer'}"
+            run(pod, ASK_CARD, must=False); seen = ""
+            for check in range(16):     # about two and a half minutes at most
+                time.sleep(1 if os.environ.get("G1_FAST") else 3 if check == 0 else 10)
+                seen = run(pod, "cat /workspace/card.check 2>/dev/null; true", must=False).strip()
+                if "card usable" in seen: return None
+                if "check ended" in seen: break
+            return f"the computation cannot use its card: {seen.replace('check ended', '').strip()[-200:] or 'no answer'}"
         time.sleep(1 if os.environ.get("G1_FAST") else 15)
     return f"commands cannot be run in it (last answer {status}: {json.dumps(r)[:200]})"
 
