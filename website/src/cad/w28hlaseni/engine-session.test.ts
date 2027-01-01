@@ -6,6 +6,7 @@ import { classifyNote, draftStatus } from "../drawing-notes-rules";
 import { holeTable } from "../engine/check";
 import type { DText } from "../drawing";
 import { drawTitleBlock } from "../title-block";
+import { drillsOutward } from "./hole-side";
 import { plainNumber, plainNumbers } from "./plain-number";
 
 const errs = (t: string) => parseAgentText(t).errors.map((e) => e.message).join(" | ");
@@ -59,5 +60,21 @@ describe("otevřená díra", () => {
     expect(holeTable(doc, []).missing).toHaveLength(1);
     expect(holeTable(doc, [], undefined, [{ radius: 5, axis: [0, 0, 1], from: [50, 0, 0], span: 180 }]).missing).toEqual([]);
     expect(holeTable(doc, [], undefined, [{ radius: 5, axis: [0, 0, 1], from: [20, 0, 0], span: 180 }]).missing).toHaveLength(1);
+  });
+});
+
+describe("díra od spodní strany bez směru", () => {
+  const doc = (t: string) => ({ features: parseAgentText(t).ops.flatMap((o) => (o.k === "feature" ? [o.feature] : [])) }) as unknown as Parameters<typeof drillsOutward>[0];
+  const box: [[number, number, number], [number, number, number]] = [[0, 0, 0], [80, 40, 40]];
+  const out = async (line: string, b: typeof box | null = box) => {
+    const d = doc(`kvádr 80 40 40\n${line}`);
+    return drillsOutward({ ...d, features: d.features.slice(0, 1) }, d.features[1] as Parameters<typeof drillsOutward>[1], async () => b);
+  };
+  it("otočí se jen tam, kde by opačný směr nic neodebral, a zadaný směr zůstane", async () => {
+    expect(await out("díra 12 skrz v 0 20 20 osa X")).toBe(true);
+    expect(await out("díra 8 hloubka 10 v 20 10 0")).toBe(true);
+    expect(await out("díra 12 skrz v 80 20 20 osa X")).toBe(false);
+    expect(await out("díra 12 skrz v 0 20 20 směr -1 0 0")).toBe(false);
+    expect(await out("díra 12 skrz v 0 20 20 osa X", [[-40, 0, 0], [40, 40, 40]])).toBe(false);
   });
 });

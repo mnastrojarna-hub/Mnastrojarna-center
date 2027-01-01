@@ -11,7 +11,7 @@ export const tunnelOp: OpHandler<"tunnel"> = async (op, ctx) => {
   const d = runOf(ctx).doc;
   const m = mediumOf(cmd.fluid);
   const body = await bodyOf(ctx.host.kernel, d);
-  const r = await runTunnel(tunnelReq(cmd, m, body, DESK), { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal });
+  const r = await runTunnel(tunnelReq(cmd, m, body, DESK), { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (part) => ctx.host.calc?.("tunnel", part) });
   if (r.why) throw new Error(tunnelWhy(r.why));
   const v = judge(r, cmd, m);
   sayKv(ctx, tunnelKv(r, cmd, m, v), ...tunnelLines(r, cmd, m, v, d.name, body.names));

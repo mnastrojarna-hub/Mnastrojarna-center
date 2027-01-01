@@ -14,7 +14,7 @@ export const channelOp: OpHandler<"channel"> = async (op, ctx) => {
   if (cmd.k === "list") return sayKv(ctx, listKv(body.openings), ...listLines(body.openings));
   const f = mediumFor(cmd);
   const q = channelReq(cmd, f, body, DESK);
-  const r = await runChannel(q, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal });
+  const r = await runChannel(q, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (part) => ctx.host.calc?.("channel", part) });
   if (r.why) throw new Error(channelWhy(r));
   const v = judge(r, cmd, f);
   sayKv(ctx, channelKv(r, q.ports, f, v), ...channelLines(r, cmd, f, v, d.name, body.openings, q.ports));

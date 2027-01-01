@@ -193,6 +193,7 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   // vlna 26 N20-08: přesná kontrola tělesa hlásí prověřené plochy
   const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
   if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
+  if (p?.name === "%") return { phase: c.phase.phase, progress, text: tr(" (výpočet hotov z {0} %)", p.index ?? 0) };
   const step = p?.mesh ? tr("síť modelu") : count;
   const what = exportPhaseText(c.phase.phase, fmt);
   return { phase: c.phase.phase, ...(progress ? { progress } : {}), text: tr(" (ve fázi: {0})", step ? `${what}, ${step}` : what) };
