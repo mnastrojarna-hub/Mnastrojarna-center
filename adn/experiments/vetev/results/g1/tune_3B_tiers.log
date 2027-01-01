@@ -1,0 +1,38 @@
+Loading weights:   0%|          | 0/434 [00:00<?, ?it/s]Loading weights: 100%|██████████| 434/434 [00:00<00:00, 8909.59it/s]
+out of memory: batch halved to 8
+0.35 s per step of 8 questions; the full plan is 12600 steps = 1.22 h; the budget of 1.0 h allows 10367 steps
+16:54:00 {"step": 50, "loss": 1.1461, "own_answer_right": 0.375, "seconds": 16} of 10367
+out of memory: batch halved to 4
+16:54:09 {"step": 150, "loss": 0.2049, "own_answer_right": 1.0, "seconds": 24} of 20734
+16:54:18 {"step": 200, "loss": 0.4067, "own_answer_right": 0.75, "seconds": 34} of 20734
+16:54:28 {"step": 250, "loss": 0.2754, "own_answer_right": 0.5, "seconds": 43} of 20734
+16:54:37 {"step": 300, "loss": 1.4675, "own_answer_right": 0.0, "seconds": 53} of 20734
+16:54:47 {"step": 350, "loss": 0.813, "own_answer_right": 0.25, "seconds": 63} of 20734
+16:54:56 {"step": 400, "loss": 1.4504, "own_answer_right": 0.25, "seconds": 72} of 20734
+16:55:06 {"step": 450, "loss": 0.3041, "own_answer_right": 0.5, "seconds": 82} of 20734
+16:55:16 {"step": 500, "loss": 0.1125, "own_answer_right": 0.75, "seconds": 91} of 20734
+16:55:26 {"step": 550, "loss": 0.7465, "own_answer_right": 0.5, "seconds": 101} of 20734
+16:55:35 {"step": 600, "loss": 0.5934, "own_answer_right": 0.75, "seconds": 111} of 20734
+16:55:45 {"step": 650, "loss": 0.6651, "own_answer_right": 0.5, "seconds": 120} of 20734
+16:55:54 {"step": 700, "loss": 0.6507, "own_answer_right": 0.75, "seconds": 130} of 20734
+16:56:04 {"step": 750, "loss": 0.3033, "own_answer_right": 0.75, "seconds": 139} of 20734
+16:56:13 {"step": 800, "loss": 0.7532, "own_answer_right": 0.25, "seconds": 149} of 20734
+16:56:23 {"step": 850, "loss": 1.8734, "own_answer_right": 0.0, "seconds": 158} of 20734
+16:56:32 {"step": 900, "loss": 0.629, "own_answer_right": 0.25, "seconds": 168} of 20734
+16:56:42 {"step": 950, "loss": 1.6217, "own_answer_right": 0.25, "seconds": 177} of 20734
+16:56:51 {"step": 1000, "loss": 0.6227, "own_answer_right": 0.5, "seconds": 187} of 20734
+16:57:01 {"step": 1050, "loss": 1.5418, "own_answer_right": 0.0, "seconds": 196} of 20734
+16:57:10 {"step": 1100, "loss": 1.5976, "own_answer_right": 0.0, "seconds": 206} of 20734
+16:57:20 {"step": 1150, "loss": 0.9507, "own_answer_right": 0.5, "seconds": 215} of 20734
+16:57:29 {"step": 1200, "loss": 0.2858, "own_answer_right": 0.0, "seconds": 225} of 20734
+16:57:38 {"step": 1250, "loss": 0.4684, "own_answer_right": 0.5, "seconds": 234} of 20734
+16:57:48 {"step": 1300, "loss": 0.4987, "own_answer_right": 0.75, "seconds": 244} of 20734
+16:57:58 {"step": 1350, "loss": 0.0703, "own_answer_right": 1.0, "seconds": 253} of 20734
+16:58:07 {"step": 1400, "loss": 0.9843, "own_answer_right": 0.5, "seconds": 263} of 20734
+16:58:17 {"step": 1450, "loss": 1.2416, "own_answer_right": 0.5, "seconds": 272} of 20734
+16:58:26 {"step": 1500, "loss": 0.8145, "own_answer_right": 0.5, "seconds": 282} of 20734
+16:58:36 {"step": 1550, "loss": 0.1535, "own_answer_right": 0.75, "seconds": 291} of 20734
+16:58:45 {"step": 1600, "loss": 0.4705, "own_answer_right": 0.75, "seconds": 301} of 20734
+16:58:54 {"step": 1650, "loss": 0.4025, "own_answer_right": 0.75, "seconds": 310} of 20734
+16:59:04 {"step": 1700, "loss": 0.0197, "own_answer_right": 1.0, "seconds": 319} of 20734
+16:59:13 {"step": 1750, "loss": 0.3393, "own_answer_right": 0.5, "seconds": 329} of 20734
