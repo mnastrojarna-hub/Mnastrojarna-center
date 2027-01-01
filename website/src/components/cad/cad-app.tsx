@@ -83,6 +83,7 @@ import { AGENT_API_VERSION, AGENT_COMMANDS, parseAgentText } from "@/cad/agent";
 import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
 import { resolveTab, type TabInfo } from "@/cad/agent-asm";
+import type { El as SystemEl } from "@/cad/w28soustava/model";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
@@ -278,6 +279,7 @@ import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
 import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
 import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
+import { EXACT_AUTO_FACES } from "@/cad/validity";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
 
 const DrawingWorkspace = dynamic(() => import("./drawing-workspace").then((m) => m.DrawingWorkspace), { ssr: false });
@@ -294,6 +296,7 @@ const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) 
 const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) => m.FlowPanel)); // vlna 28 (SI28-02): potrubí a hydraulika
 const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((m) => m.HydroPanel)); // vlna 28 (LT28-02): hydraulika v čase
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
+const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -541,6 +544,7 @@ export function CadApp() {
   const [hydroOpen, setHydroOpen] = useState(false);
   const [pneuOpen, setPneuOpen] = useState(false);
   const [circuitOpen, setCircuitOpen] = useState(false);
+  const [systemOpen, setSystemOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -1318,6 +1322,9 @@ export function CadApp() {
   const asmEnv = (stack?: { asm: CadDoc; key: string }[]): AsmEnv => makeAsmEnv(engineRef.current!.ws, cad, { stack, onParts: () => setAsmVer((v) => v + 1) });
   const asmEnvRef = useRef(asmEnv);
   asmEnvRef.current = asmEnv;
+  /** hmotnost dílu do okna Soustava (LT28-06); dokument se vezme ten právě otevřený */
+  const systemDoc = useRef<CadDoc | null>(null);
+  const systemFill = useCallback(async (els: readonly SystemEl[]) => (await import("@/cad/w28soustava/mass")).fillMasses(els, systemDoc.current!, asmEnvRef.current(), (d) => cad.build(d)), []);
   /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
   const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
@@ -1926,7 +1933,25 @@ export function CadApp() {
       }),
     [],
   );
+  /** MT28-17: přesná kontrola až v klidu po stavbě – do té doby je těleso „zběžně platné“; další stavba čekající kontrolu zruší */
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const settleLater = (d: CadDoc, res: BuildResult, owner: string) => {
+    if (d.kind === "assembly" || !res.metrics?.valid || res.metrics.approx || res.metrics.validCheck || res.metrics.faces > EXACT_AUTO_FACES) return;
+    settleTimer.current = setTimeout(async () => {
+      const sure = await cad.finalCheck(d, loadSettings().meshQuality).catch((bug0) => quiet(bug0, "cad-app.finalCheck", null));
+      if (!sure || owner !== docId.current || resultFor.current?.res !== res) return; // mezitím jiný model
+      const next: BuildResult = { ...res, status: sure.status, metrics: { ...res.metrics!, valid: sure.valid, validCheck: "exact" } };
+      resultFor.current = { ...resultFor.current, res: next };
+      setResult((x) => (x === res ? next : x));
+      setFullStatus((x) => (x?.status === res.status ? { ...x, status: next.status } : x));
+      if (!sure.valid) guiBuildDone(d, next, owner);
+    }, 1200);
+  };
+  const settleLaterRef = useRef(settleLater);
+  settleLaterRef.current = settleLater;
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
   const runBuild = useCallback(async (d: CadDoc) => {
+    clearTimeout(settleTimer.current);
     if (inflight.current) {
       // čekající stavba: viditelný výpočet „čeká“ (compute-runs.ts); dřívější čekající je nahrazen novějším stavem
       queuedRun.current?.end("superseded");
@@ -1949,7 +1974,7 @@ export function CadApp() {
         resultFor.current = { key: owner, geo: "" };
         setResult(pre);
       }
-      const res = await cad.build(d, loadSettings().meshQuality); // kvalita sítě z Nastavení → Vzhled (SETV-010)
+      const res = await cad.build(d, loadSettings().meshQuality, { later: true }); // kvalita sítě z Nastavení → Vzhled (SETV-010)
       // pozdní odpověď: mezitím jiná záložka, nebo čeká novější stav téhož dokumentu → výsledek „nahrazen“, nezobrazí se
       // (roviny skic z něj se nepromítnou do jiného dokumentu – efekt [result])
       if (owner === docId.current && !queued.current) {
@@ -1957,6 +1982,7 @@ export function CadApp() {
         setResult(res);
         guiBuildDone(d, res, owner); // vlna 25 kolo 2: ✗/⚠ z klikání v GUI do automatického hlášení
         if (resultFor.current.geo === geoKey(docRef.current)) setFullStatus({ key: owner, geo: resultFor.current.geo, status: res.status }); // stavba celého dokumentu (ne pohledu „po prvek“)
+        settleLaterRef.current(d, res, owner);
         run.end("done");
       } else run.end("superseded");
       setStale(false);
@@ -2056,6 +2082,7 @@ export function CadApp() {
   }, []);
   cancelRef.current = cancelCompute;
   const isAsm = doc.kind === "assembly";
+  systemDoc.current = isAsm ? doc : buildDocView;
   useEffect(() => {
     if (core !== "ready") return;
     if (buildDocView.kind === "assembly") {
@@ -4988,6 +5015,7 @@ export function CadApp() {
           { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
+          { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
         ],
       },
       {
@@ -5952,6 +5980,7 @@ export function CadApp() {
             {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
+            {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}
@@ -6051,7 +6080,7 @@ export function CadApp() {
                   </Chip>
                 )}
                 {/* která kontrola platnosti proběhla + přesná kontrola na klik (vlna 22, bod 22a – validity-chip.tsx) */}
-                {!isAsm && !geomBad && typeof result?.metrics?.valid === "boolean" && <ValidityChip doc={doc} fast={result.metrics.valid} dark={bg.dark} />}
+                {!isAsm && !geomBad && typeof result?.metrics?.valid === "boolean" && <ValidityChip doc={doc} fast={result.metrics.valid} exact={result.metrics.validCheck === "exact"} dark={bg.dark} />}
                 {geomBad && (
                   <Chip warn>
                     <span data-geom-chip title={tr("Výsledné těleso není platné (sebeprotínající plochy) nebo nemá žádný solid – export STEP může selhat. Opravte prvek označený ⚠ v historii.")}>{result!.metrics!.solids === 0 ? tr("bez objemového tělesa") : tr("neplatná geometrie")}</span>

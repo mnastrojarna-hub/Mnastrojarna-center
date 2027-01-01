@@ -13,7 +13,7 @@
 
 Dokument: „Razník“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 20 × 20 × 40 mm (X -10…10, Y -10…10, Z 0…40) · objem 12,57 cm³ · ploch 3 · hran 3
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Válec 1 [cylinder, id #] ✓ přidáno 12566,4 mm³ · těleso platné – Ø20 × 40 mm, new, podstava [0; 0; 0], osa Z
 === run 2 ===

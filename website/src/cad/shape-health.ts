@@ -945,7 +945,7 @@ const validMeshed = (s: Shape) => {
  * prvků po `n` prvcích (cachedSteps v build.ts): varování se zapíše i do nich a tělesa se označí, aby stavba, která na
  * uložený stav naváže (přidaný prvek), varování neztratila a nepřipsala vadu novému prvku.
  */
-export function flagInvalidBody(features: Pick<Feature, "id" | "name" | "type" | "suppressed">[], status: FeatureStatus[], steps: { n: number; shapes: Shape[]; status?: FeatureStatus[] }[], isValid: (s: Shape) => boolean = validMeshed): FeatureStatus | null {
+export function flagInvalidBody(features: Pick<Feature, "id" | "name" | "type" | "suppressed">[], status: FeatureStatus[], steps: { n: number; shapes: Shape[]; status?: FeatureStatus[] }[], isValid: (s: Shape) => boolean = validMeshed, /** dodatek k hlášce původce */ note?: string): FeatureStatus | null {
   const lead = invalidLead();
   if (status.some((s) => s.warning?.includes(lead))) return null;
   const sorted = steps.filter((s) => s.n >= 1 && s.n <= features.length && s.shapes.length).sort((a, b) => a.n - b.n);
@@ -973,7 +973,8 @@ export function flagInvalidBody(features: Pick<Feature, "id" | "name" | "type" |
   if (!target) return null;
   const at = features.findIndex((x) => x.id === target!.id);
   const f = features[at];
-  const text = shape ? invalidMessage(f, shape) : [tr("{0} – vznikla u prvku „{1}“; export STEP může selhat a další prvky na vadné místo navazují.", lead, f.name), tr("Změňte parametry: profil nesmí být tečný k povrchu tělesa, dráha se nesmí protínat.")].join(" ");
+  const text0 = shape ? invalidMessage(f, shape) : [tr("{0} – vznikla u prvku „{1}“; export STEP může selhat a další prvky na vadné místo navazují.", lead, f.name), tr("Změňte parametry: profil nesmí být tečný k povrchu tělesa, dráha se nesmí protínat.")].join(" ");
+  const text = note ? `${text0} ${note}` : text0;
   const later = sinceMessage(f.name);
   /** varování původci a odkaz na něj prvkům za ním (skici, pomocné roviny a potlačené prvky těleso nemění) */
   const stamp = (list: FeatureStatus[]) => {

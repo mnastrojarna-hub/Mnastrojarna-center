@@ -83,7 +83,7 @@ export function naturalHz(c: HydRam, oil: Oil, x: number, p: number): number {
 }
 
 export type Placed = { slide: number; extra: (x: number) => number; a: number; b: number; spool: Spool; /** stav servoventilu */ u?: number; spec: HydRam };
-export type Plan = { spec: HydRam; side: "in" | "out"; from?: number; /** řízení polohy: žádaná poloha m v čase a zesílení 1/s */ goal?: { at: (t: number) => number; gain: number } };
+export type Plan = { spec: HydRam; side: "in" | "out"; from?: number; /** řízení polohy: žádaná poloha m v čase a zesílení 1/s */ goal?: { at: (t: number) => number; gain: number }; /** povel servoventilu −1 až 1 odjinud (systémová simulace) */ drive?: () => number };
 export type Plant = { net: OilNet; tank: number; src: number; cyl: Placed[]; /** přetlak rozvodu na začátku */ start: number };
 /** soustava: společné čerpadlo a válce */
 export function build(cyls: readonly Plan[], s: Power, fluid: Oil, v: Vary = {}, p0?: number): Plant {
@@ -109,7 +109,7 @@ export function build(cyls: readonly Plan[], s: Power, fluid: Oil, v: Vary = {},
   const crack = (s.comp ? 1.1 : 1 - BAND) * s.p + back;
   const soft = 2e-3 * s.p;
   net.link(src, tank, "relief", (a) => ((kq * s.q) / width) * ((a - crack + Math.sqrt((a - crack) ** 2 + soft ** 2)) / 2));
-  const cyl = cyls.map(({ spec: c, side, from, goal }): Placed => {
+  const cyl = cyls.map(({ spec: c, side, from, goal, drive }): Placed => {
     const { a: A, b: B } = area(c);
     const out = side === "out";
     const x0 = from ?? (out ? c.stroke : 0);
@@ -123,10 +123,11 @@ export function build(cyls: readonly Plan[], s: Power, fluid: Oil, v: Vary = {},
     const k = (c.servo?.k ?? c.valve.k) * kq;
     let u = -1;
     let hold: [number, number] | null = null;
-    if (goal && c.servo) {
+    if ((goal || drive) && c.servo) {
       const w = 2 * Math.PI * c.servo.f;
       const z = c.servo.zeta;
       const want = (time: number, x: number): number => {
+        if (!goal) return Math.min(1, Math.max(-1, drive!()));
         const e = goal.at(time) - x;
         return Math.min(1, Math.max(-1, (goal.gain * e) / freeSpeed(c, c.servo!.k, s.p - (s.back ?? 0), e > 0 ? "out" : "in")));
       };

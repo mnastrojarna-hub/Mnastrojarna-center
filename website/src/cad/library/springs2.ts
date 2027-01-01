@@ -1,6 +1,6 @@
 /** Pružiny 2: tažné (s očky), zkrutné, talířové DIN 2093, plynové vzpěry. */
 import { tr } from "../i18n";
-import { uid, type Feature, type Vec2 } from "../types";
+import { uid, type Feature, type Vec2, type Vec3 } from "../types";
 import { dims, has, nums, score, tagged } from "./parse-util";
 import type { Family } from "./types";
 import { chamferAll, cyl, fmt, num, part, revolveProfile, str, tube } from "./util";
@@ -89,15 +89,22 @@ export const torsionSpring: Family = {
     const D = num(v.D, 16);
     const n = Math.max(1, num(v.n, 5));
     const leg = num(v.leg, 30);
-    const a = (num(v.angle, 90) * Math.PI) / 180;
     const Rm = (D - d) / 2;
     const pitch = d * 1.05;
-    const L = pitch * n;
+    // vinutí končí o `angle` dál než celé závity; ramena pokračují v tečně drátu z obou jeho konců (čelo na čelo, se stoupáním) –
+    // dřív ležela vodorovně přes vinutí a v d3 D24 n3 tím vzniklo neplatné těleso (MT28-17)
+    const turns = n + num(v.angle, 90) / 360;
+    const k = Math.hypot(2 * Math.PI * Rm, pitch);
+    const [ct, st] = [(2 * Math.PI * Rm) / k, pitch / k];
+    const wireEnd = (name: string, t: number, out: 1 | -1): Feature => {
+      const a = 2 * Math.PI * (t - Math.floor(t));
+      const dir: Vec3 = [-Math.sin(a) * ct * out, Math.cos(a) * ct * out, st * out];
+      return { id: uid(), name, type: "cylinder", radius: d / 2, height: leg, position: [Rm * Math.cos(a), Rm * Math.sin(a), d / 2 + pitch * t], axis: "Y", dirDef: { kind: "vector", v: dir }, mode: "add" };
+    };
     return part(tr("Zkrutná pružina {0}×{1} n{2}", fmt(d), fmt(D), n), "ocel", [
-      { id: uid(), name: "Závity", type: "spring", radius: Rm, pitch, turns: n, wire: d, position: [0, 0, d / 2], axis: "Z", mode: "new" },
-      { id: uid(), name: "Rameno 1", type: "cylinder", radius: d / 2, height: leg, position: [Rm, 0, d / 2], axis: "Y", mode: "add" },
-      // druhé rameno: tangenta na konci vinutí (úhel n·360 + angle)
-      { id: uid(), name: "Rameno 2", type: "cylinder", radius: d / 2, height: leg, position: [Rm * Math.cos(a), Rm * Math.sin(a), L - d / 2], axis: "Y", mode: "add" },
+      { id: uid(), name: "Závity", type: "spring", radius: Rm, pitch, turns, wire: d, position: [0, 0, d / 2], axis: "Z", mode: "new" },
+      wireEnd("Rameno 1", 0, -1),
+      wireEnd("Rameno 2", turns, 1),
     ], tr("DIN 2088 – {0}×{1} – n {2}", fmt(d), fmt(D), n), "#5b6670");
   },
 };

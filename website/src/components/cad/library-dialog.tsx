@@ -112,7 +112,7 @@ export function LibraryDialog({ onInsertPart, onInsertComponent, onClose, isAsse
     const t = setTimeout(async () => {
       setBuilding(true);
       try {
-        const res = await cad.build(doc);
+        const res = await cad.build(doc, "normal", { later: true });
         if (!alive) return;
         setResult(res);
         const bad = res.status.find((s) => !s.ok);

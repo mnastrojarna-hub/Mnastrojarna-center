@@ -491,6 +491,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       };
       for (const c of g.cyls) {
         if (c.ext || Math.abs(c.dir[e.k]) > 1e-6 || !along(c)) continue;
+        // MT28-15: vnitřní roh s R (kus válce) není díra – protilehlá přímka by ležela ve vzduchu a kóta by se neměla čeho chytit
+        if (g.cyls.reduce((a, x) => (!x.ext && Math.abs(x.r - c.r) < 1e-3 && Math.abs(Math.abs(dot(x.dir, c.dir)) - 1) < 1e-6 && axisDist(x.p, c.p, c.dir) < 0.01 ? a + (x.sweep ?? 2 * Math.PI) : a), 0) < Math.PI) continue;
         const dc = e.c - c.p[e.k];
         const rd = radial(c);
         if (rd <= c.r + 1e-6 || rd > 1.6 * c.r) continue;

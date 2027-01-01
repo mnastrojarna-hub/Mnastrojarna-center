@@ -145,6 +145,13 @@ export default {
     cmd: "schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; zeit 50 ms",
     note: "Es ist eine Berechnung, keine freigegebene Planung. Schaltung und Schutz prüft eine Elektrofachkraft.",
   },
+  system: {
+    what: "Berechnet ein ganzes System über der Zeit: Regler, Mechanik, Zylinder, Motoren und Schaltungen mit Rückwirkung aufeinander.",
+    when: "Wenn das Zusammenspiel zählt: Kommt der Antrieb rechtzeitig und ohne Überschwingen an, schwingt er, welche Kraft und welcher Strom entstehen?",
+    steps: ["Beispiel wählen oder Quelle, Regler, Masse und Antrieb hinzufügen.", "Werte des Elements ändern; ein Signal nimmt man über den Namen des Elements, M.x ist die Lage der Masse M.", "Rechenzeit und Ziel eingeben – das Ergebnis sagt, wie lange das Einschwingen dauert und ob es genügt."],
+    cmd: "system w = sprung 1; y = pt1 w 50 ms; zeit 1 s",
+    note: "Masse und Trägheitsmoment können aus dem offenen Teil kommen: masse teil \"Name\".",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",

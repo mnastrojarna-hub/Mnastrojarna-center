@@ -19,7 +19,7 @@
 
 Dokument: „Přidržovač“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 30 × 8 mm (X 0…30, Y 0…30, Z 0…8) · objem 7,20 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 4 [box, id #] ✓ přidáno 7200 mm³ · těleso platné – 30 × 30 × 8 mm, new, roh [0; 0; 0]
 === run 2 ===

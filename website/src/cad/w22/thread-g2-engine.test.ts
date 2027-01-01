@@ -41,13 +41,13 @@ describe("přesná kontrola platnosti – co proběhlo, se vždy vypíše", () =
     expect(r.full).toMatch(/= L5 check "Šroub" part .* solids=1 valid=1 vcheck=exact holes=0/);
     expect(r.full).toMatch(/Kontrola „Šroub“: .* · těles 1 · platné \(přesná kontrola\)/);
     const geo = (r.full ?? "").split("\n").filter((l) => l.includes("Geometrie:"));
-    expect(geo).toEqual(["  Geometrie: platná · 1 těleso · rychlá kontrola", "  Geometrie: platná · 1 těleso · přesná kontrola"]);
+    expect(geo).toEqual(["  Geometrie: platná · 1 těleso · přesná kontrola", "  Geometrie: platná · 1 těleso · přesná kontrola"]);
     expect(r.protocol).toMatch(/^D "Šroub" part feat=2\/0\/0 .* solids=1 valid=1 vcheck=exact$/m);
     expect(r.docs[0]).toMatchObject({ valid: true, validCheck: "exact" });
     expect(greenThenRed(r.entries)).toEqual([]);
   });
-  it("výsledek přesné kontroly neplatí pro změněný model: zpět „· rychlá kontrola“, bez vcheck=exact, JSON fast", { timeout: 180_000 }, async () => {
-    const r = await full('nový díl "Deska"\nkvádr 40 20 10\nkontrola přesně\ndíra 4 skrz v 10 10\nstav');
+  it("výsledek přesné kontroly neplatí pro změněný model nad mezí ploch: zpět „· rychlá kontrola“, bez vcheck=exact, JSON fast", { timeout: 180_000 }, async () => {
+    const r = await full('nový díl "Deska"\nkvádr 400 20 10\nkontrola přesně\nkvádr 2 5 5 v 1 5 10\npole 90 rozteč 4 směr X\nstav');
     expect(r.full).toMatch(/= L3 check "Deska" .* valid=1 vcheck=exact/);
     expect(r.full).toMatch(/Geometrie: platná · 1 těleso · rychlá kontrola/);
     expect(r.full).not.toMatch(/Geometrie: [^\n]*přesná kontrola/);

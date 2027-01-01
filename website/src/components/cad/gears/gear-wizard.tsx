@@ -347,7 +347,7 @@ function Preview3d({ kind, data, out, ok }: { kind: GearKind; data: GearData; ou
       setBusy(true);
       try {
         const t0 = performance.now();
-        const r = await cad.build(previewDoc(k, d, o), PREVIEW_BUILD.quality, { light: PREVIEW_BUILD.light });
+        const r = await cad.build(previewDoc(k, d, o), PREVIEW_BUILD.quality, { light: PREVIEW_BUILD.light, later: true });
         if (alive) setMs(Math.round(performance.now() - t0));
         if (!alive) return;
         setRes(r);

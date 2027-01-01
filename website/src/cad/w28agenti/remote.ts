@@ -72,6 +72,8 @@ export function remotePlan(n: RemoteOutcome, raw: Json): RemotePlan {
   const a = Object.fromEntries(Object.entries(raw).filter(([k, v]) => v !== null && v !== "" && k !== "lang")) as Json;
   const known = Object.keys(remoteOutcomeSchema(n, {}).properties as Json);
   const odd = Object.keys(a).find((k) => !known.includes(k));
+  // místní MCAD soubor otevře, vzdálené připojení na disk agenta nevidí – bez tohoto vysvětlení zkoušel agent pole `file` znovu
+  if (odd === "file" || odd === "dir") return { missing: [tr("soubor ani složku přes vzdálené připojení číst nejde – pošli script (příkazy MCADu, které model postaví), nebo ať uživatel soubor otevře na webu MCADu")] };
   if (odd) return { missing: [tr("neznámé pole „{0}“ – {1} zná: {2}", odd.slice(0, 40), n, known.join(", "))] };
   for (const [k, v] of Object.entries(a)) {
     const want = k === "part" ? "object" : k === "parts" ? "array" : "string";

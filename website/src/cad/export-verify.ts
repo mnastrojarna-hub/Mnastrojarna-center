@@ -8,7 +8,7 @@
  */
 import * as r from "replicad";
 import { tr } from "./i18n";
-import { shapeOfDoc } from "./asm-kernel";
+import { readyShape, shapeOfDoc } from "./asm-kernel";
 import { cachedExact } from "./w25step19/exact-cache";
 import { compositionOf, exactCheck, exactCheckBySolid, isValidShape, solidComposition, solidsVolume, type ExactCheck } from "./check";
 import { importBREP } from "./formats/kernel-import";
@@ -19,6 +19,7 @@ import { paintStep } from "./w27barvy/step-paint";
 import { readStepRefine, readStepUncertainty } from "./formats/step-pcurves";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
+import { badFaceFeatures } from "./w28nalezy/bad-face-owner";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /**
@@ -63,6 +64,8 @@ export type KernelShapeStats = {
   devMax?: number;
   devOver?: number;
   devSamples?: number;
+  /** soubor: prvky dílu, které vytvořily vadné plochy (MT28-18) */
+  badFeatures?: string[];
   /** soubor STEP: zpřesnění p-křivek při zápisu (hlavička, formats/step-pcurves.ts) – hran, p-křivek, odchylka před / po [mm] */
   refinedEdges?: number;
   refinedPcurves?: number;
@@ -278,7 +281,7 @@ export async function stepStats(bytes: Uint8Array, full = false, exactMax = EXAC
 
 /** vlna 26 (A8): jeden díl velké sestavy – soubor STEP a / nebo míry modelu; `null` = díl nemá těleso */
 export async function asmPartJob(doc: CadDoc, o: { step?: boolean; looks?: Look[]; full?: boolean; exactMax?: number }, source?: ComponentSource): Promise<{ step: Uint8Array | null; steps?: Uint8Array[]; stats: KernelShapeStats } | null> {
-  const body = await shapeOfDoc(doc);
+  const body = (source && source.kind === "part" ? await readyShape(source) : null) ?? (await shapeOfDoc(doc));
   if (!body) return null;
   try {
     const max = o.exactMax ?? EXACT_AUTO_FACES;
@@ -326,6 +329,10 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
     // soubor přesně neplatný: příčina doložená přepočtem tolerancí (jen nad načteným souborem, viz retolExact)
     const rt = fileStats.validExact === false ? retolExact(file) : null;
     if (rt) Object.assign(fileStats, { retolValid: rt.valid, retolMaxTol: rt.maxTol }, rt.valid ? {} : { retolBadFaces: rt.badFaces });
+    if (rt && fileStats.badFaceIds?.length) {
+      const at = await badFaceFeatures(doc, file, fileStats.badFaceIds);
+      if (at.length) fileStats.badFeatures = at;
+    }
     if (rt?.dev) Object.assign(fileStats, { devMax: rt.dev.max, devOver: rt.dev.over, devSamples: rt.dev.n });
     if (fileStats.validExact === false) {
       // mez pro tolerance po přepočtu a srovnání odchylky křivek: tytéž míry modelu (tvar modelu se jen čte; z mezipaměti stavby)

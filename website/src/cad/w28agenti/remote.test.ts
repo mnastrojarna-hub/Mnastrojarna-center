@@ -65,4 +65,11 @@ describe("vzdálené volání", () => {
       expect(r.structured.url).toBeUndefined();
     }
   });
+  it("soubor přes vzdálené připojení: odpověď řekne, co poslat místo něj", async () => {
+    for (const a of [{ file: "/home/x/sestava.step" }, { dir: "balik" }]) {
+      const r = await callRemoteTool("check_interferences", a, "cs", deps());
+      expect(r.text).toMatch(/vzdálené připojení.*pošli script/);
+      expect(r.text).not.toContain("sestava.step");
+    }
+  });
 });

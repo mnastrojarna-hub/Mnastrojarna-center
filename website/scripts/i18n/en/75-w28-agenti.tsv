@@ -99,3 +99,4 @@ díry v úhelníku: napiš, ve kterém rameni jsou, jak daleko od jeho konce a j
 rameno díry je „length“ nebo „height“	the hole leg is “length” or “height”
 díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	hole {0} runs into the bend or off the leg (the flat part starts {1} from the outer corner)
 díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	hole {0} in the vertical leg: only a through hole with positions – send anything else in the script field
+soubor ani složku přes vzdálené připojení číst nejde – pošli script (příkazy MCADu, které model postaví), nebo ať uživatel soubor otevře na webu MCADu	files and folders cannot be read over the remote connection – send script (MCAD commands that build the model), or let the user open the file on the MCAD website

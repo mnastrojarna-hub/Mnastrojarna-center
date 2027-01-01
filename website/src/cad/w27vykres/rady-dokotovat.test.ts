@@ -71,7 +71,7 @@ describe("dokótování rotačního dílu", () => {
     const q = await sheet(['nový díl "Příruba"', "materiál ocel", "skica XZ: čára 30 0 100 0 100 12 60 12 60 40 30 40 uzavřít", "rotovat", `válec 9 60 v ${at(85, 11.25)} -5 odebrat`, "pole kruhové 16 osa Z", `válec 9 60 v ${at(45, 22.5)} -5 odebrat`, "pole kruhové 8 osa Z", `výkres A2 ${SHEET}`, "výkres dokótovat"]);
     clean(q);
     const c = q.s.annotations.flatMap((a) => (a.type === "callout" ? [a.lines.join(" ")] : []));
-    expect(c).toEqual(expect.arrayContaining([expect.stringMatching(/^16× Ø9 .*rovnoměrně/), expect.stringMatching(/^8× Ø9 .*rovnoměrně/), "Ø170 11,25°", "Ø90 22,5°"]));
+    expect(c).toEqual(expect.arrayContaining([expect.stringMatching(/^16× Ø9 .*rovnoměrně/), expect.stringMatching(/^8× Ø9 .*rovnoměrně/), "Ø170 první díra 11,25° od osy", "Ø90 první díra 22,5° od osy"]));
     expect(q.s.annotations.filter((a) => a.type === "dim" && a.view === "top" && (a.kind === "horizontal" || a.kind === "vertical"))).toEqual([]);
   });
 });

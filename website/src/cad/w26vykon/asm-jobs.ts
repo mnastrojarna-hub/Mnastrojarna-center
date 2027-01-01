@@ -25,6 +25,7 @@ import { CadCancelled, type CadProgress, type KernelClient } from "../kernel-cli
 import type { AsmComponent, CadDoc, ComponentSource, Vec3 } from "../types";
 import { fileStatsKey, modelStatsKey, type StatsStore } from "../w27hlaseni31/part-stats";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, type ValidityResult } from "../validity";
+import { readyOf, type ReadyBody } from "../w28rychlost/ready-body";
 import { mergePart, mergeStep, type MergeChild, type MergeNode, type MergePart } from "./step-merge";
 
 export type AsmWorkers = {
@@ -138,6 +139,13 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     progress = p;
     for (const l of listeners) l(p ?? kernel.progress());
   };
+  /** hotová přesná tělesa dílů (ze souboru nebo z téhle relace): pomocné jádro těžký díl nestaví znovu z postupu (MT28-19: rám 220 s) */
+  const ready = new Map<string, ReadyBody>();
+  const learn = (key: string, b: ReadyBody | undefined) => void (b && ready.set(key, b));
+  const hand = async (k: KernelClient, l: { key: string; source: ComponentSource }) => {
+    const b = k === (kernel as KernelClient) ? undefined : ready.get(l.key);
+    if (b) await k.asmKnow([{ key: l.key, source: l.source, ready: b }]);
+  };
   const enough = (p: Part | undefined, exactMax: number, full: boolean) => p !== undefined && (p === null || (p.exactMax >= exactMax && (p.full || !full)));
 
   /** pustí `one` nad položkami ve více jádrech; `kind` = popis dílu do hlášky */
@@ -146,7 +154,12 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const me = (job = { stop: false, pool: new Set<KernelClient>() });
     const t0 = Date.now();
     let done = 0;
-    const show = (name: string) => emit({ op, phase: "feature", index: done - 1, total: items.length, name, type: "asm", startedAt: t0, featureAt: Date.now() });
+    /** rozdělané díly od nejdéle počítaného: průběh ukazuje ten, na který se čeká (MT28-19), ne naposledy hotový */
+    const now = new Map<string, number>();
+    const show = (last: string) => {
+      const [name, since] = now.entries().next().value ?? [last, Date.now()];
+      emit({ op, phase: "feature", index: done - 1, total: items.length, name, type: "asm", startedAt: t0, featureAt: since });
+    };
     // největší díly první – jádra pak skončí zhruba současně
     const queue = [...items].sort((a, b) => b.bytes - a.bytes);
     show(items[0]?.name ?? "");
@@ -172,6 +185,8 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
           if (me.stop) throw new CadCancelled();
           if (!k || (!own && used + x.bytes > (h.recycle ?? RECYCLE_BYTES))) fresh();
           used += x.bytes;
+          now.set(x.name, Date.now());
+          show(x.name);
           try {
             await one(k!, x);
           } catch (e) {
@@ -190,6 +205,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
             }
           }
           done++;
+          now.delete(x.name);
           show(x.name);
         }
       } catch (e) {
@@ -252,6 +268,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const refine = { edges: 0, pcurves: 0, before: 0, after: 0, c3: 0 };
     const items = [...leaves.values()].map((l) => ({ ...l, bytes: sizeOf(l.source) }));
     await run("export", items, async (k, l) => {
+      await hand(k, l);
       const r = await k.asmPartJob(l.source, { step: true, looks: [...l.looks.values()] });
       if (!r?.step) {
         known.set(l.key, null);
@@ -338,7 +355,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const bad: string[] = [];
     // MO28-51: ke jménu dílu i to, co nesedí – holé „neodpovídá: Skříň“ se nedalo dohledat
     const why = (n: string, a: KernelShapeStats, b: KernelShapeStats) =>
-      `${n}“ (${a.solids !== b.solids || a.free !== b.free ? tr("těles {0} × {1}", a.solids, b.solids) : b.validExact === false || b.valid === false ? tr("těleso v souboru je neplatné") : tr("objem {0} × {1} mm³", a.volume.toFixed(1), b.volume.toFixed(1))})`;
+      `${n}“ (${a.solids !== b.solids || a.free !== b.free ? tr("těles {0} × {1}", a.solids, b.solids) : a.validExact === false || a.valid === false ? tr("díl je neplatný už v modelu, opravte ho") : b.validExact === false || b.valid === false ? tr("těleso v souboru je neplatné") : tr("objem {0} × {1} mm³", a.volume.toFixed(1), b.volume.toFixed(1))})`;
     // desítky tisíc výskytů: porovnání po kouscích, okno mezi nimi dostane slovo (VE28-02)
     const visit = async (n: MergeNode, pd: number, m: number[] | null, depth: number): Promise<void> => {
       await breathe();
@@ -368,7 +385,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
         const db = Math.max(...[0, 1].flatMap((s) => [0, 1, 2].map((j) => Math.abs(a.bbox[s][j] - b.bbox[s][j]))));
         volOff += dv;
         boxOff = Math.max(boxOff, db);
-        if (a.solids !== b.solids || a.free !== b.free || dv > Math.max(1e-3, a.volume * 1e-4) || b.validExact === false || b.valid === false) bad.push(why(c.name, a, b));
+        if (a.solids !== b.solids || a.free !== b.free || dv > Math.max(1e-3, a.volume * 1e-4) || b.validExact === false || b.valid === false || a.validExact === false || a.valid === false) bad.push(why(c.name, a, b));
       }
     };
     await breathe();
@@ -395,6 +412,7 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
     const need = leaves.filter((l) => !enough(known.get(l.key), exactMax, full)).map((l) => ({ ...l, bytes: sizeOf(l.source) }));
     if (!need.length) return;
     await run(op, need, async (k, l) => {
+      await hand(k, l);
       const r = await k.asmPartJob(l.source, { full, exactMax });
       known.set(l.key, r ? { stats: r.stats, exactMax, full } : null);
       const key = r && h.stats ? modelStatsKey(l.source, exactMax, full) : null;
@@ -432,7 +450,15 @@ export function withAsmWorkers<K extends KernelClient>(kernel: K, h: AsmWorkers)
 
   return {
     ...kernel,
-    asmParts: (parts, offset, total, lod, drop) => (h.open && parts.length > 1 && parts.reduce((s, p) => s + sizeOf(p.source), 0) >= BIG.bytes ? openParts(parts, lod === true) : kernel.asmParts(parts, offset, total, lod, drop)),
+    asmParts: async (parts, offset, total, lod, drop) => {
+      const res = await (h.open && parts.length > 1 && parts.reduce((s, p) => s + sizeOf(p.source), 0) >= BIG.bytes ? openParts(parts, lod === true) : kernel.asmParts(parts, offset, total, lod, drop));
+      for (const x of res) if (x.result) learn(x.key, readyOf(x.result));
+      return res;
+    },
+    asmKnow: (parts) => {
+      for (const p of parts) learn(p.key, p.ready);
+      return kernel.asmKnow(parts);
+    },
     exportFile: (doc, format) => (format === "step" && isBigAsm(doc) ? exportStep(doc) : kernel.exportFile(doc, format)),
     exportStats: (doc, bytes, format, full, exactMax) => (format === "step" && isBigAsm(doc) ? verify(doc, bytes, full === true, exactMax ?? EXACT_AUTO_FACES) : kernel.exportStats(doc, bytes, format, full, exactMax)),
     validity: (doc, maxFaces) => (isBigAsm(doc) ? validity(doc, maxFaces) : kernel.validity(doc, maxFaces)),

@@ -22,7 +22,7 @@
 
 Dokument: „Deska C“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)
 Rozměry: 100 × 60 × 20 mm (X 0…100, Y 0…60, Z 0…20) · objem 118,45 cm³ · ploch 8 · hran 17
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 3 [box, id #] ✓ přidáno 120000 mm³ · těleso platné – 100 × 60 × 20 mm, new, roh [0; 0; 0]
  2. Díra 3 [hole, id #] ✓ úběr 1550,8 mm³ (79 % nástroje) · těleso platné – Ø10,20 hloubka 18 v [20; 30; 20], osa Z
