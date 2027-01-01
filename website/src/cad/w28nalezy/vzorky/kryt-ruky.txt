@@ -1,0 +1,9 @@
+nový díl "Kryt ruky lomený"
+skica XY odsazení 1096: čára 1126 200 1142 262 1138 330 1112 394 1060 436 984 456 otevřená
+skica XY odsazení 1170: čára 1148 200 1166 262 1162 330 1136 398 1080 444 984 462 otevřená
+skica XY odsazení 1236: čára 1112 200 1126 262 1120 330 1094 384 1046 420 984 438 otevřená
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3"] ruled=ano
+prvek surf.thicken thickness=2.5 side=normal mode=new
+stav
+
+kontrola přesně
