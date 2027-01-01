@@ -1,7 +1,7 @@
 /** LT28-07 – kontrola popisu draku před stavbou: co nejde postavit bez průniku nebo bez domyšlení, se odmítne s radou. */
 import { tr } from "../i18n";
 import { cutAt, nameOf, planform, ringAt, spanOf, stations, type Craft, type SurfKind } from "./craft";
-import { hingeOf } from "./solids";
+import { hingeOf, pieces, rootReach } from "./solids";
 
 export const surfName = (k: SurfKind): string => ({ wing: tr("křídlo"), htail: tr("vodorovná ocasní plocha"), vtail: tr("svislá ocasní plocha") })[k];
 
@@ -17,6 +17,11 @@ export function checkCraft(c: Craft): void {
     const min = Math.min(...sts.map((s) => s.chord));
     if (f.skin * 12 > min) bad(tr("{0}: stěna {1} mm je na tětivu {2} mm moc silná", n, f.skin, Math.round(min)));
     if (planform(c, f).ar > 60) bad(tr("{0}: štíhlost nad 60; zkontroluj jednotky (bez jednotky jsou to mm)", n));
+    // u kořene musí zbýt aspoň kus plochy mezi trupem a prvním kormidlem
+    const reach = rootReach(c, f);
+    const first = pieces(c, f)[0];
+    const need = reach + (3 * f.skin + 20) / spanOf(f);
+    if (reach > 0 && reach + f.skin / spanOf(f) > first.s1 / spanOf(f)) bad(need < 0.9 ? tr("{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu", n, (reach * 100).toFixed(0), Math.ceil(need * 100)) : tr("{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu", n));
   }
   for (const x of c.ctrls) {
     const f = c.surfs.find((s) => s.kind === x.on);

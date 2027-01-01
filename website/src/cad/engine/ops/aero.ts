@@ -9,7 +9,7 @@ import { parseCraft } from "../../w28drak/parse";
 import { weigh } from "../../w28drak/weigh";
 import { ensureLeaves } from "../asm-status";
 import { runOf } from "../run-doc";
-import { asmHooks, coded, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
 
 export const aeroOp: OpHandler<"aero"> = async (op, ctx) => {
   const { cmd } = op;
@@ -23,6 +23,7 @@ export const aeroOp: OpHandler<"aero"> = async (op, ctx) => {
   if (!set.ref && !cmd.craft) {
     const w = weigh(await ensureLeaves(ctx.ws, ctx.host.kernel, doc, asmHooks(ctx)), (k) => ctx.ws.asm.cache.get(k));
     if (!w.bad.length && w.total > 0) [set.ref, from] = [w.cog, "model"];
+    else say(ctx, tr("⚠ díly draku nejsou všechny platné ({0}), těžiště nejde změřit; momenty jsou ke čtvrtině střední tětivy", w.bad.join(", ")));
   }
   if (cmd.speed) set.mach = cmd.speed / isa(set.h).a;
   await breathe();

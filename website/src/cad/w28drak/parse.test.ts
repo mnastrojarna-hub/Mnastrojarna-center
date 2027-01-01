@@ -4,7 +4,7 @@ import type { Leaf } from "../asm-flatten";
 import type { BuildResult } from "../types";
 import { checkCraft } from "./check";
 import { planform } from "./craft";
-import { foilFromPoints, naca4, at } from "./foil";
+import { foilFromPoints, naca4, at, pointsOf } from "./foil";
 import { craftText, previewSvg } from "./form";
 import { parseAirframeLine, parseCraft } from "./parse";
 import { buildCraft, hingeOf } from "./solids";
@@ -26,8 +26,14 @@ describe("drak: zadání", () => {
     const pts: [number, number][] = [[1, 0], [0.8, 0.03], [0.5, 0.06], [0.2, 0.07], [0, 0], [0.2, -0.03], [0.5, -0.03], [0.8, -0.01], [1, 0]];
     const a = foilFromPoints("A", pts);
     const b = foilFromPoints("A", [...pts].reverse().map(([x, z]) => [x * 250, z * 250]));
-    expect(at(a.up, 0.5)).toBeCloseTo(0.06, 9);
-    expect(at(b.lo, 0.5)).toBeCloseTo(-0.03, 9);
+    expect(at(a.up, 0.5)).toBeCloseTo(0.06, 2);
+    expect(at(b.lo, 0.5)).toBeCloseTo(-0.03, 2);
+    // pár bodů 2412 dá hladký profil blízký přesnému, zadané body zůstanou v textu
+    const g = naca4("2412");
+    const few = [1, 0.7, 0.4, 0.2, 0.08, 0.02].map((x): [number, number] => [x, at(g.up, x)]);
+    const s = foilFromPoints("S", [...few, [0, 0], ...[0.02, 0.08, 0.2, 0.4, 0.7, 1].map((x): [number, number] => [x, at(g.lo, x)])]);
+    for (const x of [0.005, 0.05, 0.12, 0.3, 0.55, 0.85]) expect(Math.abs(at(s.up, x) - at(g.up, x)), String(x)).toBeLessThan(0.003);
+    expect(pointsOf(s)).toHaveLength(13);
     expect(() => foilFromPoints("A", pts.slice(0, 6))).toThrow(/aspoň 9 bodů/);
     expect(() => foilFromPoints("A", [pts[0], pts[2], pts[1], ...pts.slice(3)])).toThrow(/vracejí/);
   });
@@ -37,6 +43,7 @@ describe("drak: zadání", () => {
     const c = a.op === "build" ? a.craft : null!;
     checkCraft(c);
     expect(planform(c, c.surfs[0]).span).toBe(57_000);
+    expect(() => checkCraft(parseCraft("ukázka; výškovka \"Výškové kormidlo\" od 12"))).toThrow(/trup sahá u kořene|začíná uvnitř trupu/);
     const back = parseCraft(craftText(c));
     expect({ ...back, foils: 0, text: "", name: "" }).toEqual({ ...c, foils: 0, text: "", name: "" });
     for (const t of ["airframe sample; flap \"Klapka vnější\" deflection 20; mass \"Náklad\" 15 t", "flugwerk; klappe \"Klapka vnější\" ausschlag 20; masse \"Náklad\" 15 t"]) {

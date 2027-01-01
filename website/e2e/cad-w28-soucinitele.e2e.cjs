@@ -81,7 +81,7 @@ const vivid = async (p) => {
   }, sharp.toString('base64'));
 };
 
-const PLANE = 'drak "Malý letoun"; trup délka 7 m průměr 1,1 m stěna 2; křídlo v 2,2 m 0,35 m -0,3 m hloubka 1,4 m profil 2412 nastavení 2 stěna 1,5; úsek 4,6 m hloubka 0,8 m šíp 4 vzepětí 4; vop v 5,9 m 0,1 m 0,2 m hloubka 0,8 m profil 0010 stěna 1; úsek 1,5 m hloubka 0,5 m šíp 8; sop v 5,7 m 0 0,3 m hloubka 1 m profil 0010 stěna 1; úsek 1,2 m hloubka 0,5 m šíp 25; klapka "Klapka" od 15 do 55; křidélko "Křidélko" od 62 do 94; výškovka "Výškovka" od 15 do 92; hmota "Posádka a motor" 400 kg v 2 m 0 0; bez kolizí';
+const PLANE = 'drak "Malý letoun"; trup délka 7 m průměr 1,1 m stěna 2; křídlo v 2,2 m 0,35 m -0,3 m hloubka 1,4 m profil 2412 nastavení 2 stěna 1,5; úsek 4,6 m hloubka 0,8 m šíp 4 vzepětí 4; vop v 5,9 m 0,1 m 0,2 m hloubka 0,8 m profil 0010 stěna 1; úsek 1,5 m hloubka 0,5 m šíp 8; sop v 5,7 m 0 0,3 m hloubka 1 m profil 0010 stěna 1; úsek 1,2 m hloubka 0,5 m šíp 25; klapka "Klapka" od 15 do 55; křidélko "Křidélko" od 62 do 94; výškovka "Výškovka" od 25 do 92; hmota "Posádka a motor" 400 kg v 2 m 0 0; bez kolizí';
 
 async function aero(b, name, opts, tap) {
   const p = await openCad(b, opts);
@@ -99,7 +99,7 @@ async function aero(b, name, opts, tap) {
   await p.screenshot({ path: `${S}${name}-derivace.png` });
   // postavený malý letoun: momenty k jeho těžišti, tlak ve 3D
   const t = await run(p, PLANE);
-  ok(/VYHOVUJE|POZOR/.test(t), `${name}: malý letoun postavený`);
+  ok(/platných a změřených dílů 13 z 13/.test(t), `${name}: malý letoun postavený`);
   await p.waitForTimeout(1500);
   if (!(await p.locator(P).count())) { await tab(p, 'Nástroje').catch(() => {}); await ribbon(p, 'aero', tap); await p.waitForSelector(P); }
   await setNum(p, P, 'Rychlost letu', 60);

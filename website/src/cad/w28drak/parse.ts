@@ -9,8 +9,8 @@ import { foilFromPoints, naca4 } from "./foil";
 
 const HEAD = ["drak", "airframe", "flugwerk"];
 export const AIRFRAME_COMMANDS = [
-  { cmd: 'drak ["Název"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka "K" od 10 do 40]', en: 'airframe ["Name"] [sample] [; fuselage …] [; wing …; segment …] [; flap …]', de: 'flugwerk ["Name"] [beispiel] [; rumpf …] [; flügel …; abschnitt …] [; klappe …]', desc: "Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky." },
-  { cmd: "drak hmotnost", en: "airframe weight", de: "flugwerk gewicht", desc: "Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů." },
+  { cmd: 'drak ["Název"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka "K" od 10 do 40]', en: 'airframe ["Name"] [sample] [; fuselage …] [; wing …; segment …] [; flap …]', de: 'flugwerk ["Name"] [beispiel] [; rumpf …] [; flügel …; abschnitt …] [; klappe …]', desc: tr("Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.") },
+  { cmd: "drak hmotnost", en: "airframe weight", de: "flugwerk gewicht", desc: tr("Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů.") },
 ];
 
 /** vymyšlený dvoumotorový dálkový dolnoplošník se širokým trupem; žádný skutečný typ */

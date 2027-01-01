@@ -4,7 +4,9 @@
  */
 import { tr } from "../i18n";
 
-export type Foil = { id: string; naca?: string; up: [number, number][]; lo: [number, number][] };
+export type Foil = { id: string; naca?: string; up: [number, number][]; lo: [number, number][]; /** body, jak je uživatel zadal (strany od náběžné hrany) */ raw?: { up: [number, number][]; lo: [number, number][] } };
+/** zadané body profilu zpět v pořadí zápisu */
+export const pointsOf = (f: Foil): [number, number][] => { const r = f.raw ?? f; return [...[...r.up].reverse(), ...r.lo.slice(1)]; };
 
 /** hustší body u náběžné hrany, kde je křivost největší */
 export const cosSpace = (n: number): number[] => Array.from({ length: n + 1 }, (_, i) => (1 - Math.cos((Math.PI * i) / n)) / 2);
@@ -32,6 +34,34 @@ export function naca4(code: string, n = 120): Foil {
   return { id: code, naca: code, up, lo };
 }
 
+/**
+ * Hladká čára zadanými body: kubika se zachovaným průběhem (Fritsch, Carlson 1980) nad odmocninou x, takže náběžná hrana
+ * vyjde oblá i z pár bodů. Hustě zadaný profil zůstává, jak je.
+ */
+function smooth(s: [number, number][]): [number, number][] {
+  if (s.length > 60) return s;
+  const t = s.map((p) => Math.sqrt(Math.max(0, p[0])));
+  const n = s.length - 1;
+  const h = Array.from({ length: n }, (_, i) => t[i + 1] - t[i]);
+  const d = h.map((v, i) => (s[i + 1][1] - s[i][1]) / v);
+  const m = t.map((_, i) => {
+    if (!i) return d[0];
+    if (i === n) return d[n - 1];
+    if (d[i - 1] * d[i] <= 0) return 0;
+    const [a, b] = [2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]];
+    return (a + b) / (a / d[i - 1] + b / d[i]);
+  });
+  const xs = [...new Set([...cosSpace(120), ...s.map((p) => p[0])])].filter((x) => x <= s[n][0]).sort((a, b) => a - b);
+  let i = 0;
+  return xs.map((x) => {
+    const q = Math.sqrt(x);
+    while (i < n - 1 && t[i + 1] < q) i++;
+    const u = (q - t[i]) / h[i];
+    const [u2, u3] = [u * u, u * u * u];
+    return [x, (2 * u3 - 3 * u2 + 1) * s[i][1] + (u3 - 2 * u2 + u) * h[i] * m[i] + (3 * u2 - 2 * u3) * s[i + 1][1] + (u3 - u2) * h[i] * m[i + 1]];
+  });
+}
+
 /** body profilu v pořadí odtoková hrana → nahoře → náběžná hrana → dole → odtoková hrana, v jakékoli délkové jednotce */
 export function foilFromPoints(id: string, pts: [number, number][]): Foil {
   if (pts.length < 9) throw new Error(tr("profil {0}: je potřeba aspoň 9 bodů od odtokové hrany přes náběžnou zpět, zadáno {1}", id, pts.length));
@@ -48,7 +78,10 @@ export function foilFromPoints(id: string, pts: [number, number][]): Foil {
   if (!mono(a) || !mono(b)) throw new Error(tr("profil {0}: body na jedné straně se vracejí; seřaď je podle obrysu", id));
   const mean = (s: [number, number][]) => s.reduce((v, p, i) => (i ? v + ((p[0] - s[i - 1][0]) * (p[1] + s[i - 1][1])) / 2 : v), 0);
   if (mean(a) < mean(b)) [a, b] = [b, a];
-  const f = { id, up: a, lo: b };
+  // ostrou odtokovou hranu nejde vyrobit ani vymodelovat s dutinou: rozevře se na 0,25 % tětivy jako u čtyřmístných profilů
+  const open = Math.max(0, 0.0025 - (a[a.length - 1][1] - b[b.length - 1][1])) / 2;
+  const wedge = (s: [number, number][], k: number) => smooth(s).map(([x, z]): [number, number] => [x, z + k * x * open]);
+  const f: Foil = { id, up: wedge(a, 1), lo: wedge(b, -1), raw: { up: a, lo: b } };
   const [t] = thickness(f);
   if (!(t > 0.03 && t < 0.35)) throw new Error(tr("profil {0}: tloušťka {1} % tětivy je mimo 3 až 35 %; zkontroluj body", id, (t * 100).toFixed(1)));
   return f;

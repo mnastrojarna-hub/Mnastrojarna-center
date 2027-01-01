@@ -5261,7 +5261,7 @@ Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá
 | `trup řezy 0 400 400 0 / 2000 1200 1400 0 / …` | vlastní řezy: x, šířka, výška, z středu |
 | `křídlo v 20 m 1,8 m -1,6 m hloubka 11 m profil 2412 nastavení 2 stěna 9` | kořen křídla; `vop`, `sop` = vodorovná a svislá ocasní plocha |
 | `úsek 7 m hloubka 7 m šíp 34 vzepětí 6 kroucení -1 [profil 2410]` | další úsek plochy, před kterou stojí; hodnoty na jeho konci |
-| `profil P1 body 1 0 0,6 0,05 … 0 0 … 0,6 -0,02` | vlastní profil: od odtokové hrany horem k náběžné a spodem zpět |
+| `profil P1 body 1 0 0,6 0,05 … 0 0 … 0,6 -0,02` | vlastní profil: od odtokové hrany horem k náběžné a spodem zpět; ostrá odtoková hrana se rozevře na 0,25 % tětivy |
 | `klapka "K" od 10 do 60 hloubka 25 meze 0 35 výchylka 20` | od–do v % délky plochy, hloubka v % tětivy, + = dolů |
 | `křidélko`, `výškovka`, `směrovka` | totéž; křidélko + = pravé nahoru, směrovka + = odtoková hrana doleva |
 | `gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t` | gondola se stojinou pod křídlem a motorem jako hmotou |

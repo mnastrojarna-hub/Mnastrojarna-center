@@ -8,7 +8,7 @@ import { tr } from "@/cad/i18n";
 import { checkCraft, surfName } from "@/cad/w28drak/check";
 import { nameOf, planform, type Craft, type Surf } from "@/cad/w28drak/craft";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
-import { foilFromPoints } from "@/cad/w28drak/foil";
+import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
 import { parseCraft } from "@/cad/w28drak/parse";
 import { airframeLimits, airframeLines, judge, lastReport, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
 import { Num } from "./props";
@@ -23,8 +23,8 @@ const ADD: [string, () => string, string][] = [
   ["vtail", () => tr("Svislá ocasní plocha"), "sop v 8 m 0 0,3 m hloubka 1,2 m profil 0010; úsek 1,5 m hloubka 0,8 m šíp 25"],
   ["flap", () => tr("Klapka"), 'klapka "Klapka{0}" od 15 do 55'],
   ["aileron", () => tr("Křidélko"), 'křidélko "Křidélko{0}" od 65 do 95'],
-  ["elevator", () => tr("Výškové kormidlo"), 'výškovka "Výškové kormidlo{0}" od 15 do 95 hloubka 30'],
-  ["rudder", () => tr("Směrové kormidlo"), 'směrovka "Směrové kormidlo{0}" od 15 do 92 hloubka 32'],
+  ["elevator", () => tr("Výškové kormidlo"), 'výškovka "Výškové kormidlo{0}" od 25 do 95 hloubka 30'],
+  ["rudder", () => tr("Směrové kormidlo"), 'směrovka "Směrové kormidlo{0}" od 25 do 92 hloubka 32'],
   ["pod", () => tr("Gondola s motorem"), 'gondola "M{0}" v 2 m 3 m -1 m průměr 0,8 m délka 1,6 m motor 200 kg'],
   ["gear", () => tr("Podvozková noha"), 'podvozek "noha{0}" v 4 m 1 m -1,2 m kola 2 kolo 500 160 12 noha 80'],
   ["mass", () => tr("Hmota (palivo, náklad…)"), 'hmota "Hmota{0}" 100 kg v 4 m 0 0'],
@@ -126,7 +126,7 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
       off: () => ({ ...c, foils: Object.fromEntries(Object.entries(c.foils).filter(([k]) => k !== f.id)) }),
       body: (
         <Field label={tr("Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět")}>
-          <textarea data-airframe-points className={`${inputCls} h-32 font-mono`} value={draft[f.id] ?? [...[...f.up].reverse(), ...f.lo.slice(1)].map(([x, z]) => `${+x.toFixed(4)} ${+z.toFixed(4)}`).join("\n")} onChange={(e) => {
+          <textarea data-airframe-points className={`${inputCls} h-32 font-mono`} value={draft[f.id] ?? pointsOf(f).map(([x, z]) => `${+x.toFixed(4)} ${+z.toFixed(4)}`).join("\n")} onChange={(e) => {
             setDraft({ ...draft, [f.id]: e.target.value });
             const v = e.target.value.trim().split(/\s+/).map((s) => Number(s.replace(",", ".")));
             try {

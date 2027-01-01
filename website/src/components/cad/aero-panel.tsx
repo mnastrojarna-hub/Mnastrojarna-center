@@ -9,6 +9,7 @@ import { AERO_HEAD, aeroJudge, aeroLimits, aeroLines, aeroRows, aeroSvg, colorOf
 import type { AeroMap } from "@/cad/w28drak/aero";
 import { nameOf } from "@/cad/w28drak/craft";
 import { parseCraft } from "@/cad/w28drak/parse";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 import { BANDS } from "@/cad/w28pevnost/picture";
 import type { Stream } from "@/cad/w28tunel/field";
 import type { CompareView } from "./compare-dialog";
@@ -46,8 +47,8 @@ export function AeroPanel({ text, run, onView, onFit, onClose }: { /** zadání 
   const craft = useMemo(() => {
     try {
       return text === null ? null : parseCraft(text);
-    } catch {
-      return null;
+    } catch (e) {
+      return quiet(e, "aero.craft", null);
     }
   }, [text]);
   const [by, setBy] = useState<"alpha" | "cl">("alpha");

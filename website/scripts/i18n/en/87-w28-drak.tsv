@@ -229,6 +229,12 @@ zadané těžiště	given centre of gravity
 Zadání se změnilo; výsledek platí pro předchozí.	The input has changed; the result belongs to the previous one.
 Zadat Machovo číslo místo rychlosti	Enter the Mach number instead of the speed
 zatáčení rb/2V	yaw rb/2V
+Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.	Airframe from parameters as an assembly of ordinary parts: fuselage, wing, tail surfaces, controls and flaps with hinges, nacelles, landing gear; lists mass by group, centre of gravity and inertia and checks interferences.
+Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů.	Measures the open airframe assembly again: mass by group, centre of gravity, moments of inertia, part interferences.
+Aerodynamické součinitele celého letounu vírovou mříží: vztlak, odpor, momenty, derivace podle úhlů a otáčení, účinnost kormidel a klapek, neutrální bod; tabulka pro let a zatížení.	Aerodynamic coefficients of the whole aircraft by vortex lattice: lift, drag, moments, derivatives with angles and rotation, control and flap effectiveness, neutral point; table for flight and loads.
+{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu	{0}: at the root the fuselage reaches up to {1} % of its length; start the control surface at {2} % or more, or move the surface away from the fuselage
+{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu	{0}: lies almost entirely inside the fuselage; move it aft or away from the fuselage axis
+⚠ díly draku nejsou všechny platné ({0}), těžiště nejde změřit; momenty jsou ke čtvrtině střední tětivy	⚠ not all airframe parts are valid ({0}), the centre of gravity cannot be measured; moments refer to the quarter of the mean chord
 #!dynamic
 {0} t	{0} t
 příďový	nose

@@ -1,6 +1,7 @@
 /** LT28-07 – okno Drak letadla: popis z políček ↔ text příkazu `drak …`, náhled ve třech pohledech bez jádra. */
 import { tr } from "../i18n";
 import { cutAt, spanOf, stations, type Craft, type V3 } from "./craft";
+import { pointsOf } from "./foil";
 import { hingeOf } from "./solids";
 
 const n = (v: number) => String(Math.round(v * 1000) / 1000);
@@ -11,7 +12,7 @@ const q = (s: string) => `"${s.replace(/["„“;]/g, "'")}"`;
 export function craftText(c: Craft): string {
   const out: string[] = [q(c.name)];
   if (c.material !== "hlinik") out.push(`materiál ${c.material}`);
-  for (const f of Object.values(c.foils)) if (!/^\d{4}$/.test(f.id)) out.push(f.naca ? `profil ${f.id} ${f.naca}` : `profil ${f.id} body ${[...[...f.up].reverse(), ...f.lo.slice(1)].map(([x, z]) => `${x.toFixed(5)} ${z.toFixed(5)}`).join(" ")}`);
+  for (const f of Object.values(c.foils)) if (!/^\d{4}$/.test(f.id)) out.push(f.naca ? `profil ${f.id} ${f.naca}` : `profil ${f.id} body ${pointsOf(f).map(([x, z]) => `${x.toFixed(5)} ${z.toFixed(5)}`).join(" ")}`);
   const b = c.body;
   if (b) out.push(b.shape ? `trup délka ${n(b.shape.len)} šířka ${n(b.shape.w)} výška ${n(b.shape.h)} příď ${n(b.shape.nose)} záď ${n(b.shape.tail)} stěna ${n(b.skin)}` : `trup řezy ${b.rings.map((r) => `${n(r.x)} ${n(r.w)} ${n(r.h)} ${n(r.z)}`).join(" / ")} stěna ${n(b.skin)}`);
   for (const f of c.surfs) {

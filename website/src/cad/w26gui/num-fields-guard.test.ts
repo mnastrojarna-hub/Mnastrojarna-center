@@ -78,6 +78,7 @@ const NAMED: [string, string, RegExp][] = [
  * Každá s důvodem – přidání řádku = rozhodnutí, ne zapomenutí.
  */
 const EXEMPT: Record<string, string> = {
+  "components/cad/airframe-panel.tsx": "výčet souřadnic řezů trupu a bodů profilu (více čísel v jednom poli), rozměry částí mají pole Num se vzorci",
   "components/cad/cad-app.tsx": "pole jsou název dokumentu, označení materiálu a heslo sdílení; Number( čte indexy a nastavení, ne pole",
   "components/cad/motion-player.tsx": "jediné textové pole je název uloženého pohledu studie; Number( čte posuvník časové osy",
   "components/cad/library-dialog.tsx": "jediné pole je hledání v knihovně („M8x30“) – text dotazu, ne hodnota",

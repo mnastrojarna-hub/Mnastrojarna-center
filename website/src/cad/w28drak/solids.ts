@@ -5,7 +5,7 @@
 import { emptyAssembly, eulerXYZ, partComponent } from "../assembly";
 import { tr } from "../i18n";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature, type Placement, type SketchEntity, type SketchPlane, type Vec3 } from "../types";
-import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V3 } from "./craft";
+import { nameOf, cutAt, FIT, GAP, RAD, ringAt, spanOf, stations, type Body, type Craft, type Ctrl, type Cut, type Pod, type Ring, type Station, type Surf, type V2, type V3 } from "./craft";
 import { hinge, inset, outline, type Kind, type Outline } from "./shape";
 
 /** skupina dílů ve výpisu hmotností; zapíše se ke komponentě */
@@ -263,6 +263,26 @@ function tailSeat(b: Body, f: Surf, sts: Station[], m: 1 | -1): Seat {
   const pts = xs.flatMap((x) => [0, 0.25, 0.5, 0.75, 1].map((t): V3 => [x, half(x, z0 + t * (z1 - z0)), z0 + t * (z1 - z0)]));
   const s = seat(pts, (half(xs[10], zm) - half(xs[0], zm)) / q.chord, (half(xm, z1) - half(xm, z0)) / (z1 - z0), 1, 1);
   return { o: [s.o[0], m * s.o[1], s.o[2]], n: [s.n[0], m * s.n[1], s.n[2]] };
+}
+
+/** kam až (podíl délky plochy) sahá trup do prvního kusu ocasní plochy u kořene; 0 = kořen trup neprotíná */
+export function rootReach(c: Craft, f: Surf): number {
+  if (!c.body || f.kind === "wing") return 0;
+  const sts = stations(c, f);
+  const p = pieces(c, f)[0];
+  const q = cutAt(sts, p.s0, p.seg);
+  const r = ringAt(c.body, q.le[0] + q.chord / 2);
+  if (!(f.kind === "vtail" ? q.le[2] < r.z + r.h / 2 : q.le[1] < r.w / 2)) return 0;
+  const e = tailSeat(c.body, f, sts, 1);
+  const end = cutAt(sts, p.s1, p.seg);
+  const [oa, ob] = [q, end].map((w) => outline(w, fixedKind(p)(w)));
+  if (oa.k !== "front" || ob.k !== "front") return 0;
+  const P = (w: Cut, [x, n]: V2): V3 => (f.kind === "vtail" ? [w.le[0] + x, w.le[1] + n, w.le[2]] : [w.le[0] + x, w.le[1], w.le[2] + n]);
+  const t = Math.max(...oa.pts.map((o, i) => {
+    const [du, dv] = [P(q, o), P(end, ob.pts[i])].map((w) => dot(w.map((v, j) => v - e.o[j]) as V3, e.n) - f.skin);
+    return dv > du ? -du / (dv - du) : Infinity;
+  }));
+  return (p.s0 + t * (p.s1 - p.s0)) / spanOf(f);
 }
 
 function surfDoc(c: Craft, f: Surf, m: 1 | -1): Feature[] {
