@@ -89,6 +89,14 @@ Po dokončení každého úkolu ho zde odškrtni (`[x]`) a commitni. Až bude v�
 
 **Od 5. 12. 2026 platí pro další práci plán `CAD-PLAN-VLNA-25.md`** (přísný režim agentů, fronta hlášení, chyby A01–A17); začni jeho kapitolou 6.
 
+## Stav 1. 1. 2027 večer
+- Na webu: vydání 21 (živě ověřeno: drak 34/34, let 86/86), vydání 22 se nasazuje (úvodní stránka s motorem, motorem v řezu a motorkou; bez postupového nástroje).
+- Vydání 23 (`claude/w28-vydani-23`) v kontrole: plugin má 24 nástrojů (AG28-10), knihovna nezamění zadaný rozměr za jiný.
+- Vydání 24 (`claude/w28-vydani-24`): souběh proudění a pevnosti (SI28-10, 14), doklad ověření u každého výpočtu (LT28-01), letadlo s podrobnými motory 7 200 kusů (LT28-14), `drak celé` 179 → 85 s (LT28-12).
+- Větve v práci: `claude/w28-konstrukce` (trup po dílech, LT28-15/20), `claude/w28-material` (materiály, normy, převodníky, NM28).
+- Známé drobnosti: znovu otevřené okno Drak letadla nepřevezme název letadla; malé křídlo se stěnou 3 mm a výchozími žebry dá neplatná žebra (program to ohlásí).
+- Plugin: podklady v `PLUGINY-ODESLANI.md`, změna nástrojů po schválení se u ChatGPT hlásí znovu.
+
 ## Stav 31. 12. 2026 v noci
 - **Vydání 11 (PR 205) je na webu** od 31. 12. 22:17 UTC, `c8a0d01d`, CLI 0.1.0-15e4cbd3. Velký motor (3 558 kusů) se ze sdíleného odkazu otevřel v napodobeném iPhonu asi za 13 s, hmotnost sedí, minutu běžel bez pádu; skutečný iPhone zatím neověřen. Odkaz musí být nový (starší nenese hotové tvary dílů).
 - **Vydání 12** = `claude/w28-vydani-12`: sloučené `w28-okno` a `w28-klikani`, tvary i v odkazu z `window.mcad.share`, „zařízení“ místo „počítač“. Úplná brána běží. Další krok: po zelené bráně přidat hotová kola pomocníků a nasadit.
