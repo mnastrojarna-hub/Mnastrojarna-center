@@ -10,3 +10,4 @@ torch 2.8.0+cu128 | card: NVIDIA GeForce RTX 4090
 14:55 start tune_1.5B_memory   [119 min since the start]
 15:38 start tune_1.5B_closed   [162 min since the start]
 15:47 start tune_0.5B_tiers   [171 min since the start]
+16:22 start tune_0.5B_memory   [206 min since the start]
