@@ -242,6 +242,27 @@ export function exactCheck(shape: r.AnyShape): ExactCheck {
 }
 
 /** přesná kontrola po tělesech (Q-B06): výsledek celku, kolik těles proběhlo a kolik se přeskočilo (nad limit ploch na těleso) */
+/** týž tvar bez umístění v sestavě (sdílí geometrii i pořadí ploch a hran); bez umístění vrátí vstup */
+function atHome(s: r.AnyShape): r.AnyShape {
+  try {
+    const w = s.wrapped as unknown as { Location(): { IsIdentity(): boolean; delete(): void }; Located(l: unknown, raise?: boolean): unknown };
+    const at = w.Location();
+    const none = at.IsIdentity();
+    at.delete();
+    if (none) return s;
+    const o = oc() as unknown as { TopLoc_Location: new () => { delete(): void } };
+    const id = new o.TopLoc_Location();
+    try {
+      return r.cast(w.Located(id, false) as never);
+    } finally {
+      id.delete();
+    }
+  } catch (bug0) {
+    noteBug(bug0, "check.atHome");
+    return s;
+  }
+}
+
 export type ExactBySolid = Omit<ExactCheck, "valid"> & { valid: boolean | null; checked: number; skipped: number; skippedFaces: number };
 
 /**
@@ -295,7 +316,10 @@ export function exactCheckBySolid(shape: r.AnyShape, perSolid: number): ExactByS
       // vlna 27 (MG27-02): opakovaný díl (tatáž geometrie, jen jiná poloha – výskyty v sestavě i v souboru STEP) stačí ověřit jednou
       const w = s.wrapped as unknown as { IsPartner(x: unknown): boolean };
       if (good.some((g) => w.IsPartner(g))) continue;
-      const x = exactCheck(s);
+      // MT28-19: díl se ověřuje ve své vlastní poloze – metry od počátku zaokrouhlení souřadnic přidalo platnému rámu dvě „vadné“ plochy
+      const own = atHome(s);
+      const x = exactCheck(own);
+      if (own !== s) own.delete();
       if (x.valid) {
         good.push(s.wrapped);
         continue;
