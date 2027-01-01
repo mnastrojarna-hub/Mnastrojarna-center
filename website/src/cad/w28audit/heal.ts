@@ -25,6 +25,7 @@ export const soundOf = (s: r.AnyShape | null): Shape | null => (held.length && s
 
 /** zapomene držená tělesa (vyprázdnění mezipaměti stavby) */
 export function forgetSound(): void {
+  if (!held.length) return; // vyprázdnění mezipaměti běží i před načtením jádra
   const oc = r.getOC();
   for (const x of held) if (x.oc === oc) [x.raw, x.sound].forEach((y) => y?.delete());
   held = [];

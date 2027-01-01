@@ -130,3 +130,8 @@ vzpěr a zborcení tenkých stěn	buckling and collapse of thin walls
 vzpěr pístnice	rod buckling
 zkroucení při chladnutí	warping on cooling
 životnost těsnění	seal life
+  natočení změněno: „{0}“ o {1}° – zuby sedí do článků; má-li kolo zůstat, jak je (pero, časování), přidej „držet fáze“	  rotation changed: “{0}” by {1}° – teeth fit the links; to leave the wheel as it is (key, timing), add “keep phase”
+Kola neotáčet	Do not rotate wheels
+sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	assembly chain mate N [links X] [tensioner "wheel" [outside]] [keep phase] · assembly chain "wheel 1" "wheel 2" · assembly chain (status) · assembly chain delete [N]
+Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.	On: wheels keep their rotation (key, timing). Off: wheels turn so the teeth fit the links and the listing says by how much.
+zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	simplified tooth shape – for layout only, not for manufacture
