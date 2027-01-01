@@ -27,6 +27,7 @@ typedef struct {
   int at[3], m[3];            /* poloha a velikost vnořeného bloku v této síti (v okách) */
   Face face[6];
   int links; int *lf; int *lq; F *q; F *v; int *ls;
+  int ports; int *pi, *pk; F *pv; int *span; /* SI28-05: ústí kanálu (vstup, výstup) a rozsah tekutiny v řádcích */
 } Level;
 static Level L[LEVELS];
 static int levels, outer; static F U[3]; static F forceAcc[3];
@@ -40,7 +41,7 @@ EXPORT(heap) int heap(void) { return (int)&__heap_base; }
 EXPORT(level) void level(int k, int nx, int ny, int nz, int flat, F *a0, F *a1, F *mask, F *acc, F tau, F cs2, F fx) {
   Level *l = &L[k];
   l->n[0] = nx; l->n[1] = ny; l->n[2] = nz; l->N = nx * ny * nz; l->flat = flat; l->cur = 0; l->child = 0;
-  l->a[0] = a0; l->a[1] = a1; l->mask = mask; l->tau = tau; l->cs2 = cs2; l->fx = fx; l->links = 0;
+  l->a[0] = a0; l->a[1] = a1; l->mask = mask; l->tau = tau; l->cs2 = cs2; l->fx = fx; l->links = 0; l->ports = 0; l->span = 0;
   for (int i = 0; i < 4; i++) l->acc[i] = acc + (long)i * l->N;
   levels = k + 1;
 }
@@ -48,6 +49,16 @@ EXPORT(setup) void setup(int bounds, F ux, F uy, F uz, F *t) { outer = bounds; U
 EXPORT(speed) void speed(F ux) { U[0] = ux; }
 EXPORT(physics) void physics(int k, F tau, F cs2) { L[k].tau = tau; L[k].cs2 = cs2; }
 EXPORT(links) void links(int k, int n, int *lf, int *ls, int *dir, F *q, F *v) { Level *l = &L[k]; l->links = n; l->lf = lf; l->ls = ls; l->lq = dir; l->q = q; l->v = v; }
+/* SI28-05: spoje `idx`, které míří do ústí: kind 1 = vstup s rychlostí (val = 6 w c·u), 2 + 4·číslo = výstup (val pro U = 1) */
+static F portScale = 1;
+/* výstup: předepsaný tvar rychlosti, jehož velikost U řídí tlak u ústí: U = průměr + c·(ρ' − zadání). Kolísání tak zvukovou vlnu
+   pohltí a průměr se posouvá, dokud tlak není zadaný. Tlaková podmínka v uzlech se pod narážejícím proudem rozkmitá. */
+#define MOUTHS 64
+#define CS 0.57735f
+static struct { F target, p, w, mean, u, now; } mouth[MOUTHS]; static int mouths; static F mouthRate;
+EXPORT(mouth) void setMouth(int n, F target, F rate) { __builtin_memset(&mouth[n], 0, sizeof mouth[n]); mouth[n].target = target; mouths = n + 1; mouthRate = rate; }
+EXPORT(ports) void ports(int k, int n, int *idx, int *kind, F *val, int *span) { Level *l = &L[k]; l->ports = n; l->pi = idx; l->pk = kind; l->pv = val; l->span = span; }
+EXPORT(open) void openPorts(F scale) { portScale = scale; }
 EXPORT(current) F *current(int k) { return L[k].a[L[k].cur]; }
 EXPORT(force) F *force(void) { return forceAcc; }
 
@@ -105,7 +116,7 @@ static inline void gather(const Level *l, const F *b, int id, F o[10]) {
   o[0] = r; o[1] = u; o[2] = v; o[3] = w; o[4] = p[0] - t; o[5] = p[1] - t; o[6] = p[2] - t; o[7] = p[3]; o[8] = p[4]; o[9] = p[5];
 }
 static inline F tauOf(const Level *l, F rho, const F p[6]) {
-  if (l->cs2 <= 0) return l->tau;
+  if (l->cs2 <= 0) return l->tau; /* model QR (cs2 < 0) se používá jen na jediné síti bez vnoření */
   F s = sqrtF(p[0]*p[0] + p[1]*p[1] + p[2]*p[2] + 2*(p[3]*p[3] + p[4]*p[4] + p[5]*p[5]));
   return .5f*(l->tau + sqrtF(l->tau*l->tau + 25.455844f*l->cs2*s/rho));
 }
@@ -143,7 +154,13 @@ static inline void cell(F *const *s, F *const *d, const F *mask, int x, const Cs
   V t = M(A(A(pxx,pyy),pzz),third_);
   pxx = S(pxx,t); pyy = S(pyy,t); pzz = S(pzz,t);
   V k = c->w1;
-  if (c->les) {
+  if (c->les == 2) { /* SI28-05: QR model – vazkost podsíťových vírů z determinantu deformace; v čistém smyku (trubka, stěna) je přesně 0 */
+    V s2 = A(A(A(M(pxx,pxx),M(pyy,pyy)),M(pzz,pzz)),M(two,A(A(M(pxy,pxy),M(pxz,pxz)),M(pyz,pyz))));
+    V det = A(S(M(pxx,S(M(pyy,pzz),M(pyz,pyz))),M(pxy,S(M(pxy,pzz),M(pyz,pxz)))),M(pxz,S(M(pxy,pyz),M(pyy,pxz))));
+    V D = wasm_f32x4_div(wasm_f32x4_max(det,K(0)),A(s2,K(1e-24f)));
+    V te = M(K(.5f),A(c->tau,wasm_f32x4_sqrt(A(M(c->tau,c->tau),M(M(c->cs2,D),inv)))));
+    k = S(one,wasm_f32x4_div(one,te));
+  } else if (c->les) {
     V s2 = A(A(A(M(pxx,pxx),M(pyy,pyy)),M(pzz,pzz)),M(two,A(A(M(pxy,pxy),M(pxz,pxz)),M(pyz,pyz))));
     V te = M(K(.5f),A(c->tau,wasm_f32x4_sqrt(A(M(c->tau,c->tau),M(M(c->cs2,wasm_f32x4_sqrt(s2)),inv)))));
     k = S(one,wasm_f32x4_div(one,te));
@@ -190,14 +207,16 @@ static void row(F *const *s, F *const *d, const F *mask, int x0, int x1, const C
 static void sweep(Level *l) {
   const int nx = l->n[0], ny = l->n[1], nz = l->n[2], nxy = nx*ny, N = l->N;
   F *a = l->a[l->cur], *b = l->a[1 - l->cur];
-  Cst c = {K(l->tau), K(25.455844f*l->cs2), K(1 - 1/l->tau), K(l->fx), l->cs2 > 0};
+  Cst c = {K(l->tau), K(l->cs2 < 0 ? -36*l->cs2 : 25.455844f*l->cs2), K(1 - 1/l->tau), K(l->fx), l->cs2 < 0 ? 2 : l->cs2 > 0};
   const Level *h = l->child ? l + 1 : 0;
   F *s[Q], *d[Q];
   for (int z = 1; z < nz - 1; z++) for (int y = 1; y < ny - 1; y++) {
     int id = nx*(y + ny*z);
+    if (l->span && l->span[2*(y + ny*z)] >= l->span[2*(y + ny*z) + 1]) continue;
     for (int i = 0; i < Q; i++) { s[i] = a + (long)i*N + id - C[i][0] - C[i][1]*nx - C[i][2]*nxy; d[i] = b + (long)i*N + id; }
     int in = h && y >= l->at[1] + 2 && y <= l->at[1] + l->m[1] - 2 && (l->flat || (z >= l->at[2] + 2 && z <= l->at[2] + l->m[2] - 2));
     if (in) { row(s, d, l->mask + id, 1, l->at[0] + 2, &c); row(s, d, l->mask + id, l->at[0] + l->m[0] - 1, nx - 1, &c); }
+    else if (l->span) row(s, d, l->mask + id, l->span[2*(y + ny*z)], l->span[2*(y + ny*z) + 1], &c);
     else row(s, d, l->mask + id, 1, nx - 1, &c);
   }
   l->cur = 1 - l->cur;
@@ -211,6 +230,21 @@ static void walls(Level *l) {
     F h = a[i*N + id], v = q < .5f ? 2*q*h + (1 - 2*q)*a[i*N + id - C[i][0] - C[i][1]*nx - C[i][2]*nxy] : (h + (2*q - 1)*a[o*N + id])/(2*q);
     l->v[k] = v; h += v;
     fx += C[i][0]*h; fy += C[i][1]*h; fz += C[i][2]*h;
+  }
+  for (int p = 0; p < l->ports; p++) {
+    int k = l->pi[p], i = l->lq[k], id = l->lf[k]; F h = a[i*N + id];
+    F *out = l->pv + l->ports + p; /* kolik tudy odteklo (součet přes kroky) */
+    if (l->pk[p] == 1) { l->v[k] = h - portScale*l->pv[p]; *out += portScale*l->pv[p]; continue; }
+    int m = l->pk[p] >> 2; F r = 0, w = i < 7 ? W1 : W2;
+    for (int c = 0; c < Q; c++) r += a[c*N + id];
+    F u = h - w*r + (1 + r)*.5f*mouth[m].u*l->pv[p]; /* zpět jde rovnováha s tlakem uzlu a předepsanou rychlostí – přesný odtok se v rohu ústí rozkmitá */
+    mouth[m].p += w*r; mouth[m].w += w;
+    l->v[k] = h - u; *out += u;
+  }
+  if (l->ports) for (int m = 0; m < mouths; m++) if (mouth[m].w > 0) {
+    mouth[m].now += .08f*(mouth[m].p/mouth[m].w - mouth[m].now); /* uzel u ústí reaguje na odtok hned – bez vyhlazení by se smyčka rozkmitala */
+    F d = CS*(mouth[m].now - portScale*mouth[m].target);
+    mouth[m].u = mouth[m].mean + d; mouth[m].mean += mouthRate*d; mouth[m].p = mouth[m].w = 0;
   }
   for (int k = 0; k < l->links; k++) a[OPP[l->lq[k]]*N + l->ls[k]] = l->v[k];
   forceAcc[0] = fx; forceAcc[1] = fy; forceAcc[2] = fz;
@@ -335,6 +369,7 @@ static void restrictTo(Level *l) {
 }
 static void step(int k) {
   Level *l = &L[k];
+  if (outer & 8) { walls(l); sweep(l); return; } /* dutina: kraj sítě je celý v materiálu */
   if (l->flat) wrap(l, 2); else if (!k && (outer & 4)) wrap(l, 2);
   if (!k && (outer & 2)) wrap(l, 1);
   if (!k && (outer & 1)) wrap(l, 0);

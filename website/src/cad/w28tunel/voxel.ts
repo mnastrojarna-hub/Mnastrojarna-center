@@ -17,14 +17,22 @@ export type Walls = {
   /** podíl osových spojů, které projdou stěnou tenčí než oko (dva uzly tekutiny, mezi nimi stěna) */
   thin: number;
   solid: number;
+  /** SI28-05: číslo ústí, do kterého spoj míří (−1 = stěna) */
+  port?: Int32Array;
+  /** SI28-05: proudění dosáhlo kraje sítě – dutina není uzavřená */
+  leak?: boolean;
 };
+/** SI28-05: proudění uvnitř dílu – pro každý trojúhelník číslo ústí (−1 = stěna) a ústí, od kterých se dutina hledá; normála víčka míří ven */
+export type Inside = { port: Int32Array; from: readonly number[] };
 
-export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Walls {
+export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false, inside?: Inside): Walls {
   const [nx, ny, nz] = l.n;
   const N = nx * ny * nz;
   const st = [1, nx, nx * ny];
   const off = DIRS.map((c) => c[0] * st[0] + c[1] * st[1] + c[2] * st[2]);
   const hit = new Map<number, Float32Array>(); // uzel u stěny → vzdálenosti po směrech
+  const portAt = new Map<number, Int8Array>();
+  const seeds = new Map<number, number[]>(); // uzel → směry, kterými je hned za ním vstupní ústí
   const lo = l.lo;
   for (let t = 0; t < tri.length; t += 9) {
     const a = [tri[t] - lo[0], tri[t + 1] - lo[1], tri[t + 2] - lo[2]];
@@ -57,7 +65,15 @@ export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Wal
             if (e < -1e-6 * g || f < -1e-6 * g || e + f > (1 + 1e-6) * g) continue;
             q ??= hit.get(id);
             if (!q) hit.set(id, (q = new Float32Array(19).fill(2)));
-            if (s < q[i]) q[i] = s;
+            if (s < q[i]) {
+              q[i] = s;
+              if (inside) {
+                let a = portAt.get(id);
+                if (!a) portAt.set(id, (a = new Int8Array(19).fill(-1)));
+                a[i] = inside.port[t / 9];
+                if (a[i] >= 0 && dn > 0 && inside.from.includes(a[i])) seeds.set(id, [...(seeds.get(id) ?? []), i]);
+              }
+            }
           }
         }
   }
@@ -74,9 +90,12 @@ export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Wal
     const [x, y, z] = [id % nx, Math.floor(id / nx) % ny, Math.floor(id / st[2])];
     return x === 0 || y === 0 || x === nx - 1 || y === ny - 1 || (!flat && (z === 0 || z === nz - 1));
   };
-  for (let id = 0; id < N; id++) if (edge(id)) push(id);
+  if (inside) {
+    for (const [id, dirs] of seeds) if (dirs.some((i) => inside.from.includes(portAt.get(id)![i]))) push(id);
+  } else for (let id = 0; id < N; id++) if (edge(id)) push(id);
   while (stack.length) {
     const id = stack.pop()!;
+    if (inside && edge(id)) return { mask: new Float32Array(0), from: new Int32Array(0), to: new Int32Array(0), dir: new Int32Array(0), q: new Float32Array(0), thin: 0, solid: 0, leak: true };
     const q = hit.get(id);
     const x = id % nx;
     const y = Math.floor(id / nx) % ny;
@@ -96,6 +115,7 @@ export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Wal
     if (!open[id]) solid++;
   }
   const [from, to, dir, dist]: [number[], number[], number[], number[]] = [[], [], [], []];
+  const ports: number[] = [];
   let thin = 0;
   let axis = 0;
   const near = new Set(hit.keys());
@@ -110,11 +130,12 @@ export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Wal
       if (!wall && !(q && q[i] <= 1)) continue;
       if (i < 7) {
         axis++;
-        if (!wall) thin++;
+        if (!wall && !(inside && portAt.get(id)![i] >= 0)) thin++;
       }
       from.push(id);
       to.push(id + off[i]);
       dir.push(i);
+      if (inside) ports.push(q && q[i] <= 1 ? portAt.get(id)![i] : -1);
       // spoj do tělesa bez průsečíku (hrana přesně na uzlu) = stěna uprostřed; druhý bod pro měření musí být v tekutině
       let d = q && q[i] <= 1 ? q[i] : 0.5;
       const back = id - off[i];
@@ -122,5 +143,5 @@ export function wallsOf(tri: ArrayLike<number>, l: LevelPlan, flat = false): Wal
       dist.push(d);
     }
   }
-  return { mask, from: Int32Array.from(from), to: Int32Array.from(to), dir: Int32Array.from(dir), q: Float32Array.from(dist), thin: axis ? thin / axis : 0, solid };
+  return { mask, from: Int32Array.from(from), to: Int32Array.from(to), dir: Int32Array.from(dir), q: Float32Array.from(dist), thin: axis ? thin / axis : 0, solid, ...(inside ? { port: Int32Array.from(ports) } : {}) };
 }

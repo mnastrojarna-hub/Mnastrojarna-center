@@ -13,6 +13,7 @@ import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
 import { flowOp } from "./flow";
 import { heatOp } from "./heat";
+import { channelOp } from "./channel";
 import { tunnelOp } from "./tunnel";
 import { developOp } from "./develop";
 import { docOp } from "./doc";
@@ -92,6 +93,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   flow: flowOp,
   heat: heatOp,
   tunnel: tunnelOp,
+  channel: channelOp,
   develop: developOp,
 };
 
