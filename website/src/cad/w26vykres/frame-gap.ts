@@ -83,11 +83,19 @@ function letterHits(res: DrawingResult): { s: string; u: string; at: [number, nu
     const box: [number, number, number, number] = [b[0] - 0.8, b[1] + 0.2, b[2] + 0.8, b[3] - 0.4];
     for (const p of lines) if (p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box))) out.push({ s: t.s, u: p.u!.slice(4), at: box });
   }
+  // tlustý konec stopy řezu a jeho šipka přes číslo kóty („80“ pod svislým řezem)
+  const ends = res.polys.filter((p) => p.layer === "cut" && !p.fill && !p.img && !p.u && (p.width ?? 0) >= 0.35);
+  for (const t of ends.length ? res.texts : []) {
+    if (!t.u?.startsWith("dim:") || !t.s.trim()) continue;
+    const b = textBox(t);
+    const box: [number, number, number, number] = [b[0], b[1] - 0.6, b[2], b[3] - 0.4];
+    if (ends.some((p) => p.pts.some((q, k) => k > 0 && segInBox(p.pts[k - 1], q, box)))) out.push({ s: t.s, u: t.u.slice(4), at: box });
+  }
   return out;
 }
 const crossedCutLetters = (res: DrawingResult): string[] => [...new Set(letterHits(res).map((h) => h.u))];
 /** písmena (řezů, detailů), kterými vede čára kóty */
-export const crossedLetters = (res: DrawingResult): string[] => [...new Set(letterHits(res).map((h) => h.s))];
+export const crossedLetters = (res: DrawingResult): string[] => [...new Set(letterHits(res).map((h) => h.s).filter((x) => /^[A-Z]$/.test(x)))];
 
 /** kóty u písmene řezu o kousek dál od pohledu; jen když překryvů ubude a kóta neskončí u rámu */
 export function clearCutLetters(res: DrawingResult, anns0: DrawingAnnotation[]): DrawingAnnotation[] {

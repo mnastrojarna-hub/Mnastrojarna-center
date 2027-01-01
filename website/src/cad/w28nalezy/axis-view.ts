@@ -52,7 +52,7 @@ export function axisTries(items: readonly DimReq[], views: readonly PlacedView[]
 }
 
 /** přímý řez kolmo na hlavní osu `dir` ve vzdálenosti `t` v pohledu, kde osa leží v rovině papíru */
-function cutAt(views: readonly PlacedView[], dir: Vec3, t: number, label: string): CutSectionOpt | null {
+export function cutAt(views: readonly PlacedView[], dir: Vec3, t: number, label: string): CutSectionOpt | null {
   const k = dir.findIndex((x) => Math.abs(x) > 0.999);
   const at = t * Math.sign(dir[k]);
   // klec v podélném řezu: jediný pohled z boku je sám řezem – příčný řez se do něj zakreslí taky, jinak okna nemá kde být vidět
