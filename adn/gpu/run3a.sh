@@ -28,9 +28,9 @@ export THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 declare -A FORM=( [c2]="group=4 codes=256" [c2own]="group=4 codes=256 shared=0" [c2s]="group=8 codes=256 parts=2" [c1]="group=8 codes=256" [t3]="group=1 codes=3" [exact]="" )
 
 if [ -n "${G3A_SMALL:-}" ]; then
-  WORLDS="0"; WIDE="32"; MID="32"; NARROW="24"; Q=0.1; BIG="things=2000 rules=20"; QS=0.1
+  WORLDS="0"; WIDE="32"; MID="32"; NARROW="24"; Q=0.1; BIG="things=2000 rules=20"; QS=0.1; LONG=0.2; LONGD=32
 else
-  WORLDS="0 1 2"; WIDE="64 80 96 128 192"; MID="64 96"; NARROW="24 32 48 64"; Q=32; BIG=""; QS=6
+  WORLDS="0 1 2"; WIDE="64 80 96 128 192"; MID="64 96"; NARROW="24 32 48 64"; Q=32; BIG=""; QS=6; LONG=96; LONGD=128
 fi
 case "$(basename "$W")" in g3aw[0-9]) [ -n "${G3A_SMALL:-}" ] || WORLDS=$(basename "$W" | tr -dc 0-9 | cut -c2-);; esac
 echo "draws of the world here: $WORLDS"
@@ -46,12 +46,15 @@ say "start trial"
 for f in exact c2 c2own c2s t3; do
   [ -f trial_$f.json ] || python $CODE/world2.py train $W trial_$f things=2000 rules=20 questions=0.05 d=32 ${FORM[$f]} > trial_$f.out 2>&1
 done
-if ls trial_exact.json trial_c2.json trial_c2own.json trial_c2s.json trial_t3.json > /dev/null 2>&1; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -5 trial_*.out; exit 1; fi
+if ls trial_exact.json trial_c2.json trial_c2own.json trial_c2s.json trial_t3.json > /dev/null 2>&1; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -n 5 trial_*.out; exit 1; fi
 
 # 1. the large world of rules with the memory (60 000 things, 200 rules), as in the series G1b, whose exact networks
 #    are the comparison: the three main forms at five widths, the two side forms at two widths
 say "start big"
 for w in $WORLDS; do
+  # beside them, the exact network of the series G1b trained three times longer (the limit N3b of chapter 6: does the
+  # network with the memory learn two rules one after another when it is given the time?); started first, it is the longest
+  go big long_d${LONGD}_w${w} python $CODE/world2.py train big long_d${LONGD}_w${w} memory=1 d=$LONGD world=$w questions=$LONG $BIG
   for d in $WIDE; do for f in c2 c1 t3; do
     go big ${f}_d${d}_w${w} python $CODE/world2.py train big ${f}_d${d}_w${w} memory=1 d=$d world=$w questions=$Q ${FORM[$f]} $BIG
   done; done

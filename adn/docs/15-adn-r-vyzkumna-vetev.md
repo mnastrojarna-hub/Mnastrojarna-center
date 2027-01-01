@@ -753,6 +753,7 @@ síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří 
 **Navazující mez N3b (zapsána 1. 1. 2027 před během):** síť šířky 128 s pamětí, 96 milionů otázek (3× delší
 učení), tři losování. Vychází, když ve všech třech losováních odvodí správně aspoň 50 % dvojic pravidel stranou.
 Když nevyjde, je skládání dvou kroků v této síti a tomto světě zavřené i pro trojnásobnou délku učení.
+Běží spolu se sérií G3a na jejích strojích (jeden běh na losování; skript [`run3a.sh`](../gpu/run3a.sh)).
 
 ### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
 
