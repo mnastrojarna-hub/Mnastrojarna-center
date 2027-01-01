@@ -3,7 +3,8 @@ import { beforeAll, expect, it } from "vitest";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runReport } from "../engine/run-protocol";
-import { dimLabel, type DrawingAnnotation } from "../drawing";
+import { dimLabel } from "../drawing";
+import type { DrawingAnnotation } from "../types";
 import { dimValue } from "../drawing-marks";
 import { testKit } from "../w26vykres/testkit";
 
@@ -47,7 +48,7 @@ it.each(["cs", "en", "de"])("ruční kóty se po přečtení skriptu (%s) vrát�
 it("co se nepřenese, vypíše export po jedné – co, kde, proč; i strojově", async () => {
   const ws = new MemoryWorkspace();
   const a = await go(ws, `${BASE}\nvýkres tolerance 45 H7 pohled horní\nvýkres značka drsnost Ra 1,6 na Ø8\nexport skript "a"`);
-  const e = a.r.entries.find((x) => x.code === "msg.warn" && x.data && "lost" in x.data)!;
+  const e = a.r.entries.find((x) => x.code === "msg.warn" && !!(x.data as { lost?: unknown } | undefined)?.lost)!;
   const lost = (e.data as { lost: { kind: string; what: string; view: string; why: string }[] }).lost;
   const manualAnn = (ws.present().drawings?.[0].annotations ?? []).filter((x) => !x.auto);
   expect(lost.map((x) => x.kind)).toContain("drsnost");

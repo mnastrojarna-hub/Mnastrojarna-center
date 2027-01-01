@@ -29,3 +29,5 @@ po přečtení je doplň na kótě {0} (výkres tolerance, výkres upravit)	add 
 ruční kóty a značky, které ve skriptu nejsou ({0}): {1}	manual dimensions and marks missing in the script ({0}): {1}
 zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)	job, its journal and proof of origin: the script creates a new document and does not prove the origin of this part – to hand it over with its origin, send the .mcad file (save)
 skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	the script is NOT a full copy: {0} manual dimensions and marks are missing – {1}. The .mcad file (save) carries the whole document.
+zdroj kóty	dimension source
+desetinná místa	decimal places

@@ -3,11 +3,11 @@
  * na kterém chyběla kóta, a nevěděl která (navíc smazaná zůstala i vygenerovaná kóta, kterou ruční nahradila). Teď se ruční
  * kóta pravoúhlého pohledu zapíše příkazem `výkres kóta …` a všechno, co zapsat nejde, se VYJMENUJE: co, kde, proč a čím doplnit.
  */
-import { dimLabel, type DimAnn, type DrawingAnnotation } from "../drawing";
+import { dimLabel, isRadialDim, type DimAnn } from "../drawing";
 import { annLabel, annViewName, dimValue } from "../drawing-marks";
 import { parseAgentText } from "../agent";
 import { tr } from "../i18n";
-import type { DrawingDoc } from "../types";
+import type { DrawingAnnotation, DrawingDoc } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
 
 /** jedna nepřenesená položka (JSON `entries[].data.lost`) */
@@ -41,7 +41,7 @@ const W = {
 /** údaje kóty, které příkaz nese nebo si je list dopočítá; cokoli navíc je ztráta */
 const CARRIED = new Set(["id", "no", "by", "type", "view", "kind", "a", "b", "a2", "b2", "c", "r", "ang", "offset", "text", "fref", "snap", "covers", "geo", "edge", "slide"]);
 const EXTRA = (k: string): string =>
-  k === "tolerance" || k === "suffix" ? tr("tolerance") : k === "prefix" ? tr("předpona") : k === "rev" ? tr("revize") : k === "aux" || k === "role" ? tr("druh kóty") : k;
+  k === "tolerance" || k === "suffix" ? tr("tolerance") : k === "prefix" ? tr("předpona") : k === "rev" ? tr("revize") : k === "aux" || k === "role" || k === "paren" ? tr("druh kóty") : k === "src" ? tr("zdroj kóty") : k === "places" ? tr("desetinná místa") : k;
 
 const kindName = (a: DrawingAnnotation): string =>
   a.type === "dim" ? tr("kóta") : a.type === "callout" ? tr("popis") : a.type === "roughness" ? tr("drsnost") : a.type === "gdt" ? tr("geometrická tolerance") : a.type === "datum" ? tr("základna") : a.type === "arclen" ? tr("délka oblouku") : a.type === "centerline" ? tr("osa nebo značka středu") : a.type === "cloud" ? tr("obláček revize") : tr("poznámka");
@@ -64,7 +64,7 @@ function line(a: DimAnn, o: Words): string | null {
   const p = (v: readonly number[]) => `${r(v[0])} ${r(-v[1])}`; // list má osu y dolů, příkaz nahoru
   const w = (k: keyof typeof W) => W[k][o.li];
   const body =
-    a.kind === "diameter" || a.kind === "radius"
+    isRadialDim(a)
       ? `${w("center")} ${p(a.c)} r ${r(a.r)}${a.ang !== undefined ? ` ${w("angle")} ${r(-a.ang)}` : ""}`
       : a.kind === "angle"
         ? `${p(a.a)} ${p(a.b)} ${p(a.a2)} ${p(a.b2)}`
