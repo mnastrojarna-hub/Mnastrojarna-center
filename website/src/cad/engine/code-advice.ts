@@ -225,6 +225,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "strength.fatigue": A("sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši povrch nebo zvol pevnější materiál", "check"),
   "strength.no-limit": A("zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510", "check"),
   "strength.mesh": A("ostrý vnitřní roh udělej se zaoblením podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí", "check"),
+  "material.no-data": A("ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj", "check"),
   "flow.fail": A("zvětši průměr, zkrať vedení nebo zvol odpor s menší ztrátou v místě, které závěr jmenuje; u sání přibliž čerpadlo k hladině", "check"),
   "flow.warn": A("ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu", "check"),
   "heat.fail": A("sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout", "check"),

@@ -296,6 +296,7 @@ const TunnelPanel = lazyPanel("tunnel-panel", () => import("./tunnel-panel").the
 const ChannelPanel = lazyPanel("channel-panel", () => import("./channel-panel").then((m) => m.ChannelPanel)); // vlna 28 (SI28-05): proudění uvnitř dílu
 const HeatPanel = lazyPanel("heat-panel", () => import("./heat-panel").then((m) => m.HeatPanel)); // vlna 28 (SI28-03): teplo v dílu
 const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) => m.FlowPanel)); // vlna 28 (SI28-02): potrubí a hydraulika
+const MaterialsPanel = lazyPanel("materials-panel", () => import("./materials-panel").then((m) => m.MaterialsPanel)); // vlna 28 (NM28): materiály, normy a převody
 const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((m) => m.HydroPanel)); // vlna 28 (LT28-02): hydraulika v čase
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
@@ -552,6 +553,7 @@ export function CadApp() {
   const [dfmOpen, setDfmOpen] = useState(false);
   const [strengthOpen, setStrengthOpen] = useState(false);
   const [flowOpen, setFlowOpen] = useState(false);
+  const [materialsOpen, setMaterialsOpen] = useState(false);
   const [hydroOpen, setHydroOpen] = useState(false);
   const [pneuOpen, setPneuOpen] = useState(false);
   const [airframeOpen, setAirframeOpen] = useState(false);
@@ -5032,6 +5034,7 @@ export function CadApp() {
           { id: "heat", label: tr("Teplo v dílu"), icon: "heat", tone: "tool", active: heatOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setHeatOpen((v) => !v), hint: tr("ustálená teplota, ohřev a chladnutí v čase, roztažení a tepelné napětí; model se obarví podle teploty") },
           { id: "channel", label: tr("Proudění v dílu"), icon: "channel", tone: "tool", active: channelOpen, disabled: isAsm || !hasBody, why: isAsm ? WHY_PART : WHY_BODY, onClick: () => setChannelOpen((v) => !v), hint: tr("kapalina nebo vzduch v kanálech dílu: tlaková ztráta, rozdělení průtoku, rychlost, proudnice") },
           { id: "tunnel", label: tr("Aerodynamický tunel"), icon: "tunnel", tone: "tool", active: tunnelOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setTunnelOpen((v) => !v), hint: tr("obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice") },
+          { id: "materials", label: tr("Materiály a převody"), icon: "materials", tone: "tool", active: materialsOpen, onClick: () => setMaterialsOpen((v) => !v), hint: tr("najde materiál podle označení v kterékoli normě, porovná ho a vloží do dílu; převody tvrdosti a drsnosti") },
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
           { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků, spojení dílů a hadice v sestavě") },
@@ -6003,6 +6006,7 @@ export function CadApp() {
                 onClose={() => setChannelOpen(false)}
               />
             )}
+            {materialsOpen && <MaterialsPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setMaterialsOpen(false)} />}
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
             {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
             {pneuOpen && <PneuPanel doc={doc} picked={asmSel} run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
@@ -6345,6 +6349,7 @@ export function CadApp() {
               />
               <MaterialNoteLine doc={doc} />
             </label>
+            <button type="button" className="mt-1 min-h-8 text-[12px] font-medium text-brand underline underline-offset-2" onClick={() => setMaterialsOpen(true)}>{tr("Vybrat z materiálové knihovny…")}</button>
             <MassFields doc={doc} onChange={commit} />
             <Row k={tr("Hmotnost")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : partKg === undefined ? tr("neznámá") : `${fmtNum(partKg, 4)} kg`} strong />
             <Row k={tr("Objem")} v={m.solids === 0 ? tr("– (žádné objemové těleso)") : prefs.units === "inch" ? fmtResultText(`${fmtNum(m.volume, 2)} mm³`, prefs) : `${fmtNum(m.volume, 2)} mm³ (${fmtNum(m.volume / 1000, 3)} cm³)`} />

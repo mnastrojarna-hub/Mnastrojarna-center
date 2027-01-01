@@ -201,6 +201,13 @@ export default {
     cmd: "soustava w = skok 1; y = filtr w 50 ms; čas 1 s",
     note: "Hmotnost i moment setrvačnosti jde vzít z otevřeného dílu: hmota díl \"Název\".",
   },
+  materials: {
+    what: "Najde materiál podle označení v kterékoli normě, ukáže vlastnosti a protějšky a převádí tvrdost i drsnost.",
+    when: "Na starém nebo cizím výkresu je 11 523, SUS304 či POM-H a potřebujete ho poznat, nahradit nebo zapsat do dílu.",
+    steps: ["Napište označení, nebo vyberte skupinu a meze vlastností.", "Otevřete materiál: normy, pevnost podle tloušťky, zpracování, zdroje.", "Vložte ho do dílu, nebo zaškrtněte víc materiálů a porovnejte je."],
+    cmd: "materiál převod 11 523 na JIS",
+    note: "Protějšek je vždy jen nejbližší odpovídající. Co žádný zdroj neuvádí, zůstává prázdné.",
+  },
   flow: {
     what: "Spočítá tlakovou ztrátu potrubí s vodou, olejem nebo vzduchem, čerpadlo a sílu i rychlost hydraulického válce.",
     when: "Při návrhu chlazení, rozvodu oleje či vzduchu a hydrauliky formy nebo přípravku.",

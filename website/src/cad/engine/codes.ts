@@ -244,6 +244,8 @@ export const CODES = [
   { code: "strength.fatigue", level: "warn", key: "díl praskne únavou asi po {0} cyklech, požadováno {1}" },
   { code: "strength.no-limit", level: "warn", key: "pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila" },
   { code: "strength.mesh", level: "warn", key: "největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť" },
+  // vlna 28 (NM28): materiálová knihovna a převody (engine/ops/material.ts)
+  { code: "material.no-data", level: "warn", key: "materiály a převody: {0}" },
   // vlna 28 (SI28-02): potrubí a hydraulika (engine/ops/flow.ts)
   { code: "flow.fail", level: "warn", key: "potrubí nebo válec nevyhovuje: {0}" },
   { code: "flow.warn", level: "note", key: "potrubí nebo válec – pozor: {0}" },

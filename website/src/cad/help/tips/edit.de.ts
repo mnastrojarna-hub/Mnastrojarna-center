@@ -201,6 +201,13 @@ export default {
     cmd: "system w = sprung 1; y = pt1 w 50 ms; zeit 1 s",
     note: "Masse und Trägheitsmoment können aus dem offenen Teil kommen: masse teil \"Name\".",
   },
+  materials: {
+    what: "Findet den Werkstoff nach der Bezeichnung jeder Norm, zeigt Kennwerte und Gegenstücke, rechnet Härte und Rauheit um.",
+    when: "Auf einer alten oder fremden Zeichnung steht 11 523, SUS304 oder POM-H und Sie wollen ihn erkennen, ersetzen oder eintragen.",
+    steps: ["Bezeichnung eingeben oder Gruppe und Grenzwerte wählen.", "Werkstoff öffnen: Normen, Festigkeit nach Dicke, Behandlung, Quellen.", "In das Teil einsetzen oder mehrere Werkstoffe ankreuzen und vergleichen."],
+    cmd: "werkstoff umrechnen 11 523 nach JIS",
+    note: "Das Gegenstück ist immer nur die nächste Entsprechung. Was keine Quelle nennt, bleibt leer.",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",

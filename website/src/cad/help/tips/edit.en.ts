@@ -201,6 +201,13 @@ export default {
     cmd: "system w = step 1; y = filter w 50 ms; time 1 s",
     note: "Mass and moment of inertia can be taken from the open part: mass part \"Name\".",
   },
+  materials: {
+    what: "Finds a material by its designation in any standard, shows properties and equivalents, converts hardness and roughness.",
+    when: "An old or foreign drawing says 11 523, SUS304 or POM-H and you need to identify it, replace it or write it into the part.",
+    steps: ["Type the designation, or pick a group and property limits.", "Open a material: standards, strength by thickness, heat treatment, sources.", "Insert it into the part, or tick several materials and compare them."],
+    cmd: "material convert 11 523 to JIS",
+    note: "An equivalent is always only the nearest match. What no source states stays blank.",
+  },
   flow: {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",
