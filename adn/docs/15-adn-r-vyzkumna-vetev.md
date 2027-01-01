@@ -144,7 +144,59 @@ faktů hodně a učení dlouhé: hlavní fakta se naučí, okrajová se do vah n
 
 ### Výsledky
 
-Doplní se.
+Stav 1. 1. 2027: doběhly dva běhy z plánovaných (síť bez paměti `b0`, síť s pamětí `jp`), oba 8 milionů otázek,
+stejná síť (1,7 MB). Ostatní běhy (bez změn světa, malá síť, síť z buněk s hrubými vahami) ještě běží. Čísla jsou
+z druhých polovin zkušebních sad; tabulky jsou v `../experiments/vetev/results/e1_table_b0_jp*.csv`.
+**Závěr platí až po kontrole oponenta.**
+
+„Pravidla" je kontrola: síť naučená bez paměti a k ní ručně napsaná pravidla (vrstva 1 → opiš záznam; vrstva 2 a 3 →
+opiš, jen když si síť sama není dost jistá; dva prahy vyladěné na prvních polovinách sad).
+
+| Co se měří (podíl správných odpovědí) | síť bez paměti | pravidla (kontrola) | síť učená s pamětí (nové) |
+|---|---|---|---|
+| směs (hlavní + střední + okrajová + nová fakta) | 32,4 % | 71,9 % | **80,5 %** |
+| hlavní fakta | 96,9 % | 98,1 % | 100 % |
+| střední fakta | 32,5 % | 70,7 % | 100 % |
+| okrajová fakta | 0,1 % | 60,7 % | 67,1 % |
+| nová fakta (síť je nikdy neviděla) | 0 % | 58,1 % | 55,0 % |
+| hlavní fakta bez záznamu (co síť umí sama) | 96,9 % | 96,9 % | 30,1 % |
+| svět se změnil, tvrdý fakt to říká | 0 % | 100 % | 99,9 % |
+| hlavní fakta, v paměti je špatná domněnka | 96,9 % | 91,3 % | **0,0 %** |
+| odpovídá jen při koeficientu ≥ 0,75: odpoví / správně / špatně (ze směsi) | 29,4 / 28,1 / 1,3 % | 64,7 / 62,4 / 2,4 % | 82,5 / 78,4 / 4,1 % |
+
+Meze určené předem:
+
+| Mez | Vyšlo | Splněno |
+|---|---|---|
+| H1 koeficient sedí do 5 bodů na směsi i na nových faktech | směs 3,2 bodu, nová fakta 13,6 bodu | **ne** |
+| H2 správně na směsi aspoň jako pravidla − 1 bod | 80,5 % proti 71,9 % (+8,6 bodu) | ano |
+| H3 řídí se tvrdým faktem po změně světa ≥ 95 % | 99,9 % | ano |
+| H4 z faktů, která umí sama, si proti špatné domněnce udrží ≥ 80 % | 0,0 % | **ne** |
+| H5 při koeficientu ≥ 0,75 špatně ≤ 3 % a odpoví ≥ 55 % | špatně 4,1 %, odpoví 82,5 % | **ne** |
+| H6 hrubé váhy a výběr skupin zhorší každé číslo nejvýš o 2 body | běh ještě neskončil | — |
+
+Co se stalo, podle rozpadu na vrstvy záznamu:
+
+- **Síť si do vah uložila jen to, co paměť nemá.** Hlavní fakta bez záznamu umí sama na 100 %, hlavní fakta se
+  záznamem umí sama na 0 % (a ví to: koeficient kolem 15 %). Uvolněné místo využila: střední fakta 100 % místo
+  71 %, z okrajových faktů bez záznamu zná 11 % (pravidla 0 %). Odtud +8,6 bodu na směsi při stejné velikosti sítě.
+- **Špatné záznamy si opravila.** U faktů, jejichž vlastní záznam je špatně (40 % domněnek), odpovídá správně:
+  zapamatovala si dvojici „tenhle fakt s tímhle špatným záznamem → správná odpověď".
+- **Obecné pravidlo „vím to sám, domněnce nevěřím" se nenaučila.** Když faktu, který umí sama, podstrčíme novou
+  špatnou domněnku, opíše ji vždy (0 %), a ještě s koeficientem 78 %.
+- **U nových faktů si vymýšlí.** U domněnek k faktům, která nikdy neviděla, se od záznamu odchýlí častěji, než má:
+  40 % správně místo 53–60 % při prostém opsání, s koeficientem 76 %. Tady je horší než pravidla.
+
+Příčina H4 je v uspořádání tohoto světa, ne nutně v myšlence: každý fakt má po celý trénink jeden a tentýž stav
+paměti. Fakt, který síť umí sama, se jí proto při učení nikdy neukázal s cizím záznamem, takže neměla z čeho se
+naučit, komu v takové chvíli věřit. Vyvrácení platí pro **tuto konfiguraci** (pevný stav paměti na fakt).
+
+Další konfigurace (běží, meze H1–H6 beze změny): `noise=0.2`. V pětině otázek při učení vrátí paměť něco jiného
+než vlastní záznam faktu: nic, nebo záznam nově vylosované vrstvy, pravdivý tak často, jak ta vrstva bývá. Síť tak
+potká fakt, který zná, s domněnkou, která je špatně. Odpovídá to i prvku 2b, kde se záznamy v čase mění.
+
+Oprava průběžného čtení: po prvním milionu otázek uměla síť s pamětí sama 26 % hlavních faktů a vypadalo to, že jí
+paměť zrychluje učení. Není to tak. Těch 26–30 % jsou právě fakta bez záznamu; na nich se křivka zastavila.
 
 ## 4. Nový prvek 2b: jistota záznamů se sama učí a paměť roste
 

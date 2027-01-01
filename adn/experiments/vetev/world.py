@@ -19,6 +19,8 @@ of certainty: one number per answer, learned with the network from whether its o
 
   world.py train OUT_DIR NAME [key=value ...]
         keys: memory (1 = the network sees the record, 0 = never)   changes (1 / 0)   questions (millions asked)
+              noise (share of training questions where the memory returns something else than the fact's own
+              record: nothing, or a record of a freshly drawn layer, true as often as that layer is; default 0)
               main middle side new (numbers of facts)   d layers heads hidden groups active table   batch lr seed
               (the network is net.py's)
         a stopped run continues from OUT_DIR/NAME.ckpt
@@ -59,7 +61,7 @@ TRUE = np.array([0.0, 1.0, 0.9, 0.6])  # how often a record of layer 1, 2, 3 hol
 SHARE = [0.3, 0.3, 0.2, 0.2]  # facts with no record, with a record of layer 1, 2, 3
 MOVED, MIX = 0.3, ("main", "middle", "side", "new")
 WEIGHT = (25.0, 6.0, 1.0)  # how much more often a main, middle and side fact is asked
-DEFAULT = dict(memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
+DEFAULT = dict(noise=0.0, memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
 
 
 class World:
@@ -82,11 +84,19 @@ class World:
         self.weight = np.r_[np.full(MAIN, WEIGHT[0]), np.full(MIDDLE, WEIGHT[1]), np.full(SIDE, WEIGHT[2])]
         self.weight /= self.weight.sum()
 
-    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None):
+    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None, noise=0.0, rng=None):
         late = (progress >= self.change_at[ids]).astype(int)
         truth = self.truth[late, ids] if truth is None else truth
         record = self.record[late, ids] if record is None else record
         tier = self.tier[ids] if tier is None else tier
+        if noise > 0:  # in this share of the questions the memory returns something else than the fact's own record:
+            # nothing, or a record of a freshly drawn layer that is true as often as that layer is (a wrong value is random)
+            other = rng.random(len(ids)) < noise
+            drawn = rng.choice(4, len(ids), p=SHARE)
+            good = rng.random(len(ids)) < TRUE[drawn]
+            wrong = (truth + rng.integers(1, VALUES, truth.shape)) % VALUES
+            tier = np.where(other, drawn, tier)
+            record = np.where(other[:, None], np.where(good[:, None], truth, wrong), record)
         has = (tier > 0) & bool(memory)
         seq = np.empty((len(ids), LENGTH), np.int64)
         seq[:, 0], seq[:, 1], seq[:, 2:5] = FIELD + self.rel[ids] // 2, REL + self.rel[ids], self.name[ids]
@@ -168,7 +178,7 @@ def train(out, name, args):
         for group in opt.param_groups:
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
-        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"]))
+        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"], noise=c["noise"], rng=rng))
         w = model.words.get()
         h = model.hidden(seq[:, :10], w)
         logits = h[:, 8:10] @ w.T
