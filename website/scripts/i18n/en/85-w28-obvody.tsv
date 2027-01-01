@@ -1,0 +1,333 @@
+… zbytek je ve strojovém řádku	… the rest is in the machine line
+(nezadáno; změníš: vypnutí 5 s)	(not given; to change: trip 5 s)
+{0} během výpočtu vypne, nejpozději v čase {1}; průběhy po vypnutí neplatí	{0} trips during the calculation, at {1} at the latest; the curves after tripping do not apply
+{0} běží daleko od jmenovitého bodu, moment a proud jsou odhad	{0} runs far from its rated point, torque and current are an estimate
+{0} jede nad jmenovitým proudem: teče {1}	{0} runs above its rated current: {1} flows
+{0} má neplatnou hodnotu {1}	{0} has an invalid value {1}
+{0} může během výpočtu vypnout už v čase {1}	{0} may trip during the calculation as early as {1}
+{0} může při rozběhu motoru vypnout: záběr {1}	{0} may trip while the motor starts: starting current {1}
+{0} při provozu drží: teče {1}	{0} holds in operation: {1} flows
+{0} při provozu vypne: teče {1}, vypne {2}	{0} trips in operation: {1} flows, trips {2}
+{0} při rozběhu motoru vypne: záběr {1}	{0} trips while the motor starts: starting current {1}
+{0} se točí opačně, než je sled svorek – prohozené fáze	{0} turns against the terminal order – phases swapped
+{0} vodič {1} neochrání: pustí trvale {2}, vodič {3}	{0} does not protect cable {1}: it lets {2} through permanently, the cable takes {3}
+{0} vydrží rozběh se záběrem {1} aspoň {2}	{0} withstands a start with {1} for at least {2}
+{0}: jednotku „{1}“ neznám	{0}: unknown unit “{1}”
+{0}: mimo rozsah {1} A je pásmo vypnutí jen odhad	{0}: outside {1} A the tripping band is only an estimate
+{0}: místo „{1}“ čekám číslo	{0}: a number is expected instead of “{1}”
+{0}: moment zvratu nezadán, počítám {1}× jmenovitý (přetížitelnost)	{0}: breakdown torque not given, using {1}× rated (overload)
+{0}: nad 1 kHz roste odpor vodiče vytlačením proudu k povrchu, výpočet ho nezahrnuje	{0}: above 1 kHz the cable resistance rises by the skin effect, which is not included
+{0}: nad 50 mm² má u střídavého proudu vliv i reaktance a vytlačení proudu, ty výpočet nezahrnuje	{0}: above 50 mm² reactance and skin effect also matter for alternating current, they are not included
+{0}: napětí fází je nesouměrné o {1} %, motor se víc hřeje a výsledek je odhad	{0}: phase voltages are unbalanced by {1} %, the motor heats up more and the result is an estimate
+{0}: skluz motoru se s úbytkem ve vedení neustálil	{0}: motor slip did not settle with the cable voltage drop
+{0}: zadané přetížitelnosti štítkový účiník neodpovídá	{0}: the rated power factor does not match the given overload capacity
++ zdroj, odpor, vodič, jistič, motor…	+ source, resistor, cable, breaker, motor…
+0 = ideální zdroj	0 = ideal source
+0 = nezadáno	0 = not given
+asynchronní motor	induction motor
+asynchronní motor potřebuje třífázovou síť	an induction motor needs a three-phase supply
+Asynchronní motor s jističem	Induction motor with a breaker
+asynchronní motor umí jen ustálený stav, průběh v čase ne	an induction motor works in steady state only, not over time
+asynchronní motor: náhradní obvod ze štítku; spolehlivý kolem jmenovitého bodu, moment při rozběhu z něj nečti	induction motor: equivalent circuit from the rating plate; reliable near the rated point, do not read the starting torque from it
+bilance energie nesedí o {0} %	the energy balance is off by {0} %
+Bilance energie: zdroje dodaly {0}, teplo {1}, hřídel {2}, v zásobnících přibylo {3}; rozdíl {4} %	Energy balance: sources supplied {0}, heat {1}, shaft {2}, stored {3}; difference {4} %
+bilance výkonu nesedí o {0} %	the power balance is off by {0} %
+Bilance výkonu: zdroje dodávají {0}, spotřebiče a vedení berou {1}	Power balance: sources supply {0}, loads and cables take {1}
+Cesta proudu	Current path
+cívka	inductor
+Cívka	Inductor
+cívka bez odporu je v ustáleném stejnosměrném stavu zkrat na zdroji {0}	in DC steady state an inductor without resistance short-circuits source {0}
+cívky bez odporu vedle sebe, rozdělení proudu není určené	inductors without resistance in parallel, the current split is undefined
+čas [{0}]	time [{0}]
+čas přepnutí	switching time
+Čas přepnutí	Switching time
+čas skoku	step time
+čekám {0} uzly, je jich {1}	{0} nodes expected, {1} given
+čekám jedno číslo s jednotkou, je tu „{0}“	one number with a unit expected, got “{0}”
+dej každému prvku jiné číslo	give each element a different number
+dej na primár střídavý zdroj, třeba: 230 V 50 Hz	put an AC source on the primary, e.g. 230 V 50 Hz
+Délka vedení	Cable length
+Délka výpočtu	Simulated time
+Delší výpočet dokončí tlačítko Zapsat do protokolu.	The button Write to the log finishes a longer calculation.
+diody, tranzistory a další polovodiče výpočet zatím neumí	diodes, transistors and other semiconductors are not supported yet
+Do uzlu	To node
+dodává	supplies
+dovoleno	allowed
+dovolený proud Iz	permissible current Iz
+Dovolený proud Iz	Permissible current Iz
+Dovolený úbytek	Allowed drop
+Efektivní	RMS
+efektivní hodnota střídavého zdroje nemůže být záporná	the RMS value of an AC source cannot be negative
+elektrický obvod	electric circuit
+Elektrický obvod	Electric circuit
+elektrický obvod: prvek = jméno, uzly, hodnota; druh určí první písmeno (U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť), uzel 0 je zem. Bez slova čas spočítá ustálený stav (stejnosměrný, nebo střídavý s efektivními hodnotami a fázemi), se slovem čas průběh. Vrátí napětí uzlů, proudy, výkony a jejich bilanci; graf a schéma uloží jako obrázek SVG	electric circuit: element = name, nodes, value; the first letter sets the kind (U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G three-phase supply), node 0 is ground. Without the word time it calculates the steady state (DC, or AC with RMS values and phases), with time the curves. Returns node voltages, currents, power and their balance; saves the chart and schematic as SVG
+Energie	Energy
+F1 A B B16, nebo F1 A B gG16	F1 A B B16, or F1 A B gG16
+Graf průběhů	Curves over time
+graf: {0} v obvodu není (zadej uzel B, proud I(R1), otáčky n(M1))	chart: {0} is not in the circuit (enter node B, current I(R1), speed n(M1))
+chybí délka vodiče	cable length is missing
+chybí druh a proud jištění	protection type and current are missing
+chybí hodnota: {0}	missing value: {0}
+chybí jméno uzlu	node name is missing
+chybí konstanta motoru k	motor constant k is missing
+chybí odpor kotvy R	armature resistance R is missing
+chybí průřez vodiče	cable cross-section is missing
+chybí prvky	elements are missing
+chybí převod primár/sekundár	ratio primary/secondary is missing
+chybí stav spínače	switch state is missing
+chybí uzel 0 (zem), ke kterému se napětí počítá	node 0 (ground), the voltage reference, is missing
+chybí zdroj	a source is missing
+i volně ve vzduchu snese jen {0}	even in free air it takes only {0}
+indukčnost	inductance
+Indukčnost	Inductance
+indukčnost kotvy	armature inductance
+Indukčnost kotvy	Armature inductance
+Je to výpočet, ne schválený návrh: zapojení, průřezy a ochrany musí zkontrolovat elektrikář s oprávněním.	This is a calculation, not an approved design: a licensed electrician must check the wiring, cross-sections and protection.
+jediný prvek je připojený k uzlu {0} – neteče jím proud; není to překlep ve jménu uzlu?	only one element is connected to node {0} – no current flows; is the node name misspelled?
+jedna žíla	one conductor
+jistič {0} {1}	breaker {0} {1}
+jistič B	breaker B
+jistič C	breaker C
+jistič D	breaker D
+Jistič nebo pojistka	Breaker or fuse
+jištění	protection
+jištění: jistič drží do 1,13× In, vypne od 1,45× In do hodiny, zkratová spoušť B 3–5×, C 5–10×, D 10–20× In; pojistka gG 1,25× a 1,6× In, její čas je zjednodušené pásmo (přesný má křivka výrobce)	protection: a breaker holds up to 1.13× In, trips within an hour from 1.45× In, magnetic release B 3–5×, C 5–10×, D 10–20× In; fuse gG 1.25× and 1.6× In, its time is a simplified band (the manufacturer's curve is exact)
+jméno má víc prvků	more than one element has this name
+jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť	start the name with the letter of the kind: U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G supply
+jmenovité napětí	rated voltage
+Jmenovité napětí	Rated voltage
+jmenovité otáčky	rated speed
+Jmenovité otáčky	Rated speed
+jmenovitý proud	rated current
+Jmenovitý proud	Rated current
+kapacita	capacitance
+Kapacita	Capacitance
+kmitočet	frequency
+Kmitočet	Frequency
+kondenzátor	capacitor
+Kondenzátor	Capacitor
+kondenzátor je přímo na zdroji {0}, nabíjecí proud by byl nekonečný	the capacitor sits directly on source {0}, the charging current would be infinite
+konstanta motoru	motor constant
+M1 A 0 dc R 0,5 L 1 mH k 0,05 J 1e-4 zátěž 0,2 Nm	M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 load 0.2 Nm
+M1 L1 L2 L3 async 4 kW 400 V 8,2 A 1440 ot/min cos 0,83	M1 L1 L2 L3 async 4 kW 400 V 8.2 A 1440 rpm cos 0.83
+má {0} prvků, výpočet jich zvládne {1}	has {0} elements, the calculation handles {1}
+Meze výpočtu: soustředěné prvky se stálými hodnotami, bez ohřevu odporů, sycení cívek, oblouku a rušení. Proti přesným řešením ověřeny odpory, cívky, kondenzátory, trojfázová zátěž, transformátor, úbytek a stejnosměrný motor (do 0,1 %); jištění a asynchronní motor jsou odhad z uvedených mezí.	Limits: lumped elements with constant values, without resistor heating, core saturation, arcing and interference. Verified against exact solutions: resistors, inductors, capacitors, three-phase load, transformer, voltage drop and DC motor (within 0.1 %); protection and the induction motor are an estimate from the stated limits.
+moment setrvačnosti	moment of inertia
+motor {0} bere {1} ze jmenovitých {2}	motor {0} draws {1} of the rated {2}
+motor {0} je přetížený: bere {1}, jmenovitě {2}	motor {0} is overloaded: it draws {1}, rated {2}
+motor {0} stojí, bere {1}	motor {0} stands still, draws {1}
+motor {0} stojí: moment {1} N·m nepřekoná zátěž {2} N·m	motor {0} stands still: torque {1} N·m does not overcome the load {2} N·m
+motor {0} zátěž neutáhne a zastaví se	motor {0} cannot drive the load and stalls
+motor {0}: {1} ot/min, moment {2} N·m, na hřídeli {3}, účinnost {4} %	motor {0}: {1} rpm, torque {2} N·m, shaft power {3}, efficiency {4} %
+Motor asynchronní 3f	Induction motor, 3-phase
+Motor stejnosměrný	DC motor
+Na konci	At the end
+na zadaný čas připadá přes 20 000 period	the given time covers over 20 000 periods
+Nabíjení kondenzátoru	Charging a capacitor
+nad 100 kHz rozhodují parazitní vlastnosti součástek a spojů, ty výpočet nezahrnuje	above 100 kHz parasitic properties of parts and joints prevail, they are not included
+nahraď ho odporem nebo spínačem	replace it with a resistor or a switch
+napáj ho stejnosměrně, nebo zadej délku výpočtu: čas 1 s	supply it with DC, or enter the simulated time: time 1 s
+napětí	voltage
+Napětí (ef.)	Voltage (RMS)
+napětí [{0}]	voltage [{0}]
+Napětí primáru	Primary voltage
+Napětí sekundáru	Secondary voltage
+Napětí uzlů proti zemi	Node voltages to ground
+napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory	voltages, currents and power of a circuit, curves over time, voltage drop, protection, motors
+napiš {0}	write {0}
+napiš aspoň zdroj a spotřebič: U1 A 0 24 V; R1 A 0 100	enter at least a source and a load: U1 A 0 24 V; R1 A 0 100
+napiš sepnuto, rozepnuto, nebo čas: {0}	write closed, open, or a time: {0}
+napiš třeba: {0} A 0 obdélník 24 V 1 kHz	write e.g.: {0} A 0 square 24 V 1 kHz
+napiš třeba: {0} K	write e.g.: {0} K
+napiš třeba: {0} L1,L2,L3 A,B,C …	write e.g.: {0} L1,L2,L3 A,B,C …
+nejdřív za {0}, zaručeně nikdy	after {0} at the earliest, never for certain
+nemá cestu k nule (připojeno: {0})	has no path to node 0 (connected: {0})
+nemá stejnosměrnou cestu k nule, {0} v ustáleném stavu proud nevede	has no DC path to node 0, {0} carries no current in steady state
+není v něm žádný prvek	it contains no element
+neznámý prvek	unknown element
+nikdy	never
+oba konce jsou ve stejném uzlu {0}	both ends are in the same node {0}
+obdélníkový průběh nemá ustálenou hodnotu	a square wave has no steady value
+obdélníku chybí kmitočet	the square wave needs a frequency
+Obvod – průběh do {0} ({1} kroků)	Circuit – run to {0} ({1} steps)
+Obvod – stejnosměrný ustálený stav	Circuit – DC steady state
+Obvod – střídavý ustálený stav {0} Hz, efektivní hodnoty	Circuit – AC steady state {0} Hz, RMS values
+obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)	the circuit has no unique solution here (lossless resonance, or conflicting sources)
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť; uzel 0 = zem	circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [time 50 ms]; [chart] – element = name, nodes, value; U I source, R L C, Z load, S switch, F breaker or fuse, W cable, T transformer, M motor, G three-phase supply; node 0 = ground
+obvod-graf	circuit-chart
+obvod-schéma	circuit-schematic
+od ustáleného	from steady
+odpor	resistance
+odpor kontaktu	contact resistance
+odpor kotvy	armature resistance
+Odpor kotvy	Armature resistance
+odpor vinutí	winding resistance
+Odpor vinutí	Winding resistance
+Oprava: {0}	Fix: {0}
+otáčky [1/min]	speed [rpm]
+otoč uzly, nebo zadej fáze 180	swap the nodes, or enter phase 180
+platí jen pro výpočet v čase	applies only to a run over time
+počáteční napětí	initial voltage
+Počáteční napětí	Initial voltage
+počáteční proud	initial current
+pojistka {0} gG {1} A	fuse {0} gG {1} A
+pojistka gG	fuse gG
+pojmenuj jeden uzel 0, obvykle záporný pól nebo střední vodič	name one node 0, usually the negative pole or the neutral
+prázdné = ne	empty = no
+Primár +	Primary +
+Primár −	Primary −
+proud	current
+Proud	Current
+proud [{0}]	current [{0}]
+Proud na konci	Current at the end
+proud zdroje {0} nemá kudy téct k nule	the current of source {0} has no path to node 0
+Prvky	Elements
+Prvky se spojí tam, kde mají stejné jméno uzlu. Uzel 0 (nebo N) je zem. U zdroje je první uzel plus.	Elements connect where they share a node name. Node 0 (or N) is ground. The first node of a source is plus.
+přetížitelnost	overload capacity
+při rozepnutí {0} v čase {1} nemá proud cívky kudy téct: napětí prudce vyskočí a přeskočí jiskra (bez ní vychází {2}). Přidej k cívce odpor nebo ochranný prvek	when {0} opens at {1} the inductor current has no path: the voltage jumps and a spark forms (without it {2}). Add a resistor or a protective element to the inductor
+Přidat prvek	Add an element
+přidej do této větve odpor	add a resistor to this branch
+přidej jednomu zdroji vnitřní odpor, třeba: {0} … Ri 0,1	give one source an internal resistance, e.g.: {0} … Ri 0.1
+přidej odpor k nule, nebo počítej v čase: čas 20 ms	add a resistor to node 0, or calculate over time: time 20 ms
+přidej síť, třeba: G1 L1 L2 L3 N 400 V 50 Hz	add a supply, e.g.: G1 L1 L2 L3 N 400 V 50 Hz
+přidej třeba: čas 20 ms	add e.g.: time 20 ms
+přidej zdroj napětí, třeba: U1 A 0 24 V	add a voltage source, e.g.: U1 A 0 24 V
+příkon	input power
+Příkon	Input power
+připoj k uzlu spotřebič vedoucí do uzlu {0}	connect a load from this node to node {0}
+Přívod 230 V s jističem	230 V feed with a breaker
+Rozběh stejnosměrného motoru	Starting a DC motor
+rozděl ho na menší části	split it into smaller parts
+rozepne v čase	opens at time
+rozepnutý	open
+s motorem na střídavém zdroji ho neumím	cannot be combined with a motor on an AC source
+Sdružené napětí	Line voltage
+Sekundár +	Secondary +
+Sekundár −	Secondary −
+sekundár transformátoru {0} není spojený s nulou, jeho napětí není určené	the secondary of transformer {0} is not connected to node 0, its voltage is undefined
+sepne v čase	closes at time
+sepnutý	closed
+Setrvačnost s rotorem	Inertia incl. rotor
+seznamy uzlů nejsou stejně dlouhé	the node lists differ in length
+Schéma obvodu	Circuit schematic
+skluz {0} %	slip {0} %
+smí jen {0}	only {0} allowed
+smyčka zdrojů napětí bez odporu, proud v ní není určený	loop of voltage sources without resistance, its current is undefined
+spínač	switch
+Spínač	Switch
+spoj jeden jeho konec s uzlem {0}	connect one of its ends to node {0}
+spoj jeden z uzlů s uzlem {0}, nebo oprav překlep ve jménu uzlu	connect one of the nodes to node {0}, or correct the node name
+spotřebič	load
+spotřebič s účiníkem se bere jako odpor a cívka v sérii	a load with a power factor is taken as a resistor and inductor in series
+Spotřebič ze štítku	Load from its rating plate
+start z ustáleného stavu	start from steady state
+stejnosměrný a střídavý zdroj najednou ustálený výpočet neumí	steady state cannot combine DC and AC sources
+stejnosměrný motor	DC motor
+stejnosměrný motor je na střídavém zdroji	the DC motor is on an AC source
+stejnosměrný ustálený stav nemá průběh, graf se nekreslí (přidej čas 50 ms)	a DC steady state has no curve, no chart is drawn (add time 50 ms)
+střída	duty cycle
+Střída	Duty cycle
+Špička	Peak
+štítek nesedí: úbytek na kotvě je větší než napětí	rating plate is inconsistent: the armature drop exceeds the voltage
+štítek nesedí: z napětí, proudu a účiníku vychází příkon menší než výkon na hřídeli	rating plate is inconsistent: voltage, current and power factor give less input power than shaft power
+štítkové otáčky nesedí ke kmitočtu {0} Hz (synchronní otáčky {1}/min)	rated speed does not fit the frequency {0} Hz (synchronous speed {1} rpm)
+takový uzel v obvodu není, nebo je to nula	there is no such node in the circuit, or it is node 0
+tam i zpět	there and back
+Teplota jádra	Conductor temperature
+teplota vodiče	conductor temperature
+transformátor	transformer
+Transformátor	Transformer
+transformátor je ideální: beze ztrát, rozptylu a magnetizačního proudu	the transformer is ideal: no losses, leakage or magnetising current
+transformátor stejnosměrné napětí nepřenáší	a transformer does not transfer DC voltage
+transformátor ve výpočtu přenáší i stejnosměrnou složku, skutečný se přesytí	the calculated transformer also transfers the DC component, a real one saturates
+tření úměrné otáčkám	friction proportional to speed
+Třífázová síť	Three-phase supply
+třífázová síť a motor: seznam uzlů L1,L2,L3 udělá z prvku tři, motor async se zadá ze štítku; stejnosměrný motor: M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 zátěž 0.2 Nm, se slovem čas spočítá i rozběh	three-phase supply and motor: the node list L1,L2,L3 turns one element into three, an async motor is entered from its rating plate; DC motor: M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 load 0.2 Nm, with the word time it also calculates starting
+třífázové síti chybí kmitočet	the three-phase supply needs a frequency
+Třífázové topení, jedna fáze slabší	Three-phase heating, one phase weaker
+u čísla „{0}“ chybí jednotka m nebo mm2	number “{0}” needs the unit m or mm2
+u motoru chybí druh: dc (stejnosměrný), nebo async (třífázový asynchronní)	the motor kind is missing: dc, or async (three-phase induction)
+u stejnosměrného proudu zabírá zkratová spoušť až při {0}násobku střídavé meze; ověř, že jistič je na stejnosměrné napětí určený	with DC the magnetic release acts only at {0}× the AC limit; check that the breaker is rated for DC voltage
+U1 A 0 24 V, nebo U1 L N 230 V 50 Hz	U1 A 0 24 V, or U1 L N 230 V 50 Hz
+úbytek napětí a jištění: 2x25 m = tam i zpět, B C D jistič, gG pojistka, Iz dovolený proud vodiče z tabulky uložení, Ri vnitřní odpor zdroje (impedance sítě); dovoleno = nejvyšší úbytek, zkrat = uzel, ve kterém se posoudí vypnutí a ohřátí vodiče. Je to výpočet, ne schválený návrh – zapojení a ochrany kontroluje elektrikář s oprávněním	voltage drop and protection: 2x25 m = there and back, B C D breaker, gG fuse, Iz permissible cable current from the installation table, Ri internal resistance of the source (mains impedance); allowed = largest drop, short = node where tripping and cable heating are checked. It is a calculation, not an approved design – a licensed electrician checks the wiring and protection
+Úbytek ve vedení {0} ({1} %)	Cable voltage drop {0} ({1} %)
+úbytek ve vedení {0} % ({1}) je do dovolených {2} %	cable voltage drop {0} % ({1}) is within the allowed {2} %
+Úbytek ve vedení celkem {0} ({1} %), nejdál uzel {2}	Total cable voltage drop {0} ({1} %), farthest node {2}
+úbytek ve vedení k uzlu {0} je {1} % ({2}), dovoleno {3} %	cable voltage drop to node {0} is {1} % ({2}), allowed {3} %
+Účiník cos φ	Power factor cos φ
+účiník má smysl jen na střídavém zdroji	a power factor makes sense only on an AC source
+ustálený stejnosměrný stav: cívka je jen svým odporem, kondenzátor proud nevede	DC steady state: an inductor is only its resistance, a capacitor carries no current
+uzel {0}	node {0}
+uzly {0}	nodes {0}
+vnitřní indukčnost	internal inductance
+vnitřní odpor	internal resistance
+Vnitřní odpor	Internal resistance
+vodič	cable
+vodič {0} je přetížený: teče {1}, {2}	cable {0} is overloaded: {1} flows, {2}
+vodič {0} nemá před sebou jistič ani pojistku	cable {0} has no breaker or fuse before it
+vodič {0} se zkratem spálí: {1} mm² nestačí, pro {2} °C je třeba {3} mm²	a short circuit burns cable {0}: {1} mm² is not enough, {2} °C needs {3} mm²
+vodič {0} zkrat vydrží (stačilo by {1} mm²)	cable {0} withstands the short circuit ({1} mm² would do)
+vodič {0}: odpor {1}, úbytek {2}, teče {3}, ztráta {4}	cable {0}: resistance {1}, drop {2}, current {3}, loss {4}
+vodič {0}: teče {1}, smí {2}	cable {0}: {1} flows, {2} allowed
+vodič {0}: způsob uložení nezadán, proti přetížení je posouzen jen volně ve vzduchu ({1}); doplň Iz z tabulky uložení	cable {0}: installation method not given, overload is checked in free air only ({1}); add Iz from the installation table
+Vodič, kabel	Conductor, cable
+vodiče: měrný odpor Cu {0} a Al {1} Ω·mm²/m při 20 °C, přepočtený na zadanou teplotu (bez zadání 70 °C); volně ve vzduchu {2} °C smí jádro 70 °C	cables: resistivity Cu {0} and Al {1} Ω·mm²/m at 20 °C, converted to the given temperature (70 °C if not given); in free air at {2} °C the conductor may reach 70 °C
+vyberte obvod, hodnoty pak upravíte…	choose a circuit, then adjust the values…
+výkon	power
+vynech cos, nebo zadej střídavý zdroj	leave out cos, or enter an AC source
+vynech čas	leave out time
+vynech ho, výpočet začne z klidu	leave it out, the run then starts from rest
+Vypnout nejpozději do	Trip within
+vypnutí	trip
+výpočet nelineárních prvků se neustálil	the calculation of nonlinear elements did not converge
+výpočet trval příliš dlouho a skončil v čase {0}; zkrať čas nebo zjednoduš obvod	the calculation took too long and ended at {0}; shorten the time or simplify the circuit
+výpočet začíná z klidu: kondenzátory vybité, cívky bez proudu, motory stojí (jinak zadej: od ustáleného)	the run starts from rest: capacitors discharged, no current in inductors, motors standing (otherwise enter: from steady)
+výpočet začíná z ustáleného stavu před prvním přepnutím	the run starts from the steady state before the first switching
+výsledek je orientační – {0}	the result is indicative – {0}
+Z uzlu	From node
+Z1 A 0 2 kW 230 V cos 0,9	Z1 A 0 2 kW 230 V cos 0.9
+za uzly {0} chybí hodnota	a value is missing after nodes {0}
+Záběrný proud	Starting current
+záběrný proud (násobek)	starting current (multiple)
+záběrný proud {0}	starting current {0}
+záběrný proud nezadán, počítám {0}× jmenovitý (obvykle 5 až 8×; zadej třeba: rozběh 6,5)	starting current not given, using {0}× rated (usually 5 to 8×; enter e.g.: starting 6.5)
+Začít ukázkou	Start with an example
+Začít z ustáleného stavu (jinak z klidu)	Start from steady state (otherwise from rest)
+zadej délku výpočtu, třeba: čas 20 ms	enter the simulated time, e.g.: time 20 ms
+zadej jmenovité otáčky ze štítku, o málo nižší než synchronní	enter the rated speed from the plate, slightly below synchronous
+zadej k (V·s/rad), nebo štítek: 24 V 5 A 3000 ot/min	enter k (V·s/rad), or the rating plate: 24 V 5 A 3000 rpm
+zadej kladné číslo s jednotkou	enter a positive number with a unit
+zadej odpor vinutí: {0} … R 0,5	enter the winding resistance: {0} … R 0.5
+zadej uzel na konci vedení, třeba: zkrat {0}	enter the node at the cable end, e.g.: short {0}
+zadej vnitřní odpor zdroje (Ri 0,1), nebo dej do série odpor	enter the internal resistance of the source (Ri 0.1), or put a resistor in series
+zařaď do smyčky spotřebič, nebo zadej vnitřní odpor zdroje: {0} … Ri 0,1	put a load into the loop, or enter the internal resistance of the source: {0} … Ri 0.1
+zátěž	load
+Zátěž	Load
+zdroj je zkratovaný přes {0}	the source is short-circuited through {0}
+zdroj je zkratovaný, oba konce jsou v uzlu {0}	the source is short-circuited, both ends are in node {0}
+zdroj napětí	voltage source
+zdroj nemá zadaný vnitřní odpor, zkratový proud vychází větší než ve skutečnosti a vypnutí rychlejší; zadej ho (Ri 0,2)	the source has no internal resistance given, the short-circuit current comes out higher and tripping faster than in reality; enter it (Ri 0.2)
+Zdroj obdélníkový	Square-wave source
+zdroj proudu	current source
+Zdroj proudu	Current source
+Zdroj stejnosměrný	DC source
+Zdroj střídavý	AC source
+zdroje mají různý kmitočet ({0} Hz)	the sources have different frequencies ({0} Hz)
+ze štítku chybí: {0}	missing from the rating plate: {0}
+zem = uzel {0}	ground = node {0}
+zkontroluj jména uzlů	check the node names
+zkontroluj výkon, sdružené napětí, proud a cos φ	check power, line voltage, current and cos φ
+zkrat	short circuit
+zkrat {0}	short circuit {0}
+zkrať čas výpočtu	shorten the simulated time
+Zkrat v uzlu	Short circuit at node
+zkrat v uzlu {0} ({1}) nemá co vypnout: v cestě od zdroje není jistič ani pojistka	nothing clears the short circuit at node {0} ({1}): there is no breaker or fuse on the way from the source
+zkrat v uzlu {0} ({1}) vypne {2} {3}, dovoleno {4}	the short circuit at node {0} ({1}) is cleared by {2} {3}, allowed {4}
+zkrat v uzlu {0} ({1}) vypne {2} do {3}	the short circuit at node {0} ({1}) is cleared by {2} within {3}
+zkrat: vodič se zkratem ohřeje nejvýš na {0} °C bez odvodu tepla, vypnutí do {1}{2}	short circuit: the cable heats up to at most {0} °C without heat loss, tripping within {1}{2}
+#!dynamic
+elektrický obvod nevyhovuje: {0}	the electric circuit does not meet the requirement: {0}
+elektrický obvod – pozor: {0}	electric circuit – caution: {0}
+Elektrický obvod (obvod …)	Electric circuit (circuit …)
+větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž	a larger cross-section or a shorter cable, another characteristic or current of the protection at the place named in the conclusion; for a motor a smaller load
+údaj, který závěr jmenuje, zadej přesně (Iz z tabulky uložení, Ri zdroje, záběrný proud); zapojení a ochrany ať zkontroluje elektrikář s oprávněním	enter the value named in the conclusion exactly (Iz from the installation table, Ri of the source, starting current); have a licensed electrician check the wiring and protection

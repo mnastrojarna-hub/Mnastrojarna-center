@@ -1,0 +1,333 @@
+… zbytek je ve strojovém řádku	… der Rest steht in der Maschinenzeile
+(nezadáno; změníš: vypnutí 5 s)	(nicht angegeben; ändern mit: abschaltung 5 s)
+{0} během výpočtu vypne, nejpozději v čase {1}; průběhy po vypnutí neplatí	{0} löst während der Berechnung aus, spätestens bei {1}; die Verläufe danach gelten nicht
+{0} běží daleko od jmenovitého bodu, moment a proud jsou odhad	{0} läuft weit vom Nennpunkt entfernt, Moment und Strom sind eine Schätzung
+{0} jede nad jmenovitým proudem: teče {1}	{0} läuft über dem Nennstrom: es fließen {1}
+{0} má neplatnou hodnotu {1}	{0} hat einen ungültigen Wert {1}
+{0} může během výpočtu vypnout už v čase {1}	{0} kann während der Berechnung schon bei {1} auslösen
+{0} může při rozběhu motoru vypnout: záběr {1}	{0} kann beim Motoranlauf auslösen: Anlaufstrom {1}
+{0} při provozu drží: teče {1}	{0} hält im Betrieb: es fließen {1}
+{0} při provozu vypne: teče {1}, vypne {2}	{0} löst im Betrieb aus: es fließen {1}, Auslösung {2}
+{0} při rozběhu motoru vypne: záběr {1}	{0} löst beim Motoranlauf aus: Anlaufstrom {1}
+{0} se točí opačně, než je sled svorek – prohozené fáze	{0} dreht entgegen der Klemmenfolge – Phasen vertauscht
+{0} vodič {1} neochrání: pustí trvale {2}, vodič {3}	{0} schützt Leitung {1} nicht: er lässt dauernd {2} durch, die Leitung verträgt {3}
+{0} vydrží rozběh se záběrem {1} aspoň {2}	{0} hält den Anlauf mit {1} mindestens {2} aus
+{0}: jednotku „{1}“ neznám	{0}: unbekannte Einheit „{1}“
+{0}: mimo rozsah {1} A je pásmo vypnutí jen odhad	{0}: außerhalb von {1} A ist das Auslöseband nur eine Schätzung
+{0}: místo „{1}“ čekám číslo	{0}: statt „{1}“ wird eine Zahl erwartet
+{0}: moment zvratu nezadán, počítám {1}× jmenovitý (přetížitelnost)	{0}: Kippmoment nicht angegeben, gerechnet mit {1}× Nennmoment (Kippmoment)
+{0}: nad 1 kHz roste odpor vodiče vytlačením proudu k povrchu, výpočet ho nezahrnuje	{0}: über 1 kHz steigt der Leitungswiderstand durch den Skineffekt, das ist nicht enthalten
+{0}: nad 50 mm² má u střídavého proudu vliv i reaktance a vytlačení proudu, ty výpočet nezahrnuje	{0}: über 50 mm² wirken bei Wechselstrom auch Reaktanz und Skineffekt, sie sind nicht enthalten
+{0}: napětí fází je nesouměrné o {1} %, motor se víc hřeje a výsledek je odhad	{0}: die Phasenspannungen sind um {1} % unsymmetrisch, der Motor erwärmt sich stärker und das Ergebnis ist eine Schätzung
+{0}: skluz motoru se s úbytkem ve vedení neustálil	{0}: der Motorschlupf hat sich mit dem Spannungsfall der Leitung nicht eingestellt
+{0}: zadané přetížitelnosti štítkový účiník neodpovídá	{0}: der Leistungsfaktor auf dem Typenschild passt nicht zum angegebenen Kippmoment
++ zdroj, odpor, vodič, jistič, motor…	+ Quelle, Widerstand, Leitung, Schutzschalter, Motor…
+0 = ideální zdroj	0 = ideale Quelle
+0 = nezadáno	0 = nicht angegeben
+asynchronní motor	Asynchronmotor
+asynchronní motor potřebuje třífázovou síť	ein Asynchronmotor braucht ein Drehstromnetz
+Asynchronní motor s jističem	Asynchronmotor mit Schutzschalter
+asynchronní motor umí jen ustálený stav, průběh v čase ne	ein Asynchronmotor geht nur im Beharrungszustand, nicht im Zeitverlauf
+asynchronní motor: náhradní obvod ze štítku; spolehlivý kolem jmenovitého bodu, moment při rozběhu z něj nečti	Asynchronmotor: Ersatzschaltbild vom Typenschild; zuverlässig nahe dem Nennpunkt, das Anlaufmoment daraus nicht ablesen
+bilance energie nesedí o {0} %	die Energiebilanz weicht um {0} % ab
+Bilance energie: zdroje dodaly {0}, teplo {1}, hřídel {2}, v zásobnících přibylo {3}; rozdíl {4} %	Energiebilanz: Quellen lieferten {0}, Wärme {1}, Welle {2}, gespeichert {3}; Abweichung {4} %
+bilance výkonu nesedí o {0} %	die Leistungsbilanz weicht um {0} % ab
+Bilance výkonu: zdroje dodávají {0}, spotřebiče a vedení berou {1}	Leistungsbilanz: Quellen liefern {0}, Verbraucher und Leitungen nehmen {1} auf
+Cesta proudu	Stromweg
+cívka	Spule
+Cívka	Spule
+cívka bez odporu je v ustáleném stejnosměrném stavu zkrat na zdroji {0}	im Gleichstrom-Beharrungszustand schließt eine Spule ohne Widerstand die Quelle {0} kurz
+cívky bez odporu vedle sebe, rozdělení proudu není určené	Spulen ohne Widerstand parallel, die Stromaufteilung ist unbestimmt
+čas [{0}]	Zeit [{0}]
+čas přepnutí	Schaltzeit
+Čas přepnutí	Schaltzeit
+čas skoku	Sprungzeit
+čekám {0} uzly, je jich {1}	{0} Knoten erwartet, {1} angegeben
+čekám jedno číslo s jednotkou, je tu „{0}“	eine Zahl mit Einheit erwartet, hier steht „{0}“
+dej každému prvku jiné číslo	jedem Element eine andere Nummer geben
+dej na primár střídavý zdroj, třeba: 230 V 50 Hz	an die Primärseite eine Wechselspannungsquelle legen, z. B. 230 V 50 Hz
+Délka vedení	Leitungslänge
+Délka výpočtu	Berechnete Dauer
+Delší výpočet dokončí tlačítko Zapsat do protokolu.	Eine längere Berechnung beendet die Schaltfläche „Ins Protokoll schreiben“.
+diody, tranzistory a další polovodiče výpočet zatím neumí	Dioden, Transistoren und andere Halbleiter werden noch nicht berechnet
+Do uzlu	Zu Knoten
+dodává	liefert
+dovoleno	zulässig
+dovolený proud Iz	zulässiger Strom Iz
+Dovolený proud Iz	Zulässiger Strom Iz
+Dovolený úbytek	Zulässiger Spannungsfall
+Efektivní	Effektiv
+efektivní hodnota střídavého zdroje nemůže být záporná	der Effektivwert einer Wechselquelle kann nicht negativ sein
+elektrický obvod	Stromkreis
+Elektrický obvod	Stromkreis
+elektrický obvod: prvek = jméno, uzly, hodnota; druh určí první písmeno (U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť), uzel 0 je zem. Bez slova čas spočítá ustálený stav (stejnosměrný, nebo střídavý s efektivními hodnotami a fázemi), se slovem čas průběh. Vrátí napětí uzlů, proudy, výkony a jejich bilanci; graf a schéma uloží jako obrázek SVG	Stromkreis: Element = Name, Knoten, Wert; der erste Buchstabe bestimmt die Art (U I Quelle, R L C, Z Verbraucher, S Schalter, F Schutzschalter oder Sicherung, W Leitung, T Transformator, M Motor, G Drehstromnetz), Knoten 0 ist Masse. Ohne das Wort zeit wird der Beharrungszustand berechnet (Gleichstrom oder Wechselstrom mit Effektivwerten und Phasen), mit zeit der Verlauf. Liefert Knotenspannungen, Ströme, Leistungen und deren Bilanz; Diagramm und Schaltplan werden als SVG gespeichert
+Energie	Energie
+F1 A B B16, nebo F1 A B gG16	F1 A B B16 oder F1 A B gG16
+Graf průběhů	Zeitverläufe
+graf: {0} v obvodu není (zadej uzel B, proud I(R1), otáčky n(M1))	Diagramm: {0} gibt es im Stromkreis nicht (Knoten B, Strom I(R1), Drehzahl n(M1) angeben)
+chybí délka vodiče	Leitungslänge fehlt
+chybí druh a proud jištění	Art und Strom des Schutzes fehlen
+chybí hodnota: {0}	fehlender Wert: {0}
+chybí jméno uzlu	Knotenname fehlt
+chybí konstanta motoru k	Motorkonstante k fehlt
+chybí odpor kotvy R	Ankerwiderstand R fehlt
+chybí průřez vodiče	Leitungsquerschnitt fehlt
+chybí prvky	Elemente fehlen
+chybí převod primár/sekundár	Übersetzung primär/sekundär fehlt
+chybí stav spínače	Schalterzustand fehlt
+chybí uzel 0 (zem), ke kterému se napětí počítá	Knoten 0 (Masse) als Bezug der Spannungen fehlt
+chybí zdroj	eine Quelle fehlt
+i volně ve vzduchu snese jen {0}	selbst frei in Luft verträgt sie nur {0}
+indukčnost	Induktivität
+Indukčnost	Induktivität
+indukčnost kotvy	Ankerinduktivität
+Indukčnost kotvy	Ankerinduktivität
+Je to výpočet, ne schválený návrh: zapojení, průřezy a ochrany musí zkontrolovat elektrikář s oprávněním.	Das ist eine Berechnung, keine freigegebene Planung: Schaltung, Querschnitte und Schutz muss eine Elektrofachkraft prüfen.
+jediný prvek je připojený k uzlu {0} – neteče jím proud; není to překlep ve jménu uzlu?	an Knoten {0} hängt nur ein Element – es fließt kein Strom; ist der Knotenname vertippt?
+jedna žíla	eine Ader
+jistič {0} {1}	Schutzschalter {0} {1}
+jistič B	Schutzschalter B
+jistič C	Schutzschalter C
+jistič D	Schutzschalter D
+Jistič nebo pojistka	Schutzschalter oder Sicherung
+jištění	Schutz
+jištění: jistič drží do 1,13× In, vypne od 1,45× In do hodiny, zkratová spoušť B 3–5×, C 5–10×, D 10–20× In; pojistka gG 1,25× a 1,6× In, její čas je zjednodušené pásmo (přesný má křivka výrobce)	Schutz: ein Schutzschalter hält bis 1,13× In, löst ab 1,45× In binnen einer Stunde aus, Schnellauslösung B 3–5×, C 5–10×, D 10–20× In; Sicherung gG 1,25× und 1,6× In, ihre Zeit ist ein vereinfachtes Band (genau ist die Herstellerkennlinie)
+jméno má víc prvků	mehrere Elemente haben diesen Namen
+jméno začni písmenem druhu: U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G síť	den Namen mit dem Buchstaben der Art beginnen: U I Quelle, R L C, Z Verbraucher, S Schalter, F Schutzschalter oder Sicherung, W Leitung, T Transformator, M Motor, G Netz
+jmenovité napětí	Nennspannung
+Jmenovité napětí	Nennspannung
+jmenovité otáčky	Nenndrehzahl
+Jmenovité otáčky	Nenndrehzahl
+jmenovitý proud	Nennstrom
+Jmenovitý proud	Nennstrom
+kapacita	Kapazität
+Kapacita	Kapazität
+kmitočet	Frequenz
+Kmitočet	Frequenz
+kondenzátor	Kondensator
+Kondenzátor	Kondensator
+kondenzátor je přímo na zdroji {0}, nabíjecí proud by byl nekonečný	der Kondensator liegt direkt an Quelle {0}, der Ladestrom wäre unendlich
+konstanta motoru	Motorkonstante
+M1 A 0 dc R 0,5 L 1 mH k 0,05 J 1e-4 zátěž 0,2 Nm	M1 A 0 dc R 0,5 L 1 mH k 0,05 J 1e-4 last 0,2 Nm
+M1 L1 L2 L3 async 4 kW 400 V 8,2 A 1440 ot/min cos 0,83	M1 L1 L2 L3 async 4 kW 400 V 8,2 A 1440 rpm cos 0,83
+má {0} prvků, výpočet jich zvládne {1}	hat {0} Elemente, die Berechnung schafft {1}
+Meze výpočtu: soustředěné prvky se stálými hodnotami, bez ohřevu odporů, sycení cívek, oblouku a rušení. Proti přesným řešením ověřeny odpory, cívky, kondenzátory, trojfázová zátěž, transformátor, úbytek a stejnosměrný motor (do 0,1 %); jištění a asynchronní motor jsou odhad z uvedených mezí.	Grenzen: konzentrierte Elemente mit festen Werten, ohne Erwärmung der Widerstände, Sättigung der Spulen, Lichtbogen und Störungen. Gegen exakte Lösungen geprüft: Widerstände, Spulen, Kondensatoren, Drehstromlast, Transformator, Spannungsfall und Gleichstrommotor (bis 0,1 %); Schutz und Asynchronmotor sind eine Schätzung aus den genannten Grenzen.
+moment setrvačnosti	Trägheitsmoment
+motor {0} bere {1} ze jmenovitých {2}	Motor {0} nimmt {1} von {2} Nennstrom auf
+motor {0} je přetížený: bere {1}, jmenovitě {2}	Motor {0} ist überlastet: er nimmt {1} auf, Nennwert {2}
+motor {0} stojí, bere {1}	Motor {0} steht, nimmt {1} auf
+motor {0} stojí: moment {1} N·m nepřekoná zátěž {2} N·m	Motor {0} steht: Moment {1} N·m überwindet die Last {2} N·m nicht
+motor {0} zátěž neutáhne a zastaví se	Motor {0} schafft die Last nicht und bleibt stehen
+motor {0}: {1} ot/min, moment {2} N·m, na hřídeli {3}, účinnost {4} %	Motor {0}: {1} 1/min, Moment {2} N·m, an der Welle {3}, Wirkungsgrad {4} %
+Motor asynchronní 3f	Asynchronmotor, Drehstrom
+Motor stejnosměrný	Gleichstrommotor
+Na konci	Am Ende
+na zadaný čas připadá přes 20 000 period	die angegebene Zeit umfasst über 20 000 Perioden
+Nabíjení kondenzátoru	Laden eines Kondensators
+nad 100 kHz rozhodují parazitní vlastnosti součástek a spojů, ty výpočet nezahrnuje	über 100 kHz bestimmen parasitäre Eigenschaften der Bauteile und Verbindungen, sie sind nicht enthalten
+nahraď ho odporem nebo spínačem	durch einen Widerstand oder Schalter ersetzen
+napáj ho stejnosměrně, nebo zadej délku výpočtu: čas 1 s	mit Gleichstrom speisen oder die Dauer angeben: zeit 1 s
+napětí	Spannung
+Napětí (ef.)	Spannung (eff.)
+napětí [{0}]	Spannung [{0}]
+Napětí primáru	Primärspannung
+Napětí sekundáru	Sekundärspannung
+Napětí uzlů proti zemi	Knotenspannungen gegen Masse
+napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory	Spannungen, Ströme und Leistungen eines Stromkreises, Zeitverläufe, Spannungsfall, Schutz, Motoren
+napiš {0}	{0} schreiben
+napiš aspoň zdroj a spotřebič: U1 A 0 24 V; R1 A 0 100	mindestens Quelle und Verbraucher angeben: U1 A 0 24 V; R1 A 0 100
+napiš sepnuto, rozepnuto, nebo čas: {0}	ein, aus oder eine Zeit schreiben: {0}
+napiš třeba: {0} A 0 obdélník 24 V 1 kHz	z. B. schreiben: {0} A 0 rechteck 24 V 1 kHz
+napiš třeba: {0} K	z. B. schreiben: {0} K
+napiš třeba: {0} L1,L2,L3 A,B,C …	z. B. schreiben: {0} L1,L2,L3 A,B,C …
+nejdřív za {0}, zaručeně nikdy	frühestens nach {0}, garantiert nie
+nemá cestu k nule (připojeno: {0})	hat keinen Weg zu Knoten 0 (angeschlossen: {0})
+nemá stejnosměrnou cestu k nule, {0} v ustáleném stavu proud nevede	hat keinen Gleichstromweg zu Knoten 0, {0} leitet im Beharrungszustand nicht
+není v něm žádný prvek	es enthält kein Element
+neznámý prvek	unbekanntes Element
+nikdy	nie
+oba konce jsou ve stejném uzlu {0}	beide Enden liegen am selben Knoten {0}
+obdélníkový průběh nemá ustálenou hodnotu	ein Rechteckverlauf hat keinen Beharrungswert
+obdélníku chybí kmitočet	dem Rechteck fehlt die Frequenz
+Obvod – průběh do {0} ({1} kroků)	Stromkreis – Verlauf bis {0} ({1} Schritte)
+Obvod – stejnosměrný ustálený stav	Stromkreis – Gleichstrom, Beharrungszustand
+Obvod – střídavý ustálený stav {0} Hz, efektivní hodnoty	Stromkreis – Wechselstrom, Beharrungszustand {0} Hz, Effektivwerte
+obvod tu nemá jednoznačné řešení (rezonance beze ztrát, nebo protichůdné zdroje)	der Stromkreis hat hier keine eindeutige Lösung (verlustlose Resonanz oder widersprüchliche Quellen)
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [čas 50 ms]; [graf] – prvek = jméno, uzly, hodnota; U I zdroj, R L C, Z spotřebič, S spínač, F jistič nebo pojistka, W vodič, T transformátor, M motor, G třífázová síť; uzel 0 = zem	schaltung U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; [zeit 50 ms]; [diagramm] – Element = Name, Knoten, Wert; U I Quelle, R L C, Z Verbraucher, S Schalter, F Schutzschalter oder Sicherung, W Leitung, T Transformator, M Motor, G Drehstromnetz; Knoten 0 = Masse
+obvod-graf	stromkreis-diagramm
+obvod-schéma	stromkreis-schaltplan
+od ustáleného	aus beharrung
+odpor	Widerstand
+odpor kontaktu	Kontaktwiderstand
+odpor kotvy	Ankerwiderstand
+Odpor kotvy	Ankerwiderstand
+odpor vinutí	Wicklungswiderstand
+Odpor vinutí	Wicklungswiderstand
+Oprava: {0}	Abhilfe: {0}
+otáčky [1/min]	Drehzahl [1/min]
+otoč uzly, nebo zadej fáze 180	Knoten tauschen oder phase 180 angeben
+platí jen pro výpočet v čase	gilt nur für den Zeitverlauf
+počáteční napětí	Anfangsspannung
+Počáteční napětí	Anfangsspannung
+počáteční proud	Anfangsstrom
+pojistka {0} gG {1} A	Sicherung {0} gG {1} A
+pojistka gG	Sicherung gG
+pojmenuj jeden uzel 0, obvykle záporný pól nebo střední vodič	einen Knoten 0 nennen, meist Minuspol oder Neutralleiter
+prázdné = ne	leer = nein
+Primár +	Primär +
+Primár −	Primär −
+proud	Strom
+Proud	Strom
+proud [{0}]	Strom [{0}]
+Proud na konci	Strom am Ende
+proud zdroje {0} nemá kudy téct k nule	der Strom der Quelle {0} hat keinen Weg zu Knoten 0
+Prvky	Elemente
+Prvky se spojí tam, kde mají stejné jméno uzlu. Uzel 0 (nebo N) je zem. U zdroje je první uzel plus.	Elemente sind verbunden, wo sie denselben Knotennamen haben. Knoten 0 (oder N) ist Masse. Bei der Quelle ist der erste Knoten plus.
+přetížitelnost	Kippmoment
+při rozepnutí {0} v čase {1} nemá proud cívky kudy téct: napětí prudce vyskočí a přeskočí jiskra (bez ní vychází {2}). Přidej k cívce odpor nebo ochranný prvek	beim Öffnen von {0} bei {1} hat der Spulenstrom keinen Weg: die Spannung springt hoch und ein Funke entsteht (ohne ihn ergeben sich {2}). Der Spule einen Widerstand oder ein Schutzelement hinzufügen
+Přidat prvek	Element hinzufügen
+přidej do této větve odpor	in diesen Zweig einen Widerstand einfügen
+přidej jednomu zdroji vnitřní odpor, třeba: {0} … Ri 0,1	einer Quelle einen Innenwiderstand geben, z. B.: {0} … Ri 0,1
+přidej odpor k nule, nebo počítej v čase: čas 20 ms	einen Widerstand zu Knoten 0 hinzufügen oder im Zeitverlauf rechnen: zeit 20 ms
+přidej síť, třeba: G1 L1 L2 L3 N 400 V 50 Hz	ein Netz hinzufügen, z. B.: G1 L1 L2 L3 N 400 V 50 Hz
+přidej třeba: čas 20 ms	z. B. hinzufügen: zeit 20 ms
+přidej zdroj napětí, třeba: U1 A 0 24 V	eine Spannungsquelle hinzufügen, z. B.: U1 A 0 24 V
+příkon	Leistungsaufnahme
+Příkon	Leistungsaufnahme
+připoj k uzlu spotřebič vedoucí do uzlu {0}	an den Knoten einen Verbraucher zu Knoten {0} anschließen
+Přívod 230 V s jističem	230-V-Zuleitung mit Schutzschalter
+Rozběh stejnosměrného motoru	Anlauf eines Gleichstrommotors
+rozděl ho na menší části	in kleinere Teile aufteilen
+rozepne v čase	öffnet zur Zeit
+rozepnutý	offen
+s motorem na střídavém zdroji ho neumím	mit einem Motor an einer Wechselquelle nicht möglich
+Sdružené napětí	Außenleiterspannung
+Sekundár +	Sekundär +
+Sekundár −	Sekundär −
+sekundár transformátoru {0} není spojený s nulou, jeho napětí není určené	die Sekundärseite des Transformators {0} ist nicht mit Knoten 0 verbunden, ihre Spannung ist unbestimmt
+sepne v čase	schließt zur Zeit
+sepnutý	geschlossen
+Setrvačnost s rotorem	Trägheit mit Rotor
+seznamy uzlů nejsou stejně dlouhé	die Knotenlisten sind nicht gleich lang
+Schéma obvodu	Schaltplan
+skluz {0} %	Schlupf {0} %
+smí jen {0}	zulässig nur {0}
+smyčka zdrojů napětí bez odporu, proud v ní není určený	Masche aus Spannungsquellen ohne Widerstand, ihr Strom ist unbestimmt
+spínač	Schalter
+Spínač	Schalter
+spoj jeden jeho konec s uzlem {0}	ein Ende mit Knoten {0} verbinden
+spoj jeden z uzlů s uzlem {0}, nebo oprav překlep ve jménu uzlu	einen der Knoten mit Knoten {0} verbinden oder den Knotennamen berichtigen
+spotřebič	Verbraucher
+spotřebič s účiníkem se bere jako odpor a cívka v sérii	ein Verbraucher mit Leistungsfaktor gilt als Widerstand und Spule in Reihe
+Spotřebič ze štítku	Verbraucher vom Typenschild
+start z ustáleného stavu	Start aus dem Beharrungszustand
+stejnosměrný a střídavý zdroj najednou ustálený výpočet neumí	im Beharrungszustand sind Gleich- und Wechselquellen nicht zugleich möglich
+stejnosměrný motor	Gleichstrommotor
+stejnosměrný motor je na střídavém zdroji	der Gleichstrommotor liegt an einer Wechselquelle
+stejnosměrný ustálený stav nemá průběh, graf se nekreslí (přidej čas 50 ms)	ein Gleichstrom-Beharrungszustand hat keinen Verlauf, kein Diagramm (zeit 50 ms hinzufügen)
+střída	Tastgrad
+Střída	Tastgrad
+Špička	Spitze
+štítek nesedí: úbytek na kotvě je větší než napětí	Typenschild passt nicht: der Ankerspannungsfall ist größer als die Spannung
+štítek nesedí: z napětí, proudu a účiníku vychází příkon menší než výkon na hřídeli	Typenschild passt nicht: Spannung, Strom und Leistungsfaktor ergeben weniger als die Wellenleistung
+štítkové otáčky nesedí ke kmitočtu {0} Hz (synchronní otáčky {1}/min)	Nenndrehzahl passt nicht zur Frequenz {0} Hz (Synchrondrehzahl {1}/min)
+takový uzel v obvodu není, nebo je to nula	diesen Knoten gibt es im Stromkreis nicht, oder es ist Knoten 0
+tam i zpět	hin und zurück
+Teplota jádra	Leitertemperatur
+teplota vodiče	Leitertemperatur
+transformátor	Transformator
+Transformátor	Transformator
+transformátor je ideální: beze ztrát, rozptylu a magnetizačního proudu	der Transformator ist ideal: ohne Verluste, Streuung und Magnetisierungsstrom
+transformátor stejnosměrné napětí nepřenáší	ein Transformator überträgt keine Gleichspannung
+transformátor ve výpočtu přenáší i stejnosměrnou složku, skutečný se přesytí	der berechnete Transformator überträgt auch den Gleichanteil, ein echter geht in Sättigung
+tření úměrné otáčkám	drehzahlproportionale Reibung
+Třífázová síť	Drehstromnetz
+třífázová síť a motor: seznam uzlů L1,L2,L3 udělá z prvku tři, motor async se zadá ze štítku; stejnosměrný motor: M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 zátěž 0.2 Nm, se slovem čas spočítá i rozběh	Drehstromnetz und Motor: die Knotenliste L1,L2,L3 macht aus einem Element drei, ein async-Motor wird vom Typenschild angegeben; Gleichstrommotor: M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 last 0.2 Nm, mit dem Wort zeit wird auch der Anlauf berechnet
+třífázové síti chybí kmitočet	dem Drehstromnetz fehlt die Frequenz
+Třífázové topení, jedna fáze slabší	Drehstromheizung, eine Phase schwächer
+u čísla „{0}“ chybí jednotka m nebo mm2	bei der Zahl „{0}“ fehlt die Einheit m oder mm2
+u motoru chybí druh: dc (stejnosměrný), nebo async (třífázový asynchronní)	beim Motor fehlt die Art: dc (Gleichstrom) oder async (Drehstrom-Asynchronmotor)
+u stejnosměrného proudu zabírá zkratová spoušť až při {0}násobku střídavé meze; ověř, že jistič je na stejnosměrné napětí určený	bei Gleichstrom spricht die Schnellauslösung erst beim {0}-Fachen der Wechselstromgrenze an; prüfen, ob der Schutzschalter für Gleichspannung bestimmt ist
+U1 A 0 24 V, nebo U1 L N 230 V 50 Hz	U1 A 0 24 V oder U1 L N 230 V 50 Hz
+úbytek napětí a jištění: 2x25 m = tam i zpět, B C D jistič, gG pojistka, Iz dovolený proud vodiče z tabulky uložení, Ri vnitřní odpor zdroje (impedance sítě); dovoleno = nejvyšší úbytek, zkrat = uzel, ve kterém se posoudí vypnutí a ohřátí vodiče. Je to výpočet, ne schválený návrh – zapojení a ochrany kontroluje elektrikář s oprávněním	Spannungsfall und Schutz: 2x25 m = hin und zurück, B C D Schutzschalter, gG Sicherung, Iz zulässiger Leitungsstrom aus der Verlegetabelle, Ri Innenwiderstand der Quelle (Netzimpedanz); zulässig = größter Spannungsfall, kurzschluss = Knoten, an dem Abschaltung und Leitungserwärmung geprüft werden. Es ist eine Berechnung, keine freigegebene Planung – Schaltung und Schutz prüft eine Elektrofachkraft
+Úbytek ve vedení {0} ({1} %)	Spannungsfall der Leitung {0} ({1} %)
+úbytek ve vedení {0} % ({1}) je do dovolených {2} %	Spannungsfall der Leitung {0} % ({1}) liegt in den zulässigen {2} %
+Úbytek ve vedení celkem {0} ({1} %), nejdál uzel {2}	Spannungsfall der Leitungen gesamt {0} ({1} %), entferntester Knoten {2}
+úbytek ve vedení k uzlu {0} je {1} % ({2}), dovoleno {3} %	Spannungsfall bis Knoten {0} beträgt {1} % ({2}), zulässig {3} %
+Účiník cos φ	Leistungsfaktor cos φ
+účiník má smysl jen na střídavém zdroji	ein Leistungsfaktor gilt nur an einer Wechselquelle
+ustálený stejnosměrný stav: cívka je jen svým odporem, kondenzátor proud nevede	Gleichstrom-Beharrungszustand: eine Spule wirkt nur als ihr Widerstand, ein Kondensator leitet nicht
+uzel {0}	Knoten {0}
+uzly {0}	Knoten {0}
+vnitřní indukčnost	Innere Induktivität
+vnitřní odpor	Innenwiderstand
+Vnitřní odpor	Innenwiderstand
+vodič	Leitung
+vodič {0} je přetížený: teče {1}, {2}	Leitung {0} ist überlastet: es fließen {1}, {2}
+vodič {0} nemá před sebou jistič ani pojistku	vor Leitung {0} liegt weder Schutzschalter noch Sicherung
+vodič {0} se zkratem spálí: {1} mm² nestačí, pro {2} °C je třeba {3} mm²	ein Kurzschluss verbrennt Leitung {0}: {1} mm² reicht nicht, für {2} °C sind {3} mm² nötig
+vodič {0} zkrat vydrží (stačilo by {1} mm²)	Leitung {0} hält den Kurzschluss aus ({1} mm² würden reichen)
+vodič {0}: odpor {1}, úbytek {2}, teče {3}, ztráta {4}	Leitung {0}: Widerstand {1}, Spannungsfall {2}, Strom {3}, Verlust {4}
+vodič {0}: teče {1}, smí {2}	Leitung {0}: es fließen {1}, zulässig {2}
+vodič {0}: způsob uložení nezadán, proti přetížení je posouzen jen volně ve vzduchu ({1}); doplň Iz z tabulky uložení	Leitung {0}: Verlegeart nicht angegeben, Überlast nur frei in Luft geprüft ({1}); Iz aus der Verlegetabelle ergänzen
+Vodič, kabel	Leiter, Leitung
+vodiče: měrný odpor Cu {0} a Al {1} Ω·mm²/m při 20 °C, přepočtený na zadanou teplotu (bez zadání 70 °C); volně ve vzduchu {2} °C smí jádro 70 °C	Leitungen: spezifischer Widerstand Cu {0} und Al {1} Ω·mm²/m bei 20 °C, umgerechnet auf die angegebene Temperatur (sonst 70 °C); frei in Luft bei {2} °C darf der Leiter 70 °C erreichen
+vyberte obvod, hodnoty pak upravíte…	Stromkreis wählen, dann Werte anpassen…
+výkon	Leistung
+vynech cos, nebo zadej střídavý zdroj	cos weglassen oder eine Wechselquelle angeben
+vynech čas	zeit weglassen
+vynech ho, výpočet začne z klidu	weglassen, die Berechnung beginnt dann in Ruhe
+Vypnout nejpozději do	Abschalten spätestens in
+vypnutí	Abschaltung
+výpočet nelineárních prvků se neustálil	die Berechnung nichtlinearer Elemente konvergiert nicht
+výpočet trval příliš dlouho a skončil v čase {0}; zkrať čas nebo zjednoduš obvod	die Berechnung dauerte zu lange und endete bei {0}; Zeit kürzen oder Stromkreis vereinfachen
+výpočet začíná z klidu: kondenzátory vybité, cívky bez proudu, motory stojí (jinak zadej: od ustáleného)	die Berechnung beginnt in Ruhe: Kondensatoren entladen, Spulen stromlos, Motoren stehen (sonst angeben: aus beharrung)
+výpočet začíná z ustáleného stavu před prvním přepnutím	die Berechnung beginnt im Beharrungszustand vor dem ersten Schalten
+výsledek je orientační – {0}	das Ergebnis ist ein Richtwert – {0}
+Z uzlu	Von Knoten
+Z1 A 0 2 kW 230 V cos 0,9	Z1 A 0 2 kW 230 V cos 0,9
+za uzly {0} chybí hodnota	nach den Knoten {0} fehlt ein Wert
+Záběrný proud	Anlaufstrom
+záběrný proud (násobek)	Anlaufstrom (Vielfaches)
+záběrný proud {0}	Anlaufstrom {0}
+záběrný proud nezadán, počítám {0}× jmenovitý (obvykle 5 až 8×; zadej třeba: rozběh 6,5)	Anlaufstrom nicht angegeben, gerechnet mit {0}× Nennstrom (üblich 5 bis 8×; z. B. angeben: anlauf 6,5)
+Začít ukázkou	Mit Beispiel beginnen
+Začít z ustáleného stavu (jinak z klidu)	Im Beharrungszustand beginnen (sonst in Ruhe)
+zadej délku výpočtu, třeba: čas 20 ms	die Dauer angeben, z. B.: zeit 20 ms
+zadej jmenovité otáčky ze štítku, o málo nižší než synchronní	Nenndrehzahl vom Typenschild angeben, knapp unter der Synchrondrehzahl
+zadej k (V·s/rad), nebo štítek: 24 V 5 A 3000 ot/min	k (V·s/rad) oder das Typenschild angeben: 24 V 5 A 3000 rpm
+zadej kladné číslo s jednotkou	eine positive Zahl mit Einheit angeben
+zadej odpor vinutí: {0} … R 0,5	Wicklungswiderstand angeben: {0} … R 0,5
+zadej uzel na konci vedení, třeba: zkrat {0}	den Knoten am Leitungsende angeben, z. B.: kurzschluss {0}
+zadej vnitřní odpor zdroje (Ri 0,1), nebo dej do série odpor	den Innenwiderstand der Quelle angeben (Ri 0,1) oder einen Widerstand in Reihe schalten
+zařaď do smyčky spotřebič, nebo zadej vnitřní odpor zdroje: {0} … Ri 0,1	einen Verbraucher in die Masche schalten oder den Innenwiderstand der Quelle angeben: {0} … Ri 0,1
+zátěž	Last
+Zátěž	Last
+zdroj je zkratovaný přes {0}	die Quelle ist über {0} kurzgeschlossen
+zdroj je zkratovaný, oba konce jsou v uzlu {0}	die Quelle ist kurzgeschlossen, beide Enden liegen an Knoten {0}
+zdroj napětí	Spannungsquelle
+zdroj nemá zadaný vnitřní odpor, zkratový proud vychází větší než ve skutečnosti a vypnutí rychlejší; zadej ho (Ri 0,2)	für die Quelle ist kein Innenwiderstand angegeben, der Kurzschlussstrom wird größer und die Abschaltung schneller als in Wirklichkeit; angeben (Ri 0,2)
+Zdroj obdélníkový	Rechteckquelle
+zdroj proudu	Stromquelle
+Zdroj proudu	Stromquelle
+Zdroj stejnosměrný	Gleichspannungsquelle
+Zdroj střídavý	Wechselspannungsquelle
+zdroje mají různý kmitočet ({0} Hz)	die Quellen haben verschiedene Frequenzen ({0} Hz)
+ze štítku chybí: {0}	vom Typenschild fehlt: {0}
+zem = uzel {0}	Masse = Knoten {0}
+zkontroluj jména uzlů	Knotennamen prüfen
+zkontroluj výkon, sdružené napětí, proud a cos φ	Leistung, Außenleiterspannung, Strom und cos φ prüfen
+zkrat	Kurzschluss
+zkrat {0}	Kurzschluss {0}
+zkrať čas výpočtu	die berechnete Dauer kürzen
+Zkrat v uzlu	Kurzschluss an Knoten
+zkrat v uzlu {0} ({1}) nemá co vypnout: v cestě od zdroje není jistič ani pojistka	den Kurzschluss an Knoten {0} ({1}) schaltet nichts ab: auf dem Weg von der Quelle gibt es weder Schutzschalter noch Sicherung
+zkrat v uzlu {0} ({1}) vypne {2} {3}, dovoleno {4}	den Kurzschluss an Knoten {0} ({1}) schaltet {2} {3} ab, zulässig {4}
+zkrat v uzlu {0} ({1}) vypne {2} do {3}	den Kurzschluss an Knoten {0} ({1}) schaltet {2} binnen {3} ab
+zkrat: vodič se zkratem ohřeje nejvýš na {0} °C bez odvodu tepla, vypnutí do {1}{2}	Kurzschluss: die Leitung erwärmt sich ohne Wärmeabgabe höchstens auf {0} °C, Abschaltung binnen {1}{2}
+#!dynamic
+elektrický obvod nevyhovuje: {0}	der Stromkreis erfüllt die Anforderung nicht: {0}
+elektrický obvod – pozor: {0}	Stromkreis – Achtung: {0}
+Elektrický obvod (obvod …)	Stromkreis (schaltung …)
+větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž	größerer Querschnitt oder kürzere Leitung, andere Charakteristik oder anderer Nennstrom des Schutzes an der im Ergebnis genannten Stelle; beim Motor kleinere Last
+údaj, který závěr jmenuje, zadej přesně (Iz z tabulky uložení, Ri zdroje, záběrný proud); zapojení a ochrany ať zkontroluje elektrikář s oprávněním	den im Ergebnis genannten Wert genau angeben (Iz aus der Verlegetabelle, Ri der Quelle, Anlaufstrom); Schaltung und Schutz von einer Elektrofachkraft prüfen lassen

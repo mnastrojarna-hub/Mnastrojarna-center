@@ -5248,6 +5248,50 @@ teplo teplota -X 200 teplota +X 20 pevnost podpora -X
 - Vlastnosti platí pro 20 °C, sálání, tání a dotyk mezi díly se nepočítají; o kolik by sálání chlazení zvýšilo, program napíše.
 - U ohřevu v čase se napětí počítá pro konec času i pro okamžik s největším rozdílem teplot a hlásí se větší z nich.
 
+## Elektrický obvod (`obvod …`)
+
+**`obvod <prvek>; <prvek>; … [volby]`** (EN `circuit`, DE `schaltung`; v aplikaci Nástroje › Analýza › Výpočty › Elektrický obvod)
+spočítá stejnosměrný nebo střídavý ustálený stav, průběh v čase, úbytek napětí, jištění a motory. Díl k tomu být nemusí. Vše je na
+jednom řádku, prvky odděluje středník. **Prvek = jméno, uzly, hodnota;** druh určí první písmeno jména. První uzel zdroje je plus,
+uzel `0` (nebo `N`, `GND`) je zem. Předpony: `m` = mili, `M` = mega, `u` = mikro, `4k7` = 4700.
+
+| zápis | význam |
+|---|---|
+| `U1 A 0 24 V [Ri 0.1]` | stejnosměrný zdroj, Ri = vnitřní odpor |
+| `U1 L N 230 V 50 Hz [fáze 30] [Ri 0.2] [Li 0.1 mH]` | střídavý zdroj, efektivní hodnota |
+| `U1 A 0 skok 24 V v 5 ms`, `U1 A 0 obdélník 24 V 1 kHz střída 30` | skok a obdélník (jen se slovem `čas`) |
+| `G1 L1 L2 L3 N 400 V 50 Hz` | třífázová síť, sdružené napětí |
+| `I1 A 0 2 A` | zdroj proudu, proud teče ven z prvního uzlu |
+| `R1 A B 100`, `R1 A 0 2 kW 230 V` | odpor; topení příkonem a napětím |
+| `L1 A B 10 mH [R 0.5]`, `C1 B 0 100 uF [počátek 5 V]` | cívka s odporem vinutí, kondenzátor |
+| `Z1 A N 2 kW 230 V cos 0.8` | spotřebič ze štítku |
+| `S1 A B sepnout 5 ms [rozepnout 20 ms]`, `S1 A B sepnuto` | spínač |
+| `F1 A B B16`, `F1 A B gG16` | jistič B, C, D; pojistka gG |
+| `W1 A B 2x25 m 2.5 mm2 [Cu] [70 °C] [Iz 21 A]` | vodič; `2x` = tam i zpět, Iz = dovolený proud z tabulky uložení |
+| `T1 A 0 B 0 230/24` | ideální transformátor: primár, sekundár, převod |
+| `M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 zátěž 0.2 Nm` | stejnosměrný motor; místo k štítek `24 V 5 A 3000 ot/min` |
+| `M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 [zátěž 80 %] [rozběh 6.5]` | asynchronní motor ze štítku, jen ustálený stav |
+| `R1 L1,L2,L3 N 10` | seznam uzlů udělá tři stejné prvky (R1.1, R1.2, R1.3) |
+| `čas 50 ms [; od ustáleného]` | průběh; začne z klidu, nebo z ustáleného stavu |
+| `dovoleno 3 %`, `zkrat K; vypnutí 0.4 s` | nejvyšší úbytek ve vedení; posouzení zkratu v uzlu K |
+| `graf [B] [I(R1)] [n(M1)]`, `schéma` | obrázky SVG k výstupům |
+
+```
+obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms; graf
+obvod U1 L N 230 V 50 Hz Ri 0.2; F1 L A B16; W1 A K 2x25 m 2.5 mm2 Iz 21 A; R1 K N 2 kW 230 V; dovoleno 3 %; zkrat K
+obvod G1 L1 L2 L3 N 400 V 50 Hz; F1 L1,L2,L3 A,B,C D16; M1 A B C async 4 kW 400 V 8.2 A 1440 ot/min cos 0.83 rozběh 6.5
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `circuit.fail`, výhrada `circuit.warn`;
+  strojově `u=` (uzel:napětí, u střídavého i fáze), `i=`, `p=`, `drop.pct=`, `short.i=`, `balance.err=` (% rozdílu bilance),
+  `verdict=ok|warn|bad|open`, `reliable=yes|no`. Kladný proud teče prvkem z prvního uzlu do druhého, kladný výkon prvek bere.
+- **Je to výpočet, ne schválený návrh:** zapojení, průřezy a ochrany kontroluje elektrikář s oprávněním. Tabulky norem program
+  neobsahuje – dovolený proud vodiče podle uložení zadejte jako Iz, jinak posoudí jen vodič volně ve vzduchu a výsledek má výhradu.
+- `reliable=no` = výsledek je orientační a řádek řekne proč (zkrat bez vnitřního odporu zdroje, jiskra při rozepnutí cívky, motor
+  daleko od jmenovitého bodu). Čas vypnutí jističe a pojistky je vždy pásmo nejdřív až nejpozději.
+- Chybné zadání řekne kde a co opravit: uzel bez cesty k zemi, zkratovaný zdroj, smyčka zdrojů, chybějící hodnota, neznámý prvek.
+- Diody, tranzistory a průběh asynchronního motoru v čase zatím neumí.
+
 ## Potrubí a hydraulika (`potrubí …`, `hydraulika válec …`)
 
 **`potrubí <kapalina> <průtok> <úseky> [volby]`** (EN `pipe`, DE `rohrleitung`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)

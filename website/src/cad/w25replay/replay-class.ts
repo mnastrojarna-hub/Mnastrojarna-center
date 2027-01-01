@@ -71,6 +71,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   heat: "output",
   tunnel: "output",
   channel: "output",
+  circuit: "output",
   develop: "output",
   // vlna 27: překreslit / vymodelovat podle jen skládá příkazy předlohy (připojení, soupis, kontrolní list, protokol) – do
   // modelu nic nevnáší. Dřív se název předlohy bral jako import, a každé překreslení tak bylo S IMPORTEM = BLOKOVÁNO.

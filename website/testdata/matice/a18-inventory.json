@@ -2266,6 +2266,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "obvod": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 3
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2947,6 +2952,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
+  },
+  "circuit": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms"
   },
   "mbd": {
    "cat": "kontrola",

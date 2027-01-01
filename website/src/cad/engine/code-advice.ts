@@ -233,6 +233,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "tunnel.warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
   "flow.channel-fail": A("větší průměr kanálu, rádius v ostrých rozích a kratší cesta, nebo menší průtok", "check"),
   "flow.channel-warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
+  "circuit.fail": A("větší průřez nebo kratší vedení, jiná charakteristika či proud jištění v místě, které závěr jmenuje; u motoru menší zátěž", "check"),
+  "circuit.warn": A("údaj, který závěr jmenuje, zadej přesně (Iz z tabulky uložení, Ri zdroje, záběrný proud); zapojení a ochrany ať zkontroluje elektrikář s oprávněním", "check"),
   "check.hole-missing": A("prvek díry v geometrii díru nemá: uprav polohu nebo hloubku díry (upravit prvek …)", "check"),
   "solid.invalid": A("těleso dílu je neplatné: stav ukáže vadný prvek, oprav ho ve stromu (upravit prvek …) nebo vrať platnou revizi (zpět); těleso jen z importu = vada ve vstupním souboru (vyžádej opravený soubor nebo díl postav nativně); jinak " + REPORT, "check"),
   "check.invalid": A("těleso není platné: najdi vadný prvek (stav), oprav ho ve stromu; jinak " + REPORT, "check"),

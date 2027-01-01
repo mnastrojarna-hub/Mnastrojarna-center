@@ -138,6 +138,13 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  circuit: {
+    what: "Calculates an electric circuit: voltages, currents, power, curves over time, cable voltage drop, protection and motors.",
+    when: "When designing a machine supply, mould heating or a drive: is the cable thick enough, does the breaker trip, how does the motor start?",
+    steps: ["Choose an example, or add a source and other elements.", "Enter nodes and values; the same node name = connected, node 0 is ground.", "Choose steady state or a run over time – the conclusion says what fails and where."],
+    cmd: "circuit U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; time 50 ms",
+    note: "It is a calculation, not an approved design. A licensed electrician checks the wiring and protection.",
+  },
   flow: {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",
