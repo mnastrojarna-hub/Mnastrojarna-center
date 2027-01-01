@@ -26,11 +26,12 @@ export function ViewerBar({ view, onSave, onFlash }: { view: ViewerDoc | null; o
   const now = gate ? gate.rights.join(",") + (gate.silent ? "!" : "") + (gate.gone ? "x" : "") : "";
   const [told, setTold] = useState<string | null>(null);
   useEffect(() => {
-    if (!view) return;
+    if (!view && !gateInfo()?.live) return setTold(null);
     if (told !== null && told !== now) onFlash(tr("Práva k odkazu se změnila – teď smíte: {0}", rightsText(gateInfo()?.rights ?? [])));
     setTold(now);
   }, [now, view, told, onFlash]);
-  if (!gate || gate.live) return null;
+  if (!gate) return null;
+  const from = view?.from ?? (gate.live ? gate.from : undefined);
   const until = view?.exp ? tr("platí do {0}", new Date(view.exp).toLocaleDateString(cadLocale())) : tr("bez omezení platnosti");
   return (
     <>
@@ -38,7 +39,7 @@ export function ViewerBar({ view, onSave, onFlash }: { view: ViewerDoc | null; o
         icon="share"
         data-viewer-bar={gate.rights.join(",") || "view"}
         title={gate.rights.length ? tr("Odkaz s omezením") : tr("Jen prohlížení")}
-        short={<span>{`${view?.from ? ` ${tr("od {0}", view.from)}` : ""}${gate.rights.length ? ` · ${tr("smíte: {0}", rightsText(gate.rights))}` : ""}`}</span>}
+        short={<span>{`${gate.live ? ` · ${tr("živá relace")}` : ""}${from ? ` ${tr("od {0}", from)}` : ""}${gate.rights.length ? ` · ${tr("smíte: {0}", rightsText(gate.rights))}` : ""}`}</span>}
         buttons={
           <>
             {!!view?.sheets?.length && (
@@ -46,7 +47,7 @@ export function ViewerBar({ view, onSave, onFlash }: { view: ViewerDoc | null; o
                 {tr("Výkresy ({0})", view.sheets.length)}
               </button>
             )}
-            {view && allowed("save") && (
+            {(view || gate.live) && allowed("save") && (
               <button type="button" data-viewer-save onClick={onSave} className="cad-zas-tl">
                 {tr("Uložit kopii…")}
               </button>

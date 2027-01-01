@@ -19,7 +19,7 @@ export type GateInfo = {
   /** živá relace – práva mění vedoucí relace */
   live?: boolean;
   /** kde se na práva znovu ptát */
-  ask?: { store: string | null; id: string; pub: string };
+  ask?: { store: string | null; id: string; pub: string } | (() => Promise<RightsAnswer>);
 };
 let gate: GateInfo | null = null;
 const subs = new Set<() => void>();
@@ -43,7 +43,7 @@ let misses = 0;
 export async function refreshGate(): Promise<void> {
   const g = gate;
   if (!g?.ask) return;
-  const a = await fetchRights(g.ask.store, g.ask.id, g.ask.pub);
+  const a = typeof g.ask === "function" ? await g.ask() : await fetchRights(g.ask.store, g.ask.id, g.ask.pub);
   if (gate !== g) return; // mezitím jiný odkaz
   misses = a.silent ? misses + 1 : 0;
   if (a.silent && misses < 2) return;

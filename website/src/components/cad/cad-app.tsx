@@ -1084,7 +1084,7 @@ export function CadApp() {
   openDocInTabRef.current = openDocInTab;
   /** omezený odkaz (SO28): otevírá se v okně prohlížení, které vlastní práci neobnovuje ani neukládá (w28omezeni/viewer.ts) */
   const [viewDoc, setViewDoc] = useState<ViewerDoc | null>(null);
-  const toViewer = async (hash: string, password?: string): Promise<void> => {
+  const toViewer = async (hash: string | null, password?: string): Promise<void> => {
     const list = docTabsRef.current.length ? snapshotTabs(docTabsRef.current) : fallbackTabs();
     const work = !viewerOn() && list.some((t) => docHasContent(t.id === tabIdRef.current ? histRef.current.present : t.hist.present));
     const d = histRef.current.present;
@@ -4187,6 +4187,7 @@ export function CadApp() {
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
   // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
   const liveCtl = useLive({
+    toViewer: (hash) => toViewer(hash),
     tabs: () => (docTabsRef.current.length ? docTabsRef.current : fallbackTabs()),
     tabId: () => tabIdRef.current,
     activeEntry: () => docEntryId(docTabsRef.current.length ? docTabsRef.current : fallbackTabs(), tabIdRef.current),

@@ -163,7 +163,7 @@ describe.skipIf(!PHP_OK)("SO28: omezený odkaz", () => {
     await refreshGate();
     expect([allowed("export"), allowed("save")]).toEqual([true, false]);
     // výpadek: jeden ztracený dotaz nic, druhý vrátí „jen prohlížení“
-    setGate({ ...gateInfo()!, ask: { ...gateInfo()!.ask!, store: "http://127.0.0.1:9/" } });
+    setGate({ ...gateInfo()!, ask: { ...(gateInfo()!.ask as { id: string; pub: string }), store: "http://127.0.0.1:9/" } });
     await refreshGate();
     expect(allowed("export")).toBe(true);
     await refreshGate();
