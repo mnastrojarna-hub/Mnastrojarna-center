@@ -90,3 +90,5 @@ Vedení okruhu {0}: {1}	Leitung von Kreis {0}: {1}
 Volant	Steuerhorn
 zadání motoru patří do hranatých závorek, třeba: {0}	die Triebwerksangaben gehören in eckige Klammern, zum Beispiel: {0}
 Letadlo z otevřeného draku, {0} t, s motory z jeho zadání.	Flugzeug aus dem geöffneten Flugwerk, {0} t, mit Triebwerken aus seinen Angaben.
+součinitel vztlaku	Auftriebsbeiwert
+součinitel odporu	Widerstandsbeiwert

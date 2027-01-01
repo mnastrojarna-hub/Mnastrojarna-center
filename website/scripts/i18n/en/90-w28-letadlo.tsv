@@ -90,3 +90,5 @@ Vedení okruhu {0}: {1}	Line of circuit {0}: {1}
 Volant	Yoke
 zadání motoru patří do hranatých závorek, třeba: {0}	the engine definition belongs in square brackets, for example: {0}
 Letadlo z otevřeného draku, {0} t, s motory z jeho zadání.	Aircraft from the open airframe, {0} t, with engines from its definition.
+součinitel vztlaku	lift coefficient
+součinitel odporu	drag coefficient
