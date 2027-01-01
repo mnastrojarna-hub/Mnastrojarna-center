@@ -139,8 +139,8 @@ export default {
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
   },
   circuit: {
-    what: "Spočítá elektrický obvod: napětí, proudy, výkony, průběhy v čase, úbytek ve vedení, jištění, motory, elektroniku, regulátor i řídicí program.",
-    when: "Při návrhu napájení stroje, topení formy, pohonu nebo řízení: stačí průřez, vypne jistič, jak se chová zesilovač či regulátor?",
+    what: "Spočítá elektrický obvod: napětí, proudy, průběhy v čase, jištění, motory, elektroniku i řídicí program.",
+    when: "Při návrhu napájení, topení formy, pohonu nebo řízení: stačí průřez, vypne jistič, jak se chová regulátor?",
     steps: ["Vyberte ukázku, nebo přidejte zdroj a další prvky.", "U prvku zadejte uzly a hodnoty; stejné jméno uzlu = spojeno, uzel 0 je zem.", "Zvolte ustálený stav, průběh v čase, nebo frekvenci – závěr řekne, co nevyhovuje a kde."],
     cmd: "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms",
     note: "Je to výpočet, ne schválený návrh. Zapojení a ochrany kontroluje elektrikář s oprávněním.",
