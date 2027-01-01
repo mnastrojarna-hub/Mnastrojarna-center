@@ -41,7 +41,7 @@ export const sparCos = (q: Cut, x: number): number => {
 };
 
 /** hrana těsně pod potahem mezi zlomky hloubky u, v: úsečka, která nikde potah neprotne */
-function under(q: Cut, skin: number, u: number, v: number, up: boolean): [V2, V2] {
+export function under(q: Cut, skin: number, u: number, v: number, up: boolean): [V2, V2] {
   const k = up ? -1 : 1;
   const at = (x: number): V2 => {
     const [p, n] = [q.p(Math.max(0, x - 0.002), up), q.p(x + 0.002, up)];

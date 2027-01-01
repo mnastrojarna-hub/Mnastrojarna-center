@@ -5245,6 +5245,7 @@ Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá
 | \`hmota "Palivo" 60 t v X Y Z [souměrně]\` | zadaná hmota jako bod; 0 kg ji odebere |
 | \`motory [průtok 1000 kg/s obtok 6 dmychadlo 1.6 stlačení 30 teplota 1600 K]\` | motory gondol rozkreslené podle oběhu (zápis jako \`stroj motor\`); do gondoly se musí vejít dmychadlo |
 | \`soustavy\`, \`kabina\` | dva hydraulické okruhy s válci kormidel a elektřina; pilotní kabina pro dva |
+| \`konstrukce 1 až 3 [přepážky 530] [podélníky 180]\` | trup a kostra křídla po skutečných dílech: 1 = přepážky, podélníky, panely, podlaha, okna a dveře, 2 = i spojky a příložky, 3 = i výztuhy; rozteče v mm. \`konstrukce bez\` = zjednodušená stěna (výchozí) |
 | \`materiál hliník\`, \`bez kolizí\` | materiál dílů; přeskočí kontrolu průniků |
 
 \`\`\`
@@ -5261,6 +5262,7 @@ drak hmotnost
 - **Celé letadlo:** \`drak celé\` je ukázka i s motory, soustavami a kabinou (140 dílů). \`let drak\` a \`kabina drak\` s ním pak počítají tah, spotřebu a otáčky
   z oběhu motoru. Motory, soustavy a kabina jsou zjednodušené tvary; co se nevešlo nebo nenakreslilo, výpis řekne. Kontrola průniků trvá minuty, \`bez kolizí\` ji přeskočí.
 - **Podrobný motor:** otevřete sestavu motoru (osa X, vstup vpředu) a v části gondola napište \`sestava "název"\`; \`v\` je střed vstupu. Program motor změří (průměr, délka, hmotnost), nezmenšuje ho a stojinu posadí na jeho skutečný obrys. Obě strany sdílejí jednu podsestavu.
+- **Konstrukce po dílech:** potah se ztenčí tak, aby trup vážil stejně jako zadaná stěna; výpis uvede počet dílů a tvarů a napětí potahu od přetlaku. Opakované díly jsou jeden díl vložený mnohokrát. Velký trup má 3 až 30 tisíc dílů a staví se minuty.
 - \`drak hmotnost\` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
 - Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.

@@ -1,5 +1,5 @@
 /** LT28-15 – trup draku po skutečných dílech: rovná část z opakovaných oddílů, příď a záď z dílů na míru; zůstává jen kryt přídě a konce zádi. */
-import { tr } from "../i18n";
+import { cadLocale, tr } from "../i18n";
 import { densityInfo } from "../mass-model";
 import type { AsmComponent, Feature } from "../types";
 import { ringAt, type Body, type Craft } from "./craft";
@@ -9,7 +9,10 @@ import { cone, shellVol } from "./frame-cone";
 import { drill, type Hole } from "./outfit";
 import { bodyDoc, fine } from "./solids";
 
-export type BodyBuild = { ends: { name: string; f: Feature[] }[]; roots: Pick<AsmComponent, "name" | "source" | "placement">[]; notes: string[]; shapes: number; /** potah rovné části, hmotnost konstrukce a stěny, kterou nahrazuje */ sheet: number; kg: number; shell: number };
+export type BodyBuild = { ends: { name: string; f: Feature[] }[]; roots: Pick<AsmComponent, "name" | "source" | "placement">[]; notes: string[]; shapes: number; /** potah rovné části, hmotnost konstrukce a stěny, kterou nahrazuje */ sheet: number; kg: number; shell: number; pieces: number };
+
+/** běžný přetlak kabiny v cestovní výšce [MPa] */
+const PRESSURE = 0.06;
 
 const part = (b: Body, x0: number, x1: number): Body => ({ skin: b.skin, rings: [ringAt(b, x0), ...b.rings.filter((r) => r.x > x0 + 1e-6 && r.x < x1 - 1e-6), ringAt(b, x1)].map((r, i, a) => ({ ...r, x: i ? (i === a.length - 1 ? x1 : r.x) : x0 })) });
 const set = (u: Unit) => ({ name: u.name, source: u.source, placement: { position: [0, 0, 0], rotation: [0, 0, 0] } as AsmComponent["placement"] });
@@ -23,7 +26,7 @@ export function buildBody(c: Craft, holes: readonly Hole[], group: string): Body
   const s = straight(b);
   if (!m || !s) return null;
   const [r0, r1] = [b.rings[0].x, b.rings[b.rings.length - 1].x];
-  const out: BodyBuild = { ends: [], roots: [set(m.root)], notes: [...m.notes], shapes: m.shapes, sheet: m.sheet, kg: m.root.kg, shell: m.shell };
+  const out: BodyBuild = { ends: [], roots: [set(m.root)], notes: [...m.notes], shapes: m.shapes, sheet: m.sheet, kg: m.root.kg, shell: m.shell, pieces: m.root.pieces };
   /** kde začíná konstrukce: kde je trup aspoň `k` široký */
   const from = (a: number, e: number, k: number): number => { let x = a; for (let i = 0; i < 400 && Math.min(ringAt(b, x).w, ringAt(b, x).h) < k * Math.min(s.w, s.h); i++) x += (e - a) / 400; return x; };
   const end = (way: "nose" | "tail"): number => {
@@ -41,6 +44,7 @@ export function buildBody(c: Craft, holes: readonly Hole[], group: string): Body
     out.roots.push(set(u!));
     out.shapes += shop.shapes;
     out.kg += u!.kg;
+    out.pieces += u!.pieces;
     out.shell += want;
     if (Math.abs(u!.kg / want - 1) > 0.05) out.notes.push(tr("{0} po dílech váží {1} kg, zjednodušená stěna {2} kg (přibyla podlaha a tlaková přepážka)", u!.name, Math.round(u!.kg), Math.round(want)));
     return way === "nose" ? x0 : x1;
@@ -51,5 +55,8 @@ export function buildBody(c: Craft, holes: readonly Hole[], group: string): Body
     { name: tr("Kryt přídě"), x: [r0, x0], open: [false, true] as [boolean, boolean] },
     { name: tr("Koncový kryt trupu"), x: [x1, r1], open: [true, false] as [boolean, boolean] },
   ]) if (e.x[1] - e.x[0] > 50) out.ends.push({ name: e.name, f: [...bodyDoc(fine(part(b, e.x[0], e.x[1])), e.open), ...mine(e.x[0], e.x[1])] });
+  const f = (v: number, d = 1) => (Math.round(v * 10 ** d) / 10 ** d).toLocaleString(cadLocale());
+  out.notes.push(tr("Konstrukce trupu: {0} dílů v {1} tvarech, {2} kg proti {3} kg zjednodušené stěny; potah {4} mm", out.pieces.toLocaleString(cadLocale()), out.shapes, Math.round(out.kg).toLocaleString(cadLocale()), Math.round(out.shell).toLocaleString(cadLocale()), f(m.sheet, 2)));
+  if (s.h >= 1900) out.notes.push(tr("Přetlak kabiny {0} MPa: obvodové napětí v potahu {1} MPa, podélné {2} MPa (p·r/t, bez výpomoci přepážek)", f(PRESSURE, 2), f((PRESSURE * s.w) / 2 / m.sheet), f((PRESSURE * s.w) / 4 / m.sheet)));
   return out;
 }

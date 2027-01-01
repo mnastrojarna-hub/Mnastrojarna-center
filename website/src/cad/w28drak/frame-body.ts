@@ -153,7 +153,9 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     const h = -q.ts - q.hs;
     return new Pen().profile(tr("Profil Z"), [[r, 0], [r, q.foot], [r - t, q.foot], [r - t, t], [h, t], [h, -q.lip], [h + t, -q.lip], [h + t, 0]], [0, len]);
   });
-  const tieW = pa - 52 * q.u;
+  // pod povrchem se spojky k sobě přibližují, na tenkém trupu znatelně
+  const squeeze = Math.max(...str.map((v) => (q.top + 0.4 * q.fd) / o.radius(v)));
+  const tieW = pa * (1 - squeeze) - 50 * q.u;
   const oT = o.round ? rho(tieW, 0) : Math.max(...str.map((v) => rho(tieW, v)));
   const deepT = -q.top - 0.4 * q.fd;
   const tie = () => box(tr("Smyková spojka přepážky"), "#c9b28a", [
@@ -239,11 +241,12 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     const e = 30 * q.u;
     const T = 22 * q.u;
     const t0 = q.ts + G;
+    const g1 = Math.min(c, (t0 + T - 3) / 17); // obě skla se vejdou do hloubky rámu
     for (const v of [
       patch(tr("Rám okna"), "#8f9cab", f, x, { d: [t0, t0 + T], ...g(e), in: g(0) }),
       patch(tr("Těsnění okna"), "#272425", f, x, { d: [1, t0 + T - 1], ...g(-0.5), in: g(-6 * c) }, { material: "pryz" }),
-      patch(tr("Vnější sklo okna"), "#9fc3dc", f, x, { d: [1.5, 1.5 + 9 * c], ...g(-6 * c - 0.3) }, PANE),
-      patch(tr("Vnitřní sklo okna"), "#9fc3dc", f, x, { d: [t0 + T - 7 * c, t0 + T - 2 * c], ...g(-6 * c - 0.3) }, PANE),
+      patch(tr("Vnější sklo okna"), "#9fc3dc", f, x, { d: [1.5, 1.5 + 9 * g1], ...g(-6 * c - 0.3) }, PANE),
+      patch(tr("Vnitřní sklo okna"), "#9fc3dc", f, x, { d: [t0 + T - 7 * g1, t0 + T - 2 * g1], ...g(-6 * c - 0.3) }, PANE),
       patch(tr("Přítlačný rámeček okna"), "#b9c0c8", f, x, { d: [t0 + T + G, t0 + T + G + 3 * q.k], ...g(0.6 * e), in: g(-15 * c) }),
     ]) rack.put(v.m, v.at);
   };
@@ -274,8 +277,8 @@ function lay(o: Oval, s: { x0: number; x1: number; h: number; z: number }, skin:
     const up = (v: number) => o.shift(f, (right ? 1 : -1) * v);
     const inner = doorH / 2 - 62 * q.u;
     const wOff = (right ? 1 : -1) * (o.round ? o.a * (winF - f) : 0) ;
-    const lo = wOff - W.h / 2 - 32 * q.u - bar;
-    const hi = wOff + W.h / 2 + 32 * q.u + bar;
+    const lo = wOff - W.h / 2 - 37 * q.u - bar;
+    const hi = wOff + W.h / 2 + 37 * q.u + bar;
     const rows = [...[0.25, 0.5, 0.75].map((v) => -inner + v * (lo + inner)), lo, hi, (hi + inner) / 2].filter((v) => Math.abs(v) < inner - bar);
     for (const v of rows) {
       const s2 = sector(tr("Příčka dveří"), "#a9b4c0", { x: DW }, [Math.min(up(v - bar), up(v + bar)), Math.max(up(v - bar), up(v + bar))], (pen, g2) => void pen.band(tr("Lišta"), o, [t0, t0 + T], g2, [-DW / 2 + 62 * q.u, DW / 2 - 62 * q.u]));

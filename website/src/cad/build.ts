@@ -1031,7 +1031,7 @@ export type Checkpoint = {
 type Chain = { docKey: string; keys: string[]; points: Checkpoint[]; used: number };
 const CHAIN_MAX = 3; // model, výkres (závity zjednodušeně) a jeden další dokument vedle sebe
 /** LT28-20: navíc zůstanou díly stavěné déle než vteřinu – v zakázce s více díly je drobný nýt nesmí vytlačit */
-const SLOW = { ms: 1000, max: 8 };
+export const SLOW = { ms: 1000, max: 8 };
 const CHECKPOINT_MIN_MS = 0; // stav se ukládá po každém prvku (kopie tvaru je jen další odkaz); počet stavů hlídá CHECKPOINT_MAX
 const CHECKPOINT_MAX = 24;
 let chains: Chain[] = [];

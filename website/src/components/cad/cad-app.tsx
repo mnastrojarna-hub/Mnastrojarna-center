@@ -33,11 +33,11 @@ import { withRule, withoutRule } from "@/cad/clash-rules";
 import { clashStateOf, dropResults, mateSig, mateSigOf, noteResult, resultId, resultIdOf, resultState, setMateStatus as stampMateStatus, staleResults, stampResult, type ClashState, type ResultKind, type ResultState } from "@/cad/engine/result-key";
 import { modelId, recordExport } from "@/cad/doc-outputs";
 import { modelChanges } from "@/cad/w28start/sheet-outdated";
-import { staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
+import { subOrigin, staleCopyText, staleHints, type PartLookup } from "@/cad/asm-refresh";
 import { asmOccurrences } from "@/cad/asm-counts";
 import { asmOfWs, staleIn } from "@/cad/w25asm17/stale-guard";
 import { OutputsPanel } from "./outputs-panel";
-import { apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
+import { asmComponent, apply3, bomCsv, holePlan, componentCopy, emptyAssembly, ejectorPin, eulerXYZ, explodeOffset, guideBush, guidePillar, locatingRing, mirrorComponent, mirroredPlacement, mirrorPreviewBox, boxRangeText, invertPlacement, type MirrorMode, moldBase, moldParamsOf, partComponent, patternComponent, placementMatrix, removeComponents, rotMatrix, rotationBetween, screwISO4762, sourceKey, transformPoint } from "@/cad/assembly";
 import { poseOf, toLocal } from "@/cad/mates-kin";
 import { groupKey } from "@/cad/asm-groups";
 import type { MateFaceInfo } from "@/cad/asm-kernel";
@@ -2453,7 +2453,9 @@ export function CadApp() {
     const b = vp.current?.bounds();
     const own = groupKey(group) === groupKey("Díly"); // normálie z knihovny na počátek nepatří (MO28-102)
     const beside: Vec3 = b ? [Math.round(b.center[0] + b.radius * 1.2), 0, 0] : [0, 0, 0];
-    insertComponent(partComponent(d, { position: b && (doc.components?.length ?? 0) > 0 ? (own ? insertPosition(beside) : beside) : [0, 0, 0] }, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
+    const place = { position: b && (doc.components?.length ?? 0) > 0 ? (own ? insertPosition(beside) : beside) : ([0, 0, 0] as Vec3) };
+    if (d.kind === "assembly") return insertComponent(asmComponent(d, place, { group, number: d.props?.number, origin: subOrigin(d) }));
+    insertComponent(partComponent(d, place, { group, number: d.props?.number, color: d.color ?? "#b9c2cc" }));
   };
   /** `parent` = sestava, do které se díl vrátí (Nový díl: sestava i s právě vloženým dílem – `doc` v uzávěru je ještě bez něj) */
   const editPartInContext = (c: AsmComponent, parent: CadDoc = doc) => {

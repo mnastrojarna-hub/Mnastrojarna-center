@@ -9,6 +9,7 @@ import { checkCraft, surfName } from "@/cad/w28drak/check";
 import { nameOf, planform, type Craft, type Surf } from "@/cad/w28drak/craft";
 import { CYCLE } from "@/cad/w28let/form";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
+import { DETAIL, type Detail } from "@/cad/w28drak/frame-body";
 import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
 import { parseCraft } from "@/cad/w28drak/parse";
 import { airframeKv, airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
@@ -215,6 +216,19 @@ export function AirframePanel({ text, assemblies, run, onClose }: { /** zadání
           {ADD.filter(([k]) => !(k === "body" && c.body) && !c.surfs.some((s) => s.kind === k)).map(([k, l]) => <option key={k} value={k}>{l()}</option>)}
         </select>
         <p className="mt-1 text-[11px] leading-snug text-[#5b6776]">{tr("Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose trupu; X dozadu, Y doprava, Z nahoru.")}</p>
+        <div data-airframe-detail className="mt-1">
+          <Field label={tr("Konstrukce trupu a křídla")} hint={c.detail ? tr("tisíce dílů, stavba trvá minuty") : undefined}>
+            <select className={selectCls} value={c.detail?.level ?? 0} onChange={(e) => { const level = Number(e.target.value); setC({ ...c, detail: level ? { ...(c.detail ?? DETAIL), level: level as Detail["level"] } : undefined }); }}>
+              {[tr("zjednodušená stěna"), tr("přepážky, podélníky, panely"), tr("i spojky a příložky"), tr("i výztuhy podélníků")].map((l, i) => <option key={i} value={i}>{l}</option>)}
+            </select>
+          </Field>
+          {c.detail && (
+            <div className="grid grid-cols-2 gap-2">
+              <Num label={tr("Rozteč přepážek")} suffix="mm" step={10} min={200} max={2000} value={c.detail.frame} onChange={(v) => setC({ ...c, detail: { ...c.detail!, frame: Math.max(200, Math.min(2000, v)) } })} />
+              <Num label={tr("Rozteč podélníků")} suffix="mm" step={10} min={60} max={1000} value={c.detail.str} onChange={(v) => setC({ ...c, detail: { ...c.detail!, str: Math.max(60, Math.min(1000, v)) } })} />
+            </div>
+          )}
+        </div>
         <div data-airframe-outfit className="mt-1">
           <Toggle label={tr("Nakreslit hydrauliku a elektřinu")} checked={!!c.systems} onChange={(systems) => setC({ ...c, systems })} />
           <Toggle label={tr("Nakreslit pilotní kabinu")} checked={!!c.cabin} onChange={(cabin) => setC({ ...c, cabin })} />

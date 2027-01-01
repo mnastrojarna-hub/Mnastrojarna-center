@@ -9,6 +9,7 @@ import { parseCraft } from "../../w28drak/parse";
 import { buildCraft } from "../../w28drak/solids";
 import { airframeKv, airframeLines, judge, setLastReport, type Report } from "../../w28drak/text";
 import { weigh } from "../../w28drak/weigh";
+import { flattenLeaves } from "../../asm-flatten";
 import { ensureLeaves } from "../asm-status";
 import { docKeyOf, flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
@@ -36,12 +37,13 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
     }
     checkCraft(craft);
     const more = outfit(craft);
-    notes = [...seated, ...more.notes];
     const doc = buildCraft(craft, more);
+    notes = [...seated, ...more.notes];
+    const count = flattenLeaves(doc).length; // i díly uvnitř podsestav
     await flush(ctx);
     r.currentBody = null;
     const st = await startRunDoc(ctx, doc, { origin: "new" });
-    say(ctx, st.reused ? tr("✓ drak „{0}“ – znovu použitá záložka, počet dílů {1}", doc.name, doc.components!.length) : tr("✓ drak „{0}“ – nová sestava, počet dílů {1}", doc.name, doc.components!.length));
+    say(ctx, st.reused ? tr("✓ drak „{0}“ – znovu použitá záložka, počet dílů {1}", doc.name, count) : tr("✓ drak „{0}“ – nová sestava, počet dílů {1}", doc.name, count));
     st.report();
   } else {
     const g = r.doc.generator;

@@ -158,12 +158,13 @@ export function cone(c: ConeIn): Unit {
       }));
       const [inw, side] = lean(x);
       const pa = (r.o.girth / N) * step;
-      const tieW = Math.floor((pa - 54 * q.u - 2 * side) / 10) * 10;
+      const deep = Math.min(0.4 * fd, 40 * q.u);
+      const low = Math.min(...Array.from({ length: 16 }, (_, v) => r.o.radius((v * TAU) / 16)));
+      const tieW = Math.floor((pa * (1 - (q.top + deep) / low) - 52 * q.u - 2 * side) / 10) * 10;
       const near = (f: number) => gaps.some((g) => Math.abs(g.x - x) < 60 * q.u + g.r && Math.abs(((f - g.f + 3 * Math.PI) % TAU) - Math.PI) * r.o.speed(f) < g.r + tieW / 2 + 10);
       const oT = Math.ceil(2 * (sag(r.o, Math.max(tieW, 1)) + inw)) / 2;
       const oS = Math.ceil(2 * (sag(r.o, 2 * q.foot) + inw)) / 2;
       const seam = (v: number) => Array.from({ length: panels + 1 }, (_, j) => Math.round((j * N) / panels)).some((w) => w > v && w <= v + step);
-      const deep = Math.min(0.4 * fd, 40 * q.u);
       for (let v = 0; v < N; v += step) {
         const f = strF(r.o, v);
         const ft = r.o.shift(r.o.angle((v + 0.5 + step / 2) / N), 4 * q.u);
