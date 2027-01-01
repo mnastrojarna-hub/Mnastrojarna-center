@@ -101,7 +101,7 @@ export type CheckPreview = { sheets: Page[]; missing: PartSheet[]; open: string[
 export async function checkPreview(d: CadDoc, compute: DrawingCompute, extras: DrawingExtras, partOf?: PartLookup): Promise<CheckPreview> {
   if (d.kind !== "assembly") throw new Error(tr("kontrolní náhled je jen u sestavy – list dílu exportujte příkazem výkres export pdf"));
   if (!d.drawings?.length) throw new Error(tr("sestava nemá list – nejdřív výkres auto"));
-  const missing = partSheets(d, partOf).filter((x) => x.state !== "ok");
+  const missing = partSheets(d, partOf, extras.subOf).filter((x) => x.state !== "ok");
   const posOf = new Map((levelExtras(extras, docLevel(d)).bom ?? []).map((r) => [r.name, r.pos]));
   const open: string[] = [];
   const sheets: Page[] = [];
