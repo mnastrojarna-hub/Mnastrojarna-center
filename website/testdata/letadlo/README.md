@@ -17,10 +17,26 @@ Postup každé podsestavy: textem přes vzdálené připojení, klikáním v pro
 | brzda-pist.txt – píst brzdy | 38,92 cm³ | 38,92 cm³, 0,31 kg | zatím ne |
 | brzda-lista.txt – unášecí lišta | 31,20 cm³ | 31,20 cm³, 0,25 kg | zatím ne |
 | vahadlo.txt – vahadlo | 59 376,31 cm³ (číselně, mřížka) | 59 379,15 cm³, 466,1 kg | zatím ne |
-| valec-vnitrni.txt – vnitřní válec | 24 201,60 cm³ | 24 201,60 cm³, 190,0 kg | zatím ne |
-| valec-vnejsi.txt – vnější válec s čepy | 52 385,97 cm³ (číselně, mřížka) | 52 384,95 cm³, 411,2 kg | zatím ne |
+| valec-vnitrni.txt – vnitřní válec s oky nůžek | 24 627,63 cm³ (číselně, mřížka 0,5 mm) | 24 630,2 cm³ | zatím ne |
+| valec-vnejsi.txt – vnější válec s čepy a oky | 55 935,69 cm³ (číselně, mřížka) | 55 935,43 cm³, 439,1 kg | zatím ne |
+| nuzky-horni.txt | 931,68 cm³ | 931,33 cm³ | zatím ne |
+| nuzky-dolni.txt | 723,66 cm³ | 723,31 cm³ | zatím ne |
+| vzpera-horni.txt | 1 921,64 cm³ | 1 921,64 cm³ | zatím ne |
+| vzpera-dolni.txt | 1 716,91 cm³ | 1 716,91 cm³ | zatím ne |
+| zatah-valec.txt – válec zatahování | 5 134,58 cm³ | 5 133,8 cm³ | zatím ne |
+| zatah-viko.txt | 1 449,25 cm³ | 1 449,37 cm³ | zatím ne |
+| zatah-pist.txt – píst s okem | 2 995,53 cm³ | 2 995,81 cm³ | zatím ne |
+| cep-50-110.txt | 286,01 cm³ | 285,93 cm³ | zatím ne |
+| cep-50-90.txt | 246,71 cm³ | 246,66 cm³ | zatím ne |
+| cep-40-130.txt | 210,08 cm³ | 210,25 cm³ | zatím ne |
+| cep-30-90.txt | 92,16 cm³ | 92,16 cm³ | zatím ne |
 
-Devět dílů od pneumatiky dolů prošlo textem v místním programu, přes MCP na webu zatím ne.
+Díly od pneumatiky dolů prošly textem v místním programu, přes MCP na webu zatím ne. Objem od `valec-vnitrni` dolů počítala
+nezávisle mřížka bodů (ne vzorce), proto rozdíly do 0,1 %.
+
+Rozložení (mm): osa nápravy X, vzpěra Z, let Y. Zatahování kolem osy (x 0, z 2200) o 90° ke +x: válec zatahování má na vzpěře
+bod (200; −200), pevný bod (400; 900), délka 1118 → 728. Boční vzpěra má na vzpěře bod (190; −640), pevný bod (910; 320), dva
+články po 600 mm.
 
 První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním se stejným objemem na 0,01 cm³.
 
@@ -36,3 +52,6 @@ První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním
 8. Automatický výkres zahodil podélný řez, když si sám přidal řez příčný; u dlouhé dutiny volil řez napříč. Opraveno, `w26vykres/auto.ts`, `plan.ts`.
 9. Uzavřená dutina nesla hloubku „↧473,918“ (délka po průnik s nábojem) a slepý vrt zakončený napříč jiné díře popis „skrz“. Opraveno, `drawing-prim.ts`.
 10. Kóty ok, která řez odřízl, visely v prázdném místě řezu. Nyní jdou do pohledu, kde jsou oka vidět, `w27vykres/seen-dims.ts`.
+11. Výkres kótoval konec tvaru schovaný uvnitř jiného materiálu (dřík v oku). Opraveno, `dim-visible.ts`, `dim-complete.ts`.
+12. U vidlice chyběl podélný řez dutinou, když hlavní pohled nebyl přední. Opraveno, `w26vykres/plan.ts`.
+13. Poloha čela oka se kótovala od okraje díry, ne od osy. Opraveno, `dim-brep.ts`.
