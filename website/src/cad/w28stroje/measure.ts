@@ -7,12 +7,13 @@ import { tr } from "../i18n";
 import type { KernelApi } from "../engine/kernel";
 import type { CadDoc } from "../types";
 import { bodyOf } from "../w28tunel/request";
+import { FOILS } from "./foil";
 import { RAD, TurboError } from "./gas";
 import type { Axis, BladeSpec, TurboCmd } from "./parse";
 
 type P3 = [number, number, number];
-export type Measured = { D: number; hub: number; n: number; chord: [number, number][]; twist: [number, number][]; thick: number; axis: Axis };
-type Loop = { area: number; chord: number; angle: number; thick: number; at: number; z: number };
+export type Measured = { D: number; hub: number; n: number; chord: [number, number][]; twist: [number, number][]; thick: number; /** rovný plech s tupými konci */ plate: boolean; axis: Axis };
+type Loop = { area: number; chord: number; angle: number; thick: number; at: number; z: number; /** tupé konce, ne profil */ plate: boolean };
 const ORDER: Record<Axis, [number, number, number]> = { x: [1, 2, 0], y: [2, 0, 1], z: [0, 1, 2] };
 const bad = (why: string): never => {
   throw new TurboError(tr("lopatky z dílu nejde spolehlivě změřit: {0}", why), tr("napiš rozměry ručně: průměr, náboj, lopatek, tětiva, úhel"));
@@ -21,20 +22,20 @@ const bad = (why: string): never => {
 /** vrcholy sousedních ploch se liší o zaokrouhlení; do 1 µm se sjednotí, jinak by řez nebyl uzavřený */
 function weld(tri: P3[][]): void {
   const cell = new Map<string, P3[]>();
-  const key = (p: P3, d: number[]) => p.map((v, k) => Math.floor(v / 0.004) + d[k]).join(",");
-  const near27 = [-1, 0, 1].flatMap((a) => [-1, 0, 1].flatMap((b) => [-1, 0, 1].map((c) => [a, b, c])));
+  const [size, near] = [0.1, 1e-3];
   for (const t of tri)
     for (let i = 0; i < 3; i++) {
       const p = t[i];
+      // soused za hranicí buňky se hledá, jen když je bod u ní
+      const [xs, ys, zs] = p.map((v) => [...new Set([Math.floor(v / size), Math.floor((v - near) / size), Math.floor((v + near) / size)])]);
       let hit: P3 | undefined;
-      for (const d of near27) {
-        hit = cell.get(key(p, d))?.find((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-3);
-        if (hit) break;
-      }
+      for (const x of xs) for (const y of ys) for (const z of zs) hit ??= cell.get(`${x},${y},${z}`)?.find((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < near);
       if (hit) t[i] = hit;
       else {
-        const k = key(p, [0, 0, 0]);
-        cell.set(k, [...(cell.get(k) ?? []), p]);
+        const k = `${xs[0]},${ys[0]},${zs[0]}`;
+        const old = cell.get(k);
+        if (old) old.push(p);
+        else cell.set(k, [p]);
       }
     }
 }
@@ -71,8 +72,36 @@ function refine(tri: P3[][], h: number): P3[][] {
   }
   return now;
 }
+/** rovný plech: směr a délka nejužšího pásu, mají-li oba konce víc než půl tloušťky; u profilu nic */
+function plate(q: readonly (readonly [number, number])[]): [number, number, number] | null {
+  let best: [number, number, number, number, number] | null = null;
+  for (const [i, p] of q.entries()) {
+    const w = q[(i + 1) % q.length];
+    const d = Math.hypot(w[0] - p[0], w[1] - p[1]);
+    if (d < 1e-6) continue;
+    const [u, v] = [(w[0] - p[0]) / d, (w[1] - p[1]) / d];
+    const c = q.map((x) => x[1] * u - x[0] * v);
+    const width = Math.max(...c) - Math.min(...c);
+    if (best && width >= best[2] - 1e-9) continue;
+    const a = q.map((x) => x[0] * u + x[1] * v);
+    best = [u, v, width, Math.min(...a), Math.max(...a)];
+  }
+  if (!best) return null;
+  const [u, v, width, lo, hi] = best;
+  const at = (s: number): number => {
+    const c = q.flatMap((p, i) => {
+      const w = q[(i + 1) % q.length];
+      const [a, b] = [p[0] * u + p[1] * v - s, w[0] * u + w[1] * v - s];
+      return a < 0 === b < 0 ? [] : [p[1] * u - p[0] * v + (a / (a - b)) * (w[1] * u - w[0] * v - p[1] * u + p[0] * v)];
+    });
+    return c.length ? Math.max(...c) - Math.min(...c) : 0;
+  };
+  const L = hi - lo;
+  return Math.min(at(lo + 0.02 * L), at(hi - 0.02 * L)) > 0.5 * width ? [u, v, L] : null;
+}
+type Span = { t: P3[]; lo: number; hi: number };
 /** uzavřené řezy válcem o poloměru r; `null` = čára řezu není uzavřená */
-function cut(tri: readonly P3[][], r: number): { loops: Loop[]; rings: number } | null {
+function cut(tri: readonly Span[], r: number): { loops: Loop[]; rings: number } | null {
   const pts: [number, number][] = [];
   const id = new Map<string, number>();
   const link: number[][] = [];
@@ -90,9 +119,9 @@ function cut(tri: readonly P3[][], r: number): { loops: Loop[]; rings: number } 
     link.push([]);
     return pts.push([Math.atan2(p[1], p[0]), p[2]]) - 1;
   };
-  for (const t of tri) {
+  for (const { t, lo, hi } of tri) {
+    if (hi < r || lo >= r) continue;
     const f = t.map((p) => Math.hypot(p[0], p[1]) >= r);
-    if (f[0] === f[1] && f[1] === f[2]) continue;
     const e = [0, 1, 2].filter((i) => f[i] !== f[(i + 1) % 3]);
     const [a, b] = e.map((i) => put(t[i], t[(i + 1) % 3]));
     if (a !== b) link[a].push(b), link[b].push(a);
@@ -142,10 +171,13 @@ function cut(tri: readonly P3[][], r: number): { loops: Loop[]; rings: number } 
       const d = Math.hypot(o[0] - p[0], o[1] - p[1]);
       if (d > best) [best, A, B] = [d, p, o];
     }
-    const [u, v] = [(B[0] - A[0]) / best, (B[1] - A[1]) / best];
+    let [u, v] = [(B[0] - A[0]) / best, (B[1] - A[1]) / best];
+    // tupé konce (rovný plech): nejvzdálenější body jsou úhlopříčka, směr dá nejužší pás kolem řezu
+    const flat = plate(q);
+    if (flat) [u, v, best] = flat;
     const off = q.map((p) => (p[0] - A[0]) * -v + (p[1] - A[1]) * u);
     const ang = Math.atan2(v, u);
-    loops.push({ area: Math.abs(area), chord: best, angle: ang > Math.PI / 2 ? ang - Math.PI : ang <= -Math.PI / 2 ? ang + Math.PI : ang, thick: (Math.max(...off) - Math.min(...off)) / best, at: mx / area / r, z: mz / area });
+    loops.push({ area: Math.abs(area), chord: best, angle: ang > Math.PI / 2 ? ang - Math.PI : ang <= -Math.PI / 2 ? ang + Math.PI : ang, thick: (Math.max(...off) - Math.min(...off)) / best, at: mx / area / r, z: mz / area, plate: !!flat });
   }
   return { loops, rings };
 }
@@ -167,7 +199,8 @@ export function measure(tri: ArrayLike<number>, want?: Axis): Measured {
   const body: P3[][] = [];
   for (let i = 0; i < tri.length; i += 9) body.push([0, 3, 6].map((k): P3 => [tri[i + k], tri[i + k + 1], tri[i + k + 2]]));
   weld(body);
-  let why = tr("na souosých řezech nejsou aspoň dvě stejné lopatky rovnoměrně po obvodu");
+  /** důvod první osy, kolem které něco vypadalo jako lopatky */
+  let why = "";
   for (const axis of want ? [want] : (["z", "x", "y"] as const)) {
     const o = ORDER[axis];
     const all: P3[][] = [];
@@ -186,13 +219,16 @@ export function measure(tri: ArrayLike<number>, want?: Axis): Measured {
     for (const t of all) for (const p of t) (p[0] -= cx), (p[1] -= cy);
     let R = 0;
     for (const t of all) for (const p of t) R = Math.max(R, Math.hypot(p[0], p[1]));
-    const fine = refine(all.filter((t) => !eq(t[0], t[1]) && !eq(t[1], t[2]) && !eq(t[0], t[2])), R / 24);
+    const fine = refine(all.filter((t) => !eq(t[0], t[1]) && !eq(t[1], t[2]) && !eq(t[0], t[2])), R / 24).map((t): Span => {
+      const d = t.map((p) => Math.hypot(p[0], p[1]));
+      return { t, lo: Math.min(...d), hi: Math.max(...d) };
+    });
     const at = Array.from({ length: 41 }, (_, i) => R * (0.1 + (0.89 * i) / 40)).map((r) => ({ r: r * 1.000003, got: blades(cut(fine, r * 1.000003)) }));
     // souvislý pás ke špičce se stejným počtem lopatek
     const last = at.findLastIndex((x) => x.got);
     if (last < 0) continue;
     if (at[last].r < 0.93 * R) {
-      why = tr("lopatky končí na poloměru {0} mm, ale díl má {1} mm (obruč nebo jiná část na obvodu)", at[last].r.toFixed(1), R.toFixed(1));
+      why ||= tr("lopatky končí na poloměru {0} mm, ale díl má {1} mm (obruč nebo jiná část na obvodu)", at[last].r.toFixed(1), R.toFixed(1));
       continue;
     }
     const n = at[last].got!.n;
@@ -200,7 +236,7 @@ export function measure(tri: ArrayLike<number>, want?: Axis): Measured {
     while (first > 0 && at[first - 1].got?.n === n) first--;
     const use = at.slice(first, last + 1);
     if (use.length < 8) {
-      why = tr("souvislé řezy lopatek jsou jen na {0} poloměrech, potřeba je aspoň 8", use.length);
+      why ||= tr("souvislé řezy lopatek jsou jen na {0} poloměrech, potřeba je aspoň 8", use.length);
       continue;
     }
     const sign = Math.sign(use[Math.floor(use.length * 0.7)].got!.loop.angle) || 1;
@@ -208,37 +244,46 @@ export function measure(tri: ArrayLike<number>, want?: Axis): Measured {
     const thick = use[Math.floor(use.length * 0.7)].got!.loop.thick;
     // skok úhlu mezi sousedními řezy znamená, že se řez nečte jako profil
     if (use.some((x, i) => i && Math.abs(x.got!.loop.angle - use[i - 1].got!.loop.angle) > 15 * RAD)) {
-      why = tr("úhel lopatky se mezi sousedními poloměry mění skokem");
+      why ||= tr("úhel lopatky se mezi sousedními poloměry mění skokem");
+      continue;
+    }
+    if (Math.abs(use[Math.floor(use.length * 0.7)].got!.loop.angle) > 75 * RAD) {
+      why ||= tr("plochy kolem osy {0} stojí podél osy, jako lopatky nepracují", axis);
       continue;
     }
     if (thick > 0.35) {
-      why = tr("řez lopatky je moc tlustý na profil (tloušťka {0} % tětivy)", Math.round(100 * thick));
+      why ||= tr("řez lopatky je moc tlustý na profil (tloušťka {0} % tětivy)", Math.round(100 * thick));
       continue;
     }
     // list má stát zhruba kolmo k ose; šikmý znamená, že se kolo čte kolem cizí osy
     const lean = Math.abs(use[use.length - 1].got!.loop.z - use[0].got!.loop.z) / (use[use.length - 1].r - use[0].r);
     if (lean > 0.27) {
-      why = tr("lopatky jsou k ose {0} skloněné o {1}°, čeká se zhruba pravý úhel", axis, Math.round(Math.atan(lean) / RAD));
+      why ||= tr("lopatky jsou k ose {0} skloněné o {1}°, čeká se zhruba pravý úhel", axis, Math.round(Math.atan(lean) / RAD));
       continue;
     }
-    found.push({ D: (2 * R) / 1000, hub: (2 * use[0].r) / 1000, n, chord: pts.map((x) => [x.r / 1000, x.got!.loop.chord / 1000]), twist: pts.map((x) => [x.r / 1000, sign * x.got!.loop.angle]), thick, axis });
+    found.push({ D: (2 * R) / 1000, hub: (2 * use[0].r) / 1000, n, chord: pts.map((x) => [x.r / 1000, x.got!.loop.chord / 1000]), twist: pts.map((x) => [x.r / 1000, sign * x.got!.loop.angle]), thick, plate: use[Math.floor(use.length * 0.7)].got!.loop.plate, axis });
   }
   // dvoulistou vrtuli jde číst i kolem příčné osy; tam ale listy na špičce stojí skoro podél osy
   const tip = (f: Measured) => Math.abs(f.twist[f.twist.length - 2][1]) / RAD;
   found.sort((x, y) => tip(x) - tip(y));
   if (found.length > 1 && !(tip(found[0]) < 40 && tip(found[1]) > 50)) bad(tr("lopatky vycházejí kolem více os ({0}); připiš k příkazu, která platí, třeba osa z", found.map((f) => f.axis).join(", ")));
-  return found[0] ?? bad(why);
+  return found[0] ?? bad(why || tr("na souosých řezech nejsou aspoň dvě stejné lopatky rovnoměrně po obvodu"));
 }
 export const wantsPart = (c: TurboCmd): boolean => (c.k === "prop" || c.k === "fan") && !!c.blades.from;
+/** povrch otevřeného dílu pro měření; měří se až ve vlákně výpočtu */
+export type Part = { tri: Float32Array; name: string };
+export const partOf = async (kernel: Pick<KernelApi, "build" | "asmParts">, doc: CadDoc): Promise<Part> => ({ tri: (await bodyOf(kernel, doc)).tri, name: doc.name });
 /** doplní rozměry, které nejsou v příkazu napsané; `notes` říká, co se změřilo */
-export async function fillBlades(c: TurboCmd, kernel: Pick<KernelApi, "build" | "asmParts">, doc: CadDoc): Promise<{ cmd: TurboCmd; notes: string[] }> {
+export function fillBlades(c: TurboCmd, part: Part): { cmd: TurboCmd; notes: string[] } {
   if (c.k !== "prop" && c.k !== "fan") return { cmd: c, notes: [] };
   const b: BladeSpec = c.blades;
-  const m = measure((await bodyOf(kernel, doc)).tri, b.from?.axis);
-  const notes = [tr("Změřeno z dílu „{0}“, osa {1}: průměr {2} mm, lopatky od průměru {3} mm, počet {4}, tětiva a úhel ve 2/3 poloměru {5} mm a {6}°, tloušťka {7} %.", doc.name, m.axis, (m.D * 1000).toFixed(1), (m.hub * 1000).toFixed(1), m.n, (near(m.chord, m.D / 3) * 1000).toFixed(1), (near(m.twist, m.D / 3) / RAD).toFixed(1), (100 * m.thick).toFixed(1)), tr("Smysl otáčení se bere takový, aby vrtule táhla; prohnutí a tvar profilu se z dílu neodečítá, platí zvolený profil.")];
-  const foil = b.foil;
-  if (foil && Math.abs(m.thick - foil.thick) > 0.04) notes.push(tr("Pozor: lopatka má tloušťku {0} %, profil {1} se měřil s {2} %.", (100 * m.thick).toFixed(0), foil.name, (100 * foil.thick).toFixed(0)));
+  const m = measure(part.tri, b.from?.axis);
+  const notes = [tr("Změřeno z dílu „{0}“, osa {1}: průměr {2} mm, lopatky od průměru {3} mm, počet {4}, tětiva a úhel ve 2/3 poloměru {5} mm a {6}°, tloušťka {7} %.", part.name, m.axis, (m.D * 1000).toFixed(1), (m.hub * 1000).toFixed(1), m.n, (near(m.chord, m.D / 3) * 1000).toFixed(1), (near(m.twist, m.D / 3) / RAD).toFixed(1), (100 * m.thick).toFixed(1)), tr("Smysl otáčení se bere takový, aby vrtule táhla; prohnutí a tvar profilu se z dílu neodečítá, platí zvolený profil.")];
+  const foil = b.foil ?? FOILS["clark-y"]();
+  const doubts: string[] = [];
+  if (m.plate) doubts.push(tr("řez lopatky je rovný plech s tupými konci, zvolený profil ho jen přibližuje"));
+  else if (Math.abs(m.thick - foil.thick) > 0.04) doubts.push(tr("lopatka má tloušťku {0} %, profil {1} se měřil s {2} %", (100 * m.thick).toFixed(0), foil.name, (100 * foil.thick).toFixed(0)));
   const twist = b.twist ?? (b.pitch ? undefined : m.twist);
-  return { cmd: { ...c, blades: { ...b, D: b.D ?? m.D, hub: b.hub ?? m.hub, n: b.n ?? m.n, chord: b.chord ?? m.chord, ...(twist ? { twist } : {}) } }, notes };
+  return { cmd: { ...c, blades: { ...b, D: b.D ?? m.D, hub: b.hub ?? m.hub, n: b.n ?? m.n, chord: b.chord ?? m.chord, doubts, ...(twist ? { twist } : {}) } }, notes };
 }
 const near = (a: readonly [number, number][], r: number): number => a.reduce((m, p) => (Math.abs(p[0] - r) < Math.abs(m[0] - r) ? p : m), a[0])[1];

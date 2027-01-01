@@ -122,7 +122,7 @@ describe("návaznost na soustavu", () => {
 });
 type P = [number, number, number];
 /** kolo: náboj jako hranol a lopatky z čočkového profilu; poloměry mm, úhel od roviny otáčení */
-function wheel(o: { n: number; R: number; hub: number; c: (x: number) => number; a: (x: number) => number; thick?: number; spin?: (i: number) => number; scale?: (i: number) => number; shift?: P; rim?: boolean }): Float32Array {
+function wheel(o: { n: number; R: number; hub: number; c: (x: number) => number; a: (x: number) => number; thick?: number; spin?: (i: number) => number; scale?: (i: number) => number; shift?: P; rim?: boolean; /** rovný plech místo profilu */ plate?: boolean }): Float32Array {
   const tri: number[] = [];
   const quad = (a: P, b: P, c: P, d: P) => tri.push(...a, ...b, ...c, ...a, ...c, ...d);
   const M = 12;
@@ -133,9 +133,9 @@ function wheel(o: { n: number; R: number; hub: number; c: (x: number) => number;
       const r = o.hub + ((o.R - o.hub) * k) / S;
       const c = o.c(r / o.R) * (o.scale?.(i) ?? 1);
       const b = o.a(r / o.R) * RAD;
-      return Array.from({ length: 2 * M }, (_, j): P => {
-        const u = j <= M ? j / M : 2 - j / M;
-        const t = (j <= M ? 1 : -1) * 2 * (o.thick ?? 0.1) * u * (1 - u) * c;
+      return Array.from({ length: o.plate ? 2 * M + 2 : 2 * M }, (_, j): P => {
+        const u = j <= M ? j / M : o.plate ? (2 * M + 1 - j) / M : 2 - j / M;
+        const t = (j <= M ? 1 : -1) * (o.plate ? 0.5 : 2 * u * (1 - u)) * (o.thick ?? 0.1) * c;
         const [x, z] = [(u - 0.5) * c, t];
         const [y, h] = [x * Math.cos(b) - z * Math.sin(b), x * Math.sin(b) + z * Math.cos(b)];
         // bod na válci o poloměru r, ať řez válcem dá přesně profil
@@ -186,6 +186,13 @@ describe("měření lopatek z dílu", () => {
   it("levotočivé kolo dá stejný úhel", () => {
     const m = measure(wheel({ n: 3, R: 900, hub: 130, c, a: (x) => -a(x) }));
     expect(at(m.twist, 0.675)[1]).toBeGreaterThan(0);
+  });
+  it("rovný plech: úhel je podél plechu, ne po úhlopříčce", () => {
+    const m = measure(wheel({ n: 3, R: 250, hub: 40, c: () => 60, a: () => 20, plate: true }));
+    expect(m.plate).toBe(true);
+    for (const [, v] of m.twist.filter((x) => x[0] > 0.04)) expect(Math.abs(v / RAD - 20)).toBeLessThan(0.3);
+    for (const [, v] of m.chord.filter((x) => x[0] > 0.04)) expect(Math.abs(v * 1000 - 60)).toBeLessThan(0.6);
+    expect(measure(wheel({ n: 3, R: 900, hub: 130, c, a })).plate).toBe(false);
   });
   it("odmítne nestejné a nerovnoměrné lopatky, obruč, jednu lopatku a holý válec", () => {
     const w = { n: 3, R: 900, hub: 130, c, a };

@@ -84,7 +84,6 @@ import { histStep } from "@/cad/agent-edit";
 import { carryOutputs, recordOutsideHistory, undoKeepOutputs } from "@/cad/history-outputs";
 import { resolveTab, type TabInfo } from "@/cad/agent-asm";
 import type { El as SystemEl } from "@/cad/w28soustava/model";
-import type { TurboCmd } from "@/cad/w28stroje/parse";
 import type { AsmEnv, PartFaces } from "@/cad/asm-agent";
 import { guideNow, loadGuide } from "@/cad/w28rychlost/guide-lazy";
 import { loadTips } from "@/cad/help/tips";
@@ -1328,7 +1327,7 @@ export function CadApp() {
   /** hmotnost dílu do okna Soustava (LT28-06); dokument se vezme ten právě otevřený */
   const systemDoc = useRef<CadDoc | null>(null);
   const systemFill = useCallback(async (els: readonly SystemEl[]) => (await import("@/cad/w28soustava/mass")).fillMasses(els, systemDoc.current!, asmEnvRef.current(), (d) => cad.build(d)), []);
-  const turboFill = useCallback(async (cmd: TurboCmd) => (await import("@/cad/w28stroje/measure")).fillBlades(cmd, cad, systemDoc.current!), []);
+  const turboPart = useCallback(async () => (await import("@/cad/w28stroje/measure")).partOf(cad, systemDoc.current!), []);
   /** příkazy živé relace (`živě …`) provádí useLive níže (L5, K13) */
   const liveTextRef = useRef<(c: LiveCmd[]) => Promise<string>>(async () => "");
   /**
@@ -5986,7 +5985,7 @@ export function CadApp() {
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
-            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={turboFill} onClose={() => setTurboOpen(false)} />}
+            {turboOpen && <TurboPanel key={`turbo:${docKeyNow}`} run={(t) => runAgentRef.current(t)} part={turboPart} onClose={() => setTurboOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

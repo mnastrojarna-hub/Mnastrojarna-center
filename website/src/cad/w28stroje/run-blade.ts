@@ -113,7 +113,7 @@ export function runProp(c: PropCmd, goals: readonly Goal[]): Report {
   return report({
     title: tr("Vrtule"),
     kv: [["machine", "propeller"], ["d", num(2000 * b.R, 2, "mm")], ["blades", String(b.n)], ["foil", b.foil.id], ["rpm", num((c.om * 30) / Math.PI, 2, "rpm")], ["v", num(c.V, 3, "m/s")], ["rho", num(m.rho, 4, "kg/m3")], ["thrust", num(d.T, 4, "N")], ["power", num(d.P, 3, "W")], ["torque", num(torque, 4, "Nm")], ["eta", num(r.eta, 4)], ["j", num(r.J, 4)], ["ct", num(r.ct, 5)], ["cp", num(r.cp, 5)], ["thrust.static", num(t0.T, 3, "N")], ["power.static", num(t0.P, 2, "W")], ["eta.best", num(best.eta, 4)], ["v.best", num(best.V, 2, "m/s")], ["power.ideal", num(ideal, 2, "W")], ["mach.tip", num(Math.max(...d.cuts.map((q) => q.mach)), 3)], ["stalled", num(d.cuts.filter((q) => q.stalled).length / d.cuts.length, 3)]],
-    marks, doubts: j.doubts,
+    marks, doubts: [...j.doubts, ...(c.blades.doubts ?? [])],
     rows: [
       [tr("Tah"), `${n3(d.T)} N`], [tr("Příkon na hřídeli"), watt(d.P)], [tr("Krouticí moment"), `${n3(torque)} N·m`], [tr("Účinnost"), c.V > 0 ? pct(r.eta) : tr("na místě se neurčuje")],
       [tr("Poměrný postup V/(n·D)"), n3(r.J)], [tr("Součinitele tahu a příkonu"), `cT ${r.ct.toFixed(4)}, cP ${r.cp.toFixed(4)}`], [tr("Na místě"), `${n3(t0.T)} N, ${watt(t0.P)}`], [tr("Nejlepší účinnost"), tr("{0} při {1} m/s", pct(best.eta), n3(best.V))], [tr("Nejmenší možný příkon pro tento tah"), watt(ideal)],
@@ -176,7 +176,7 @@ export function runFan(c: FanCmd, goals: readonly Goal[]): Report {
   return report({
     title: tr("Ventilátor v plášti"),
     kv: [["machine", "fan"], ["d", num(2000 * b.R, 2, "mm")], ["hub", num(2000 * b.hub, 2, "mm")], ["blades", String(b.n)], ["foil", b.foil.id], ["rpm", num((c.om * 30) / Math.PI, 2, "rpm")], ["q", num(q, 5, "m3/s")], ["dp", num(d.dp, 2, "Pa")], ["power", num(d.P, 2, "W")], ["torque", num(torque, 4, "Nm")], ["eta", num(eta, 4)], ["thrust", num(d.T, 2, "N")], ["swirl", num(swirl, 3, "m/s")], ["mach.tip", num(Math.max(...d.cuts.map((x) => x.mach)), 3)], ["npsh.r", num(air ? undefined : r.gulp, 3, "m")]],
-    marks, doubts: j.doubts,
+    marks, doubts: [...j.doubts, ...(c.blades.doubts ?? [])],
     rows: [[tr("Průtok"), `${n3(q)} m³/s (${n3(q * 3600)} m³/h)`], [tr("Zvýšení tlaku"), kpa(d.dp)], [tr("Příkon na hřídeli"), watt(d.P)], [tr("Účinnost kola"), pct(eta)], [tr("Krouticí moment"), `${n3(torque)} N·m`], [tr("Osová rychlost"), `${n3(d.cuts[0].va)} m/s`], [tr("Rotace za kolem"), `${n3(swirl)} m/s`]],
     tables: [cutTable(d.cuts, b.R)],
     notes: [...r.notes, where(c.at, m), tr("Profil {0}, změřená data: {1}.", b.foil.name, b.foil.source), c.recover ? tr("Rozváděč vrací {0} rotace do tlaku.", pct(c.recover)) : tr("Rotace za kolem se počítá jako ztracená; rozváděcí lopatky ji zčásti vrátí (slovo rozváděč)."),

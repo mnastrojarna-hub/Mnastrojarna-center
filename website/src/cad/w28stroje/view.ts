@@ -3,17 +3,19 @@ import type { CadLang } from "../i18n";
 import { watched } from "../w28hlaseni/quiet";
 import type { PneuView } from "../w28pneu/view";
 import { runApart } from "../w28tunel/request";
+import { fillBlades, type Part } from "./measure";
 import type { TurboCmd } from "./parse";
 import { pile } from "./picture";
 import type { Report } from "./report";
 import { runTurbo } from "./run";
 
-export type TurboReq = { cmd: TurboCmd; lang: CadLang; width: number; /** co se změřilo z dílu */ notes?: string[] };
+export type TurboReq = { cmd: TurboCmd; lang: CadLang; width: number; /** otevřený díl, ze kterého se změří lopatky */ part?: Part };
 export type TurboView = PneuView & { picture?: string; tables: Report["tables"]; hand: Report["hand"] };
 export function viewTurbo(q: TurboReq): TurboView {
-  const r = runTurbo(q.cmd);
+  const { cmd, notes } = q.part ? fillBlades(q.cmd, q.part) : { cmd: q.cmd, notes: [] };
+  const r = runTurbo(cmd);
   const picture = r.picture?.({ width: q.width });
-  return { verdict: r.verdict, head: [], rows: r.rows, facts: r.facts, notes: [...(q.notes ?? []), ...r.notes], tables: r.tables, hand: r.hand, ...(picture ? { picture } : {}), ...(r.chart ? { chart: r.chart({ width: q.width, height: 200 }) } : {}) };
+  return { verdict: r.verdict, head: [], rows: r.rows, facts: r.facts, notes: [...notes, ...r.notes], tables: r.tables, hand: r.hand, ...(picture ? { picture } : {}), ...(r.chart ? { chart: r.chart({ width: q.width, height: 200 }) } : {}) };
 }
 /** obrázek a grafy do jednoho souboru */
 export const bothSvg = (r: Report): string | null => {

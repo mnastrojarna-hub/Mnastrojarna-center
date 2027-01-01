@@ -6,6 +6,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
 import { fields, formLine, kinds, limits, start, type Cut, type FieldDef, type Form, type Kind, type Row, type Stage } from "@/cad/w28stroje/form";
+import type { Part } from "@/cad/w28stroje/measure";
 import { parseTurboLine, type GoalId, type TurboCmd } from "@/cad/w28stroje/parse";
 import { askTurbo, type TurboView } from "@/cad/w28stroje/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
@@ -13,11 +14,11 @@ import { Num } from "./props";
 import { VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, selectCls, Toggle } from "./ui";
 
-/** rozměry lopatek z otevřeného dílu doplní aplikace */
-export type Fill = (cmd: TurboCmd) => Promise<{ cmd: TurboCmd; notes: string[] }>;
+/** povrch otevřeného dílu dodá aplikace, lopatky se v něm změří ve vlákně */
+export type GetPart = () => Promise<Part>;
 const grid = "grid grid-cols-2 gap-x-2";
 
-export function TurboPanel({ run, fill, onClose }: { run: (line: string) => unknown; fill: Fill; onClose: () => void }) {
+export function TurboPanel({ run, part, onClose }: { run: (line: string) => unknown; part: GetPart; onClose: () => void }) {
   const [kind, setKind] = useState<Kind>("prop");
   const [forms, setForms] = useState<Partial<Record<Kind, Form>>>({});
   const [graph, setGraph] = useState(false);
@@ -36,10 +37,10 @@ export function TurboPanel({ run, fill, onClose }: { run: (line: string) => unkn
   }, [line]);
   const ask = useCallback(
     async (cmd: TurboCmd, signal: AbortSignal) => {
-      const got = (cmd.k === "prop" || cmd.k === "fan") && cmd.blades.from ? await fill(cmd) : { cmd, notes: [] };
-      return askTurbo({ ...got, lang: getLang(), width: width - 24 }, signal);
+      const from = (cmd.k === "prop" || cmd.k === "fan") && cmd.blades.from ? await part() : undefined;
+      return askTurbo({ cmd, part: from, lang: getLang(), width: width - 24 }, signal);
     },
-    [fill, width],
+    [part, width],
   );
   const got = useAnswer(read.cmd, line, ask, "turbo-panel.solve");
   const a = read.err ? { view: null, err: read.err, busy: false } : got;

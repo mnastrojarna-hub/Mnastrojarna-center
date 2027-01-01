@@ -5319,6 +5319,37 @@ obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10
 - Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
   asynchronního motoru v čase zatím neumí.
 
+## Točivé stroje (`stroj …`)
+
+**`stroj vrtule | ventilátor | kompresor osový | kompresor odstředivý | turbína | čerpadlo | motor údaje…`** (EN `turbomachine`, DE `turbomaschine`;
+v aplikaci Nástroje › Analýza › Výpočty › Točivé stroje) počítá ustálený chod z rozměrů lopatek a otáček: tah nebo tlak, příkon, účinnost,
+odtržení proudu a u čerpadla kavitaci. Délky jsou v mm, úhly ve stupních, středník jen odděluje části a na pořadí údajů nezáleží.
+
+- **Vrtule a ventilátor:** úhel je od roviny otáčení. Tětiva a úhel se píšou po poloměru, `0.75:19` je 19° na 75 % poloměru, nad 1 se číslo bere
+  jako průměr v mm. Místo úhlů smí být `stoupání 1400`. Profil: `0012`, `4412`, `clark-y` (změřená data, zdroj vypíše výsledek) nebo vlastní
+  `polára -4:0:0.011 0:0.4:0.009 8:1.2:0.014 Re 500000` (úhel : vztlak : odpor).
+- **Rozměry z dílu:** `stroj vrtule díl otáčky 2400 rychlost 30 m/s` změří otevřený díl; co je napsané, má přednost, osu lze určit `osa z`. Jde to jen
+  u vrtule a ventilátoru bez obruče. Když lopatky nejsou stejné, uzavřené a rovnoměrné, příkaz to řekne a nehádá. Profil se z dílu neodečítá.
+- **Kompresor a turbína:** `průřez 300/450` je průměr patky / špičky, úhly lopatek jsou od osy stroje na vstupu / výstupu. Stupeň kompresoru je rotor
+  a stator, stupeň turbíny stator a rotor. U odstředivého kola je `sklon` zahnutí dozadu na výstupu.
+- **Čerpadlo:** úhly jsou od obvodu. Sání: `hladina -2 m ztráta 0.1 bar` (záporná = saje), `tlak` absolutně, nebo rovnou `npsh 5 m`.
+- **Dvouproudový motor:** návrhový bod a za slovem `let` výška, Mach a páka. Části jdou zadat rozměry: `část vysokotlaký [kompresor osový průřez … ; stupeň …]`,
+  `část vysokotlaký turbína [turbína …]`, `část dmychadlo [kompresor osový …]`; stav na vstupu a průtok si vezmou z motoru.
+- **Návaznost:** výsledek vypíše hotové prvky pro `soustava` (moment podle otáček pro setrvačník R) a řádek `motor …` pro let letadla.
+- **Mez:** `mez tah nejméně 900 N`, `příkon nejvýš 65 kW`, `účinnost`, `stlačení`, `tlak`, `dopravní výška`, `spotřeba nejvýš 20` (g/(kN·s)).
+
+```mcad
+stroj vrtule průměr 1800 náboj 260 lopatek 2 tětiva 0.2:130 0.6:150 1:70 úhel 0.2:48 0.5:27 0.75:19 1:14 profil 4412 otáčky 2400 rychlost 50 m/s výška 1000 m; mez tah nejméně 900 N
+stroj ventilátor průměr 500 náboj 250 lopatek 8 tětiva 80 úhel 250:38 500:20 otáčky 1450 síť 120 Pa při 1.5 m3/s; rozváděč
+stroj kompresor osový průřez 300/450 na 320/450 otáčky 10500 průtok 15 kg/s; stupeň rotor 31 tětiva 40 úhly 52/40 stator 37 tětiva 40 úhly 30/5
+stroj čerpadlo kolo 250 šířka 20 sání 130 lopatek 7 úhly 18/25 otáčky 1450 průtok 30 l/s; hladina -2 m ztráta 0.1 bar
+stroj motor průtok 120 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K; let výška 11000 m Mach 0.8 páka 90 %
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `turbo.fail`, výhrada `turbo.warn`; strojově `thrust`, `power`, `eta`, `pr`,
+  `head`, `npsh.r`, `sfc`, `verdict`, `reliable`. Při `reliable=no` je výsledek jen orientační a řekněte proč.
+- Nadzvukový proud v lopatkách i nadzvukový let příkaz odmítne. Nepočítá rozběh, pevnost lopatek, hluk ani skutečnou mez pumpování.
+
 ## Soustava v čase (`soustava …`)
 
 **`soustava jméno = druh údaje; …; čas 2 s`** (EN `system`, DE `system`; v aplikaci Nástroje › Analýza › Výpočty › Soustava v čase)
