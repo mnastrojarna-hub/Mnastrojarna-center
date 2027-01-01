@@ -114,7 +114,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 here = os.path.dirname(os.path.abspath(__file__))
-env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
+env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1", G1_CARD="echo card usable")
 for name in ("RUNPOD_API_KEY", "MNAI", "mnai"): env.pop(name, None)
 
 
@@ -174,6 +174,14 @@ deploy("up")
 creates = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][1:]
 must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and exists[0] and pod["cloud"] == "SECURE",
      "a machine that does not take commands is deleted and the series starts on the next offer")
+deploy("down", "yes", "force")
+# the cheapest machine takes commands, but the computation cannot use its card (a faulty host): deleted, the next offer is used
+broken[0] = None; before = seen["deleted"]; env["G1_STATE"] = f"{box}/state2b"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+env["G1_CARD"] = f"[ -f {box}/card_ok ] && echo card usable || {{ touch {box}/card_ok; echo CUDA unknown error; }}"
+out = deploy("up"); env["G1_CARD"] = "echo card usable"
+creates = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
+must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and pod["cloud"] == "SECURE" and "cannot use its card: CUDA unknown error" in out
+     and "the series is running" in out, "a machine whose card the computation cannot use is deleted and the series starts on the next offer")
 deploy("down", "yes", "force")
 # third scenario: a key that may not read the catalogue: the known cards are tried in order
 broken[0] = None; narrow[0] = True; env["G1_STATE"] = f"{box}/state3"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])

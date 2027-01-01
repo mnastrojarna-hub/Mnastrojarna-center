@@ -14,6 +14,8 @@ have() { python -c "import transformers, pandas, pyarrow, sklearn, scipy, huggin
 have || python -m pip install -q -U $NEED 2>&1 | tail -1
 have || python -m pip install -q -U --break-system-packages $NEED 2>&1 | tail -1
 python -c "import torch, transformers; print('torch', torch.__version__, '| transformers', transformers.__version__, '| card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
+# without a card nothing is started (a rented machine with a faulty card would otherwise spend hours on its processor)
+[ -n "${G2_SMALL:-}" ] || python -c "import torch, sys; torch.zeros(1).cuda()" 2> /dev/null || { echo "NO CARD - nothing was started"; exit 1; }
 
 if [ -n "${G2_SMALL:-}" ]; then
   M=${G2_MODELS:?folder with the models}; LIMIT="limit=${G2_LIMIT:-6}"; DATA_KEYS="limit=${G2_LIMIT:-6} store=200"

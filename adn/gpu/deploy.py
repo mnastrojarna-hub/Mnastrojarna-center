@@ -39,6 +39,9 @@ KNOWN = [("NVIDIA GeForce RTX 4090", 24), ("NVIDIA GeForce RTX 5090", 32), ("NVI
          ("NVIDIA RTX A6000", 48), ("NVIDIA A40", 48), ("NVIDIA GeForce RTX 3090", 24), ("NVIDIA RTX A5000", 24)]
 STATE = os.environ.get("G1_STATE", f"{SERIES}_state")
 LEASE = 1.0         # hours: the automatic stop set at creation, replaced by the full time once the series runs
+# asked in the machine before anything is started there: can the computation use the card?  A host with a broken driver
+# shows the card to nvidia-smi and not to the computation (seen on 1. 1. 2027).  G1_CARD: a stand-in for tests
+CARD = os.environ.get("G1_CARD", """python3 -c 'import torch; torch.zeros(1).cuda(); print("card usable")' 2>&1 | tail -2""")
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
 
@@ -255,7 +258,7 @@ def up(args):
 
 
 def ready(pod, wait=1500):
-    """Waits until the machine runs and takes commands.  Returns None when it does, otherwise the reason."""
+    """Waits until the machine runs, takes commands and its card can be used.  Returns None when so, otherwise the reason."""
     began = time.time()
     while True:
         _, p = call("GET", f"/pods/{pod}")
@@ -266,7 +269,9 @@ def ready(pod, wait=1500):
     print(f"running after {int(time.time() - began)} s")
     for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
-        if status == 200 and "ready" in (r.get("stdout") or ""): return None
+        if status == 200 and "ready" in (r.get("stdout") or ""):
+            seen = run(pod, CARD, seconds=120, must=False).strip()
+            return None if "card usable" in seen else f"the computation cannot use its card: {seen[-200:] or 'no answer'}"
         time.sleep(1 if os.environ.get("G1_FAST") else 15)
     return f"commands cannot be run in it (last answer {status}: {json.dumps(r)[:200]})"
 

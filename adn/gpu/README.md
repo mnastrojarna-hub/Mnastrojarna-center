@@ -57,6 +57,8 @@ Pojistky proti utrácení:
   `bash adn/gpu/g2.sh …` (například `bash adn/gpu/g2.sh up hours=8`). Modely si stahuje sama a po každém běhu
   je maže, takže stačí výchozí disk.
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
+- Než se na novém stroji cokoli spustí, ověří se, že výpočet kartu opravdu vidí. Stroj s vadnou kartou se hned
+  smaže a zkusí se další nabídka (1. 1. 2027 takový stroj přišel: kartu ukazoval, výpočet ji použít nemohl).
 - Když klíč nesmí číst nabídku karet, zkoušejí se známé karty v pevném pořadí a cena se kontroluje hned po založení;
   dražší stroj se okamžitě smaže.
 - Stroj se nezaloží, když by zůstatek nestačil na celou dobu do automatického zastavení.
@@ -68,6 +70,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 23 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 24 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.
