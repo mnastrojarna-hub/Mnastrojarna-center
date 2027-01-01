@@ -31,6 +31,8 @@ export type StrengthOut = {
     vm: Spot;
     /** největší napětí mimo prvky u vetknutých ploch (null = díl nemá vetknutou plochu nebo je vše u ní) */
     clear: Spot | null;
+    /** rozhodující špička leží u hrany, kterou síť srazila (nepatří žádné ploše) */
+    chip?: true;
     /** největší hlavní napětí (tah) */
     s1: Spot;
     /** je v místě největšího napětí převážně tah */
@@ -100,6 +102,9 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
       for (let e = 0; e < m.el.length; e += 10) if (Array.from({ length: 10 }, (_, k) => was[m.el[e + k]]).some(Boolean)) for (let k = 0; k < 10; k++) near[m.el[e + k]] = 1;
     }
   const at = r.vmMax.at;
+  const clear = any ? spot((i) => r.vm[i], near) : null;
+  const peak = (clear ?? spot((i) => r.vm[i]))!.p;
+  const chip = m.bf.some((f, i) => f < 0 && [0, 1, 2].some((k) => Math.hypot(...peak.map((v, j) => m.x[3 * m.bt[6 * i + k] + j] - v)) < m.h));
   const spin = req.loads?.spin;
   const len = spin ? Math.hypot(...spin.d) : 1;
   /** posunutí uzlu ve směru od osy otáčení */
@@ -111,7 +116,8 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
   };
   return {
     vm: spot((i) => r.vm[i])!,
-    clear: any ? spot((i) => r.vm[i], near) : null,
+    clear,
+    ...(chip ? { chip: true as const } : {}),
     s1: spot((i) => principal(r.s, 6 * i))!,
     tension: r.s[6 * at] + r.s[6 * at + 1] + r.s[6 * at + 2] >= 0,
     u: spot((i) => Math.hypot(r.u[3 * i], r.u[3 * i + 1], r.u[3 * i + 2]))!,
@@ -168,6 +174,22 @@ function cleanMesh(s: Surface, h: number, planes: readonly V3[], p: V3): TetMesh
 /** výsek souměrného dílu: čísla rovin řezu, kolikrát je výsek v dílu, povrch bez řezů */
 type SectorJob = { sym: Sector; cuts: number[]; normals: V3[]; parts: number; h?: number; area: number };
 
+/** těžiště zadaných ploch tělesa z trojúhelníků povrchu */
+function centreOf(s: Surface, faces: readonly number[]): V3 {
+  const F = new Set(faces);
+  const c: V3 = [0, 0, 0];
+  let all = 0;
+  for (let i = 0; i < s.f.length; i++) {
+    if (!F.has(s.f[i])) continue;
+    const [a, b, d] = [0, 1, 2].map((k) => [0, 1, 2].map((j) => s.v[3 * s.t[3 * i + k] + j]));
+    const [u, v] = [b, d].map((q) => q.map((z, j) => z - a[j]));
+    const A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+    all += A;
+    for (let j = 0; j < 3; j++) c[j] += (A * (a[j] + b[j] + d[j])) / 3;
+  }
+  return c.map((v) => v / (all || 1)) as V3;
+}
+
 /** výpočet nad povrchem dílu (bez jádra – testy) */
 export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void, sector?: SectorJob): StrengthOut {
   const t0 = Date.now();
@@ -179,7 +201,8 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   const first = req.size ?? sector?.h ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
   let m: TetMesh | null = null;
   // tah lopatek je zadaný pro celý díl
-  const loads = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
+  const own = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
+  const loads = own?.force ? { ...own, force: own.force.map((q) => ({ ...q, at: centreOf(s, q.faces) })) } : own;
   /** jemnější síť se nevejde: pro srovnání se spočítá hrubší, výsledek zůstává z jemnější (runs jde vždy od hrubé k jemné) */
   const coarser = (part: SectorJob) => {
     const h = 1.4 * out.runs[0].h;

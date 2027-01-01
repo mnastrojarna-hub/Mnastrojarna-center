@@ -151,7 +151,7 @@ async function whole(b, name, opts, tap) {
   await build(p, tap, 900000);
   const sec = Math.round((Date.now() - t0) / 1000);
   const w = await p.locator('[data-airframe-verdict]').innerText().catch(() => '');
-  ok((await state(p)) === (tap ? 'warn' : 'ok') && /134 z 134/.test(w), `${name}: celé letadlo postavené za ${sec} s (${w.replace(/\n/g, ' ').slice(0, 160)})`);
+  ok((await state(p)) === (tap ? 'warn' : 'ok') && /140 z 140/.test(w), `${name}: celé letadlo postavené za ${sec} s (${w.replace(/\n/g, ' ').slice(0, 160)})`);
   const cells = await p.locator('[data-airframe-table] tbody tr').evaluateAll((r) => r.map((e) => [...e.children].map((x) => x.textContent)));
   const kg = (t) => (/–/.test(t) ? 0 : parseFloat(t.replace(/[\s\u00a0]/g, '').replace(',', '.')) * (/t$/.test(t) ? 1000 : 1));
   const sum = cells.reduce((v, r) => v + kg(r[2]) + kg(r[3]), 0);

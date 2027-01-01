@@ -289,6 +289,7 @@ drak => g:airframe
 drak hmotnost => g:airframe
 drak celé => u:airframe-panel.tsx#Celé letadlo: i motory, soustavy a kabina
 součinitele => g:aero
+zatížení => g:wingload
 obvod => g:circuit
 soustava => g:system
 let => g:flight

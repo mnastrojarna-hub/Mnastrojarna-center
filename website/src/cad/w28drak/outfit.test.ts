@@ -18,8 +18,8 @@ describe("celé letadlo", () => {
     for (const l of ["drak celé letadlo", "airframe complete", "flugwerk komplett"]) expect(JSON.stringify(buildCraft((parseAirframeLine(l) as { craft: typeof full }).craft).components), l).toBe(doc);
     expect(JSON.stringify(buildCraft(parseCraft(craftText(full))).components)).toBe(doc);
     const plain = parseCraft("ukázka");
-    expect(outfit(plain)).toEqual({ parts: [], holes: { body: [], surf: {} }, notes: [] });
-    expect(buildCraft(plain).components).toHaveLength(38);
+    expect(outfit(plain)).toEqual({ parts: [], holes: { body: [], surf: {}, runs: {} }, notes: [] });
+    expect(buildCraft(plain).components).toHaveLength(44);
   });
   it("motor: díly dají dohromady zadanou hmotnost, lopatek je 20 na motor a sdílejí tvar", () => {
     const e = outfit(full).parts.filter((p) => p.group === "engine");
