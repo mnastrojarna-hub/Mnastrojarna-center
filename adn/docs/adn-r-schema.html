@@ -304,10 +304,10 @@ button.tab{font:inherit}
 <p class="sub" style="font-size:14px">Celý předpis má 33 pokynů: 14 platí, 10 je předběžných, 9 čeká na pokus.</p></div>
 </div>
 
-<h2>Co z výsledků už měníme v modelu a v učení</h2>
-<p class="sub">Každý výsledek se hned zaplánuje: co mění ve stavbě a co v učení. Výsledek, který se nepoužije, je k ničemu.</p>
+<h2>Co z výsledků víme a jak to použijeme</h2>
+<p class="sub">Každý výsledek se hned zaplánuje: jak se použije ve stavbě modelu a jak v učení. Výsledek, který se nepoužije, je k ničemu.</p>
 <div class="card scroll"><table>
-<thead><tr><th>Výsledek</th><th>Co mění ve stavbě modelu</th><th>Co mění v učení</th></tr></thead>
+<thead><tr><th>Co víme</th><th>Jak to použijeme ve stavbě modelu</th><th>Jak to použijeme v učení</th></tr></thead>
 <tbody>
 <tr><td>Síť s pamětí se odvozování naučí (94 až 100 %), bez paměti ne (6 až 19 %).</td><td>Jádro na uvažování a paměť faktů jsou dva oddělené díly. Fakta se do vah neukládají.</td><td>Paměť je před sítí od prvního kroku. <span class="u">U1</span></td></tr>
 <tr><td>Síť učená s občas rušenou pamětí ví, kdy neví.</td><td>Každá odpověď nese jistotu; práh, pod kterým se neodpovídá, je nastavitelný.</td><td>Část příkladů má paměť záměrně rušenou. <span class="u">U2</span></td></tr>
@@ -315,7 +315,7 @@ button.tab{font:inherit}
 <tr><td>Opravy zvednou paměť z 56 na 96 %, verdikty ne. Strop 97 % dá 4× až 15× méně mylných záznamů.</td><td>Zapisovatel paměti přijímá opravy; jistota záznamu má strop.</td><td>Učení i provoz musí mít zdroj oprav. <span class="u">U6</span> <span class="u">U7</span></td></tr>
 <tr><td>Paměť odpovědí většího modelu malý zvedá, nenahradí. Jen potvrzené záznamy dovolí vzít čtvrtinu otázek beze ztráty.</td><td>U záznamu je brána; nepotvrzený záznam větší model nenahrazuje.</td><td>Síť říká, které záznamy se hodí. <span class="u">U31</span></td></tr>
 <tr><td>Hrubé váhy s pamětí drží znalosti (tři nezávislá měření), počty a úvaha padají.</td><td>Část, která čte z paměti, snese hrubé váhy. Jádro na uvažování potřebuje víc bitů.</td><td>Po zhrubení se měří zvlášť znalosti a zvlášť úvaha. <span class="u">U12</span></td></tr>
-<tr><td>Skládání dvou kroků naskočí až po 3× delším učení, skokem (25 → 99,9 %).</td><td>Stavbu nemění.</td><td>Učení nekončí, dokud se křivka úloh na víc kroků nezvedne. <span class="u">U16</span> <span class="u">U29</span></td></tr>
+<tr><td>Skládání dvou kroků naskočí až po 3× delším učení, skokem (25 → 99,9 %).</td><td>Stavba zůstává stejná.</td><td>Učení nekončí, dokud se křivka úloh na víc kroků nezvedne. <span class="u">U16</span> <span class="u">U29</span></td></tr>
 <tr><td>Šachovnice, první čísla: při stejných megabajtech zatím jako přesná síť.</td><td>Zatím nenahrazuje převzaté 4 bity na váhu. Rozhodnou větší velikosti a počet sčítaných políček (G3b).</td><td>Otevřené. <span class="u">U14</span> <span class="u">U32</span></td></tr>
 <tr><td>Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah; neučená patra z něj vytěží 1,5× až 2×.</td><td>Patra musí mít naučený výstup „vím / nevím“ (měří G13).</td><td>Malá část se učí sama hlásit, kdy neví. <span class="u">U18</span> <span class="u">U24</span></td></tr>
 <tr><td>Pravidlo růstu podle zaplnění (návrh, zatím neměřeno).</td><td>Díly po oborech s měřidlem zaplnění; nový díl do strany mezi dva plné sousedy, nebo dolů pod jeden plný.</td><td>Program měří zaplnění a navrhuje růst; schvaluje člověk. <span class="u">U21</span> <span class="u">U33</span></td></tr>

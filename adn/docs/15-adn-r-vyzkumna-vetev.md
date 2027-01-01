@@ -1834,8 +1834,11 @@ Co se stane podle výsledku:
 Co série říct může a co ne: je to malý umělý svět a síť o třech vrstvách. Tabulka je u takhle malé sítě
 v megabajtech znát; u modelu s miliardami vah je zanedbatelná. O skutečném jazyce série neříká nic.
 
-**Zkouška skriptu v malém na procesoru** (malý svět, 0,05 až 0,1 milionu otázek; čísla nic neříkají): viz stav
-níže u výsledků série.
+**Zkouška skriptu v malém na procesoru** (malý svět, 0,05 až 0,1 milionu otázek; čísla nic neříkají): prošla
+1. 1. 2027 ve 22:01 UTC celá, od zkoušky přes všech deset podob po tabulku. Zkouška ovládání karet prošla
+s novým dvanáctým scénářem. Série je předaná pomocné relaci ke spuštění (losování 0).
+
+**Výsledky:** zatím žádné.
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 

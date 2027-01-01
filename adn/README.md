@@ -432,10 +432,10 @@ verdiktů; dvě stejné sítě vedle sebe; paměť otázek a odpovědí u hotov�
 | Skládání kroků za sebou | bez něj jádro neodvozuje do hloubky | delší běh (N3b): v prvním losování po 3× delším učení 99,9 % (předtím 25 %); zbylá dvě losování a dvojčata běží |
 | Násobí se zisky vrstev? | součet celé stavby | série G6 |
 
-**F. Jak se výsledky promítají do modelu a do učení** (pravidlo majitele z 1. 1. 2027 večer; doplňuje se po
+**F. Co z výsledků víme a jak to použijeme** (pravidlo majitele z 1. 1. 2027 večer; doplňuje se po
 každém výsledku):
 
-| Výsledek | Co mění ve stavbě modelu | Co mění v učení (předpis) |
+| Co víme | Jak to použijeme ve stavbě modelu | Jak to použijeme v učení (předpis) |
 |---|---|---|
 | Síť s pamětí se odvozování naučí, bez paměti ne (94 až 100 % proti 6 až 19 %) | jádro na uvažování a paměť faktů jsou dva oddělené díly; fakta se do vah neukládají | U1: paměť je před sítí od prvního kroku učení |
 | Síť učená s občas rušenou pamětí ví, kdy neví (při 60 až 75 % zodpovězených otázek o třetinu až polovinu méně chyb) | každá odpověď nese jistotu; práh, pod kterým se neodpovídá, je nastavitelný | U2: část příkladů má paměť záměrně rušenou nebo odebranou |
@@ -443,7 +443,7 @@ každém výsledku):
 | Opravy zvednou paměť z 56 na 96 %, verdikty ne; strop 97 % dá 4× až 15× méně mylných záznamů | zapisovatel paměti přijímá opravy; jistota záznamu má strop | U6, U7: učení i provoz musí mít zdroj oprav |
 | Paměť odpovědí většího modelu malý model zvedá, nenahradí; jen potvrzené záznamy dovolí vzít čtvrtinu otázek beze ztráty | u záznamu je brána; bez potvrzení záznam většího modelu nenahrazuje | U7, U31; U19 rozhodne série G4t |
 | Hrubé váhy s pamětí drží znalosti (třetí nezávislé měření), počty a úvaha padají | část, která čte z paměti, snese hrubé váhy; jádro na uvažování potřebuje víc bitů | U11, U12: po zhrubení měřit zvlášť znalosti a zvlášť úvahu |
-| Skládání dvou kroků se objeví až po 3× delším učení, skokem (25 → 99,9 %, první losování) | stavbu nemění | U16, U29: úlohy na víc kroků v datech a učení nekončit, dokud se jejich křivka nezvedne |
+| Skládání dvou kroků se objeví až po 3× delším učení, skokem (25 → 99,9 %, první losování) | stavba zůstává stejná | U16, U29: úlohy na víc kroků v datech a učení nekončit, dokud se jejich křivka nezvedne |
 | Šachovnice, první čísla: při stejných megabajtech zatím jako přesná síť | do stavby zatím nejde místo převzatých 4 bitů; rozhodnou šířky 96 a 128 a série G3b | U14, U32 (otevřené) |
 | Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah, neučená patra z něj vytěží 1,5× až 2× | patra musí mít naučený výstup „vím / nevím“; měří série G13 | U18, U24 |
 | Pravidlo růstu podle zaplnění (návrh majitele, zatím neměřeno) | díly po oborech s měřidlem zaplnění; nový díl do strany nebo dolů | U21, U33 (otevřené) |
