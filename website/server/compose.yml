@@ -1,0 +1,27 @@
+# Příklad spuštění výpočetního serveru. Před tím: soubor .env podle README.md a tajne/klic, tajne/db-klic (jen pro uživatele 1000).
+services:
+  mcad-server:
+    image: mcad-server
+    restart: unless-stopped
+    # jen na tomto stroji; ven ho pustí HTTPS brána (README.md, Spuštění naostro)
+    ports: ["127.0.0.1:8790:8790"]
+    env_file: .env
+    environment:
+      MCAD_SERVER_KEY_FILE: /run/secrets/klic
+      MCAD_SERVER_DB_KEY_FILE: /run/secrets/db-klic
+    secrets: [klic, db-klic]
+    volumes: ["data:/data"]
+    # rozdělané úlohy leží nešifrovaně jen v paměti
+    shm_size: 8g
+    mem_limit: 28g
+    pids_limit: 4000
+    stop_grace_period: 40s
+    cap_drop: [ALL]
+    # úlohy se oddělují jmennými prostory jádra; výchozí nastavení Dockeru je uvnitř kontejneru zakazuje
+    security_opt: ["no-new-privileges", "seccomp=seccomp.json", "systempaths=unconfined", "apparmor=unconfined"]
+    logging: { driver: json-file, options: { max-size: 20m, max-file: "5" } }
+volumes:
+  data:
+secrets:
+  klic: { file: ./tajne/klic }
+  db-klic: { file: ./tajne/db-klic }

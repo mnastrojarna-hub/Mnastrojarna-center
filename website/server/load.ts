@@ -38,6 +38,20 @@ export const pct = (v: readonly number[], p: number): number => {
   const s = [...v].sort((a, b) => a - b);
   return s[Math.min(s.length - 1, Math.ceil(p * s.length) - 1)];
 };
+/** obsazená paměť stroje; v omezeném kontejneru jen vlastní skupina bez mezipaměti souborů, kterou jádro kdykoli uvolní */
+function usedMemory(): number {
+  const cap = process.constrainedMemory?.() ?? 0;
+  if (cap > 0 && cap < os.totalmem())
+    for (const [dir, file] of [["/sys/fs/cgroup", "memory.current"], ["/sys/fs/cgroup/memory", "memory.usage_in_bytes"]])
+      try {
+        const all = Number(fs.readFileSync(`${dir}/${file}`, "utf8"));
+        const cache = Number(/^(?:total_)?inactive_file (\d+)/m.exec(fs.readFileSync(`${dir}/memory.stat`, "utf8"))?.[1] ?? 0);
+        return Math.max(0, all - cache);
+      } catch {
+        /* jiná verze skupin, nebo bez přístupu */
+      }
+  return os.totalmem() - (process.availableMemory?.() ?? os.freemem());
+}
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const KEEP_FILES = 90;
 
@@ -81,7 +95,6 @@ export class Load {
     const d = fs.statfsSync(this.dir);
     const w = fs.statfsSync(this.workDir);
     const disk = Math.max(1 - d.bavail / d.blocks, 1 - w.bavail / w.blocks) * 100;
-    const free = process.availableMemory?.() ?? os.freemem();
     const s: Sample = {
       at: new Date(now).toISOString(),
       running: n.running,
@@ -90,7 +103,7 @@ export class Load {
       people: this.seen.size,
       firms: new Set([...this.seen.values()].map((x) => x.firm)).size,
       cpu_pct: keep ? r1(this.cpuPct()) : (this.history.at(-1)?.cpu_pct ?? 0),
-      mem_mb: Math.max(0, Math.round(this.totalMB - free / 1048576)),
+      mem_mb: Math.round(usedMemory() / 1048576),
       mem_total_mb: this.totalMB,
       disk_used_pct: r1(disk),
       done: min.filter((x) => x.status === "done").length,

@@ -38,7 +38,7 @@ mount -t proc -o nosuid,nodev,noexec proc proc
 pivot_root . old
 cd /
 umount -l /old
-mount -o remount,ro /
+mount -t tmpfs -o remount,bind,ro,nosuid,nodev tmpfs /
 cd /job
 exec setpriv --no-new-privs --bounding-set -all --inh-caps -all prlimit --core=0 --nofile=4096 --fsize=8589934592 "$@"`;
 

@@ -1,0 +1,40 @@
+# Zkouška výpočetního serveru MCADu (SV28): doopravdy spuštěný server, 30 úloh naráz, pád, restart, cizí data, kontejner a databáze.
+# Nic nenasazuje; hlášení chyb jen na místní adresu.
+name: Zkouška výpočetního serveru
+
+on:
+  push:
+    branches: ['claude/w28-server']
+    paths: ['website/server/**', 'website/scripts/cad-server-*', 'website/src/cad/w28server/**', 'website/src/cad/cli/**', 'supabase-cad/**', '.github/workflows/mcad-server-test.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  MCAD_REPORT_URL: http://127.0.0.1:9/
+
+defaults:
+  run:
+    working-directory: website
+
+jobs:
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: website/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+      - run: node scripts/cad-cli-build.mjs && node scripts/cad-server-build.mjs
+      - run: sudo sysctl kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bash scripts/zkouska.sh npx vitest run src/cad/w28server/server.test.ts
+      - run: nproc && free -m && node scripts/cad-server-zkouska.mjs --uloh 30 --mista 4
+      - run: bash ../supabase-cad/tests/run-billing.sh
+      - name: Kontejner
+        run: bash scripts/cad-server-kontejner.sh
