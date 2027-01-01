@@ -242,6 +242,15 @@ Co je tu nové a co zkoumáme (otázka 13 v kapitole 4, série G10; po sériích
    stejném výpočtu. Pro učení od nuly bez zamykání je výsledek známý (úspora 5 až 30 % výpočtu, viz tabulka); nové
    je totéž se zamčeným jádrem, s pamětí a za provozu.
 
+Rešerše doplněná 1. 1. 2027 večer (z vyhledávání a shrnutí prací; před sérií G10 se přečtou celé):
+
+| Co | Co existuje | Co z toho bereme a co zůstává nové |
+|---|---|---|
+| Růst přidáním dílu, staré díly zamčené | Směs odborníků, do které se při novém druhu dat přidají noví odborníci; staří odborníci i jejich výběr se zamknou a noví se začnou z kopie starých. Na 19 úlohách lepší než jiné způsoby průběžného učení ([Lifelong-MoE](https://arxiv.org/abs/2305.12281)). Zvětšení šířky i hloubky, po kterém síť počítá totéž co před ním ([ELLE](https://arxiv.org/abs/2203.06311), [LOIRE](https://iclr.cc/virtual/2025/poster/30366)). | **Přebíráme jako způsob růstu.** Nové zůstává: růst vnějším prstencem kolem zamčeného jádra vnořené rodiny (bod 1 níže). |
+| Kdy růst | Přidat kapacitu, jen když zlepšení přesáhne práh ([Self-Expanding Neural Networks](https://arxiv.org/abs/2307.04526), ne jazykové modely); přidat hlavu, když stávající hlavy část informace nezachytí ([INCRT](https://arxiv.org/abs/2604.01880)). Načasování růstu je málo prozkoumané. | Vzor spouštěče přebíráme. **Nové zůstává** ověření signálu „jsem plný“ u jazykového modelu od 1 mld. vah s pamětí (bod 2). |
+| Stavba z menších dílů s paměťmi a vrátky (návrh majitele) | Hotový model rozdělený na řídkou společnou páteř a oborové vnější paměti, o kterých rozhodují naučená vrátka ([KOFF](https://arxiv.org/abs/2605.29075)); vnější paměť a malé díly přepínané vrátky na algoritmických úlohách, ne na jazyce ([Modular Neural Computer](https://arxiv.org/abs/2603.13323)). Ani jedno neroste přidáváním dílů. | Díly existují zvlášť. **Nové je spojení:** páteř + oborové paměti + vrátka + růst přidáním dílu. |
+| Zpětná vazba jen do kritizované části (návrh majitele) | U systémů z více agentů: kritik určí, který díl za chybu může, a opraví se jen ten ([EvoTool](https://arxiv.org/abs/2603.04900) a příbuzné). Opravuje se ale text pokynů, ne váhy. | Princip přebíráme. **Nové:** kritika určí díl a doučí se jen jeho váhy (nebo jen jeho paměť); rešerše takovou práci nenašla. |
+
 Pojistky růstu (navazují na seznam výše):
 
 11. Systém si prostředky nebere sám. Růst navrhne a doloží měřením; novou kartu, paměť a změnu stavby schvaluje
