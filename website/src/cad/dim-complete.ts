@@ -1665,7 +1665,7 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   const free = inp.brep?.springFree?.length ? inp.brep : null;
   const bbox = inp.bbox ?? (free ? free.bbox : null) ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
   const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
-  const hist = requirements(holesFromMouth(wallHolesThrough(doc, inp.brep), inp.brep), bbox); // MO28-113: díra hlubší než stěna = skrz
+  const hist = requirements(holesFromMouth(wallHolesThrough(doc, inp.brep), inp.brep ?? bbox), bbox); // MO28-113: díra hlubší než stěna = skrz
   const { aux, unchecked } = hist;
   if (free) unchecked.push(...free.springFree!.map((b) => tr("těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)", b)));
   // R8: s výtahem tělesa určí položky těleso (zaoblení, válce, sražení, polohy rovin a os); z historie zůstanou celkové

@@ -8,6 +8,7 @@ import * as r from "replicad";
 import opencascade from "replicad-opencascadejs";
 import { parseAgentText } from "../agent";
 import { buildDoc } from "../build";
+import { partGeom } from "../drawing-dims-geom";
 import { CUSTOM_THREAD_MAX, THREAD_CATALOG_MAX, threadByName } from "../defaults";
 import { activeSheet, drawingStatus } from "../drawing-agent";
 import { computeDrawing, runText } from "../drawing-dims-harness";
@@ -35,8 +36,10 @@ beforeEach(() => {
   setLang("cs");
 });
 
+// horní plocha bloku „střed“ je v Z 15. Dřív začínaly obě díry v Z 30, tedy 15 mm ve vzduchu: M60×2 byla v tělese jen 5 mm hluboko
+// a popis ↧20 tvrdil dílně něco jiného než model – viz zkouška „díra zadaná nad dílem“ níže.
 /** neutrální blok: průchozí díra Ø20, závitová díra M60×2 (GUI-B02), list A3 dokótovaný generátorem */
-const BLOCK = "nový díl Blok\nkvádr 120 120 30 střed\ndíra 20 skrz v -30 -30 30\ndíra M60×2 hloubka 20 v 20 20 30\nvýkres A3 pohledy přední,horní\nvýkres doplnit kóty";
+const BLOCK = "nový díl Blok\nkvádr 120 120 30 střed\ndíra 20 skrz v -30 -30 15\ndíra M60×2 hloubka 20 v 20 20 15\nvýkres A3 pohledy přední,horní\nvýkres doplnit kóty";
 const human = (d: CadDoc): CadDoc => ({ ...d, drawings: d.drawings?.map((x) => ({ ...x, by: "user" as const })) });
 const anns = (d: CadDoc) => d.drawings![0].annotations as DrawingAnnotation[];
 const issuesOf = async (d: CadDoc) => (await drawingStatus(d, computeDrawing)).issues ?? [];
@@ -109,6 +112,13 @@ describe("R9a / C5 – hlavička tolerancí", () => {
 });
 
 describe("R11 – toleranční třída závitu", () => {
+  it("díra zadaná 15 mm nad dílem: popis i kontrola listu uvádějí hloubku v materiálu, stejnou jako těleso", async () => {
+    const { doc } = await runText(BLOCK.replace("v 20 20 15", "v 20 20 30"));
+    const cyl = partGeom((await buildDoc(doc)).body as never).cyls.filter((c) => !c.ext && c.r > 20);
+    expect(Math.max(...cyl.map((c) => Math.abs(c.t1 - c.t0)))).toBeCloseTo(5, 3);
+    expect(anns(doc).some((x) => x.type === "callout" && x.lines[0] === "M60×2-6H ↧5")).toBe(true);
+    expect((await issuesOf(doc)).filter((i) => i.level === "error")).toEqual([]);
+  }, 120_000);
   it("třída: tvar vnitřní / vnější, v textu označení", () => {
     expect(isThreadClass("6H", true)).toBe(true);
     expect(isThreadClass("6g", false)).toBe(true);
