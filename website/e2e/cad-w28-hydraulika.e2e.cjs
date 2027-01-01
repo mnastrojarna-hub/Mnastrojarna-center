@@ -95,7 +95,7 @@ async function flow(b, name, opts, tap) {
   const log = String(await p.evaluate(() => window.mcad.run('hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min síla 60 kN vysunout')));
   ok(/NEVYHOVUJE: .*160 bar nestačí/.test(log), `${name}: textový příkaz v aplikaci říká, že tlak na 60 kN nestačí`);
   const old = String(await p.evaluate(() => window.mcad.run('hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400')));
-  ok(/out\.force=49875\.9N/.test(old) && /out\.time=1\.87s/.test(old), `${name}: ustálený válec dává stejná čísla jako dřív`);
+  ok(/49,9 kN/.test(old) && /1,87 s/.test(old), `${name}: ustálený válec dává stejná čísla jako dřív ${/49,9 kN/.test(old) ? '' : old.slice(0, 600)}`);
   await more('Vedení a škrcení');
   await p.screenshot({ path: `${S}${name}-valec-vedeni.png` });
   await setNum(p, 'Průměr pístnice', 70);

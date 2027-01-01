@@ -141,7 +141,10 @@ export function HydroPanel({ run, onClose }: { run: (line: string) => unknown; o
   return (
     <FloatPanel winId="hydro" title={tr("Hydraulika v čase")} icon="hydro" tone="tool" onClose={onClose} width={width}>
       <div data-hydro-panel data-hydro-state={busy ? "busy" : err ? "error" : (view?.verdict.state ?? "empty")} data-hydro-time={view?.time} data-hydro-line={line} className={phone ? "max-h-[56vh] overflow-y-auto pr-1" : "max-h-[72vh] overflow-y-auto pr-1"}>
-        <Segmented size="sm" value={tab} options={[{ v: "cylinder", l: tr("Válec") }, { v: "servo", l: tr("Servo") }, { v: "acc", l: tr("Akumulátor") }, { v: "surge", l: tr("Ráz") }, { v: "steps", l: tr("Kroky") }]} onChange={setTab} />
+        {/* pět karet: šířka podle slova, ať se „Akumulátor“ neláme */}
+        <div className="[&_.cad-seg-btn]:!flex-auto">
+          <Segmented size="sm" value={tab} options={[{ v: "cylinder", l: tr("Válec") }, { v: "servo", l: tr("Servo") }, { v: "acc", l: tr("Akumulátor") }, { v: "surge", l: tr("Ráz") }, { v: "steps", l: tr("Kroky") }]} onChange={setTab} />
+        </div>
         {tab === "cylinder" && (
           <>
             <div className={grid}>
