@@ -16,7 +16,7 @@ import { arrange, DT, LONGEST, ORDER, type Act, type Lever } from "./fly";
 import type { Units } from "./panel";
 import { STD } from "./read";
 
-export type CockpitCmd = { k: "run"; job: Job; acts: Act[]; time: number; /** časy odečtu přístrojů s */ at: number[]; qnh: number; units: Units; bounds: Bound[]; chart: boolean; record: boolean; notes: string[] };
+export type CockpitCmd = { k: "run"; job: Job; acts: Act[]; time: number; /** časy odečtu přístrojů s */ at: number[]; qnh: number; units: Units; bounds: Bound[]; chart: boolean; record: boolean; notes: string[]; /** zadání letu bez povelů, odečtu a zobrazení */ setup: string };
 const HEAD = new Set(["kabina", "cockpit"]);
 export const COCKPIT_COMMANDS = [
   {
@@ -172,7 +172,7 @@ export function parseCockpitLine(line: string): CockpitCmd | null {
   const list = arrange(acts);
   const last = list.length ? list[list.length - 1].n * DT : 0;
   const end = Math.min(LONGEST, Math.max(time ?? Math.max(30, last + 10), ...at));
-  return { k: "run", job: { ...f.job, time: 0 }, acts: list, time: end, at: [...new Set(at.length ? at : [end])].sort((a, b) => a - b), qnh, units, bounds: f.bounds, chart: chart || f.chart, record: f.record, notes: [...f.notes, ...notes] };
+  return { k: "run", job: { ...f.job, time: 0 }, acts: list, time: end, at: [...new Set(at.length ? at : [end])].sort((a, b) => a - b), qnh, units, bounds: f.bounds, chart: chart || f.chart, record: f.record, notes: [...f.notes, ...notes], setup: rest.join("; ") };
 }
 
 // ── zápis povelů zpět do příkazu

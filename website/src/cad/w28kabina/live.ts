@@ -10,7 +10,7 @@ import { arrange, Cockpit, DT, type Act, type Levers } from "./fly";
 /** povel bez času: platí od nejbližšího taktu */
 type Free<T> = T extends unknown ? Omit<T, "n"> : never;
 export type Push = Free<Act>;
-export type ToLive = { k: "start"; job: Job; lang: CadLang } | { k: "act"; acts: Push[] } | { k: "pause"; on: boolean };
+export type ToLive = { k: "start"; job: Job; lang: CadLang; /** povely zapsané předem v příkazu */ plan?: Act[] } | { k: "act"; acts: Push[] } | { k: "pause"; on: boolean };
 export type State = { t: number; rate: number; levers: Levers; ap: boolean; speed: boolean; goal: { h: number; psi: number; V: number }; end: { why: string; text: string } | null; refused: string | null };
 export type FromLive =
   | { k: "ready"; plane: string; info?: LogInfo; cols: { key: string; unit: string }[] }
@@ -30,7 +30,9 @@ export class Live {
   private marks: [number, number][] = [];
   private waiting: Push[] = [];
   paused = false;
-  constructor(readonly c: Cockpit, private clock: () => number) {
+  private plan: Act[];
+  constructor(readonly c: Cockpit, private clock: () => number, plan: readonly Act[] = []) {
+    this.plan = arrange(plan);
     this.last = clock();
   }
   push(acts: readonly Push[]): void {
@@ -57,7 +59,9 @@ export class Live {
     this.last = now;
     let did = 0;
     while (this.debt >= MS && !c.end && (!did || this.clock() - now < ROUND)) {
-      if (this.waiting.length) for (const a of arrange(this.waiting.map((q) => ({ ...q, n: c.n }) as Act))) c.act(a);
+      const due = this.plan.filter((a) => a.n <= c.n);
+      if (due.length) this.plan = this.plan.slice(due.length);
+      if (due.length || this.waiting.length) for (const a of arrange([...due, ...this.waiting].map((q) => ({ ...q, n: c.n }) as Act))) c.act(a);
       this.waiting = [];
       c.step();
       this.debt -= MS;

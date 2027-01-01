@@ -162,7 +162,8 @@ describe("příkaz", () => {
     const b = parseCockpitLine("cockpit sample; altitude 3 km; speed 150 m/s; stick 20 % at 1 s for 2 s; wheel course 1=-20 1.5=35 2=0; trim 2.5 % at 3 s; flaps 10° at 4 s; gear down at 5 s; autopilot altitude 3200 m heading 90° at 6 s; autopilot off at 9 s; qnh 1020 hPa; units aviation; readout 2 4 s; picture; record");
     setLang("de");
     const c = parseCockpitLine("cockpit beispiel; höhe 3 km; geschwindigkeit 150 m/s; steuerknüppel 20 % bei 1 s für 2 s; steuerhorn verlauf 1=-20 1.5=35 2=0; trimmung 2.5 % bei 3 s; klappen 10° bei 4 s; fahrwerk ausgefahren bei 5 s; autopilot höhe 3200 m kurs 90° bei 6 s; autopilot aus bei 9 s; qnh 1020 hPa; einheiten luftfahrt; ablesung 2 4 s; bild; aufzeichnung");
-    const bare = (x: typeof a) => ({ ...x!, job: { ...x!.job, plane: 0 }, notes: 0 });
+    const bare = (x: typeof a) => ({ ...x!, job: { ...x!.job, plane: 0 }, notes: 0, setup: "" });
+    expect(a!.setup).toBe("ukázka; výška 3 km; rychlost 150 m/s; záznam");
     expect(bare(b)).toEqual(bare(a));
     expect(bare(c)).toEqual(bare(a));
     expect(a).toMatchObject({ qnh: 102_000, units: "aviation", at: [2, 4], time: 30, chart: true, record: true });

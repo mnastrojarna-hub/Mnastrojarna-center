@@ -35,7 +35,7 @@ ctx.onmessage = async (e: MessageEvent<ToLive>) => {
     await loadLang(m.lang);
     setLang(m.lang);
     const c = new Cockpit(m.job);
-    live = new Live(c, () => performance.now());
+    live = new Live(c, () => performance.now(), m.plan);
     say({ k: "ready", plane: c.log.plane, cols: c.log.cols, ...(c.log.info ? { info: c.log.info } : {}) });
     say(live.news());
     loop();

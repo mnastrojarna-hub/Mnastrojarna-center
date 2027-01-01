@@ -298,6 +298,7 @@ const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
 const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
+const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -547,6 +548,7 @@ export function CadApp() {
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
   const [flightOpen, setFlightOpen] = useState(false);
+  const [cockpitOpen, setCockpitOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -5019,6 +5021,7 @@ export function CadApp() {
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
           { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
           { id: "flight", label: tr("Let letadla"), icon: "flight", tone: "tool", active: flightOpen, onClick: () => setFlightOpen((v) => !v), hint: tr("vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání") },
+          { id: "cockpit", label: tr("Kabina letadla"), icon: "cockpit", tone: "tool", active: cockpitOpen, onClick: () => setCockpitOpen((v) => !v), hint: tr("živé řízení letadla s přístroji a přehrání záznamu letu") },
         ],
       },
       {
@@ -5985,6 +5988,7 @@ export function CadApp() {
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
+            {cockpitOpen && <CockpitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCockpitOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

@@ -1,0 +1,129 @@
+autopilot pro toto letadlo nemá zesílení, protože nejde vyvážit	der Autopilot hat für dieses Flugzeug keine Verstärkungen, weil es sich nicht austrimmen lässt
+autopilot se na zemi nezapne	der Autopilot schaltet am Boden nicht ein
+autopilot se vypnul: přetažení	der Autopilot hat abgeschaltet: überzogen
+autopilot se vypnul: letadlo je na zemi	der Autopilot hat abgeschaltet: das Flugzeug ist am Boden
+letadlo narazilo do země v čase {0} s	das Flugzeug ist bei {0} s auf den Boden geprallt
+let dosáhl nejdelší doby {0} min	der Flug hat die längste Dauer von {0} min erreicht
+mimo stupnici	außerhalb der Skala
+Křidélka	Querruder
+Směrovka	Seitenruder
+Rušiče	Störklappen
+dole	ausgefahren
+zasunutý	eingefahren
+v pohybu {0} %	fährt {0} %
+Přístrojová rychlost	Angezeigte Geschwindigkeit
+RYCHLOST	GESCHWINDIGKEIT
+Umělý horizont	Künstlicher Horizont
+HORIZONT	HORIZONT
+příď {0}°, náklon {1}°	Nase {0}°, Querneigung {1}°
+Výškoměr	Höhenmesser
+VÝŠKA	HÖHE
+Variometr	Variometer
+STOUPÁNÍ	STEIGEN
+Kurz	Kurs
+KURZ	KURS
+Zatáčkoměr a skluz	Wendezeiger mit Libelle
+ZATÁČKA A SKLUZ	WENDEZEIGER
+skluz	Libelle
+Úhel náběhu a přetížení	Anstellwinkel und Lastvielfaches
+NÁBĚH A PŘETÍŽENÍ	ANSTELLWINKEL, LAST
+přetížení	Last
+MOTORY – TAH	TRIEBWERKE – SCHUB
+celkem	gesamt
+Palivo	Kraftstoff
+PALIVO	KRAFTSTOFF
+plno	voll
+spotřeba	Verbrauch
+vydrží	reicht
+Tlak okruhů	Druck der Kreise
+HYDRAULIKA	HYDRAULIK
+letadlo nemá okruhy	Flugzeug ohne Kreise
+Kormidla, klapky a podvozek	Ruder, Klappen und Fahrwerk
+KORMIDLA A PODVOZEK	RUDER UND FAHRWERK
+Podvozek	Fahrwerk
+bez výstrah	keine Warnungen
+čas {0} s	Zeit {0} s
+let řízený povely pilota a údaje přístrojů ve zvolených časech: rychloměr, horizont, výškoměr, variometr, kurz, zatáčka a skluz, motory, palivo, tlaky okruhů, kormidla a výstrahy; stejné povely jako v okně dají stejný let	ein durch Pilotenbefehle gesteuerter Flug mit Instrumentenablesung zu gewählten Zeiten: Fahrtmesser, Horizont, Höhenmesser, Variometer, Kurs, Wendezeiger, Triebwerke, Kraftstoff, Kreisdrücke, Ruder und Warnungen; gleiche Befehle wie im Fenster ergeben den gleichen Flug
+kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; odečet 5 10 20 s	cockpit beispiel; höhe 3 km; geschwindigkeit 150 m/s; steuerknüppel 10 % bei 1 s für 2 s; ablesung 5 10 20 s
+časy povelů se zaokrouhlily na takt 0,05 s	die Befehlszeiten wurden auf den Takt von 0,05 s gerundet
+tlak pro výškoměr je v hPa, 850 až 1100	der Druck für den Höhenmesser steht in hPa, 850 bis 1100
+chybí čas odečtu	die Ablesezeit fehlt
+napiš metrické nebo letecké	schreibe metrisch oder luftfahrt
+průběh jsou dvojice čas=hodnota, je tu „{0}“	ein Verlauf besteht aus Paaren zeit=wert, hier steht „{0}“
+napiš třeba: {0} průběh 1=20 1.5=35 2=0	schreibe zum Beispiel: {0} verlauf 1=20 1.5=35 2=0
+v kabině se řídí kniplem, volantem a pedály, ne výchylkou kormidla	im Cockpit wird mit Steuerknüppel, Steuerhorn und Pedalen gesteuert, nicht mit Ruderausschlägen
+sleduj a délka dráhy patří k příkazu let; kabina ukazuje všechny přístroje	zeige und Pistenlänge gehören zum Befehl flug; das Cockpit zeigt alle Instrumente
+PŘETAŽENÍ – potlačte	ÜBERZOGEN – nachdrücken
+blízko přetažení	kurz vor dem Überziehen
+{0} {1}, nejvýš {2}	{0} {1}, höchstens {2}
+{0} {1}, nejméně {2}	{0} {1}, mindestens {2}
+okruh {0} ztratil tlak	Kreis {0} ohne Druck
+málo paliva: na {0} min	wenig Kraftstoff: noch {0} min
+motor {0} netáhne	Triebwerk {0} ohne Schub
+podvozek není dole	Fahrwerk nicht ausgefahren
+odtržení proudu	Strömungsabriss
+okolozvuková rychlost	schallnahe Geschwindigkeit
+velké vybočení	großer Schiebewinkel
+letadlo se přetáhlo v čase {0} s	das Flugzeug wurde bei {0} s überzogen
+Přesnost výpočtu: běh s desetkrát přísnějším krokem se liší o {0} %	Genauigkeit: ein Lauf mit zehnmal strengerem Schritt weicht um {0} % ab
+Přístroje v čase {0} s	Instrumente bei {0} s
+Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motorů výpočet nezná.	Entwicklungs- und Lehrsimulation, keine Grundlage für Betrieb, Ausbildung oder Zulassung eines Flugzeugs. Die Instrumente haben keine eigenen Fehler oder Verzögerungen, der Kurs ist rechtweisend, Triebwerksdrehzahlen werden nicht berechnet.
+vlákno výpočtu se nespustilo	der Rechenprozess ist nicht gestartet
+soubor není záznam letu	die Datei ist keine Flugaufzeichnung
+záznam je z novější verze programu	die Aufzeichnung stammt aus einer neueren Programmversion
+záznam letu je poškozený	die Flugaufzeichnung ist beschädigt
+Knipl a volant: táhnout dolů = přitáhnout, do stran = naklonit	Steuerknüppel: nach unten ziehen = ziehen, seitlich = rollen
+knipl – dolů přitáhnout	Knüppel – unten ist ziehen
+Pedály	Pedale
+Pedály: do stran	Pedale: seitlich
+Plyn	Schub
+drží autopilot	hält der Autopilot
+Brzdy zapnuté	Bremsen an
+Brzdy	Bremsen
+Autopilot	Autopilot
+Klapky, podvozek, vyvážení a autopilot	Klappen, Fahrwerk, Trimmung und Autopilot
+letadlo nemá	nicht vorhanden
+Zasunout podvozek	Fahrwerk einfahren
+Vysunout podvozek	Fahrwerk ausfahren
+Vyvážení	Trimmung
+Vyvážit na příď	Kopflastig trimmen
+Vyvážit na ocas	Schwanzlastig trimmen
+vypnutý	aus
+Klávesy: šipky knipl, A D pedály, W S plyn, F V klapky, R T vyvážení, G podvozek, B brzda, P autopilot, mezerník pauza.	Tasten: Pfeile Knüppel, A D Pedale, W S Schub, F V Klappen, R T Trimmung, G Fahrwerk, B Bremse, P Autopilot, Leertaste Pause.
+Let je pozastavený. Dalším stiskem Zavřít se okno zavře a záznam se zahodí.	Der Flug ist angehalten. Nochmals Schließen schließt das Fenster und verwirft die Aufzeichnung.
+Kabina letadla	Flugzeugcockpit
+Začátek letu	Beginn des Fluges
+Ve vzduchu	In der Luft
+Na dráze	Auf der Piste
+Na přiblížení	Im Anflug
+Dopravní letadlo	Verkehrsflugzeug
+Malé letadlo	Kleinflugzeug
+Zadání letu nebo celý příkaz kabina i s povely	Flugangaben oder ein ganzer Befehl cockpit mit Steuereingaben
+Rychlost letu	Fluggeschwindigkeit
+Výška nad dráhou	Höhe über der Piste
+Kormidla	Ruder
+Hydraulika	Hydraulik
+Letět znovu	Nochmals fliegen
+Letět	Fliegen
+Pozastavit	Anhalten
+Pokračovat v letu	Weiterfliegen
+Otevřít záznam	Aufzeichnung öffnen
+Tlak, od kterého měří výškoměr	Druck, ab dem der Höhenmesser misst
+Tlak pro výškoměr v hPa	Höhenmesserdruck in hPa
+Počítač nestíhá: let běží {0}× pomaleji než ve skutečnosti. Výpočet zůstává přesný.	Der Rechner kommt nicht mit: der Flug läuft {0}× langsamer als in Wirklichkeit. Die Rechnung bleibt genau.
+jen orientační: {0}	nur orientierend: {0}
+Zastavit přehrávání	Wiedergabe anhalten
+Přehrát záznam	Aufzeichnung abspielen
+Čas záznamu	Zeit der Aufzeichnung
+Rychlost přehrávání	Wiedergabegeschwindigkeit
+Uložit záznam	Aufzeichnung speichern
+Příkaz zkopírován. Zopakuje tento let se stejnými údaji.	Befehl kopiert. Er wiederholt diesen Flug mit denselben Anzeigen.
+Kopírování prohlížeč nepovolil, příkaz je pod tlačítky.	Der Browser hat das Kopieren nicht erlaubt, der Befehl steht unter den Schaltflächen.
+Kopírovat příkaz	Befehl kopieren
+Příkaz se počítá, výsledek bude v protokolu.	Der Befehl wird berechnet, das Ergebnis steht im Protokoll.
+Příkaz, který let zopakuje	Befehl, der den Flug wiederholt
+živé řízení letadla s přístroji a přehrání záznamu letu	Flugzeug live steuern mit Instrumenten und Wiedergabe der Flugaufzeichnung
+Přístrojová deska	Instrumententafel
+kabina	cockpit
+#!dynamic
+Kabina a přístroje (kabina …)	Cockpit und Instrumente (cockpit …)
