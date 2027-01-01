@@ -20,6 +20,12 @@ spektrem, nebo se zvýší. Zlepšení se počítá v násobcích, ne v procente
 První meta na cestě: náš nejlepší Qwen je 2× až 3× lepší než standardní Qwen (menší a rychlejší při stejné
 kvalitě a s méně vymyšlenými odpověďmi).
 
+**K čemu to má vést (majitel, 1. 1. 2027).** Vlastní AI na webu a přes API, s přístupem na internet a s doplňky,
+která kvalitou stačí velkým službám a je výrazně levnější, protože běží na malém stroji. Cesta k tomu je smyčka:
+pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
+
+**Nejdůležitější vlastnost hotového systému je samozdokonalování** (kapitola 5a). Bez něj nemá zbytek efekt.
+
 **Konečná meta je lidský mozek.** Pracuje s příkonem asi 20 wattů, učí se průběžně a ví, co neví. Slouží jako
 analogie a zdroj nápadů, ne jako důkaz:
 
@@ -37,6 +43,9 @@ analogie a zdroj nápadů, ne jako důkaz:
 2. **Co je ověřené, přebíráme jako fakt.** Použije se tak, jak to autoři udělali. Znovu se to neměří. Nanejvýš
    jedna zkouška, že převzatý díl na našem stroji běží.
 3. **Co funguje, vrstvíme.** Ověřené díly, které přinášejí zlepšení, se skládají na sebe a násobí.
+   **Ověřené a pozitivní jde rovnou do stavby** (majitel, 1. 1. 2027): co už někdo ověřil a co pomáhá úspoře při
+   stejné nebo lepší kvalitě, zapíše se do plánu stavby (kapitola 5b) a staví se. Nečeká se na naše vlastní
+   měření a znovu se to neměří. Kdykoli rešerše najde takový díl (i uprostřed pokusu), zapíše se tam hned.
 4. **Zkoumáme jen nové.** Měří se to, co rešerše nenašla, nebo co nikdo nevyzkoušel. U každého výsledku stojí
    „převzato“, nebo „nové“.
 5. **Slepé cesty zavíráme.** Co vyvrátilo naše měření, nebo co už ověřil někdo jiný a víme, že to nefunguje nebo
@@ -55,23 +64,45 @@ analogie a zdroj nápadů, ne jako důkaz:
    nezávislého oponenta: tvrzení, data, skripty a u každého bodu „převzato“ nebo „nové“. Závěr platí až po jeho
    kontrole. Balíčky jsou ve složce [oponent/](oponent/).
 10. **Postup:** základ z převzatých dílů → nový prvek 1 → nový prvek 2 → nový prvek 3 → jejich kombinace.
+    U každého dílu se zároveň hlídá, jestli se umí zlepšovat sám (kapitola 5a).
 11. Firemní pošta a třídění zpráv se nesledují.
+12. **Nápad se zkouší v podobě, ve které byl myšlen: učený společně se sítí** (majitel, 1. 1. 2027). Všechny
+    majitelovy návrhy (šachovnice, hemisféry, pyramida, odborníci a hodnotitelé, paměť, vrstvy jistoty) počítají
+    s tím, že se díl učí při tréninku. Zkouška na hotovém modelu bez učení je jen levná předzkouška. Když
+    nevyjde, zavírá se jen podoba „přidáno na hotový model“, nápad sám zůstává otevřený a měří se s učením.
+13. **Grafické karty bez dotazu** (majitel, 1. 1. 2027). Stroje s kartou se pro výzkum zakládají podle potřeby,
+    i několik naráz, bez dalšího souhlasu; víc hypotéz se zkouší zároveň. Platí se jen z předplaceného kreditu.
+    Ne na zbytečnosti a ne zbrkle: stroj jen pro připravenou sérii (rešerše, meze předem, zkouška v malém),
+    s automatickým vypnutím. Na konci se všechny ověřené díly naskládají na sebe a ověří se celek (série G6).
 
 ## 3. Přebíráme: základ z nejlepšího, co je ověřené
 
 | Díl | Co přebíráme | Kdo to ověřil | Co k tomu víme z vlastních měření |
 |---|---|---|---|
 | Základní model | Qwen, největší, který se na stroj vejde | veřejný model | známka ve zkoušce z 57 oborů: 0,5 mld. vah 49,8 %, 1,5 mld. 63,8 %, 3,1 mld. 69,9 % |
-| Hrubé váhy | váhy ve 4 bitech a méně, učené při tréninku | běžná praxe; model BitNet se třemi hodnotami vah; [LR-QAT](https://arxiv.org/abs/2406.06385): model se 7 mld. vah se takhle doučí na jedné kartě s 24 GB | dodatečně přidaná tabulka 16 hodnot: model 3,9× menší za 3 až 4 body; cizí model učený se třemi hodnotami drží kvalitu s 1,5× až 2,8× menší pamětí |
+| Hrubé váhy | váhy ve 4 bitech a méně, učené při tréninku | běžná praxe; model BitNet se třemi hodnotami vah; [LR-QAT](https://arxiv.org/abs/2406.06385): model se 7 mld. vah se takhle doučí na jedné kartě s 24 GB | dodatečně přidaná tabulka 16 hodnot: model 3,9× menší za 3 až 4 body (platí pro naše modely 0,5 až 3 mld. vah; u modelů od 8 mld. vah je zveřejněná ztráta ve 4 bitech asi 1 %, dokument 16, B1); cizí model učený se třemi hodnotami drží kvalitu s 1,5× až 2,8× menší pamětí |
 | Jen část sítě se počítá | širší síť ve skupinách, výběr skupin se učí se sítí; jde i s hrubými vahami | směsi odborníků; [Mixture of Quantized Experts](https://arxiv.org/abs/2310.02410) | výběr přidaný dodatečně nefunguje (kapitola 7) |
-| Fakta mimo váhy | fakta leží v paměti, síť se učí je hledat místo pamatovat; adresu do paměti si síť tvoří sama | [Limited Memory Language Models](https://arxiv.org/abs/2505.15962) (ICLR 2026); [Co-LMLM](https://arxiv.org/abs/2607.07707) (červenec 2026, model s 360 mil. vah je veřejný); vyhledávání před odpovědí | neupravený Qwen 0,5 mld. na skutečných otázkách: 6,7 % správně sám, 25,8 % s odstavcem z paměti |
+| Fakta mimo váhy | fakta leží v paměti, síť se učí je hledat místo pamatovat; adresu do paměti si síť tvoří sama | [Limited Memory Language Models](https://arxiv.org/abs/2505.15962) (ICLR 2026); [Co-LMLM](https://arxiv.org/abs/2607.07707) (červenec 2026; veřejné váhy se nepodařilo potvrdit); vyhledávání před odpovědí | neupravený Qwen 0,5 mld. na skutečných otázkách: 6,7 % správně sám, 25,8 % s odstavcem z paměti |
 | Věrohodnost zdroje | u každého zdroje štítek, jak moc se mu dá věřit | [Credibility-aware Generation](https://arxiv.org/abs/2404.06809) | – |
 | „Nevím“ a jistota | model smí odmítnout odpověď; jistota se počítá zvlášť z toho, co ví síť, a z toho, co našla | práce o odmítání odpovědi; [ERA](https://arxiv.org/abs/2604.20854) (doladění hotového modelu) | koeficient jistoty dopočítaný z ověřovacích otázek zhruba sedí se skutečností |
-| Strojové ověření | tvrzení ověřené programem Lean, jinak „nevím“ | [Evidence-Grounded Verified Agentic Reasoning](https://arxiv.org/abs/2607.12650) | – |
+| Strojové ověření | tvrzení ověřené programem Lean, jinak „nevím“ | [Evidence-Grounded Verified Agentic Reasoning](https://arxiv.org/abs/2607.12650). Jistota platí pro odvození; převod zadání do formální řeči jazykovým modelem nechává 1,7 až 3,3 % chyb. | – |
 | Adresa do paměti | naučený vyhledávací model, nebo adresa přímo ze sítě (Co-LMLM) | běžná praxe | samotné počítání slov najde správný odstavec jako první jen u 37 % otázek |
+| Kolik se do sítě vejde | síť uloží zhruba 3,6 bitu na jednu váhu; teprve když je dat víc, než se vejde, začne zobecňovat | [How much do language models memorize?](https://arxiv.org/abs/2505.24832) (ICML 2026) | malá síť bez paměti se v umělém světě naučila jen často opakovaná fakta |
+| Přesná fakta patří do tabulky | na náhodná fakta bez vztahů je přesná tabulka lepší a menší než síť | kontrola oponenta, přepočítaná vlastním během (dokument 15, kap. 3) | tabulka 89,7 % správně a 1,26 MB; síť s pamětí 80,5 % a 1,72 MB |
+| Skládání faktů se dá učit na vymyšlených světech | doučení na vymyšlených otázkách s více kroky zlepší skutečné otázky; vymyšlené světy stačí i na naučení hledání | [Learning from Synthetic Data Improves Multi-hop Reasoning](https://arxiv.org/abs/2603.02091) (ICLR 2026); [PhantomEnvironments](https://arxiv.org/abs/2609.40221) | – |
+| Malý model, který umí hledat | Qwen2.5 se 3 mld. vah učený hledat ve vymyšlených světech: otázky s více kroky 40,1 → 60,9 (HotpotQA), 21,9 → 39,4 (MuSiQue); se 7 mld. vah 44,2 → 64,1 | [PhantomEnvironments](https://arxiv.org/abs/2609.40221). Čísla 4,9 → 44,3 % u modelu se 2 mld. vah, která tu stála dřív, jsou jen z karty modelu, ne z práce. | – |
+| Paměť, která se staví podle výsledku odpovědí | model si sám staví tabulku faktů a učí se nad ní odpovídat na otázky s více kroky; odměna za správnou odpověď zlepšuje i tabulku | [Co-Evolving Structured Knowledge and Reasoning](https://arxiv.org/abs/2608.26386) (COLM 2026). Jistotu jednotlivých záznamů neřeší, ověřování nechává na příště. | – |
+| Stejně velký model bez faktů ve vahách | obecné porozumění zůstane stejné, ne lepší: v pěti zkouškách průměr +0,0 až +0,7 bodu | [Limited Memory Language Models](https://arxiv.org/abs/2505.15962), tabulka 12; modely 124 až 382 mil. vah učené jen na Wikipedii, zkoušky jen 6 až 7 bodů nad hádáním. Oba modely (s pamětí i bez) jsou veřejné. | – |
+| Hodnotitelé se pletou společně | jazykové modely dělají chyby na stejných otázkách: devět hodnotitelů dá informaci asi jako dva nezávislí (jinde deset jako 3,5); shoda proto vypadá jistější, než je. Náprava: malá sada otázek se známou odpovědí, na které se hodnotitelé změří. Opakované dotazy na téhož hodnotitele nejsou nezávislé | [Nine Judges, Two Effective Votes](https://arxiv.org/abs/2605.29800); [Agreement Overstates Evidence](https://arxiv.org/abs/2609.22512); kontrolní otázky: [Dawid a Skene 1979](https://doi.org/10.2307/2346806) | v umělém světě: při společných chybách 9,2 % mylných mezi záznamy „nejspíš pravda“ místo 1,9 % (dokument 15, kap. 4) |
+| Jistota u záznamu paměti | záznam nese pravděpodobnost, která se mění podle dalších pozorování; verdikt ověřovatele zůstává u záznamu | [Belief Memory](https://arxiv.org/abs/2605.05583); [MemGuard](https://arxiv.org/abs/2608.21867); hodnota záznamu jako víra podle souvislostí: [Memory as Belief](https://arxiv.org/abs/2610.25119) | – |
+| Paměť postupů | osvědčený postup se uloží a příště se jen použije; knihovna postupů roste provozem | [Agent Workflow Memory](https://arxiv.org/abs/2409.07429); [Memp](https://arxiv.org/abs/2508.06433); [Voyager](https://arxiv.org/abs/2305.16291) | – |
+| „Spánek“: čerstvá paměť se převádí do vah | model mimo provoz přepočítá nedávný obsah a uloží ho do rychlých vah, nebo ho doučením převede do dlouhodobých | [Do Language Models Need Sleep?](https://arxiv.org/abs/2605.26099); [Language Models Need Sleep](https://arxiv.org/abs/2606.03979). Obě práce jsou nové stavby sítě, ne návod pro hotový model. Návody pro hotový model (noční doučení přídavných matic, opakování proti zapomínání) jsou v dokumentu 16, D9 až D11. | – |
 
 Tyhle díly se dál nezkoumají. Skládají se na sebe; na velikosti Qwenu k tomu je potřeba grafická karta
 (kapitola 8).
+
+Tabulka výše je stav před rešerší z 1. 1. 2027. Rešerše ve čtyřech oblastech přidala přes 50 ověřených dílů
+s čísly a zdroji; jsou v [dokumentu 16](docs/16-plan-stavby.md) a pořadí jejich stavby je v kapitole 5b.
 
 ## 4. Zkoumáme: co je nové
 
@@ -82,11 +113,37 @@ u uložených faktů hledání nenašlo v žádné práci.
 |---|---|---|---|---|
 | **1** | **Jedna naučená adresa pro síť i paměť.** Stejná adresa vybere, kterou část sítě počítat a které záznamy číst. | Adresa do paměti přímo ze sítě (Co-LMLM). Paměť, která ukládá jen rozhodnutí o výběru části sítě ([Routing by Analogy](https://arxiv.org/abs/2601.02144)). | Jedna adresa pro obojí, učená společně; paměť rozdělená podle téhož výběru jako síť. | Proti dvěma odděleným adresám: kolikrát levnější hledání při stejném podílu nalezených faktů. Potřebuje skutečný jazyk. |
 | **2** | **Paměť ve vrstvách jistoty s koeficientem, učená se sítí od začátku.** Síť se sama naučí, kdy věřit paměti a kdy sobě, a ke každé odpovědi dá koeficient. | Fakta v paměti při tréninku (tam se síti zapamatování brání ručně, vynecháním z učení); štítky věrohodnosti a výpočet jistoty při doladění hotového modelu; odmítání odpovědi. Každé zvlášť. | Všechno dohromady a od nuly: tvrdý fakt přebije síť, domněnka jen napoví, koeficient sedí se skutečností, „nevím“ místo vymyšlené odpovědi. Síť si sama rozdělí práci: co je v paměti jistě, to se neučí. | Malá síť učená od nuly na světě faktů. Proti síti bez paměti a proti ručně napsaným pravidlům. Čtyři čísla: správně, špatně, „nevím“, a jak koeficient sedí. |
-| **2b** | **Jistota záznamů se sama učí a paměť roste.** Hodnotitelé (člověk nebo dva jazykové modely) posoudí odpověď a jejich verdikt se vrátí do paměti: koeficient záznamu stoupne nebo klesne, mylný záznam se přepíše, nový správný se přidá. Platí jen pro záznamy s pravděpodobností (vrstvy 2 a 3). Vrstva 1 je zamčená: nemění ji nikdo a dostane se do ní jen to, co ověřil stroj. | Paměť s vrstvami a sílou záznamu ([StageMem](https://arxiv.org/abs/2604.16774)); hodnotitel, po jehož verdiktu se paměť upraví ([Distilling Feedback into Memory-as-a-Tool](https://arxiv.org/abs/2601.05960)); odhad spolehlivosti zdrojů bez hodnotitele ([RA-RAG](https://arxiv.org/abs/2410.22954)). | Smyčka dohromady se sítí, která je od začátku učená koeficient poslouchat: změní se koeficient v paměti a síť se začne chovat jinak bez přeučení. Se zamčenou vrstvou 1. | Život paměti po kolech: správně, špatně a „nevím“ v čase; kolik mylných záznamů hodnotitelé povýší a kolik pravdivých srazí, s jedním a se dvěma hodnotiteli. |
+| **2b** | **Jistota záznamů se sama učí a paměť roste.** Hodnotitelé (člověk nebo dva jazykové modely) posoudí odpověď a jejich verdikt se vrátí do paměti: koeficient záznamu stoupne nebo klesne, mylný záznam se přepíše, nový správný se přidá. Platí jen pro záznamy s pravděpodobností (vrstvy 2 a 3). Vrstva 1 je zamčená: nemění ji nikdo a dostane se do ní jen to, co ověřil stroj. | Paměť s vrstvami a sílou záznamu ([StageMem](https://arxiv.org/abs/2604.16774)); hodnotitel, po jehož verdiktu se paměť upraví ([Distilling Feedback into Memory-as-a-Tool](https://arxiv.org/abs/2601.05960)); odhad spolehlivosti zdrojů bez hodnotitele ([RA-RAG](https://arxiv.org/abs/2410.22954)). Rešerše 1. 1. 2027 (odpoledne) našla víc: záznamy paměti s pravděpodobností, která se mění podle dalších pozorování ([Belief Memory](https://arxiv.org/abs/2605.05583)), a verdikt ověřovatele uložený u záznamu natrvalo ([MemGuard](https://arxiv.org/abs/2608.21867)). **Jistota u záznamu měněná zpětnou vazbou tedy existuje a přebíráme ji.** | Užší, než jsme psali: (a) síť od začátku učená koeficient poslouchat, takže změna v paměti změní její chování bez přeučení; (b) zamčená vrstva 1, která zároveň slouží jako kontrolní otázky pro změření hodnotitelů; (c) co přesně paměť rozšiřuje (naše měření: verdikty skoro ne, dodané opravy ano). | Život paměti po kolech: správně, špatně a „nevím“ v čase; kolik mylných záznamů hodnotitelé povýší a kolik pravdivých srazí, s jedním a se dvěma hodnotiteli. |
+| **4** | **Místo uvolněné od faktů se použije na odvozování.** Stejně velká síť, které paměť vezme fakta, se naučí víc pravidel a líp odvozuje to, co nikdy neviděla. (Otázka oponenta z 1. 1. 2027.) | Modely s fakty v paměti měřily fakta; obecné porozumění jim vyšlo stejné, ne lepší (malé modely, zkoušky těsně nad hádáním). Známo je, že ukládání faktů soutěží s učením pravidel ([Grokked Transformers](https://arxiv.org/abs/2405.15071)) a kolik bitů síť uloží. Přímé měření rešerše nenašla. | Kolikrát větší síť bez paměti je potřeba, aby odvozovala stejně dobře jako síť s pamětí. A jak ten zisk mizí, když je paměť nespolehlivá a síť si fakta ukládá dvojmo. | Svět pravidel (umělý): stejná síť s pamětí a bez ní v několika velikostech; zvlášť se měří fakta a zvlášť odvození na dvojicích, které v učení nebyly. Na skutečném jazyce: dva veřejné modely stejné velikosti, jeden učený s pamětí a druhý bez. |
 | **3** | **Obojí v jednom malém modelu** spolu s hrubými vahami a výběrem části sítě. To je ADN-R. | Jednotlivé díly. | Jestli se zisky násobí, nebo se perou. | Megabajty a výpočet proti obyčejné síti se stejnou kvalitou odpovědí. |
 
-Pořadí práce: nejdřív prvky 2 a 2b, protože jdou měřit hned a bez grafické karty. Prvek 1 potřebuje skutečný
-jazyk. Potom prvek 3 a kombinace.
+### Kde seznam ověřeného končí (rešerše 1. 1. 2027)
+
+Rešerše u každé oblasti vypsala i to, co se nenašlo změřené. Tady jsou ty díry seřazené podle toho, kolik mohou
+přinést. Výzkum se dělá tady, nikde jinde. „Nenašlo se“ neznamená „neexistuje“; před každým pokusem se hledá
+znovu.
+
+| | Otázka, kterou nikdo nezměřil | Co je nejblíž známé | Co by přinesla | Kde se měří |
+|---|---|---|---|---|
+| 1 | **Vrátí paměť modelu v hrubých vahách znalosti, o které zhrubením přišel? O kolik bitů na váhu pak jde jít níž při stejných odpovědích?** (jádro ADN-R, nový prvek 3) | Doloženo je, že zhrubení a zmenšení bere modelu nejdřív uložená fakta a uvažování vydrží líp (dokument 16, B3, B5). Jedna práce to ukazuje pro váhy zhrubené bez učení a říká, že model odpoví, když fakt dostane v textu ([Vaish et al. 2026](https://link.springer.com/article/10.1007/s10791-026-10580-5); viděl jsem jen úryvek z hledání, text je za přihlášením). Jedna práce na 4 bitech, modelech 7 až 8 mld. vah a dvou úlohách ([2406.10251](https://arxiv.org/abs/2406.10251)). Nenašlo se: modely učené se třemi hodnotami vah, skutečná paměť místo podaného odstavce, srovnání při stejné velikosti souboru. 5 hledání. | Kdyby se zisky násobily: jádro 2 až 6× menší (A3) krát váhy asi 2,3× hrubší než 4 bity (B3) je 5 až 14× méně paměti proti převzatému základu ve 4 bitech, a 15 až 54× proti přesnému modelu. **Je to zatím součin cizích čísel, ne výsledek.** | série G2: bez učení, na veřejných modelech se třemi hodnotami vah |
+| 2 | **Celá hromada na jednom modelu s jedním číslem kvality; co se stane, když se jeden díl vyjme** | jen dvojice dílů (dokument 16, díra C-1) | odpověď, jestli se zisky násobí, nebo perou | série G2 |
+| 3 | Uvažuje model zbavený faktů při stejné velikosti líp? (nový prvek 4) | nenašlo se (díra A-2) | pravidlo, kolik vah paměť uvolní na uvažování | běží, série G1b |
+| 4 | Malý model, který ověřenému záznamu uvěří, chybný odmítne a řekne, jak si je jistý (nový prvek 2) | kusy zvlášť a jen od 7 mld. vah (díra A-5) | paměť, které se dá věřit, i u malého modelu | běží, série G1 |
+| 5 | Nahradí malý model s rostoucí pamětí časem větší model? Křivka v čase na pevné sadě otázek. | postupy od silnějšího učitele zvednou slabší model o 4,5 až 18,8 bodu (D2); křivka v čase existuje jen jinde: třídění, úlohy s výběrem, počty s modelem ve službě (volání velkého modelu 59 → 31 %). Pro otevřené otázky a malý model do 8 mld. vah se nenašla (7 hledání; dokument 16, D16 až D20 a díry D-3, D-6, D-8). | samozdokonalování jako přímá úspora: velký model je potřeba čím dál méně | série G4 |
+| 6 | Jedna adresa pro paměť i pro výběr části sítě (nový prvek 1) | adresa z vnitřního stavu sítě (A14); díra A-7 | hledání i výběr výpočtu jedním krokem | série G5 |
+| 7 | Zamčená, strojem ověřená vrstva paměti jako kontrolní otázky na hodnotitele (zúžený prvek 2b) | kusy zvlášť (díra D-1) | hodnotitelé se měří bez člověka | série G4 |
+| 8 | Tři hodnoty vah u směsi odborníků: málo počítaných vah a zároveň málo bitů | hrubé váhy bez učení u největší směsi (díra B-5) | paměť i výpočet zároveň | po sérii G3 |
+| 9 | Kdy se vyplatí, aby malý model přemýšlel déle, místo většího modelu, mimo matematiku a programy | jen matematika a programy (díra C-3) | pravidlo čas za velikost | po sérii G2 |
+| 10 | **Pyramida učená v jedné síti: lehké otázky vyřídí vnořená malá část, těžké celek. Kolik výpočtu to ušetří při kvalitě celku?** (návrh majitele v naučené podobě) | vnořená rodina 0,5 / 1,5 / 3 mld. vah dorovná modely učené zvlášť (E1); malá část sama je o 5 až 10 bodů slabší; předání nikdo nezměřil (díra E-4) | pyramida jako úspora výpočtu beze ztráty; potom totéž ve 4 bitech | série G7 |
+| 11 | **Řešitel s malým učeným hodnotitelem proti jednomu většímu modelu stejné celkové velikosti; jak často hodnotitel přijme chybu vlastního řešitele** (návrh majitele v naučené podobě) | učený hodnotitel zvedá přesnost a šetří výpočet (E6); srovnání se stejně velkým jedním modelem chybí (díry E-6, E-7) | odborník a hodnotitel jako náhrada většího modelu | série G8 |
+| 12 | Dvě sítě učené tak, aby se doplňovaly (druhá se učí na chybách první a je trestána za stejné chyby), proti jedné síti stejné velikosti | +0,1 až +0,5 bodu u doučených modelů (E10); překryv chyb nikdo neuvádí (díra E-1) | hemisféry jako dvě sítě | série G9 |
+
+Pořadí práce po rešerši: běžící série G1 a G1b se dokončí. Potom série G2: hromada z převzatých dílů a na ní
+otázky 1 a 2. Potom jádro učené v hrubých vahách s pamětí (G3), samozdokonalování na skutečných otázkách (G4),
+jedna adresa (G5).
+
+Umělý svět ukáže jen, jak se síť s pamětí učí. Násobek úspory v něm určuje to, kolik je ve světě faktů a kolik
+pravidel, tedy my. Číslo pro skutečné modely dá jen měření na skutečném jazyce.
 
 K tomu později: **zapisovatel**, který do nejspodnější vrstvy paměti pouští jen to, co ověří stroj, takže se paměť
 plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidávají postupně.
@@ -118,6 +175,85 @@ plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidáv
    ODPOVĚĎ + koeficient jistoty    „NEVÍM“
 ```
 
+## 5a. Samozdokonalování (požadavek majitele, 1. 1. 2027)
+
+Až se bude systém stavět, je tohle nejdůležitější: **systém se musí zlepšovat sám, provozem, bez toho, aby ho
+někdo ručně přeučoval.** Každá část stavby se proto posuzuje i podle toho, jestli se umí zlepšovat sama.
+
+Co se má zlepšovat samo a čím:
+
+| Co | Čím | Stav |
+|---|---|---|
+| Paměť faktů | verdikty hodnotitelů zvyšují a snižují jistotu záznamů, mylné se přepíšou, nové přibudou | prvek 2b, měřeno v dokumentu 15, kap. 4: samotné verdikty přidají jen 6,5 bodu správných odpovědí; když hodnotitel k polovině chyb dodá správnou odpověď, je to 52 → 92 %. **Paměť roste z dodaných oprav, ne z verdiktů.** |
+| Nejjistější vrstva paměti | zapisovatel do ní pouští jen to, co ověří stroj (výpočet, Lean, simulace) | navrženo, neměřeno |
+| Paměť postupů | postup, který se stokrát osvědčil, se uloží a příště se jen použije (návrh oponenta) | existuje a přebíráme (dokument 16, D2): postupy ověřené spuštěním, verze a stupně zralosti, postupy od silnějšího učitele. Stupně jistoty u postupů tedy už částečně existují; nové by bylo jen zamčené nejvyšší patro. |
+| Síť sama | pravidelné doučení z toho, co prošlo ověřením; ve „spánku“, ne za provozu | existuje a přebíráme (dokument 16, D9 až D11): noční doučení přídavných matic u modelu se 7 mld. vah, opakování proti zapomínání, původní data se nezahazují. Nikdo to neměřil přes mnoho kol s bránou a návratem (díra D-4). |
+| Adresa a výběr části sítě | učí se z toho, které záznamy a části sítě vedly ke správné odpovědi | nový prvek 1 |
+
+Jak se pozná, že to funguje: stejná sada zkušebních otázek, které systém nikdy nedostal k učení, se měří
+v čase. Podíl správných odpovědí musí růst a podíl špatných klesat jen z provozu.
+
+Pojistky, bez kterých se samozdokonalování nesmí pustit:
+
+1. Do paměti i do sítě se dostane jen to, co prošlo ověřením. Vrstvu 1 nemění nikdo.
+2. Každá změna se před přijetím změří na zkušební sadě. Když zhorší, vrátí se zpět.
+3. Hodnotitelé se pletou na stejných otázkách. Počítá se s tím, že se jejich chyba může potvrdit několikrát
+   (posudek oponenta z 1. 1. 2027; potvrzeno cizím měřením i naším). Spolehlivost hodnotitelů se proto
+   nepředpokládá, ale měří na kontrolních otázkách se známou odpovědí. Jistotu záznamu smí zvednout jen nezávislý
+   zdroj (jiný hodnotitel, nástroj, člověk), ne opakování téhož.
+4. Systém potřebuje zdroj opravených odpovědí (nástroj, výpočet, vyhledání, člověk). Bez něj se paměť čistí, ale
+   neroste.
+5. Změny sítě schvaluje člověk, dokud měření neukáže, že jsou bezpečné.
+
+Z rešerše 1. 1. 2027 přebíráme navíc (dokument 16, oblast D):
+
+6. Přijímací bránu systém nevidí a nemůže změnit: pevná skrytá sada, odpověď jen ano nebo ne (D3).
+7. Návrat znamená obnovit uloženou starou verzi, ne ji vytvořit znovu (D3).
+8. Hodnotitel nejdřív odpoví sám, teprve potom porovnává; chybných pochval pak ubude z 72 % na 1 % (D5).
+9. Původní data se nikdy nezahazují; vlastní výstupy se k nim jen přidávají (D11).
+10. Systém se neučí proti hodnotiteli, který nezná správnou odpověď, a na vlastních výstupech bez vnější kontroly
+    (slepé cesty D1 a D4).
+
+## 5b. Plán stavby: ověřené díly, které se rovnou staví (majitel, 1. 1. 2027)
+
+Sem patří každý díl, který už někdo ověřil na skutečných modelech a který šetří (paměť, výpočet, počet vah,
+cenu) při stejné nebo lepší kvalitě. Takový díl se neměří znovu, rovnou se zařadí do stavby. Kdykoli rešerše
+najde další, zapíše se sem hned.
+
+Rešerše 1. 1. 2027 prošla čtyři oblasti a vypsala přes 50 ověřených dílů: co přesně je změřeno, kým, na jak
+velkém modelu a co je veřejně k dispozici. Celý výpis se zdroji je v
+[dokumentu 16](docs/16-plan-stavby.md); písmeno a číslo v tabulce (A3, B1…) je řádek v něm. Čísla jsou tvrzení
+autorů, pokud není psáno „zopakováno“.
+
+### Hromada: vrstvy, které se skládají na sebe
+
+| Vrstva | Co do ní patří | Co je ověřeno | Chce to učení? | Stav u nás |
+|---|---|---|---|---|
+| 1. Základní model | největší model, který se vejde, v hrubých vahách (B1, B2, B4); nejlépe směs odborníků, ze které se počítá jen část (B9, C1) | 4 bity drží asi 99 % kvality u modelů od 8 mld. vah (zopakováno čtyřmi skupinami): paměť 3,5 až 4×. Větší model v hrubých vahách překoná menší v přesných (čtyři práce a náš deník). Směs odborníků: výpočet 3 až 5×. | ne, váhy jsou hotové | postavit v sérii G2 |
+| 2. Obsluha | společné zpracování dotazů (C3), schovaný začátek zadání (C4), psaní napřed malým pomocníkem (C5), hrubší pracovní paměť (C9) | všechno beze ztráty kvality; 2 až 4× víc odpovědí za stejný čas, jednomu uživateli 1,2 až 2× rychleji (nezávislé měření) | ne | postavit v sérii G2 |
+| 3. Znalosti v paměti místo ve vahách | paměť a vyhledávač (A2, A11); model hledá, jen když potřebuje (A8); nová fakta jdou do paměti, ne do vah (A6); nalezený text se zhustí (A7) | paměť zvedá u modelů 8 až 70 mld. vah i obecné zkoušky (o 10 až 33 %); model se 7 mld. vah s pamětí překoná ve faktech model s 13 mld. | paměť ne; A7 a A8 ano | paměť s adresou máme ze série G1; rozšířit v G2 |
+| 4. Čtení paměti naučené | model doučený odpovídat z dodaného textu (A1, A3), věrně a s „nevím“ (A9), odolně proti chybnému záznamu (A10) | jádro s 1,7 mld. vah dorovná obecné modely 2 až 6× větší; model s 8 mld. vah dorovná velkou službu z roku 2024 | ano, nebo vzít hotové veřejné modely | hotové modely vzít v G2; vlastní doučení běží v G1 |
+| 5. Přemýšlení jen tam, kde se vyplatí | konec přemýšlení, když se odpověď ustálí (C7); kontrolor u úloh, které jdou ověřit (C6, D4); přemýšlení předem (C8) | 1,7 až 3,7× méně psaných slov v mezích šumu; asi 5× méně výpočtu při odpovědi | C7 jde bez učení | po G2 |
+| 6. Samozdokonalování | nejdřív měření a brána (D13, D3, D5); potom paměť zkušeností s pravděpodobností a ověřovatelem (D1, D6, D14); paměť postupů od silnějšího učitele (D2); nakonec noční převod do vah s pojistkami (D9, D10, D11) | paměť zkušeností: asi +8 bodů úspěšnosti bez změny vah; postupy od učitele zvednou slabší model o 4,5 až 18,8 bodu; noční doučení udrží 80 % sděleného | paměť ne; převod do vah ano | série G4; pojistky jsou v kapitole 5a |
+| 7. Největší model na malém serveru | směs odborníků se 671 mld. vah: odborníci leží v obyčejné paměti počítače, zbytek na dvou herních kartách (C2) | 21,5 slova za sekundu v původní přesnosti, beze ztráty | ne | mimo první rozpočet (chce stroj s 1,15 TB paměti); ověřená cesta pro hotový systém |
+| 8. Pyramida a hodnotitel učené se sítí (návrhy majitele v naučené podobě) | menší model jako část většího (E1, E2); směs odborníků s proměnným počtem odborníků (E3); hodnotitel učený společně s řešitelem, který při učení vidí správná řešení (E6) | vnořená rodina: uložených vah 1,6× méně a každá velikost do 0,5 bodu od modelu učeného zvlášť; vnoření + směs odborníků + 4 bity na 30 mld. vah: paměť 3,1× při 97,8 % přesnosti; model s 8 mld. vah a učeným hodnotitelem překoná na těžké vědě model asi 30× větší | ano (hotové veřejné váhy existují pro E1 a E2) | E1 se použije v sérii G7 (veřejné váhy); E6 v sérii G8 |
+
+**Co ve stavbě není a proč** (ověřené slepé cesty, podrobně v dokumentu 16): přepínání mezi malým a velkým
+modelem (kvalitu velkého neudrží), vypínání částí hotové sítě a přeskakování vrstev bez učení, prořezání vah
+(jeho chyby se s hrubými vahami sčítají), doučování faktů do vah, opakované doučování na vlastních výstupech,
+hodnotitel bez známé odpovědi jako učitel.
+
+**Kolik to dává dohromady, poctivě.** Ověřené je dnes tohle: model třídy 27 až 35 mld. vah běží na jedné kartě
+s 24 GB při asi 99 % kvality přesného modelu, a u směsi odborníků se z něj na každé slovo počítá asi desetina.
+To je převzatý základ, ne náš výsledek. Jestli se zisky jednotlivých vrstev násobí, nezměřil nikdo: celou
+hromadu na jednom modelu s jedním číslem kvality rešerše nenašla. Řádové zmenšení nad tento základ musí přinést
+výzkum (kapitola 4).
+
+**Jak se stavba zkouší (majitel, 1. 1. 2027).** Ověřené díly se nezkoušejí každý zvlášť. Postaví se celá hromada
+naráz na skutečném modelu a změří se proti obyčejnému modelu (kvalita odpovědí, megabajty, rychlost). Potom se
+vždy jeden díl vyjme a měří se znovu: tak je vidět, jestli se zisky násobí, nebo se díly perou. Teprve na tuhle
+hromadu se přidávají naše nové prvky (kapitola 4), zase po jednom.
+
 ## 6. Co je změřeno
 
 Měření na hotových veřejných modelech jsou v [docs/14-adn-r-stavba-denik.md](docs/14-adn-r-stavba-denik.md)
@@ -127,8 +263,31 @@ v [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md). Stránka s
 
 ## 7. Ověřené slepé cesty (zavřeno)
 
-Zavřená je vždy jen konfigurace ve třetím sloupci. Sem patří i to, co vyvrátil někdo jiný; zatím jsou tu cesty
-zavřené vlastním měřením.
+Zavřená je vždy jen konfigurace ve třetím sloupci. V tabulce jsou cesty zavřené vlastním měřením. Cesty, které
+vyvrátil někdo jiný (rešerše 1. 1. 2027, 53 položek s konfigurací a zdrojem), jsou v
+[dokumentu 16](docs/16-plan-stavby.md) u každé oblasti. Nejdůležitější z nich: obyčejné zaokrouhlení na 2 bity
+bez učení; prořezání vah jako cesta beze ztráty; přepínání mezi dvěma modely; vypínání částí hotové sítě;
+doučování faktů do vah; opakované doučování na vlastních výstupech; učení proti hodnotiteli, který nezná správnou
+odpověď; pokyn v zadání jako náhrada naučené důvěry a naučeného „nevím“.
+
+**Oprava výkladu (majitel, 1. 1. 2027).** Prvních pět řádků tabulky a řádek o smyčce se zkoušely na hotových
+modelech, bez společného učení, protože nebyla grafická karta. Nejsou to zkoušky majitelových návrhů: ty byly
+vždy myšlené jako učené při tréninku (pravidlo 12). Zavřená je jen podoba „přidáno na hotový model“. Kde stojí
+naučená podoba každého návrhu:
+
+| Návrh majitele v podobě, jak byl myšlen (učený se sítí) | Stav |
+|---|---|
+| Šachovnice: váhy s málo hodnotami učené při tréninku | ověřené jinde a převzaté: model se třemi hodnotami váhy je 7,5× menší (tvrdí výrobce; dokument 16, oblast B). Kontrola těch čísel a otázka „co s pamětí“: série G2. Vlastní učení: série G3. |
+| Výběr části sítě podle otázky; skupiny vah pro obory | ověřené jinde a převzaté: směs odborníků učená od začátku, počítá se pětina vah (dokument 16, C1 a B9) |
+| Paměť, se kterou se síť učí | ověřené jinde u 382 mil. vah (přesnost faktů jako model s 18× více vahami; A5). Naše měření: vložený odstavec 31,6 %, po doučení s pamětí 57 až 58 % (série G1). Od 1 mld. vah od nuly neměřeno (díra A-1). |
+| Vrstvy jistoty v paměti, zamčená vrstva | nové, učené: 93 % proti 45 % (série G1, předběžně) |
+| Pyramida malý → velký učená společně | **ověřené jinde a převzaté** (dokument 16, E1 až E5): menší model jako část většího, učené společně, dorovná model učený zvlášť; uložených vah 1,6× méně; s odborníky a 4 bity paměť 3,1×. Vnořená malá část sama je o 5 až 10 bodů slabší. **Nezměřeno:** lehké otázky malá část, těžké celek, při kvalitě celku (díra E-4) → série G7. Malý model, který se za provozu učí od velkého: série G4. |
+| Dvě hemisféry učené společně | podoba „síť a paměť“ je nový prvek 2 a 4 (běží). Podoba „dvě sítě“: zatím bez výhody proti jedné síti stejné velikosti (+0,1 až +0,5 bodu u 14 mld. vah; u malých sítí prohra; dokument 16, E10 a slepé cesty E1 až E4). Otevřená páka: učit je tak, aby se lišily (+11,5 bodu na jedné úloze; o 14,6 % méně vymyšlených odpovědí u větví v jedné síti, E8). **Nezměřeno:** síť na znalosti a síť na uvažování s rozděleným cílem (díra E-2) → to je prvek 4; dvojče učené na chybách prvního s překryvem chyb (díra E-1) → série G9. |
+| Odborníci a hodnotitelé učení společně | **ověřené jinde a převzaté** (dokument 16, E6, E7): hodnotitel učený s řešitelem zachytí jeho chyby (přesnost asi 50 → 80 %), když při učení vidí správná řešení; model s 8 mld. vah s ním překoná na těžké vědě model asi 30× větší. Meze platí i při učení: bez správných odpovědí se dlouhé učení zhroutí (E8); jen verdikty pomohou okrajově (E11). **Nezměřeno:** řešitel s malým učeným hodnotitelem proti jednomu většímu modelu stejné celkové velikosti (díry E-6, E-7) → série G8. |
+
+Co platí i pro naučenou podobu (měřeno s učením): mylné domněnce v paměti síť uvěří (umělý svět: vždy; skutečné
+otázky po doučení: brání se jen o 10 bodů líp než kontrola). Kola R01–R16 se učila, ale na sítích s desítkami
+tisíc vah a na bajtových tabulkách; o jazykových modelech neříkají nic a nápady nezavírají.
 
 | Co | Proč je zavřeno | V jaké konfiguraci padlo | Co zavřené není |
 |---|---|---|---|
@@ -153,11 +312,16 @@ nejde doučit Qwen.
 
 | | Co | Druh | Stav |
 |---|---|---|---|
-| G1 | Qwen doučený s pamětí ve vrstvách jistoty a s koeficientem, na skutečných otázkách; k tomu převzatý základ (paměť s adresou, hrubé váhy) | nový prvek 2 | připraveno: [gpu/](gpu/), meze v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 5 |
-| G2 | Zpětná vazba hodnotitelů do paměti na skutečných otázkách | nový prvek 2b | po G1 |
-| G3 | Jedna adresa pro síť i paměť | nový prvek 1 | po G1 |
-| G4 | Hrubé váhy učené při doučení (4 bity, potom méně) | převzato, jen provést | po G1 |
-| G5 | Všechno dohromady v jednom modelu | nový prvek 3 | po G2 až G4 |
+| G1 | Qwen doučený s pamětí ve vrstvách jistoty a s koeficientem, na skutečných otázkách | nový prvek 2 (díra A-5) | běží na kartě od 1. 1. 2027; meze v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 5 |
+| G1b | Svět pravidel v několika velikostech sítě a na třech losováních; dva veřejné modely stejné velikosti, jeden s pamětí a druhý bez, doučené na skládání faktů; naše dvě sítě ze světa faktů na třech pořadích učení | nový prvek 4 (díra A-2) | běží na druhé kartě od 1. 1. 2027 ([run2.sh](gpu/run2.sh)). Řada síly rušení paměti byla stažena: je známá z cizích měření. **Průběžně (první ze tří losování světa pravidel):** síť s pamětí odvodí na neviděných dvojicích 94 až 100 % při 0,37 až 1,33 MB, síť bez paměti 9 až 15 %; skládání dvou pravidel zatím nevychází (7 až 44 %, mez 50 %). Podrobně dokument 15, kap. 6. |
+| G2 | **Hromada z převzatých dílů** na veřejných modelech, bez učení: neupravený Qwen3 (0,6 až 8 mld. vah), veřejný model se třemi hodnotami váhy stejné velikosti, malý čtenář učený na dodaný text; každý bez paměti a s pamětí. Jedno číslo kvality a megabajty pro všechny řádky, potom vždy jeden díl vyjmout. Na ní otázka 1 z kapitoly 4: vrátí paměť modelu se třemi hodnotami váhy znalosti, o které přišel? | převzatá stavba; nové jsou otázky 1 a 2 z kapitoly 4 | připraveno a vyzkoušeno v malém ([run3.sh](gpu/run3.sh)); meze M1–M6 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 7. První stroj přišel s vadnou kartou a byl smazán (1. 1. 2027); série běží znovu od 15:45 UTC na kartě A40 |
+| G3 | Jádro na uvažování učené v hrubých vahách spolu s pamětí | nový prvek 3 | po G2 |
+| G4 | **Potřebuje malý model s rostoucí pamětí větší model čím dál méně?** Předzkouška bez učení (pravidlo 12): dva proudy skutečných otázek (dotazy z vyhledávače 50 tisíc, kvízové otázky 88 tisíc); paměť po N otázkách drží prvních N s odpověďmi; větší model Qwen3 se 14,8 mld. vah, studenti Qwen3 0,6 / 1,7 / 4 mld. vah přesní a se třemi hodnotami váhy. Při šesti velikostech paměti: kolik otázek si malý model vezme sám při stejné kvalitě celku. Čtyři varianty podle toho, co paměť drží: vlastní odpovědi potvrzené hodnotitelem (jen verdikt); odpovědi většího modelu (oprava); jen potvrzené odpovědi většího modelu (vrstva jistoty); správné odpovědi (strop). Kontroly: náhodné záznamy, nejbližší uložená odpověď doslova. Brána se volí s pamětí na zvláštních otázkách. Učený tvar (čtenář doučený na paměť) následuje jako G4b. | nový prvek 2b a otázky 5 a 7 z kapitoly 4; díry D-2, D-3, D-6, D-8 | připraveno a vyzkoušeno v malém ([run4.sh](gpu/run4.sh)); meze S1–S5 zapsané před prvním během v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 8; pouští se na dvou kartách zároveň (každý proud na své) |
+| G5 | Jedna adresa pro síť i paměť | nový prvek 1 | po G3 |
+| G7 | **Pyramida učená v jedné síti** (veřejná vnořená rodina 0,5 / 1,5 / 3 mld. vah): malá hlavička nad stavem nejmenší části rozhodne „stačí“ nebo „dopočítat zbytek“. Měří se podíl otázek a slov vyřízených malou částí při přesnosti celku (do 0,5 bodu); potom totéž ve 4 bitech. Kontroly: celek sám, stejná hlavička na dvou nezávislých modelech, práh bez učení (naše dřívější podoba), náhodné předání, dokonalé předání. | otázka 10 z kapitoly 4 | připravit po G4 |
+| G8 | **Řešitel s malým učeným hodnotitelem** (Qwen3 se 4 mld. vah + hodnotitel s 1,7 mld., který při učení vidí vzorová řešení) proti jednomu Qwen3 s 8 mld. vah při stejném výpočtu. Měří se, jak často hodnotitel přijme chybu řešitele před učením a po něm. | otázka 11 z kapitoly 4 | připravit po G7 |
+| G9 | **Dvojče učené na chybách prvního** (dva Qwen3 s 0,6 mld. vah, druhý čte stav prvního a je trestán za stejné chyby) proti jednomu Qwen3 s 1,7 mld. vah; překryv chyb. | otázka 12 z kapitoly 4 | po G8 |
+| G6 | **Celek:** všechno, co v sériích G1 až G9 obstálo, naskládané na převzatou hromadu v jednom modelu. Jedno číslo kvality a megabajty proti neupravenému modelu; potom se vždy jeden díl vyjme, aby bylo vidět, jestli se zisky násobí, nebo perou. | ověření celku (majitel, 1. 1. 2027) | po G3 až G9 |
 
 První rozpočet majitele je 1000 Kč. Série G1 má čas učení omezený skriptem na nejvýš 11 hodin jedné karty s 24 GB;
 vyhodnocení omezené není (odhad 2 až 4 hodiny). Po sérii se podle mezí rozhodne, jestli pokračovat.
@@ -178,6 +342,7 @@ Ověřené údaje k velikosti karty a ceně:
 |---|---|
 | [docs/14-adn-r-stavba-denik.md](docs/14-adn-r-stavba-denik.md) | měření na hotových modelech, oponentura a opravy |
 | [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md) | pokusy s novými prvky a jejich výsledky |
+| [docs/16-plan-stavby.md](docs/16-plan-stavby.md) | plán stavby: ověřené díly ve čtyřech oblastech, slepé cesty ověřené jinými, díry |
 | [experiments/stavba/](experiments/stavba/) | skripty a tabulky k deníku 14 |
 | [experiments/vetev/](experiments/vetev/) | skripty a tabulky k dokumentu 15 |
 | [gpu/](gpu/) | pokusy na grafické kartě, spuštění jedním příkazem |

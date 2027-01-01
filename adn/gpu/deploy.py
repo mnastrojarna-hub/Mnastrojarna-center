@@ -9,6 +9,8 @@
     python adn/gpu/deploy.py watch [minutes=100]   copies every 10 minutes; ends when a step finished or the series ended
     python adn/gpu/deploy.py export FOLDER         puts the copied results into a folder of the repository
     python adn/gpu/deploy.py extend hours=6        moves the time of the automatic stop
+    python adn/gpu/deploy.py restart [commit=...]  stops the series in the machine and starts it again from another
+                                                   commit; finished runs are kept and skipped, a stopped run continues
     python adn/gpu/deploy.py down yes              copies the results, then deletes the machine for good
 
 The state (which machine, what was already copied) is kept in the folder named by G1_STATE (default ./g1_state).
@@ -20,16 +22,47 @@ stops the machine by itself when it is done and the results were copied, and not
 import base64, gzip, json, os, subprocess, sys, time, urllib.error, urllib.request, uuid
 
 API = os.environ.get("G1_API", "https://api.runpod.io/v2")      # G1_API: a stand-in for tests
-NAME = "adn-g1"
+SERIES = os.environ.get("G1_SERIES", "g1")          # g1: the first series; g1b: the toy worlds in depth and the two public models;
+                                                    # g2: the heap of adopted parts on public models (nothing is trained)
+                                                    # g4: a small model whose memory grows in use, against a larger model
+NAME = "adn-" + SERIES
+# what a series downloads from the repository (the first file is the script that is started) and which results are copied
+PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
+        "g1b": (["adn/gpu/run2.sh", "adn/gpu/twins.py", "adn/experiments/vetev/world.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out w1/*.json w2/*.json"),
+        "g2": (["adn/gpu/run3.sh", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g2_*.json g2*.csv *.log"),
+        "g4": (["adn/gpu/run4.sh", "adn/gpu/g4.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g4_*.json g4data.json g4*.csv *.log")}
+# the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion
+# (run3.sh reads which part it is from the name of its results folder)
+PLAN["g2a"] = PLAN["g2b"] = PLAN["g2"]
+# the first series on several machines: one long run each (run.sh reads which from the name of its results folder)
+PLAN["g1c3t"] = PLAN["g1c3m"] = PLAN["g1c7t"] = PLAN["g1c7m"] = PLAN["g1"]
+# the second series on several machines: g1bh2, g1bh3, g1bh4 run the two public models on questions of 2, 3, 4 steps,
+# g1bf the world of facts (run2.sh reads which part it is from the name of its results folder)
+PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
+PLAN["g4a"] = PLAN["g4b"] = PLAN["g4"]          # the fourth series on two machines: one stream of questions each (run4.sh reads it the same way)
+FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
-WORK = "/workspace/g1"
+WORK, LOG = "/workspace/" + SERIES, f"/workspace/{SERIES}.out"
 PREFER = ["RTX 4090", "RTX 5090", "L40S", "RTX 6000 Ada", "RTX A6000", "A40", "RTX 3090", "RTX A5000"]   # 24 GB or more
 # exact names from the provider's list of cards (docs.runpod.io/references/gpu-types), for a key that may not read the catalogue
 KNOWN = [("NVIDIA GeForce RTX 4090", 24), ("NVIDIA GeForce RTX 5090", 32), ("NVIDIA L40S", 48), ("NVIDIA RTX 6000 Ada Generation", 48),
          ("NVIDIA RTX A6000", 48), ("NVIDIA A40", 48), ("NVIDIA GeForce RTX 3090", 24), ("NVIDIA RTX A5000", 24)]
-STATE = os.environ.get("G1_STATE", "g1_state")
+STATE = os.environ.get("G1_STATE", f"{SERIES}_state")
 LEASE = 1.0         # hours: the automatic stop set at creation, replaced by the full time once the series runs
+# asked in the machine before anything is started there: can the computation use the card?  A host with a broken driver
+# shows the card to nvidia-smi and not to the computation (seen on 1. 1. 2027).  G1_CARD: a stand-in for tests
+CARD = os.environ.get("G1_CARD", """python3 -c 'import torch; torch.zeros(1).cuda(); print("card usable")'""")
+# the question is started detached and its answer read afterwards: one call into the machine may last 25 seconds at most,
+# and the first start of the computation's library on a cold machine can take longer
+ASK_CARD = f"""
+mkdir -p /workspace && cat > /workspace/card_check.sh <<'EOS'
+{CARD}
+echo "check ended"
+EOS
+nohup setsid bash /workspace/card_check.sh > /workspace/card.check 2>&1 < /dev/null &
+echo asked
+"""
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
 
@@ -151,11 +184,11 @@ STARTER = r"""
 set -u
 mkdir -p %(work)s /workspace/code && cd /workspace/code
 get() { if command -v curl > /dev/null; then curl -fsSL --retry 5 -o "$2" "$1"; else python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" "$1" "$2"; fi; }
-for f in g1.py run.sh; do get https://raw.githubusercontent.com/%(repo)s/%(commit)s/adn/gpu/$f $f || exit 1; done
-echo "code at commit %(commit)s: $(sha256sum g1.py run.sh | cut -c1-16 | tr '\n' ' ')"
+for f in %(files)s; do get https://raw.githubusercontent.com/%(repo)s/%(commit)s/$f $(basename $f) || exit 1; done
+echo "code at commit %(commit)s: $(sha256sum %(names)s | cut -c1-16 | tr '\n' ' ')"
 cat > /workspace/code/whole.sh <<'EOS'
 #!/bin/bash
-bash /workspace/code/run.sh %(work)s; echo "run.sh ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
+bash /workspace/code/%(script)s %(work)s; echo "%(script)s ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
 for i in $(seq 1 540); do [ -f %(work)s/picked_up ] && break; sleep 10; done
 echo "stopping this machine (results copied: $([ -f %(work)s/picked_up ] && echo yes || echo no))"
 if command -v curl > /dev/null; then
@@ -165,9 +198,40 @@ else
   python3 -c "import os, urllib.request as u; print(u.urlopen(u.Request('https://api.runpod.io/v2/pods/' + os.environ['RUNPOD_POD_ID'] + '/action', data=b'{\"action\":\"stop\"}', headers={'Authorization': 'Bearer ' + os.environ['RUNPOD_API_KEY'], 'Content-Type': 'application/json'}), timeout=60).read()[:300])"
 fi
 EOS
-nohup setsid bash /workspace/code/whole.sh > /workspace/g1.out 2>&1 < /dev/null &
+nohup setsid bash /workspace/code/whole.sh > %(log)s 2>&1 < /dev/null &
 echo started
 """
+
+
+def pinned(commit):
+    """The machine takes the code from GitHub at exactly this commit: every file must be there."""
+    commit = commit or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    for f in FILES:
+        try: urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/{f}", timeout=30)
+        except urllib.error.HTTPError as e: raise SystemExit(f"{f} at commit {commit[:8]} is not on GitHub ({e.code}) - push first")
+    return commit
+
+
+def starter(commit):
+    return STARTER % dict(work=WORK, repo=REPO, commit=commit, log=LOG, files=" ".join(FILES), names=" ".join(os.path.basename(f) for f in FILES), script=os.path.basename(FILES[0]))
+
+
+# the patterns are written so that they do not match the shell that carries them
+HALT = r"""
+pkill -f '[w]hole\.sh'; sleep 1; pkill -f '[/]workspace/code/'; sleep 3
+echo "processes of the series left: $(pgrep -fc '[/]workspace/code/')"
+"""
+
+
+def restart(args):
+    """Stops the series in the machine and starts it again from another commit.  Nothing is deleted: a finished run
+    is skipped by the series, a stopped run continues from its last saved state."""
+    o = options(args, commit=None); state = load(); pod = machine(state); commit = pinned(o["commit"])
+    print(run(pod, HALT, must=False).strip())
+    run(pod, f"rm -f {WORK}/series.ended {WORK}/picked_up; [ -f {LOG} ] && mv {LOG} {LOG}.$(date +%s); true")
+    print(run(pod, starter(commit), seconds=25).strip())
+    state.update(commit=commit, restarted=stamp(0)); save(state)
+    print(f"the series was started again from commit {commit[:8]}; the time of the automatic stop did not change ({state.get('stop_at')})")
 
 
 def up(args):
@@ -175,9 +239,7 @@ def up(args):
     state = load()
     have = pods()
     if have: raise SystemExit(f"a machine named {NAME} already exists: {have[0]['id']} ({have[0]['status']}). Use status, or down yes.")
-    commit = o["commit"] or subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    if urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/adn/gpu/g1.py", timeout=30).status != 200:
-        raise SystemExit("the commit is not on GitHub yet - push first")
+    commit = pinned(o["commit"])
     money = balance()
     missing = [m for m in probe() if m != "read the catalogue of cards"]
     if missing: raise SystemExit(f"the key lacks the right to: {', '.join(missing)}. Nothing was created. A key with all permissions is needed.")
@@ -205,7 +267,7 @@ def up(args):
         call("DELETE", f"/pods/{made['id']}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state)
     if not pod: raise SystemExit("no machine could be created")
     print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
-    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
+    print(run(pod, starter(commit), seconds=25).strip())
     state["started"] = stamp(0); save(state)
     # the series runs: the lease is replaced by the full time
     status, d = call("PATCH", f"/pods/{pod}", {"stopAt": stamp(o["hours"])}, ok=None)
@@ -217,7 +279,7 @@ def up(args):
 
 
 def ready(pod, wait=1500):
-    """Waits until the machine runs and takes commands.  Returns None when it does, otherwise the reason."""
+    """Waits until the machine runs, takes commands and its card can be used.  Returns None when so, otherwise the reason."""
     began = time.time()
     while True:
         _, p = call("GET", f"/pods/{pod}")
@@ -228,15 +290,22 @@ def ready(pod, wait=1500):
     print(f"running after {int(time.time() - began)} s")
     for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
-        if status == 200 and "ready" in (r.get("stdout") or ""): return None
+        if status == 200 and "ready" in (r.get("stdout") or ""):
+            run(pod, ASK_CARD, must=False); seen = ""
+            for check in range(16):     # about two and a half minutes at most
+                time.sleep(1 if os.environ.get("G1_FAST") else 3 if check == 0 else 10)
+                seen = run(pod, "cat /workspace/card.check 2>/dev/null; true", must=False).strip()
+                if "card usable" in seen: return None
+                if "check ended" in seen: break
+            return f"the computation cannot use its card: {seen.replace('check ended', '').strip()[-200:] or 'no answer'}"
         time.sleep(1 if os.environ.get("G1_FAST") else 15)
     return f"commands cannot be run in it (last answer {status}: {json.dumps(r)[:200]})"
 
 
 LOOK = rf"""
-cd {WORK} 2>/dev/null || {{ echo "no results folder yet"; tail -5 /workspace/g1.out; exit 0; }}
+cd {WORK} 2>/dev/null || {{ echo "no results folder yet"; tail -5 {LOG}; exit 0; }}
 echo "== done: $(ls *.done 2>/dev/null | sed 's/.done//' | tr '\n' ' ')"
-echo "== main log:"; tail -n 12 /workspace/g1.out
+echo "== main log:"; tail -n 12 {LOG}
 now=$(ls -t *.log 2>/dev/null | head -1); [ -n "$now" ] && {{ echo "== $now:"; tail -n 3 "$now" | cut -c1-300; }}
 echo "== card: $(nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader)"
 echo "== disk: $(df -h /workspace | tail -1)"
@@ -253,6 +322,17 @@ def status(args):
     if p["status"] == "RUNNING": print(run(pod, LOOK, must=False).strip())
 
 
+def peek(args):
+    """Reads only: the last lines of files in the results folder, e.g. `peek 'w2/*.out' lines=2`, with the count of processors and the load."""
+    pattern = next((a for a in args if "=" not in a), "*.out"); o = options([a for a in args if "=" in a], lines=2)
+    if any(ch not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_*?./-" for ch in pattern) or ".." in pattern or pattern.startswith("/"):
+        raise SystemExit("the pattern may hold only letters, digits and _ * ? . / - and must stay inside the results folder")
+    pod = machine(load())
+    print(run(pod, f"""cd {WORK} || exit 0
+echo "processors: $(nproc --all), load: $(cut -d' ' -f1-3 /proc/loadavg), card: $(nvidia-smi --query-gpu=utilization.gpu,memory.used --format=csv,noheader)"
+for f in {pattern}; do [ -f "$f" ] && echo "== $f: $(tail -n {int(o['lines'])} "$f" | cut -c1-200 | tr '\n' '|')"; done; true""", must=False).strip())
+
+
 def fetch(pod, path):
     """Copies one file from the machine (gzip, then base64 in pieces that fit the limit of one call)."""
     size = int(run(pod, f"gzip -c {path} > /tmp/out.gz && stat -c %s /tmp/out.gz").strip())
@@ -267,7 +347,7 @@ def fetch(pod, path):
 def pull(args):
     state = load(); pod = machine(state)
     out = f"{STATE}/results"; os.makedirs(out, exist_ok=True)
-    listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' res_*.json g1.csv *.log /workspace/g1.out 2>/dev/null; true")
+    listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' {COPY} {LOG} 2>/dev/null; true")
     fetched, new = state.setdefault("fetched", {}), []
     for line in listing.splitlines():
         name, size, changed = line.rsplit(" ", 2)
@@ -328,7 +408,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)
@@ -344,6 +424,6 @@ def check(args):
 
 
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, down=down)
+    commands = dict(check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

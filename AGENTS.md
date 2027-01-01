@@ -40,6 +40,7 @@ Jediný platný plán je [adn/README.md](adn/README.md); nejdřív ho celý pře
 
 - Nejdřív rešerše: před každým pokusem zjisti, co už ve světě existuje.
 - Co je ověřené, přebíráme jako fakt a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.
+- Ověřené a pozitivní jde rovnou do stavby (majitel, 1. 1. 2027): co už někdo ověřil a co pomáhá úspoře při stejné nebo lepší kvalitě, zapiš hned do plánu stavby (`adn/README.md`, kap. 5b) a stav to. Nečekej na vlastní měření.
 - Zkoumá se jen nové: to, co rešerše nenašla nebo co nikdo nevyzkoušel. Cílem je násobné zlepšení, ne potvrzení známého.
 - Slepé cesty se zavírají (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Seznam je v plánu. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
 - Nikdy neříkej, že něco nemá smysl zkoumat. Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.

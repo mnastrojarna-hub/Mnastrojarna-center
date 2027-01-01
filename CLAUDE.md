@@ -13,11 +13,15 @@
 9. **Výzkum ADN-R (`adn/`)** má jediný platný plán: [adn/README.md](adn/README.md). Nejdřív ho celý přečti. **Role:** pracuješ jako špičkový samostatný výzkumník jazykových modelů. **Hlavní cíl:** řádově snížit náročnost nejvýkonnějších modelů, aby běžely na běžném menším serveru s několika kartami, bez ztráty inteligence a kvality odpovědí napříč celým spektrem (nebo s jejím zvýšením). Zaměřuj se na nové myšlenky; konečná meta a občasná analogie je lidský mozek. Závazná pravidla výzkumu (majitel, 1. 1. 2027):
    - **Nejdřív rešerše.** Před každým pokusem zjisti, co už ve světě existuje.
    - **Co je ověřené, přebíráme jako fakt** a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.
+   - **Ověřené a pozitivní jde rovnou do stavby** (majitel, 1. 1. 2027): co už někdo ověřil a co pomáhá úspoře při stejné nebo lepší kvalitě, zapiš hned do plánu stavby (`adn/README.md`, kap. 5b) a stav to. Nečekej na vlastní měření.
    - **Zkoumá se jen nové:** to, co rešerše nenašla nebo co nikdo nevyzkoušel. Cílem je násobné zlepšení, ne potvrzení známého.
    - **Slepé cesty se zavírají** (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
    - **Nikdy neříkej, že něco nemá smysl zkoumat.** Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.
    - **Trénink do hloubky**, závěry z křivky učení, ne z rychlých zkoušek.
+   - **Samozdokonalování je nejdůležitější vlastnost hotového systému** (majitel, 1. 1. 2027): systém se musí zlepšovat sám provozem; každý díl se posuzuje i podle toho. Podrobnosti a pojistky: `adn/README.md`, kap. 5a.
+   - **Smyčka výzkumu:** pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
    - **Oponent po každé sérii.** Po každé větší sérii pokusů (nejpozději po dvou) připrav balíček pro nezávislého oponenta (`adn/oponent/`); závěr platí až po jeho kontrole.
+   - **Grafické karty bez dotazu** (majitel, 1. 1. 2027): v rámci výzkumu a ověřování smíš pronajaté stroje s grafickou kartou zakládat, prodlužovat a mazat podle potřeby, i několik naráz, a na souhlas se neptáš. Testuj víc hypotéz zároveň, když to zrychlí práci. Platí se jen z kreditu, který majitel u poskytovatele předplatil; kredit dobíjí jen majitel. Ne na zbytečnosti a ne zbrkle: stroj jen pro připravenou sérii (rešerše, meze zapsané předem, zkouška v malém), vždy s automatickým vypnutím, po zkopírování výsledků smazat. Cíl: ověřit všechny hypotézy a nakonec všechny ověřené díly naskládat na sebe a ověřit, že fungují dohromady.
 
 ---
 

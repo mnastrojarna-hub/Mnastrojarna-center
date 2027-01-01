@@ -21,16 +21,25 @@ of certainty: one number per answer, learned with the network from whether its o
         keys: memory (1 = the network sees the record, 0 = never)   changes (1 / 0)   questions (millions asked)
               noise (share of training questions where the memory returns something else than the fact's own
               record: nothing, or a record of a freshly drawn layer, true as often as that layer is; default 0)
+              clash (share of training questions where the memory shows a wrong guess of layer 3, whatever the
+              fact's own record is; default 0)
               main middle side new (numbers of facts)   d layers heads hidden groups active table   batch lr seed
               (the network is net.py's)
         a stopped run continues from OUT_DIR/NAME.ckpt
-  world.py life OUT_DIR NAME CSV [evaluators=2 error=0.1 rounds=8 teach=0.0 change=0.1]
+  world.py life OUT_DIR NAME CSV [evaluators=2 error=0.1 rounds=8 teach=0.0 change=0.1 together=0 stubborn=0 cap=1 measure=0 likely=0.8]
         the memory lives (new element 2b): the trained network NAME answers the mix again and again, its weights
         never change.  Evaluators judge every answer (each is wrong with probability `error`) and the verdict goes
         back into the memory: the certainty of a record rises or falls, a refuted record is deleted, a confirmed
         answer of the network is written as a new record.  Only records with a probability are touched: layer 1 is
         locked and nothing is promoted into it.  In the middle the truth of a share `change` of the unlocked facts
         changes.  `teach` = how often a refuted answer is replaced by the true one (a human who knows it).
+        `together` = how often the evaluators err on the same questions (0 = independent, 1 = always the same coin);
+        `stubborn` = share of questions where an evaluator repeats the same verdict in every round;
+        `cap` = the highest certainty a record can reach from verdicts (1 = no limit).
+        `measure=1` = the system does not assume how reliable the evaluators are but measures it: on locked facts
+        they get control answers whose truth is known (half of them planted wrong), and how often they agree on the
+        truth and on an error sets the weight of every verdict.  `likely` = the certainty from which a record is
+        shown to the network as "likely true".
         One row per round is added to CSV.
   world.py table OUT_DIR CSV WITHOUT_MEMORY_NAME NAME ...
         the first name is the network trained without the memory; from it the table also builds the control
@@ -62,7 +71,8 @@ TRUE = np.array([0.0, 1.0, 0.9, 0.6])  # how often a record of layer 1, 2, 3 hol
 SHARE = [0.3, 0.3, 0.2, 0.2]  # facts with no record, with a record of layer 1, 2, 3
 MOVED, MIX = 0.3, ("main", "middle", "side", "new")
 WEIGHT = (25.0, 6.0, 1.0)  # how much more often a main, middle and side fact is asked
-DEFAULT = dict(noise=0.0, memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
+DEVICE = "cuda" if t.cuda.is_available() else "cpu"
+DEFAULT = dict(noise=0.0, clash=0.0, memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
 
 
 class World:
@@ -85,7 +95,7 @@ class World:
         self.weight = np.r_[np.full(MAIN, WEIGHT[0]), np.full(MIDDLE, WEIGHT[1]), np.full(SIDE, WEIGHT[2])]
         self.weight /= self.weight.sum()
 
-    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None, noise=0.0, rng=None):
+    def rows(self, ids, progress=1.0, memory=True, truth=None, record=None, tier=None, noise=0.0, rng=None, clash=0.0):
         late = (progress >= self.change_at[ids]).astype(int)
         truth = self.truth[late, ids] if truth is None else truth
         record = self.record[late, ids] if record is None else record
@@ -98,6 +108,11 @@ class World:
             wrong = (truth + rng.integers(1, VALUES, truth.shape)) % VALUES
             tier = np.where(other, drawn, tier)
             record = np.where(other[:, None], np.where(good[:, None], truth, wrong), record)
+        if clash > 0:  # in this share of the questions the memory shows a wrong guess (layer 3): the network meets
+            # its own knowledge against the memory on purpose (the opponent's targeted group, 1. 1. 2027)
+            hit = rng.random(len(ids)) < clash
+            tier = np.where(hit, 3, tier)
+            record = np.where(hit[:, None], (truth + rng.integers(1, VALUES, truth.shape)) % VALUES, record)
         has = (tier > 0) & bool(memory)
         seq = np.empty((len(ids), LENGTH), np.int64)
         seq[:, 0], seq[:, 1], seq[:, 2:5] = FIELD + self.rel[ids] // 2, REL + self.rel[ids], self.name[ids]
@@ -124,7 +139,7 @@ class World:
 def make(c):
     net.VOCAB, net.CTX = VOCAB, LENGTH - 1
     t.manual_seed(c["seed"])
-    return net.Net(c), nn.Linear(c["d"], 1)
+    return net.Net(c).to(DEVICE), nn.Linear(c["d"], 1).to(DEVICE)
 
 
 @t.no_grad()
@@ -132,14 +147,14 @@ def answer(model, head, seq):
     """greedy answer (two pieces, as numbers 0..255) and the coefficient of certainty"""
     out, sure = [], []
     for a in range(0, len(seq), 2048):
-        x = t.from_numpy(seq[a : a + 2048, :10]).clone()
+        x = t.from_numpy(seq[a : a + 2048, :10]).clone().to(DEVICE)
         w = model.words.get()
         h = model.hidden(x, w)
         first = (h[:, 8] @ w.T).argmax(-1)
         x[:, 9] = first
         second = (model.hidden(x, w)[:, 9] @ w.T).argmax(-1)
-        out.append(t.stack([first, second], 1).numpy() - NAMES)
-        sure.append(t.sigmoid(head(h[:, 8])).squeeze(1).numpy())
+        out.append(t.stack([first, second], 1).cpu().numpy() - NAMES)
+        sure.append(t.sigmoid(head(h[:, 8])).squeeze(1).cpu().numpy())
     return np.concatenate(out), np.concatenate(sure)
 
 
@@ -162,7 +177,7 @@ def train(out, name, args):
         for m in model.mats():
             m.fit()
     if os.path.exists(keep):
-        saved = t.load(keep)
+        saved = t.load(keep, map_location=DEVICE)
         model.load_state_dict(saved["state"]), head.load_state_dict(saved["head"]), opt.load_state_dict(saved["opt"])
         first, spent, curve = saved["step"], saved["seconds"], saved["curve"]
     began = time.time() - spent
@@ -179,7 +194,7 @@ def train(out, name, args):
         for group in opt.param_groups:
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
-        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"], noise=c["noise"], rng=rng))
+        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"], noise=c["noise"], rng=rng, clash=c["clash"])).to(DEVICE)
         w = model.words.get()
         h = model.hidden(seq[:, :10], w)
         logits = h[:, 8:10] @ w.T
@@ -294,11 +309,11 @@ PRIOR, SHOWN_LIKELY, DELETE, ANSWER_FROM = 0.6, 0.8, 0.2, 0.75  # fixed beforeha
 def life(out, name, csv, args):
     import pandas as pd
 
-    c = dict(evaluators=2, error=0.1, rounds=8, teach=0.0, change=0.1, seed=0)
+    c = dict(evaluators=2, error=0.1, rounds=8, teach=0.0, change=0.1, seed=0, together=0.0, stubborn=0.0, cap=1.0, measure=0, likely=SHOWN_LIKELY)
     for a in args:
         k, v = a.split("=")
         c[k] = type(c[k])(v)
-    saved = t.load(f"{out}/{name}.pt")
+    saved = t.load(f"{out}/{name}.pt", map_location=DEVICE)
     world, (model, head) = World(saved["config"]), make(saved["config"])
     for m, on in zip(model.mats(), saved["on"]):
         m.on = on
@@ -310,27 +325,46 @@ def life(out, name, csv, args):
     has = locked | (rng.random(n) < 4 / 7)  # the rest: 40 % of all facts start with an unchecked guess, 30 % with nothing
     value = np.where((locked | (rng.random(n) < PRIOR))[:, None], truth, rng.integers(0, VALUES, (n, 2)))
     belief, odds, rows, lost = np.full(n, PRIOR), ((1 - c["error"]) / c["error"]) ** c["evaluators"], [], 0
+    weight = [odds, 1 / odds]  # how much a unanimous "right" and a unanimous "wrong" count: assumed (independent evaluators) ...
+    counts = np.ones((2, 3))  # ... or measured on control questions: [answer wrong, right] x [all say wrong, split, all say right]
 
     def update(p, up):
-        o = p / (1 - p) * np.where(up, odds, 1 / odds)
-        return o / (1 + o)
+        o = p / (1 - p) * np.where(up, weight[0], weight[1])
+        return np.minimum(o / (1 + o), c["cap"])  # cap < 1: the certainty cannot pile up without limit
+
+    def errors():
+        """who errs: with probability `together` all evaluators share one coin (they err on the same questions)"""
+        own, one = rng.random((n, c["evaluators"])) < c["error"], rng.random(n) < c["error"]
+        return np.where((rng.random(n) < c["together"])[:, None], one[:, None], own)
+
+    sticky, fixed = rng.random(n) < c["stubborn"], errors()  # on these questions an evaluator repeats its verdict every round
 
     for r in range(c["rounds"] + 1):
         if r == c["rounds"] // 2 + 1 and c["change"]:  # the world changes for a part of the unlocked facts
             moved = ~locked & (rng.random(n) < c["change"])
             truth[moved] = (truth[moved] + rng.integers(1, VALUES, (int(moved.sum()), 2))) % VALUES
-        tier = np.where(~has, 0, np.where(locked, 1, np.where(belief >= SHOWN_LIKELY, 2, 3)))
+        tier = np.where(~has, 0, np.where(locked, 1, np.where(belief >= c["likely"], 2, 3)))
         ans, sure = answer(model, head, world.rows(ids, memory=True, truth=truth, record=value, tier=tier))
         ok, says, true_record = (ans == truth).all(1), sure >= ANSWER_FROM, (value == truth).all(1)
-        rows.append(dict(name=name, **{k: c[k] for k in ("evaluators", "error", "teach", "change")}, round=r,
+        rows.append(dict(name=name, **{k: c[k] for k in ("evaluators", "error", "teach", "change", "together", "stubborn", "cap", "measure", "likely")}, round=r,
                          right=round((says & ok).mean() * 100, 1), wrong=round((says & ~ok).mean() * 100, 1), unknown=round((~says).mean() * 100, 1),
                          right_if_always_answers=round(ok.mean() * 100, 1),
                          **{f"right_{k}": round((says & ok)[group == i].mean() * 100, 1) for i, k in enumerate(MIX)},
                          records_locked=int(locked.sum()), records_likely=int((tier == 2).sum()), records_guess=int((tier == 3).sum()), no_record=int((tier == 0).sum()),
                          false_among_likely=round((~true_record)[tier == 2].mean() * 100, 2) if (tier == 2).any() else 0.0,
                          false_among_guess=round((~true_record)[tier == 3].mean() * 100, 1) if (tier == 3).any() else 0.0,
-                         true_records_deleted_so_far=lost))
-        votes = (ok[:, None] ^ (rng.random((n, c["evaluators"])) < c["error"])).sum(1)  # how many evaluators say "right"
+                         true_records_deleted_so_far=lost, weight_right=round(float(weight[0]), 1), weight_wrong=round(float(1 / weight[1]), 1)))
+        err = np.where(sticky[:, None], fixed, errors())
+        votes = (ok[:, None] ^ err).sum(1)  # how many evaluators say "right"
+        if c["measure"]:  # control questions: on locked facts the evaluators get an answer whose truth the system knows
+            # (half right, half planted wrong); how often they agree on the truth and on an error replaces the assumption
+            plant = rng.random(n) < 0.5
+            seen = (plant[:, None] ^ err).sum(1)
+            for right in (0, 1):
+                m = seen[locked & (plant == bool(right))]
+                counts[right] += [(m == 0).sum(), ((m > 0) & (m < c["evaluators"])).sum(), (m == c["evaluators"]).sum()]
+            rate = counts / counts.sum(1, keepdims=True)
+            weight = [rate[1, 2] / rate[0, 2], rate[1, 0] / rate[0, 0]]
         yes, no, same = ~locked & (votes == c["evaluators"]), ~locked & (votes == 0), has & (ans == value).all(1)
         both = (yes | no) & same  # the answer is what the record says: its certainty moves
         belief[both] = update(belief[both], yes[both])

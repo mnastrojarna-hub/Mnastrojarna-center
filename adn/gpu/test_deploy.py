@@ -8,7 +8,7 @@ deploy.py sends into "the machine" are really run, in a temporary folder that st
 for curl, nvidia-smi and the series itself (which only writes result files, one of them bigger than one call can carry).
 What it cannot show: how the real service behaves where its description says nothing.
 """
-import hashlib, http.server, json, os, re, subprocess, sys, tempfile, threading, time
+import hashlib, http.server, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 import jsonschema, referencing, referencing.jsonschema
 
 doc = json.load(open(sys.argv[1]))
@@ -33,9 +33,13 @@ stand_ins = {
     "curl": f'''#!/bin/bash
 out=""; url=""; while [ $# -gt 0 ]; do case "$1" in -o) out="$2"; shift;; http*) url="$1";; esac; shift; done
 case "$url" in
-  *raw.githubusercontent.com*run.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+  *raw.githubusercontent.com*run.sh|*raw.githubusercontent.com*run2.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
      'head -c 2300000 /dev/urandom | base64 > res_big_tiers.json; echo "{{}}" > res_small.json; touch tune_big.done; echo "line" > tune_big.log' \\
      'echo "a,b" > g1.csv; echo "=== G1 RESULTS BEGIN ==="; cat g1.csv; echo "=== G1 RESULTS END ==="' > "$out";;
+  *raw.githubusercontent.com*run3.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+     'echo "{{}}" > g2_q06.json; echo "{{}}" > g2data.json; touch run_q06.done; echo "line" > run_q06.log; echo "a,b" > g2.csv; echo "a,b" > g2_differences.csv' > "$out";;
+  *raw.githubusercontent.com*run4.sh) printf '%s\\n' '#!/bin/bash' 'W=$1; mkdir -p $W; cd $W' 'echo "12:00 start data"; sleep 1; touch data.done; echo x > data.log' \\
+     'echo "{{}}" > g4_ans_q14.json; echo "{{}}" > g4_read_t4.json; echo "{{}}" > g4data.json; touch read_t4.done; echo "line" > read_t4.log; echo "a,b" > g4.csv' > "$out";;
   *raw.githubusercontent.com*) echo "print(1)" > "$out";;
   *api.runpod.io*action*) echo "$RUNPOD_POD_ID $RUNPOD_API_KEY" >> {box}/inside_stop; echo '{{"ok":true}}';;
   *) echo "unexpected url $url" >&2; exit 1;;
@@ -112,7 +116,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 here = os.path.dirname(os.path.abspath(__file__))
-env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
+env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1", G1_CARD="echo card usable")
 for name in ("RUNPOD_API_KEY", "MNAI", "mnai"): env.pop(name, None)
 
 
@@ -142,6 +146,9 @@ deploy("up", expect=1)
 must(sum(1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b) == 1, "a second `up` does not create a second machine")
 time.sleep(3)
 deploy("status")
+out = deploy("peek", "*.log", "lines=1")
+must("processors:" in out and "== data.log:" in out, "`peek` shows the last lines of files in the results folder and changes nothing")
+deploy("peek", "../x", expect=1)
 out = deploy("pull")
 big = f"{box}/state/results/res_big_tiers.json"
 same = os.path.exists(big) and hashlib.sha256(open(big, "rb").read()).hexdigest() == hashlib.sha256(open(f"{box}/workspace/g1/res_big_tiers.json", "rb").read()).hexdigest()
@@ -173,6 +180,14 @@ creates = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][1:]
 must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and exists[0] and pod["cloud"] == "SECURE",
      "a machine that does not take commands is deleted and the series starts on the next offer")
 deploy("down", "yes", "force")
+# the cheapest machine takes commands, but the computation cannot use its card (a faulty host): deleted, the next offer is used
+broken[0] = None; before = seen["deleted"]; env["G1_STATE"] = f"{box}/state2b"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+env["G1_CARD"] = f"[ -f {box}/card_ok ] && echo card usable || {{ touch {box}/card_ok; echo CUDA unknown error; }}"
+out = deploy("up"); env["G1_CARD"] = "echo card usable"
+creates = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
+must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and pod["cloud"] == "SECURE" and "cannot use its card: CUDA unknown error" in out
+     and "the series is running" in out, "a machine whose card the computation cannot use is deleted and the series starts on the next offer")
+deploy("down", "yes", "force")
 # third scenario: a key that may not read the catalogue: the known cards are tried in order
 broken[0] = None; narrow[0] = True; env["G1_STATE"] = f"{box}/state3"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
 out = deploy("up")
@@ -180,6 +195,35 @@ last = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
 must(len(last) == 1 and last[0]["gpu"]["id"] == "NVIDIA GeForce RTX 4090" and last[0]["cloud"] == "COMMUNITY" and "the series is running" in out,
      "with a key that may not read the catalogue, the series still starts on the first known card")
 deploy("down", "yes", "force")
+# fourth scenario: the second series (its own machine name, its own list of files, its own results)
+narrow[0] = False; env["G1_STATE"] = f"{box}/state4"; env["G1_SERIES"] = "g1b"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+out = deploy("up"); time.sleep(3); got = deploy("pull")
+last = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:]
+code = set(os.listdir(f"{box}/workspace/code"))
+must(len(last) == 1 and last[0]["name"] == "adn-g1b" and {"run2.sh", "twins.py", "world.py", "world2.py", "net.py"} <= code and "the series is running" in out
+     and os.path.exists(f"{box}/state4/results/g1.csv") and os.path.exists(f"{box}/state4/results/res_small.json") and os.path.exists(f"{box}/state4/results/g1b.out"),
+     "the second series runs under its own machine name, downloads its own files, and its results are copied")
+# the series is stopped and started again from the same commit: nothing is deleted, the series runs again
+os.remove(f"{box}/workspace/g1b/g1.csv"); out = deploy("restart"); time.sleep(3)
+must("started" in out and "started again from commit" in out and os.path.exists(f"{box}/workspace/g1b/g1.csv") and os.path.exists(f"{box}/workspace/g1b/res_small.json"),
+     "`restart` stops the series, starts it again from the given commit and keeps what was finished")
+deploy("down", "yes", "force")
+# fifth scenario: the third series: its own machine, its files, and its per-question results gzipped on export (the data file stays out)
+env["G1_STATE"] = f"{box}/state5"; env["G1_SERIES"] = "g2"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export5")
+last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code")), set(os.listdir(f"{box}/export5"))
+must(len(last) == 1 and last[0]["name"] == "adn-g2" and {"run3.sh", "g2.py", "g1.py"} <= code and "the series is running" in out
+     and {"g2_q06.json.gz", "g2.csv", "g2_differences.csv", "run_q06.log", "machine.json"} <= copied and not any(f.startswith("g2data") for f in copied),
+     "the third series runs under its own machine name, downloads its own files, and its results are copied and exported")
+deploy("down", "yes", "force")
+# sixth scenario: the fourth series: its own machine and files; the answers and the data the table is computed from are exported gzipped
+env["G1_STATE"] = f"{box}/state6"; env["G1_SERIES"] = "g4"; n = len([1 for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b])
+shutil.rmtree(f"{box}/workspace/code"); out = deploy("up"); time.sleep(3); deploy("pull"); deploy("export", f"{box}/export6")
+last, code, copied = [b for p, b in seen["bodies"] if p == "/v2/pods" and "gpu" in b][n:], set(os.listdir(f"{box}/workspace/code")), set(os.listdir(f"{box}/export6"))
+must(len(last) == 1 and last[0]["name"] == "adn-g4" and {"run4.sh", "g4.py", "g2.py", "g1.py"} <= code and "the series is running" in out
+     and {"g4_ans_q14.json.gz", "g4_read_t4.json.gz", "g4data.json.gz", "g4.csv", "read_t4.log", "machine.json"} <= copied,
+     "the fourth series runs under its own machine name, downloads its own files, and its results are copied and exported")
+deploy("down", "yes", "force"); env.pop("G1_SERIES")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
 sys.exit(1 if failures else 0)
