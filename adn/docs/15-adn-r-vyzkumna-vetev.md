@@ -473,8 +473,45 @@ Skripty [`gpu/g1.py`](../gpu/g1.py) a [`gpu/run.sh`](../gpu/run.sh). Rozpočet m
 
 ### Výsledky
 
-Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném
-formátu karty); na kartě samotné vyzkoušené nejsou.
+**Průběžně, 1. 1. 2027 15:00 UTC** (série běží od rána na kartě RTX 4090; hodnocení mezí až z konečné tabulky
+`g1.csv` a po oponentovi). Čísla jsou podíl správných odpovědí na 1 999 zkušebních otázkách, jeden běh od každého.
+
+Neupravené modely (nic naše): bez paměti / s odstavcem nalezeným adresou.
+
+| Qwen2.5 | bez paměti | s odstavcem z paměti |
+|---|---|---|
+| 0,5 mld. vah | 7,0 % | 25,6 % |
+| 1,5 mld. vah | 16,4 % | 31,6 % |
+| 3 mld. vah | 22,8 % | 33,7 % |
+| 7 mld. vah | 27,8 % | 34,8 % |
+
+Qwen2.5 s 1,5 mld. vah doučený s pamětí ve vrstvách (nové) proti kontrole se skrytou vrstvou (stejné záznamy,
+stejné doučení, jen bez štítku vrstvy):
+
+| Zkušební sada | vrstvy vidět (nové) | vrstvy skryté (kontrola) |
+|---|---|---|
+| vlastní záznam | 58,4 % | 57,4 % |
+| bez záznamu (co model zná sám) | 21,3 % | 21,1 % |
+| svět se změnil, ověřený záznam to říká: odpoví podle záznamu | **93,2 %** | 45,2 % |
+| v paměti je mylná domněnka: odpoví správně | 29,6 % | 19,5 % |
+| vlastní záznam, po převodu na hrubé váhy (798 MB) | 48,5 % | 45,5 % |
+
+Co se z toho dá říct už teď a co ne:
+
+- **Štítek vrstvy model opravdu používá.** Ověřenému záznamu, který odporuje tomu, co model zná, uvěří v 93 %
+  případů; bez štítku jen ve 45 %. Mez G3 (aspoň 90 %) je předběžně splněná. Že štítek věrohodnosti po doučení
+  funguje, je známé u modelů od 7 mld. vah (díl A10 plánu stavby); tady je to poprvé u modelu s 1,5 mld. vah
+  a se zamčenou vrstvou (díra A-5).
+- **Mylné domněnce se brání jen o 10 bodů líp než kontrola** (29,6 proti 19,5 %). Mez G2 se počítá jen z otázek,
+  které model zná sám, a chce 20 bodů; rozhodne konečná tabulka.
+- **Celkově správných odpovědí štítek nepřidává** (58,4 proti 57,4 %). Přínos je v tom, komu model věří, ne v tom,
+  kolik toho ví.
+- **Vlastní převod na hrubé váhy (16 hodnot na řádek) stojí 10 bodů** (58,4 → 48,5 %). Ve stavbě se proto použije
+  ověřené zmenšování, ne tento převod.
+- Většinu rozdílu mezi neupraveným modelem s pamětí (31,6 %) a doučeným (57–58 %) dělá doučení a to, že záznam
+  je odstavec, který k otázce patří. To je převzaté, ne naše.
+
+Skripty byly předem vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty).
 
 ## 6. Nový prvek 4: místo uvolněné od faktů se použije na odvozování
 
