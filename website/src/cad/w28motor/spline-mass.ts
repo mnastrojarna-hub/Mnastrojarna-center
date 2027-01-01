@@ -779,9 +779,151 @@ export function splineMass(shape: Wrapped, force = false): MassProps | null {
   return out;
 }
 
+/**
+ * LT28-12: těleso se měří po každém prvku i po každém ověření operace (křídlo letadla 75 prvků), i když se změnilo jen pár ploch.
+ * Jádro přitom plochy i jejich podklad zakládá znovu, poznají se proto podle čísel: stejné uzly, řídicí body i obrys = stejný
+ * integrál (obrácená plocha má opačné znaménko). Drží se samá čísla bez odkazů do jádra, nejdéle nepoužité plochy se zapomenou.
+ */
+type Kept = { mark: Float64Array; sums: Float64Array; used: number };
+/** nejvýš tolik čísel v mezipaměti (16 MB) */
+const KEEP = 2_000_000;
+let size = 0;
+/** nejvýš tolik řídicích bodů plochy (čtení větší sítě by se nevyplatilo) */
+const MARK_POLES = 20_000;
+let turn = 0;
+const kept = new Map<string, Kept[]>();
+const alike = (a: Float64Array, b: Float64Array) => a.every((v, i) => v === b[i] || Math.abs(v - b[i]) <= 1e-14 * Math.max(1, Math.abs(v)));
+
+/** zapomene polovinu ploch – ty, které se nejdéle neměřily */
+function forget(): void {
+  const old = [...kept.values()].flat().map((x) => x.used).sort((a, b) => a - b);
+  const from = old[old.length >> 1];
+  size = 0;
+  for (const [k, l] of kept) {
+    const live = l.filter((x) => x.used > from);
+    live.forEach((x) => (size += x.mark.length));
+    if (live.length) kept.set(k, live);
+    else kept.delete(k);
+  }
+}
+
+/** všechna čísla, na kterých integrál plochy závisí; null = plocha je levná nebo jiného druhu a počítá se rovnou */
+function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
+  const S = oc.GeomAbs_SurfaceType;
+  const C = oc.GeomAbs_CurveType;
+  const O = oc.TopAbs_Orientation;
+  const T = oc.TopAbs_ShapeEnum;
+  const m: number[] = [];
+  const xyz = xyzReader();
+  const xy = xyReader();
+  let key = "";
+  let curved = false;
+  const ad = new oc.BRepAdaptor_Surface(fwd, false);
+  const ex = new oc.TopExp_Explorer(fwd, T.TopAbs_EDGE, T.TopAbs_SHAPE);
+  try {
+    const type = ad.GetType();
+    if (type === S.GeomAbs_Plane) {
+      const g = [new oc.gp_Pnt(0, 0, 0), new oc.gp_Vec(0, 0, 0), new oc.gp_Vec(0, 0, 0)];
+      ad.D1(0, 0, ...g);
+      for (const x of g) {
+        m.push(...xyz(x));
+        x.delete();
+      }
+      key = "p";
+    } else if (type === S.GeomAbs_BSplineSurface) {
+      const b = ad.BSpline();
+      try {
+        const [nu, nv, ku, kv] = [b.NbUPoles(), b.NbVPoles(), b.NbUKnots(), b.NbVKnots()] as number[];
+        if (nu * nv > MARK_POLES) return null;
+        const rational = b.IsURational() || b.IsVRational();
+        for (let i = 1; i <= ku; i++) m.push(b.UKnot(i), b.UMultiplicity(i));
+        for (let i = 1; i <= kv; i++) m.push(b.VKnot(i), b.VMultiplicity(i));
+        for (let i = 1; i <= nu; i++)
+          for (let j = 1; j <= nv; j++) {
+            const p = b.Pole(i, j);
+            m.push(...xyz(p));
+            p.delete();
+            if (rational) m.push(b.Weight(i, j));
+          }
+        key = `b${nu},${nv},${ku},${kv},${b.UDegree()},${b.VDegree()},${rational},${b.IsUPeriodic()},${b.IsVPeriodic()}`;
+        curved = true;
+      } finally {
+        b.delete();
+      }
+    } else return null;
+    for (; ex.More(); ex.Next()) {
+      const e = oc.TopoDS.Edge(ex.Current());
+      const o = e.Orientation();
+      if (o !== O.TopAbs_FORWARD && o !== O.TopAbs_REVERSED) {
+        e.delete();
+        continue;
+      }
+      const c = new oc.BRepAdaptor_Curve2d(e, fwd);
+      e.delete();
+      try {
+        key += o === O.TopAbs_FORWARD ? "+" : "-";
+        const ends = [c.FirstParameter(), c.LastParameter()] as number[];
+        m.push(...ends);
+        if (c.GetType() === C.GeomAbs_Line)
+          for (const t of ends) {
+            const p = c.Value(t);
+            m.push(p.X(), p.Y());
+            p.delete();
+          }
+        else if (c.GetType() === C.GeomAbs_BSplineCurve) {
+          const g = c.BSpline();
+          const [n, k, rational] = [g.NbPoles() as number, g.NbKnots() as number, g.IsRational() as boolean];
+          for (let i = 1; i <= k; i++) m.push(g.Knot(i), g.Multiplicity(i));
+          for (let i = 1; i <= n; i++) {
+            const p = g.Pole(i);
+            if (xy) m.push(...xy(p).slice(0, 2));
+            else m.push(p.X(), p.Y());
+            p.delete();
+            if (rational) m.push(g.Weight(i));
+          }
+          key += `${n},${k},${g.Degree()},${rational},${g.IsPeriodic()}`;
+          g.delete();
+          curved = true;
+        } else return null;
+      } finally {
+        c.delete();
+      }
+    }
+    return curved ? { key, mark: Float64Array.from(m) } : null;
+  } finally {
+    ex.delete();
+    ad.delete();
+  }
+}
+
+function faceSums(oc: OC, face: OC, sum: Float64Array): void {
+  const O = oc.TopAbs_Orientation;
+  const fwd = oc.TopoDS.Face(face.Oriented(O.TopAbs_FORWARD));
+  const q = markOf(oc, fwd);
+  if (!q) {
+    fwd.delete();
+    return addFace(oc, face, sum);
+  }
+  const list = kept.get(q.key);
+  let hit = list?.find((x) => alike(x.mark, q.mark));
+  if (!hit) {
+    hit = { mark: q.mark, sums: new Float64Array(N), used: turn };
+    addFace(oc, fwd, hit.sums);
+    size += q.mark.length;
+    if (list) list.push(hit);
+    else kept.set(q.key, [hit]);
+  }
+  fwd.delete();
+  hit.used = turn;
+  const flip = face.Orientation() === O.TopAbs_REVERSED ? -1 : 1;
+  hit.sums.forEach((v, i) => (sum[i] += i === 1 ? v : flip * v)); // velikost plochy na orientaci nezávisí
+}
+
 function integrate(oc: OC, faces: OC[]): MassProps {
   const s = new Float64Array(N);
-  for (const f of faces) addFace(oc, f, s);
+  turn++;
+  for (const f of faces) faceSums(oc, f, s);
+  if (size > KEEP) forget();
   if (!s.every(Number.isFinite)) throw new Error("spline-mass");
   const V = s[0];
   const k = Math.abs(V) > 1e-12 ? 1 / V : 0;

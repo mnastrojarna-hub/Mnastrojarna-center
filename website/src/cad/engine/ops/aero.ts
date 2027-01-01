@@ -9,7 +9,7 @@ import { parseCraft } from "../../w28drak/parse";
 import { weigh } from "../../w28drak/weigh";
 import { ensureLeaves } from "../asm-status";
 import { runOf } from "../run-doc";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayKv, sayProof, type OpHandler } from "./util";
 
 export const aeroOp: OpHandler<"aero"> = async (op, ctx) => {
   const { cmd } = op;
@@ -31,6 +31,7 @@ export const aeroOp: OpHandler<"aero"> = async (op, ctx) => {
   const r: AeroReport = { craft, t, map, from };
   setLastAero(r);
   sayKv(ctx, aeroKv(r), ...aeroLines(r));
+  sayProof(ctx, "aero", aeroKv(r));
   const v = aeroJudge(r);
   if (v.state !== "ok") coded(ctx, "aero.warn", { args: [v.text.replace(/^[^:]+: /, "")] });
   const save = async (label: string, ext: string, mime: string, text: string) => {

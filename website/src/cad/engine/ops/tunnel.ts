@@ -4,7 +4,7 @@ import { strengthPicture } from "../../w28pevnost/picture";
 import { bodyOf, DESK, mediumOf, paOf, runTunnel, tunnelReq } from "../../w28tunel/request";
 import { judge, tunnelKv, tunnelLines, tunnelWhy } from "../../w28tunel/text";
 import { runOf } from "../run-doc";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const tunnelOp: OpHandler<"tunnel"> = async (op, ctx) => {
   const { cmd } = op;
@@ -15,6 +15,7 @@ export const tunnelOp: OpHandler<"tunnel"> = async (op, ctx) => {
   if (r.why) throw new Error(tunnelWhy(r.why));
   const v = judge(r, cmd, m);
   sayKv(ctx, tunnelKv(r, cmd, m, v), ...tunnelLines(r, cmd, m, v, d.name, body.names));
+  sayProof(ctx, "tunnel", tunnelKv(r, cmd, m, v));
   if (v.state === "bad") coded(ctx, "tunnel.fail", { args: [v.text.replace(/^[^:]+: /, "")] });
   else if (v.state === "warn") coded(ctx, "tunnel.warn", { args: [v.text.replace(/^[^:]+: /, "")] });
   if (!cmd.picture || !r.map) return;

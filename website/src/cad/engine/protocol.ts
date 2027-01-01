@@ -610,7 +610,8 @@ function candidates(r: RunReport, notes: boolean): Item[] {
       // nápověda: strojový řádek `= L<n> help hits=… q="…"` vždy, řádky výsledků jen když se vejdou (víc hledání v běhu)
       if (nl > 0 && e.code === "help") add(PRIO.listing, GROUP.measure, i + 0.5, t.slice(nl + 1)).after = add(PRIO.req, GROUP.measure, i, t.slice(0, nl));
       // AU26-05: souhrn pohybové studie (poslední studie dokumentu) přednost před ostatními výpisy – výsledek vyžádaného výpočtu
-      else add(nl > 0 ? PRIO.listing : motionLast.has(e) ? PRIO.motion : PRIO.req, GROUP.measure, i, t);
+      // protokol ověřeného výsledku (LT28-01) nesmí z rozpočtu vytlačit výsledky samotné
+      else add(nl > 0 || e.code === "proof" ? PRIO.listing : motionLast.has(e) ? PRIO.motion : PRIO.req, GROUP.measure, i, t);
     }
   });
   // D: hlavní dokument vždy, ostatní jen s ✗/⚠ (z výsledků stavby nebo ze záznamů s tímto dokumentem)

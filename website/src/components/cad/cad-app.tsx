@@ -6035,7 +6035,7 @@ export function CadApp() {
                 onClose={() => setAeroOpen(false)}
               />
             )}
-            {airframeOpen && <AirframePanel text={doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
+            {airframeOpen && <AirframePanel text={doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} assemblies={[doc, ...docTabs.filter((t) => t.id !== docEntryId(docTabs, tabIdRef.current)).map((t) => t.hist.present)].filter((d) => d.kind === "assembly" && d.generator?.kind !== "airframe").map((d) => d.name)} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}

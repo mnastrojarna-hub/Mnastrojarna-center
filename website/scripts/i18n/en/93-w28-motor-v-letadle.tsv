@@ -1,0 +1,17 @@
+Gondola a motor	Nacelle and engine
+motor „{0}“ nemá pod stojinou žádný obrys; zkontroluj, že jeho osa je X a vstup je vpředu	engine “{0}” has no outline under the pylon; check that its axis is X and the inlet is at the front
+Motor {0} je podrobná sestava „{1}“: {2} kusů, {3} kg, průměr {4} m, délka {5} m; gondola je její součástí	Engine {0} is the detailed assembly “{1}”: {2} pieces, {3} kg, diameter {4} m, length {5} m; the nacelle is part of it
+platnost tvaru jádro nekontrolovalo u {0} kusů s velmi mnoha plochami (různých dílů {1}): {2}	the kernel did not check the shape of {0} pieces with very many faces ({1} different parts): {2}
+Podrobný motor vložíte z vlastní sestavy: otevřete ji v další záložce a vyberte ji tady.	To use a detailed engine, open its assembly in another tab and pick it here.
+sestava „{0}“	assembly “{0}”
+sestava motoru „{0}“ je prázdná; nejdřív do ní vlož díly	engine assembly “{0}” is empty; insert parts into it first
+sestava motoru „{0}“ má neplatné nebo nezměřené díly: {1}	engine assembly “{0}” has invalid or unmeasured parts: {1}
+sestava motoru „{0}“ nemá žádné těleso	engine assembly “{0}” has no solid
+sestava motoru „{0}“ není kolem osy X; otoč a posuň ji tak, aby osa motoru byla osa X a vstup vzduchu byl na menším X	engine assembly “{0}” is not centred on the X axis; rotate and move it so that the engine axis is X and the air inlet is at the smaller X
+sestava motoru „{0}“ není otevřená; nejdřív ji otevři, pak postav drak. Otevřené sestavy: {1}	engine assembly “{0}” is not open; open it first, then build the airframe. Open assemblies: {1}
+sestava motoru „{0}“ není změřená	engine assembly “{0}” is not measured
+sestava motoru „{0}“ obsahuje letadlo „{1}“, nejde vložit sama do sebe	engine assembly “{0}” contains the aircraft “{1}”; it cannot be inserted into itself
+Sestava se vloží celá i se svou gondolou, motor se nezmenšuje. Osa motoru musí být osa X a vstup vpředu; poloha výš je střed vstupu. Průměr, délka a hmotnost se změří.	The whole assembly is inserted with its own nacelle; the engine is not scaled. The engine axis must be X with the inlet at the front; the position above is the inlet centre. Diameter, length and mass are measured.
+Soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, závěsy motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku. Tah a spotřeba v letu jsou z oběhu zadaného u motorů, ne z podrobné sestavy.	Systems and cockpit are simplified shapes in their place. The mass of lines, cylinders and boxes is estimated from dimensions; line and cylinder diameters are not a design. Lines through the pylon to the engine, engine mounts, short feeds to the cylinders, flap drive and gear retraction are not drawn. Thrust and fuel flow in flight come from the cycle given for the engines, not from the detailed assembly.
+za slovo sestava patří název otevřené sestavy motoru v uvozovkách, třeba: sestava "Motor"	after the word assembly, write the name of the open engine assembly in quotes, for example: assembly "Engine"
+zjednodušené, podle rozměrů	simplified, from dimensions

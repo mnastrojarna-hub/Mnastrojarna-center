@@ -20,6 +20,7 @@ import { limits, readingKv } from "@/cad/w28kabina/run";
 import { readLog, Session } from "@/cad/w28kabina/session";
 import { Controls, type Sent } from "./cockpit-controls";
 import { Btn, Field, inputCls, Modal, Segmented, selectCls, Toggle } from "./ui";
+import { ProofOf } from "./sim-verdict";
 import { useDrawn } from "./use-drawn";
 import { formulaCommitProps, numText } from "./w25gui18/num-field";
 
@@ -370,6 +371,7 @@ export function CockpitPanel({ craft: open3d, run, onClose }: { /** otevřený d
             </details>
           </div>
         )}
+        {r && <ProofOf kind="cockpit" kv={readingKv(r)} />}
         <p className="mt-2 text-[11.5px] leading-snug text-[#5b6776]">{limits()}</p>
       </div>
     </Modal>

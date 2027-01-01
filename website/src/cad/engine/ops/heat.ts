@@ -8,7 +8,7 @@ import { thermOf } from "../../w28teplo/material";
 import { heatReq } from "../../w28teplo/request";
 import { heatChart, heatKv, heatLines, heatWhy, judge, noMechText, noThermText } from "../../w28teplo/text";
 import { runOf } from "../run-doc";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const heatOp: OpHandler<"heat"> = async (op, ctx) => {
   const { cmd } = op;
@@ -34,6 +34,7 @@ export const heatOp: OpHandler<"heat"> = async (op, ctx) => {
   if (r.why) throw new Error(heatWhy(r.why));
   const v = judge(r, cmd, th, mech);
   sayKv(ctx, heatKv(r, cmd, th, v), ...heatLines(r, cmd, th, v, p, d.name));
+  sayProof(ctx, "heat", heatKv(r, cmd, th, v));
   if (v.state === "bad") coded(ctx, "heat.fail", { args: [v.text.replace(/^[^:]+: /, "")] });
   else if (v.state === "warn") coded(ctx, "heat.warn", { args: [v.text.replace(/^[^:]+: /, "")] });
   const put = async (label: string, file: string, mime: string, data: Uint8Array) => {

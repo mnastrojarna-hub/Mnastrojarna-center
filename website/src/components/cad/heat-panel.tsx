@@ -14,11 +14,11 @@ import type { HeatOut } from "@/cad/w28teplo/job";
 import { thermOf, type HeatGiven, type Therm } from "@/cad/w28teplo/material";
 import { heatLine, type HeatBound, type HeatCmd } from "@/cad/w28teplo/parse";
 import { HeatInput, heatReq, START, type Prepared } from "@/cad/w28teplo/request";
-import { heatChart, heatLines, heatWhy, judge, noMechText, noThermText } from "@/cad/w28teplo/text";
+import { heatChart, heatKv, heatLines, heatWhy, judge, noMechText, noThermText } from "@/cad/w28teplo/text";
 import type { CompareView } from "./compare-dialog";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
 
 type Kind = "temp" | "power" | "flux" | "conv" | "rest" | "source" | "fixed" | "slide";
@@ -236,6 +236,7 @@ export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: {
         {res && v && !stale && !busy && (
           <div ref={result} data-heat-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             <VerdictBox v={v} mark={{ "data-heat-verdict": "" }} />
+            <ProofOf kind="heat" kv={heatKv(res.r, res.cmd, res.th, v)} />
             <Toggle label={tr("Barevná mapa v modelu")} checked={show} onChange={setShow} />
             {show && (
               <div className="mb-1">

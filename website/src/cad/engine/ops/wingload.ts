@@ -10,7 +10,7 @@ import { wingLoads } from "../../w28zatizeni/wing";
 import { ensureLeaves } from "../asm-status";
 import { flush, runOf } from "../run-doc";
 import { startRunDoc } from "../runs";
-import { asmHooks, coded, say, sayKv, type OpHandler } from "./util";
+import { asmHooks, coded, say, sayKv, sayProof, type OpHandler } from "./util";
 
 export const wingLoadOp: OpHandler<"wingload"> = async (op, ctx) => {
   const { cmd } = op;
@@ -27,6 +27,7 @@ export const wingLoadOp: OpHandler<"wingload"> = async (op, ctx) => {
   const rep: LoadReport = { r, ...(cmd.part === undefined ? {} : { spar: sparCut(r, cmd.part === "worst" ? undefined : cmd.part) }) };
   setLastLoad(rep);
   sayKv(ctx, loadKv(rep), ...loadLines(rep));
+  sayProof(ctx, "wingload", loadKv(rep));
   const v = loadJudge(r);
   const why = v.text.replace(/^[^:]+: /, "");
   if (v.state === "bad") coded(ctx, "wingload.fail", { args: [why] });

@@ -3,7 +3,7 @@ import { tr } from "../../i18n";
 import { pick, schemeSvg, waveSvg } from "../../w28obvody/picture";
 import { solveCircuit } from "../../w28obvody/solve";
 import { circuitKv, circuitLines, judge } from "../../w28obvody/text";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const circuitOp: OpHandler<"circuit"> = async (op, ctx) => {
   const { cmd } = op;
@@ -13,6 +13,7 @@ export const circuitOp: OpHandler<"circuit"> = async (op, ctx) => {
     if (lost.length) r.notes.push(tr("graf: {0} v obvodu není (zadej uzel B, proud I(R1), otáčky n(M1))", lost.join(", ")));
   }
   sayKv(ctx, circuitKv(r), ...circuitLines(r, cmd.net));
+  sayProof(ctx, "circuit", circuitKv(r));
   const v = judge(r);
   const why = v.text.replace(/^[^:]+: /, "");
   if (v.state === "bad") coded(ctx, "circuit.fail", { args: [why] });
