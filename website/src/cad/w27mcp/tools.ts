@@ -68,7 +68,7 @@ export function remoteToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description:
-        "Use this when you are going to write an MCAD script yourself, because the shape does not fit the part fields of the create tools above. Returns the binding rules, the mandatory guide chapters and a script template. Not needed for the create tools. | Jen když píšeš skript sám: pravidla, povinné kapitoly návodu a vzor skriptu.",
+        "Use this when you are going to write an MCAD script yourself, because the shape does not fit the part fields of the create tools above, or the user wants an engineering calculation (strength, heat, fluid and air flow, hydraulics, pneumatics, circuits, flight of an aircraft; find the command with hledat). Returns the binding rules, the mandatory guide chapters and a script template. Not needed for the create tools. | Jen když píšeš skript sám: pravidla, povinné kapitoly návodu a vzor skriptu.",
       inputSchema: obj({ kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy / kind of job (default model)" }, title: str("název dílu / part name, without customer data", { maxLength: 120 }), lang: LANG }),
       outputSchema: out({ kind: { type: "string" }, rules: { type: "string" }, rules_url: { type: "string" }, template: { type: "string" } }, ["rules", "template"]),
       annotations: { title: "MCAD: job start", ...RO },
@@ -334,6 +334,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
 async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: ToolDeps): Promise<ToolOut> {
   const t = TX[lang];
   let title = "";
+  let again = false;
   // odkaz z dřívějška místo skriptu: uživatel má odkaz, ne příkazy
   if (typeof args.code === "string" && args.code.trim() && !args.script) {
     const raw = args.code.trim();
@@ -344,6 +345,7 @@ async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: Tool
     const { code: _code, ...rest } = args;
     args = { ...rest, script: job.script };
     title = job.title;
+    again = true;
   }
   const p = remotePlan(name, args);
   if ("missing" in p) {
@@ -351,7 +353,7 @@ async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: Tool
     return { text: [`✗ ${t.needsInput}`, ...p.missing.map((m) => `- ${m}`), ...part].join("\n"), structured: { ok: false, verified: false, next: t.next.needs, status: "needs_input", missing: p.missing, ...(p.part ? { part: p.part } : {}) }, isError: true, head: { cmd: "fail", open: p.missing.length, next: t.next.needs } };
   }
   const o = await callRemoteTool("otevrit", { script: p.script, title: p.title || title, lang }, lang, d);
-  const notes = [...(p.repairs.length ? [t.repaired, ...p.repairs.map((x) => `- ${x}`)] : []), ...(p.assumed.length ? [t.assumed, ...p.assumed.map((x) => `- ${x}`)] : [])];
+  const notes = [...(again && !o.isError ? [t.newCode] : []), ...(p.repairs.length ? [t.repaired, ...p.repairs.map((x) => `- ${x}`)] : []), ...(p.assumed.length ? [t.assumed, ...p.assumed.map((x) => `- ${x}`)] : [])];
   return { ...o, text: [o.text, ...notes, "", "```mcad", p.script, "```"].join("\n"), structured: { ...o.structured, status: o.isError ? "needs_input" : "link_ready", script: p.script, assumed: p.assumed, repaired: p.repairs } };
 }
 
