@@ -1,0 +1,10 @@
+step 0 of 93750 loss 8.7869 right 0.166 seconds 1
+step 200 of 93750 loss 2.7561 right 0.035 seconds 10
+step 400 of 93750 loss 2.7421 right 0.035 seconds 19
+step 600 of 93750 loss 2.7353 right 0.039 seconds 28
+step 800 of 93750 loss 2.7096 right 0.041 seconds 37
+step 1000 of 93750 loss 2.6964 right 0.043 seconds 46
+step 1200 of 93750 loss 2.6703 right 0.043 seconds 55
+step 1400 of 93750 loss 2.6539 right 0.047 seconds 64
+step 1600 of 93750 loss 2.6746 right 0.047 seconds 74
+step 1800 of 93750 loss 2.6419 right 0.057 seconds 83
