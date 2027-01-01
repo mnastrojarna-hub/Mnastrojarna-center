@@ -9,9 +9,8 @@
 W=${1:?work dir}; CODE=$(dirname "$(readlink -f "$0")"); mkdir -p $W/w1 $W/w2; cd $W
 command -v python > /dev/null || ln -s "$(command -v python3)" /usr/local/bin/python
 NEED='transformers>=4.45 pandas sentencepiece protobuf huggingface_hub accelerate'
-if ! python -c "import transformers, pandas, sentencepiece" 2> /dev/null; then
-  python -m pip install -q -U $NEED || python -m pip install -q -U --break-system-packages $NEED
-fi
+python -c "import transformers, pandas" 2> /dev/null || python -m pip install -q -U $NEED || python -m pip install -q -U --break-system-packages $NEED
+python -c "import sentencepiece" 2> /dev/null || python -m pip install -q sentencepiece protobuf 2> /dev/null || python -m pip install -q --break-system-packages sentencepiece protobuf 2> /dev/null || true
 python -c "import torch; print('card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
 export THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false
 JOBS=${JOBS:-$(( $(nproc) > 8 ? 8 : $(nproc) ))}; echo "runs side by side: $JOBS"
@@ -78,5 +77,5 @@ names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
 [ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
 touch twins.done; say "done twins"
 
-echo "=== G1B RESULTS BEGIN ==="; for f in rules_w*.csv facts_s*.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
+echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
 say "series finished"
