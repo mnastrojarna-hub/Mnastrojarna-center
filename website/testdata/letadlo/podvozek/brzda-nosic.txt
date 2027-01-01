@@ -1,0 +1,15 @@
+nový díl "Nosič brzdy"
+číslo "LP-020"
+materiál 34CrNiMo6
+skica XZ: čára 0 90.2 65 90.2; čára 65 90.2 65 140; čára 65 140 205 140; čára 205 140 205 160; čára 205 160 65 160; čára 65 160 65 250; čára 65 250 25 250; čára 25 250 25 145; čára 25 145 0 145; čára 0 145 0 90.2
+rotovat osa X
+válec 50 30 v 35 0 205 osa X odebrat
+pole kruhové 8 osa X
+válec 17 40 v -5 0 122 osa X odebrat
+pole kruhové 8 osa X
+kvádr 135 12 12 v 70 -6 156 přidat
+pole kruhové 12 osa X
+stav
+výkres auto
+výkres stav
+export step

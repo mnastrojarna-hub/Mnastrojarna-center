@@ -1,0 +1,17 @@
+nový díl "Vahadlo podvozku"
+číslo "LP-030"
+materiál 300M
+válec 240 1480 v 0 -740 0 osa Y
+válec 190 1180 v 0 -590 0 osa Y odebrat
+válec 300 330 v -165 740 0 osa X přidat
+válec 300 330 v -165 -740 0 osa X přidat
+válec 300 240 v -120 0 0 osa X přidat
+válec 180 400 v -200 740 0 osa X odebrat
+válec 180 400 v -200 -740 0 osa X odebrat
+válec 150 300 v -150 0 0 osa X odebrat
+válec 12 60 v 0 370 -130 odebrat
+válec 12 60 v 0 -370 -130 odebrat
+stav
+výkres auto
+výkres stav
+export step

@@ -1,0 +1,9 @@
+nový díl "Píst brzdy"
+číslo "LP-023"
+materiál X5CrNi18-10
+válec 49.8 32 osa X
+válec 36 24 v -1 0 0 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step
