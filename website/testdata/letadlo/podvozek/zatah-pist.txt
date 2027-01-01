@@ -1,0 +1,11 @@
+nový díl "Píst s pístnicí"
+číslo "LP-052"
+materiál 42CrMo4
+válec 139.8 40
+válec 70 560 v 0 0 40 přidat
+válec 100 48 v 0 -24 628 osa Y přidat
+válec 50 120 v 0 -60 628 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

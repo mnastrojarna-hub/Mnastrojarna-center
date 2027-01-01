@@ -35,4 +35,13 @@ describe("výkres dlouhých dutin", async () => {
     const inSection = anns.filter((a) => a.type === "dim" && a.view === s.sectionIn && a.kind === "vertical" && Math.abs(Math.abs(a.a[1] - a.b[1]) - 30) < 0.01);
     expect(inSection).toEqual([]);
   }, 300_000);
+  it("konec dříku schovaný v oku se nekótuje a poloha čela oka nevede od okraje díry", async () => {
+    const lens = async (n: string) => (await sheet(n)).anns.flatMap((a) => (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") ? [Math.round(Math.abs(a.a[a.kind === "horizontal" ? 0 : 1] - a.b[a.kind === "horizontal" ? 0 : 1]) * 10) / 10] : []));
+    const strut = await lens("vzpera-horni");
+    expect(strut).toContain(600); // rozteč děr
+    expect(strut).not.toContain(440); // dřík končí uvnitř hlavy
+    const cyl = await lens("valec-vnejsi");
+    for (const x of [55, 90]) expect(cyl).not.toContain(x);
+    expect(cyl).toContain(1600);
+  }, 300_000);
 });

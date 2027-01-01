@@ -1856,6 +1856,10 @@ function visibleBoxReqs(doc: CadDoc, reqs: DimReq[], g: PartGeom, cutBox: Set<st
         continue;
       }
       const vs = visibleBoxSpan(g, lo, hi, k);
+      if (vs === "buried") {
+        drop.add(`box:${f.id}:${k}`).add(`boxpos:${f.id}:${k}`);
+        continue;
+      }
       const q = vs && reqs.find((x) => x.id === `box:${f.id}:${k}`);
       if (!vs || !q) continue;
       const len = vs.hi - vs.lo;

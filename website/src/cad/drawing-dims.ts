@@ -2005,16 +2005,18 @@ function boxDims(c: Ctx) {
     if (hi.some((x, k) => x - lo[k] < eps)) continue;
     // RES9-ZAPUSTENY (vlna 24, kolo 11): přidaný kvádr se stěnou zakrytou jiným materiálem (osazení zapuštěné do desky) se kótuje
     // viditelnou částí – od plochy, ze které vystupuje, k čelu (výška nad deskou); stěna v desce na díle není (jako R8)
+    const buried = new Set<number>();
     if (f.mode !== "cut") {
       const spans = ([0, 1, 2] as const).map((k) => visibleBoxSpan(c.g, lo as Vec3, hi as Vec3, k));
       spans.forEach((s, k) => {
-        if (!s) return;
+        if (s === "buried") buried.add(k);
+        if (!s || s === "buried") return;
         lo[k] = s.lo;
         hi[k] = s.hi;
       });
     }
     const covers = (k: number) => lo[k] <= blo[k] + eps && hi[k] >= bhi[k] - eps;
-    const need = new Set([0, 1, 2].filter((k) => !covers(k)));
+    const need = new Set([0, 1, 2].filter((k) => !covers(k) && !buried.has(k)));
     if (!need.size) continue;
     const corner = (bits: number): Vec3 => [0, 1, 2].map((k) => ((bits >> k) & 1 ? hi[k] : lo[k])) as Vec3;
     // pohledy podle osy pohledu: nejdřív ta, podél které je kvádr „skrz“ (okno je vidět celé), pak ostatní

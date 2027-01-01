@@ -18,9 +18,10 @@ const EPS = 1e-3;
 
 /**
  * Viditelný rozsah kvádru `lo…hi` (souřadnice modelu) na ose `k`, když je jedna jeho stěna zakrytá jiným materiálem; `null`,
- * když jsou vidět obě stěny (rozsah se nemění), obě zakryté, nebo plocha, ze které kvádr vystupuje, ve výtahu není.
+ * když jsou vidět obě stěny (rozsah se nemění). `"buried"` (LT28-19, dříky vzpěr podvozku): konec kvádru leží v jiném tvaru a
+ * žádná rovina ho nenahrazuje (dřík mezi dvěma oky) – délka kvádru na díle není a nekótuje se; viditelné čelo určuje jeho poloha.
  */
-export function visibleBoxSpan(g: Pick<PartGeom, "planes">, lo: Vec3, hi: Vec3, k: 0 | 1 | 2): { lo: number; hi: number } | null {
+export function visibleBoxSpan(g: Pick<PartGeom, "planes">, lo: Vec3, hi: Vec3, k: 0 | 1 | 2): { lo: number; hi: number } | "buried" | null {
   if (!(hi[k] - lo[k] > EPS)) return null;
   const others = ([0, 1, 2] as const).filter((j) => j !== k);
   const perp = g.planes.filter((p) => !!p.box && Math.abs(Math.abs(p.n[k]) - 1) < 1e-6);
@@ -31,8 +32,8 @@ export function visibleBoxSpan(g: Pick<PartGeom, "planes">, lo: Vec3, hi: Vec3, 
   const faceAt = (c: number) => perp.some((p) => Math.abs(p.c[k] - c) < EPS && into(p.box!));
   const loHidden = !faceAt(lo[k]);
   const hiHidden = !faceAt(hi[k]);
-  if (loHidden === hiHidden) return null;
+  if (loHidden === hiHidden) return loHidden ? "buried" : null;
   const cs = perp.filter((p) => p.c[k] > lo[k] + EPS && p.c[k] < hi[k] - EPS && around(p.box!)).map((p) => p.c[k]);
-  if (!cs.length) return null;
+  if (!cs.length) return "buried";
   return loHidden ? { lo: Math.max(...cs), hi: hi[k] } : { lo: lo[k], hi: Math.min(...cs) };
 }

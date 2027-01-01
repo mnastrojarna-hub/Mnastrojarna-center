@@ -1,0 +1,15 @@
+nový díl "Nůžky horní"
+číslo "LP-040"
+materiál 300M
+válec 76 68 v -34 0 0 osa X
+kvádr 50 30 310 v -25 -15 0 přidat
+kvádr 28 60 80 v 17 -30 290 přidat
+kvádr 28 60 80 v -45 -30 290 přidat
+válec 60 28 v 17 0 370 osa X přidat
+válec 60 28 v -45 0 370 osa X přidat
+válec 40 100 v -50 0 0 osa X odebrat
+válec 30 100 v -50 0 370 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

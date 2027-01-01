@@ -501,7 +501,9 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
           from = mirror;
           break;
         }
-        if (Math.abs(dc) > c.r + 1e-6 && Math.abs(dc) < 1.6 * c.r && Math.abs(rd - Math.abs(dc)) < 0.5 * c.r) {
+        // LT28-19: díra bez drážky (plný plášť) – rovina za ní je čelo oka, ne dno drážky; kóta od okraje díry by nedávala smysl
+        const whole = c.area > 0.998 * 2 * Math.PI * c.r * Math.abs(c.t1 - c.t0);
+        if (!whole && Math.abs(dc) > c.r + 1e-6 && Math.abs(dc) < 1.6 * c.r && Math.abs(rd - Math.abs(dc)) < 0.5 * c.r) {
           from = c.p[e.k] + (dc > 0 ? -c.r : c.r);
           break;
         }

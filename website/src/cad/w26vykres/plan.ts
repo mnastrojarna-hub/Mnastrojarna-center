@@ -113,9 +113,10 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;
   // LT28-19: dlouhá dutina napříč dírám (vahadlo, trubka s náboji) – krátký řez z boku by z ní ukázal jen kolečko, její délku
   // a tloušťku stěny ukáže řez podél ní; leží-li v jeho rovině i osy děr, ukáže je všechny
-  const deep = along !== "front" ? undefined : holes.find((c) => {
+  const cross: ViewKey = along === "front" ? "top" : "front";
+  const deep = holes.find((c) => {
     const k = axisOf(c.dir);
-    return k !== null && k !== main && k === long && Math.abs(c.t1 - c.t0) > 0.2 * size && k !== look("top", rotation);
+    return k !== null && k !== main && k === long && Math.abs(c.t1 - c.t0) > 0.2 * size && k !== look(cross, rotation);
   });
   const second: ViewKey = along === "front" ? (deep ? "top" : "left") : "front";
   let section: DrawingOptions["section"] = null;
