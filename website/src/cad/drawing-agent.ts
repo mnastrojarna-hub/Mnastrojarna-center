@@ -402,6 +402,13 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
         if (o.tolerance && !keep.tolerance) keep.tolerance = o.tolerance;
         // vlna 27 (VM27-06): druh kóty, desetinná místa a vlastní předpona zůstanou i po změně modelu
         if (o.role) keep.role = o.role;
+        // závorka pomocné kóty přidaná až po generování (řetězec 8 + 50 + 58, `výkres upravit aN pomocná=ano`) zůstane
+        if (o.paren !== undefined) {
+          const own = o.paren === isAuxDim(keep) ? keep : (patchAnn({ ...keep, auto: undefined } as DrawingAnnotation, { aux: o.paren }) as typeof keep);
+          keep.prefix = own.prefix;
+          keep.suffix = own.suffix;
+          keep.paren = o.paren;
+        }
         if (o.places !== undefined) keep.places = o.places;
         if (!keep.prefix && o.prefix && !/^\(?(\d+×\s*)?[MØR□]?$/.test(o.prefix)) keep.prefix = o.prefix;
       }
@@ -1581,7 +1588,10 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       // ramena a body doplněných kót rovnou na geometrii pohledu – jinak by je export měl za kóty posunuté změnou modelu
       f.anns = f.anns.map((a) => {
         const x = f.added.find((y) => y.ann === a);
-        return x && a.type === "dim" && !a.auto ? (x.ann = settleDim(res.views, a as DimAnn)) : a;
+        if (!x || a.type !== "dim" || a.auto) return a;
+        // konec u kraje (střed výřezu 1,5 mm od hrany) se nesmí usadit na sousední hranu – z 58,5 by bylo podruhé 60
+        const b = settleDim(res.views, a as DimAnn);
+        return Math.abs(dimValue(res.views, b) - dimValue(res.views, a)) > 0.02 ? a : (x.ann = b);
       });
       markFilled(f.added);
       const added = f.added.map((x) => `${shortId(f.anns.indexOf(x.ann), f.anns)} ${annLabel(res.views, x.ann)} (${x.item.label})`);

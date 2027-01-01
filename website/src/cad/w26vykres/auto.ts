@@ -50,6 +50,7 @@ import { connectionDims } from "./asm";
 import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
 import { detailLetters } from "../w28vykresy2/letters";
+import { closeChains } from "../w28hlaseni/close-chains";
 import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
@@ -138,7 +139,7 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
       }
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
   } else if (fill) {
-    anns = connectionDims(doc, res, sheetOptions(sheet), anns).anns;
+    anns = closeChains(doc, res, connectionDims(doc, res, sheetOptions(sheet), anns).anns, sheetOptions(sheet)).anns;
     sheet = { ...sheet, annotations: anns };
   }
   // zbylé překryvy (delší text s tolerancí mezi vynášecími čarami, N22-10): kóty se přesunou do volných poloh

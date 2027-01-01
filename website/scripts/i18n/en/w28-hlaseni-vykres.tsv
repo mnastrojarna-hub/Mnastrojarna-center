@@ -1,0 +1,5 @@
+; skutečný drobný díl: zadejte materiál, okótujte ho celý a nechte nejvýš {0} řádky poznámek	; a real small part: set the material, dimension it completely and keep at most {0} lines of notes
+{0}× rovnoměrně	{0}× equally spaced
+ℹ na listu není žádné přerušení	ℹ there is no break on the sheet
+pohled „{0}“ na listu není – pohledy: {1}; přidáte ho příkazem výkres pohledy {2}	view “{0}” is not on the sheet – views: {1}; add it with drawing views {2}
+výkres export png – v příkazovém řádku vyexportujte list jako PDF, SVG nebo DXF (výkres export pdf)	drawing export png – on the command line export the sheet as PDF, SVG or DXF (drawing export pdf)

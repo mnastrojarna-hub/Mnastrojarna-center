@@ -27,13 +27,13 @@ export async function withSheetIds(ov: SheetOverlaps, stored: readonly Ann[]): P
   const { annRef } = await import("../w25e/ann-ids");
   const ids = new Map<string, string>();
   stored.forEach((a, i) => {
-    if (a.type === "dim" && a.id) ids.set(a.id, annRef(stored as Ann[], i));
+    if (a.id) ids.set(a.id, annRef(stored as Ann[], i));
   });
   if (!ids.size) return ov;
   let changed = false;
   const hits = ov.hits.map((h) => {
-    if (!["text-dim", "text-ext", "mark-dim", "dim-view"].includes(h.kind)) return h;
-    // číslo kóty stojí na konci nálezu, u „kóta <id> × pohled“ (vlna 27) před křížkem
+    // číslo kóty stojí na konci nálezu, u „kóta <id> × pohled“ (vlna 27) před křížkem, u dvou kót na jedné čáře i kóty na
+    // razítku na obou stranách – dřív tam zůstalo vnitřní „4o8juo1“, které `výkres upravit` nezná
     const what = h.what.replace(/(\S+)(?=$| × )/g, (m) => {
       const r = ids.get(m);
       if (!r) return m;

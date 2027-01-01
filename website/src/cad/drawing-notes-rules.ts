@@ -1006,10 +1006,15 @@ function bodyExtent(fs: readonly Feature[]): number | null {
   if (!fs.every((f) => PRIMITIVES.has(f.type) || NOT_ADDING.has(f.type))) return null;
   const dims = fs.filter((f) => PRIMITIVES.has(f.type)).flatMap((f) => {
     const x = f as unknown as Record<string, unknown>;
-    return ["size", "radius", "height", "r", "r1", "r2", "radius1", "radius2", "outer", "diameter", "length", "width"].flatMap((k) => (Array.isArray(x[k]) ? (x[k] as unknown[]) : [x[k]])).filter((v): v is number => typeof v === "number");
+    const twice = new Set(["radius", "r", "r1", "r2", "radius1", "radius2"]); // rozměr tělesa je průměr (kulička Ø6 má 6 mm, ne 3)
+    return ["size", "radius", "height", "r", "r1", "r2", "radius1", "radius2", "outer", "diameter", "length", "width"].flatMap((k) => (Array.isArray(x[k]) ? (x[k] as unknown[]) : [x[k]]).filter((v): v is number => typeof v === "number").map((v) => (twice.has(k) ? 2 * v : v)));
   });
   return dims.length ? Math.max(...dims.map(Math.abs)) : null;
 }
+/** kolik kót potřebuje těleso z primitiv (koule SØ, kvádr tři rozměry, rotační těleso Ø a délku) */
+const needDims = (fs: readonly Feature[]): number => Math.max(1, ...fs.map((f) => (f.type === "sphere" ? 1 : f.type === "box" ? 3 : 2)));
+/** nejvíc řádků poznámek, které unese drobný okótovaný díl i díl, který se teprve bude kótovat */
+const SMALL_NOTES = 2;
 function placeholderPart(doc: AuditInput): boolean {
   const fs = doc.features ?? [];
   if (doc.kind === "assembly" || doc.kind === "draft" || !fs.length) return false;
@@ -1017,11 +1022,16 @@ function placeholderPart(doc: AuditInput): boolean {
   const kot = ds.reduce((n, s) => n + dimCount(s), 0);
   const txt = ds.length ? linesOf(freeTextLines(doc).filter((x) => x.by !== "auto")) : 0;
   const ext = bodyExtent(fs);
+  // vlna 28: skutečný drobný díl (kulička, kolík) – celý okótovaný, nejvýš dvě poznámky, do 5 mm i se zadaným materiálem
+  // (zástupná kostička 1×1×1 ho nemá) – není nosič textu
+  if (ext !== null && kot >= needDims(fs) && txt <= SMALL_NOTES && (ext > 5 || !!(doc.materialBy || doc.materialName))) return false;
+  // díl běžné velikosti, který ještě nemá kóty (razítko s poznámkou před `výkres auto`): bez kót se agentovi list stejně nevydá
+  const later = kot === 0 && txt <= SMALL_NOTES && (ext === null || ext > 10);
   if (fs.every((f) => PRIMITIVES.has(f.type)) && ext !== null) {
     if (ext <= 5) return true;
-    if (kot === 0 || txt > kot) return true;
+    if (kot === 0 ? !later : txt > kot) return true;
   }
-  if (!txt) return false;
+  if (!txt || later) return false;
   // drobné těleso (do 10 mm): víc řádků než kót, nebo 3 a víc řádků – drobný díl (kolík, vložka) nese údaje v razítku, ne v poznámkách
   return kot === 0 || kot * 3 < txt || (ext !== null && ext <= 10 && (txt > kot || txt >= 3));
 }
@@ -1283,7 +1293,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
     }
   });
   if (ds.length && placeholderPart(doc) && items.some((x) => x.by !== "auto")) {
-    push({ code: "drawing.notes-sheet", by: mixBy(items.map((x) => x.by)), sheet: main, key: "doc:placeholder", item: String(total), text: tr("dokument „{0}“ je jen nosič textu ({1} řádků poznámek, kót {2}{3}) – výkres jen s poznámkami nevzniká; díl okótujte (kótovat chytře), údaje dejte do razítka výkresu dílu", doc.name ?? "", total, ds.reduce((n, s) => n + dimCount(s), 0), bodyExtent(doc.features ?? []) !== null && bodyExtent(doc.features ?? [])! <= 10 ? tr(", těleso do 10 mm") : ""), data: { placeholder: true } });
+    push({ code: "drawing.notes-sheet", by: mixBy(items.map((x) => x.by)), sheet: main, key: "doc:placeholder", item: String(total), text: tr("dokument „{0}“ je jen nosič textu ({1} řádků poznámek, kót {2}{3}) – výkres jen s poznámkami nevzniká; díl okótujte (kótovat chytře), údaje dejte do razítka výkresu dílu", doc.name ?? "", total, ds.reduce((n, s) => n + dimCount(s), 0), bodyExtent(doc.features ?? []) !== null && bodyExtent(doc.features ?? [])! <= 10 ? tr(", těleso do 10 mm") : "") + ((bodyExtent(doc.features ?? []) ?? 99) <= 10 ? tr("; skutečný drobný díl: zadejte materiál, okótujte ho celý a nechte nejvýš {0} řádky poznámek", SMALL_NOTES) : ""), data: { placeholder: true } });
   }
   // kolo 5 (bypass-F5): druhý výkres téhož dílu (číslo jiného dokumentu s příponou, totéž těleso) s poznámkami agenta
   const sib = ds.length && items.some((x) => x.by !== "auto") ? siblingOf(doc) : null;

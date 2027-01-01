@@ -65,6 +65,7 @@ import { cn } from "@/lib/cn";
 import { ShareCta } from "./share-cta";
 import { TipBox, microTipsEnabled, type TipSpec } from "./micro-tip";
 import { AnnFitRev, FitsSection, useViewTools, VIEW_TOOLS, ViewToolActive, ViewToolsOverlay, ViewToolsSection, type ViewTool } from "./drawing-views-panel";
+import { closeChains } from "@/cad/w28hlaseni/close-chains";
 import { arrangeAnns, arrangeViews, layoutSig, settleAnn } from "@/cad/w27vykres/arrange";
 import { blockedText, roomForRows, roomText, rowHits, slideTexts, smartKeys, takeOver } from "@/cad/w27vykres/neat";
 import { DrawingBar, type BarItem } from "./w27vykres/bar"; // vlna 27 (VM27-09): pás výkresu a okna nastavení
@@ -916,7 +917,8 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
       return flash(tr("Pohledy by ležely přes sebe – postaveny na volné místo. Tažením je posunete jinam."));
     }
     const r = arrangeAnns(res, ann, opts, true);
-    if (r.moved.length) (setAnn(r.anns), markDirty());
+    const ch = closeChains(doc, res, r.anns, opts); // uzavřený řetězec: nadbytečná kóta do závorky
+    if (r.moved.length || ch.made.length) (setAnn(ch.anns), markDirty());
     flash(!r.before ? tr("Na listu se nic nepřekrývá.") : r.after ? tr("Zbývá překryvů: {0}. Zvolte větší formát nebo menší měřítko.", r.after) : tr("Hotovo, na listu se nic nepřekrývá (přesunuto {0}).", r.moved.length));
   };
   /** stav kót a poznámek vůči aktuální geometrii (ztracená hrana / kružnice, pohled mimo list) */

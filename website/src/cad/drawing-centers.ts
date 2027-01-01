@@ -406,6 +406,16 @@ function dimEndsOf(view: string, anns: readonly DrawingAnnotation[]): [number[],
   return [of(0), of(1)];
 }
 
+/** konce vodorovných a svislých kót všech pohledů jako souřadnice na ose modelu `k` */
+function modelEnds(views: readonly PlacedView[], anns: readonly DrawingAnnotation[]): { view: string; k: number; at: number }[] {
+  return views.flatMap((v) => {
+    if (!v.cam || v.key.startsWith("m:")) return [];
+    const [x, u] = [axisIdx(v.cam.x), axisIdx(upOf(v.cam))];
+    const e = dimEndsOf(v.key, anns);
+    return [...(x ? e[0].map((p) => ({ view: v.key, k: x.k, at: p * x.s })) : []), ...(u ? e[1].map((p) => ({ view: v.key, k: u.k, at: -p * u.s })) : [])];
+  });
+}
+
 /**
  * Kontrola R16 listu: každý oblouk, který střed určit potřebuje (oříznutý, koncový), má značku středu a polohu středu v obou
  * osách pohledu. `views` = pohledy listu (s geometrií `ents`), `anns` = kóty a značky listu, `opts.centerLines` = automatické
@@ -414,6 +424,7 @@ function dimEndsOf(view: string, anns: readonly DrawingAnnotation[]): [number[],
 export function centerCheck(views: readonly PlacedView[], anns: readonly DrawingAnnotation[], opts: Pick<Partial<DrawingOptions>, "centerLines">): CenterCheck {
   type Inst = { view: PlacedView; a: CenterArc; ok: boolean; missing: CenterItem["missing"]; model: Map<number, number> };
   const insts: Inst[] = [];
+  let axisEnds: ReturnType<typeof modelEnds> | null = null;
   let pattern = 0;
   let spring = 0;
   let free = 0;
@@ -475,8 +486,10 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
           if ((k === 0 ? a.fixed.x : a.fixed.y) || concentric) continue;
           const c = a.c[k];
           const eq = (x: number) => Math.abs(x - c) <= tol;
-          // kóta do středu
+          // kóta do středu (i v jiném pohledu na téže ose modelu – druhá kóta téže polohy by byla duplicitní, ISO 129-1)
           if (ends[k].some(eq)) continue;
+          const mk = k === 0 ? ax : up;
+          if (mk && (axisEnds ??= modelEnds(views, anns)).some((e) => e.view !== v.key && e.k === mk.k && eq((k === 0 ? 1 : -1) * mk.s * e.at))) continue;
           // vrchol oblouku ve směru osy na kraji pohledu (celkový rozměr) nebo na konci kóty
           const apex = (k === 0 ? [0, Math.PI] : [-Math.PI / 2, Math.PI / 2]).filter((t) => arcSpans(a, t, 1e-3)).map((t) => arcPt(a, t)[k]);
           const edges = k === 0 ? [ext.x0, ext.x1] : [ext.y0, ext.y1];

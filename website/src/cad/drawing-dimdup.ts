@@ -204,6 +204,24 @@ function sideDiaKeys(v: PlacedView, a: DimA): string[] {
   return [`D:${other}:${k}:${r3(Math.min(x0, x1))}:${r3(Math.max(x0, x1))}`];
 }
 
+/** popis slepé díry (hloubka ↧, ne „skrz“) */
+const BLIND_RE = /↧/;
+/** strana dílu, na kterou se pohled dívá (osa modelu a znaménko) */
+const sideOf = (v: PlacedView): string | null => {
+  const d = v.cam ? axisOf(v.cam.d) : null;
+  return d ? `${d.k}${d.s > 0 ? "+" : "-"}` : null;
+};
+/** hrot popisu leží na díře pohledu – i na velkém průměru závitu „M6 ↧22“, kterému pohled nese jen kružnici vrtáku (Ø5) */
+const onCircle = (v: PlacedView, tip: Vec2): boolean => circlesOf(v).some((k) => {
+  const d = Math.hypot(tip[0] - k.c[0], tip[1] - k.c[1]) / k.r;
+  return d > 0.98 && d < 1.3;
+});
+/** kružnice kóty platí z obou stran i jen pro stranu svého pohledu (shoda s popisem slepé díry) */
+const bySide = (v: PlacedView, k: string): string[] => {
+  const s = k.startsWith("O:") ? sideOf(v) : null;
+  return s ? [k, `${k}~${s}`] : [k];
+};
+
 /** klíče významu kóty (prázdné = kóta se neporovnává) */
 export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotation): string[] {
   const v = views.find((x) => x.key === a.view);
@@ -218,12 +236,12 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     // TXT-11: Ø12 a R6 na téže kružnici jsou totéž kótování (klíč = kružnice, ne druh kóty)
     if (isRadialDim(a)) {
       const c = { c: a.c, r: a.r };
-      keys.push(...circleKeys(v, c, a.kind === "diameter"));
+      keys.push(...circleKeys(v, c, a.kind === "diameter").flatMap((k) => bySide(v, k)));
       if (a.kind === "radius") keys.push(...torusKeys(views, v, c));
       return keys;
     }
     const lc = linCircle(v, a);
-    if (lc) keys.push(...circleKeys(v, lc, true));
+    if (lc) keys.push(...circleKeys(v, lc, true).flatMap((k) => bySide(v, k)));
     else keys.push(...sideDiaKeys(v, a));
     return keys;
   }
@@ -231,9 +249,14 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     const c = v ? calloutCircle(v, a) : null;
     // stejné díry rovnoměrně na dvou roztečných kružnicích (20× Ø18 a 12× Ø18) jsou dvě skupiny – popis patří své kružnici
     const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : "";
-    keys.push(`C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`);
+    const text = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`;
+    // slepé díry z protilehlých stran (2× M6 ↧22 shora a 2× M6 ↧22 zespodu) jsou různé díry, i když leží proti sobě: popis platí
+    // jen pro stranu, ze které se pohled dívá; popis mimo kružnici stranu neurčuje, a proto se porovná se všemi
+    const blind = BLIND_RE.test(a.lines.join(" "));
+    const side = blind && v && (c || a.circle || onCircle(v, a.tip)) ? sideOf(v) : null;
+    keys.push(...(!blind ? [text] : side ? [`${text}@${side}`] : ["0+", "0-", "1+", "1-", "2+", "2-"].map((x) => `${text}@${x}`)));
     if (v && c) {
-      keys.push(...circleKeys(v, c, !c.rad));
+      keys.push(...circleKeys(v, c, !c.rad).flatMap((k) => (!k.startsWith("O:") ? [k] : side ? [`${k}~${side}`] : bySide(v, k))));
       if (c.rad) keys.push(...torusKeys(views, v, c));
     }
   }

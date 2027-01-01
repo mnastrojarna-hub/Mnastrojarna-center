@@ -23,14 +23,17 @@ export function axisTries(items: readonly DimReq[], views: readonly PlacedView[]
   let whole = false;
   for (const q of items) {
     const c = isMissing(q) ? q.brepGeom?.cyls?.[0] : undefined;
-    const dir = q.holes?.dir ?? c?.dir;
-    if (!isMissing(q) || !dir) continue;
-    const seen = views.filter((v) => v.cam && Math.abs(dot(v.cam.d, dir)) > 0.999);
-    if (plan.section && plan.sectionIn && seen.some((v) => v.key === plan.sectionIn)) whole = true;
-    const pair = PAIRS.find((p) => seen.some((v) => p.includes(v.key as ViewKey))) ?? PAIRS.find((p) => !p.some((k) => plan.views.includes(k)));
-    const add = pair?.find((k) => !plan.views.includes(k));
-    if (add) keys.add(add);
-    if (c && !c.ext && dir.some((x) => Math.abs(x) > 0.999)) at.push({ dir, t: (c.t0 + c.t1) / 2 });
+    // stejné díry ve dvou stěnách (shora a zepředu) jsou jedna položka s více směry – pohled musí mít každý z nich
+    const dirs = [...(q.holes?.dirs ?? []), ...[q.holes?.dir ?? c?.dir]].filter((d, i, l): d is Vec3 => !!d && l.findIndex((x) => !!x && Math.abs(dot(x, d)) > 0.999) === i);
+    if (!isMissing(q)) continue;
+    for (const dir of dirs) {
+      const seen = views.filter((v) => v.cam && Math.abs(dot(v.cam.d, dir)) > 0.999);
+      if (plan.section && plan.sectionIn && seen.some((v) => v.key === plan.sectionIn)) whole = true;
+      const pair = PAIRS.find((p) => seen.some((v) => p.includes(v.key as ViewKey))) ?? PAIRS.find((p) => !p.some((k) => plan.views.includes(k)));
+      const add = pair?.find((k) => !plan.views.includes(k));
+      if (add) keys.add(add);
+      if (c && !c.ext && dir.some((x) => Math.abs(x) > 0.999)) at.push({ dir, t: (c.t0 + c.t1) / 2 });
+    }
   }
   const out: Try[] = [];
   if (whole) out.push({ plan: { ...plan, sectionIn: undefined } });
@@ -46,7 +49,9 @@ export function axisTries(items: readonly DimReq[], views: readonly PlacedView[]
 function cutAt(views: readonly PlacedView[], dir: Vec3, t: number, label: string): CutSectionOpt | null {
   const k = dir.findIndex((x) => Math.abs(x) > 0.999);
   const at = t * Math.sign(dir[k]);
-  const v = (["front", "top", "left", "right"] as const).map((key) => views.find((x) => x.key === key)).find((x) => x?.cam && !x.sec && !x.brk?.length && Math.abs(x.cam.d[k]) < 1e-6);
+  // klec v podélném řezu: jediný pohled z boku je sám řezem – příčný řez se do něj zakreslí taky, jinak okna nemá kde být vidět
+  const side = (["front", "top", "left", "right"] as const).map((key) => views.find((x) => x.key === key)).filter((x) => x?.cam && !x.brk?.length && Math.abs(x.cam.d[k]) < 1e-6);
+  const v = side.find((x) => !x!.sec) ?? side[0];
   if (!v?.cam) return null;
   const { d, x } = v.cam;
   const up: Vec3 = [d[1] * x[2] - d[2] * x[1], d[2] * x[0] - d[0] * x[2], d[0] * x[1] - d[1] * x[0]];

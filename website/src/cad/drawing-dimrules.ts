@@ -148,87 +148,91 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
       if (i < 0) i = nodes.push(x) - 1;
       return i;
     };
-    const edges: Edge[] = [];
+    const all: Edge[] = [];
     for (const a of dims) {
       const x0 = axis(a, a.a);
       const x1 = axis(a, a.b);
       if (Math.abs(x1 - x0) < 1e-6) continue;
       const [u, v] = x0 < x1 ? [node(x0), node(x1)] : [node(x1), node(x0)];
-      edges.push({ a, u, v, d: Math.abs(x1 - x0), shown: shownValue(dimLabel(a, value(views, a))) });
+      all.push({ a, u, v, d: Math.abs(x1 - x0), shown: shownValue(dimLabel(a, value(views, a))) });
     }
-    // kostra (BFS) a základní kružnice: každá hrana mimo kostru uzavírá řetězec
-    const adj = new Map<number, { e: Edge; to: number }[]>();
-    for (const e of edges) {
-      adj.set(e.u, [...(adj.get(e.u) ?? []), { e, to: e.v }]);
-      adj.set(e.v, [...(adj.get(e.v) ?? []), { e, to: e.u }]);
-    }
-    const parent = new Map<number, { from: number; e: Edge } | null>();
-    const tree = new Set<Edge>();
-    for (const start of adj.keys()) {
-      if (parent.has(start)) continue;
-      parent.set(start, null);
-      const q = [start];
-      while (q.length) {
-        const n = q.shift()!;
-        for (const { e, to } of adj.get(n) ?? []) {
-          if (parent.has(to)) continue;
-          parent.set(to, { from: n, e });
-          tree.add(e);
-          q.push(to);
+    // řetězce bez pomocných kót zvlášť: kostra vedená přes kótu v závorce by uzavřený řetězec ostatních kót schovala
+    const plain = all.filter((e) => !isAuxDim(e.a));
+    for (const edges of plain.length < all.length ? [plain, all] : [all]) {
+      // kostra (BFS) a základní kružnice: každá hrana mimo kostru uzavírá řetězec
+      const adj = new Map<number, { e: Edge; to: number }[]>();
+      for (const e of edges) {
+        adj.set(e.u, [...(adj.get(e.u) ?? []), { e, to: e.v }]);
+        adj.set(e.v, [...(adj.get(e.v) ?? []), { e, to: e.u }]);
+      }
+      const parent = new Map<number, { from: number; e: Edge } | null>();
+      const tree = new Set<Edge>();
+      for (const start of adj.keys()) {
+        if (parent.has(start)) continue;
+        parent.set(start, null);
+        const q = [start];
+        while (q.length) {
+          const n = q.shift()!;
+          for (const { e, to } of adj.get(n) ?? []) {
+            if (parent.has(to)) continue;
+            parent.set(to, { from: n, e });
+            tree.add(e);
+            q.push(to);
+          }
         }
       }
-    }
-    const pathUp = (n: number): Edge[] => {
-      const out: Edge[] = [];
-      for (let p = parent.get(n); p; p = parent.get(p.from)) out.push(p.e);
-      return out;
-    };
-    for (const e of edges) {
-      if (tree.has(e)) continue;
-      // kružnice = cesta u→kořen a v→kořen bez společné části + hrana e
-      const pu = pathUp(e.u);
-      const pv = pathUp(e.v);
-      const common = new Set(pu.filter((x) => pv.includes(x)));
-      const cycle = [...pu.filter((x) => !common.has(x)), ...pv.filter((x) => !common.has(x)), e];
-      const key = cycle
-        .map((c) => c.a.id)
-        .sort()
-        .join(",");
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const labels = cycle.map((c) => label(views, c.a, id)).join(", ");
-      // rozpor: hodnoty na listu se v řetězci nesečtou – celková = nejdelší článek, dílčí = cesta ostatních článků mezi
-      // jejími konci (znaménko podle orientace článku na ose)
-      if (cycle.every((c) => c.shown !== null)) {
-        const total = cycle.reduce((m, c) => (c.d > m.d ? c : m));
-        const parts = cycle.filter((c) => c !== total);
-        let at = total.u;
-        let sum = 0;
-        const left = [...parts];
-        while (left.length) {
-          const i = left.findIndex((c) => c.u === at || c.v === at);
-          if (i < 0) break;
-          const c = left.splice(i, 1)[0];
-          sum += c.u === at ? c.shown! : -c.shown!;
-          at = c.u === at ? c.v : c.u;
+      const pathUp = (n: number): Edge[] => {
+        const out: Edge[] = [];
+        for (let p = parent.get(n); p; p = parent.get(p.from)) out.push(p.e);
+        return out;
+      };
+      for (const e of edges) {
+        if (tree.has(e)) continue;
+        // kružnice = cesta u→kořen a v→kořen bez společné části + hrana e
+        const pu = pathUp(e.u);
+        const pv = pathUp(e.v);
+        const common = new Set(pu.filter((x) => pv.includes(x)));
+        const cycle = [...pu.filter((x) => !common.has(x)), ...pv.filter((x) => !common.has(x)), e];
+        const key = cycle
+          .map((c) => c.a.id)
+          .sort()
+          .join(",");
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const labels = cycle.map((c) => label(views, c.a, id)).join(", ");
+        // rozpor: hodnoty na listu se v řetězci nesečtou – celková = nejdelší článek, dílčí = cesta ostatních článků mezi
+        // jejími konci (znaménko podle orientace článku na ose)
+        if (cycle.every((c) => c.shown !== null)) {
+          const total = cycle.reduce((m, c) => (c.d > m.d ? c : m));
+          const parts = cycle.filter((c) => c !== total);
+          let at = total.u;
+          let sum = 0;
+          const left = [...parts];
+          while (left.length) {
+            const i = left.findIndex((c) => c.u === at || c.v === at);
+            if (i < 0) break;
+            const c = left.splice(i, 1)[0];
+            sum += c.u === at ? c.shown! : -c.shown!;
+            at = c.u === at ? c.v : c.u;
+          }
+          if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + cycle.reduce((m, c) => m + dimRounding(c.d), 0)) {
+            // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
+            const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
+            const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
+            out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(sum), `${id(total.a)} ${fmt(total.shown!)}`, fix), ids: cycle.map((c) => c.a.id) });
+            continue;
+          }
         }
-        if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + cycle.reduce((m, c) => m + dimRounding(c.d), 0)) {
-          // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
-          const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
-          const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
-          out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(sum), `${id(total.a)} ${fmt(total.shown!)}`, fix), ids: cycle.map((c) => c.a.id) });
-          continue;
-        }
+        // týž rozměr dvakrát (dvě kóty mezi stejnými body) = duplicita (výkres stav „Duplicity“), ne uzavřený řetězec
+        if (cycle.length === 2 || cycle.some((c) => isAuxDim(c.a)) || (edges === all && plain.length < all.length)) continue;
+        // Od nejdelšího článku zkoušíme jen kóty, jejichž změna zachová určující rozměry listu.
+        const free = cycle.filter((c) => !dimTolOf(c.a) && !dimAffixes(c.a).tol.length && !isFunctional(c.d, o.functional ?? []));
+        const pick = free.sort((a, b) => b.d - a.d).find((c) => !o.canMakeAux || o.canMakeAux(c.a));
+        const advice = pick
+          ? tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a))
+          : tr("upravte řetězec ručně se zachováním určujících kót a tolerancí");
+        out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, advice), ids: cycle.map((c) => c.a.id), ...(pick ? { fix: { id: pick.a.id, aux: true } } : {}) });
       }
-      // týž rozměr dvakrát (dvě kóty mezi stejnými body) = duplicita (výkres stav „Duplicity“), ne uzavřený řetězec
-      if (cycle.length === 2 || cycle.some((c) => isAuxDim(c.a))) continue;
-      // Od nejdelšího článku zkoušíme jen kóty, jejichž změna zachová určující rozměry listu.
-      const free = cycle.filter((c) => !dimTolOf(c.a) && !dimAffixes(c.a).tol.length && !isFunctional(c.d, o.functional ?? []));
-      const pick = free.sort((a, b) => b.d - a.d).find((c) => !o.canMakeAux || o.canMakeAux(c.a));
-      const advice = pick
-        ? tr("jednu nefunkční kótu dejte do závorky: výkres upravit {0} pomocná=ano (nebo ji smažte: výkres smazat {0})", id(pick.a))
-        : tr("upravte řetězec ručně se zachováním určujících kót a tolerancí");
-      out.push({ code: "drawing.dim-chain-closed", level: "warn", text: tr(DIM_CHAIN_KEY, labels, advice), ids: cycle.map((c) => c.a.id), ...(pick ? { fix: { id: pick.a.id, aux: true } } : {}) });
     }
   }
 

@@ -1,0 +1,5 @@
+; skutečný drobný díl: zadejte materiál, okótujte ho celý a nechte nejvýš {0} řádky poznámek	; echtes Kleinteil: Werkstoff angeben, vollständig bemaßen und höchstens {0} Notizzeilen lassen
+{0}× rovnoměrně	{0}× gleichmäßig verteilt
+ℹ na listu není žádné přerušení	ℹ auf dem Blatt gibt es keine Unterbrechung
+pohled „{0}“ na listu není – pohledy: {1}; přidáte ho příkazem výkres pohledy {2}	Ansicht „{0}“ ist nicht auf dem Blatt – Ansichten: {1}; hinzufügen mit zeichnung ansichten {2}
+výkres export png – v příkazovém řádku vyexportujte list jako PDF, SVG nebo DXF (výkres export pdf)	zeichnung export png – in der Befehlszeile das Blatt als PDF, SVG oder DXF exportieren (zeichnung export pdf)
