@@ -1,7 +1,7 @@
 """A small world of facts: a network trained from nothing together with a memory whose records carry a layer of
 certainty.  The experiment with the new elements 2 and 3 of adn/README.md (docs/15-adn-r-vyzkumna-vetev.md, chapter 3).
 
-The world.  240 000 facts in 4 fields; a fact is "the value of property R of thing N" and the answer is two pieces.
+The world (sizes are the keys main, middle, side, new; below the defaults).  240 000 facts in 4 fields; a fact is "the value of property R of thing N" and the answer is two pieces.
 Names and answers are random, so an answer cannot be guessed: the network either remembers it or finds it in the memory.
   main facts    20 000   asked about 60 times during training: the network can remember them itself
   middle facts  20 000   asked about 15 times: the network half-knows them
@@ -19,7 +19,8 @@ of certainty: one number per answer, learned with the network from whether its o
 
   world.py train OUT_DIR NAME [key=value ...]
         keys: memory (1 = the network sees the record, 0 = never)   changes (1 / 0)   questions (millions asked)
-              d layers heads hidden groups active table   batch lr seed        (the network is net.py's)
+              main middle side new (numbers of facts)   d layers heads hidden groups active table   batch lr seed
+              (the network is net.py's)
         a stopped run continues from OUT_DIR/NAME.ckpt
   world.py table OUT_DIR CSV WITHOUT_MEMORY_NAME NAME ...
         the first name is the network trained without the memory; from it the table also builds the control
@@ -28,7 +29,7 @@ of certainty: one number per answer, learned with the network from whether its o
         first half of every test set, all numbers from the second half.  CSV gets one row per variant and
         CSV_layers.csv one row per variant, test set and layer of the record.
 
-Test sets (3000 questions each; "mix" = main, middle, side and new in equal parts):
+Test sets (3000 questions each, fewer in a small world; "mix" = main, middle, side and new in equal parts):
   main, middle, side, new   the facts with their own records
   main_bare, middle_bare    the same facts with the record taken away: what the network knows by itself
   changed                   the main facts; the truth has changed and a record of layer 1 says so
@@ -48,17 +49,18 @@ NAMES = VALUES = 256
 FIELD, REL, NONE, TIER, ANS, VOCAB, LENGTH = 512, 516, 524, 525, 529, 544, 11
 TRUE = np.array([0.0, 1.0, 0.9, 0.6])  # how often a record of layer 1, 2, 3 holds the true value
 SHARE = [0.3, 0.3, 0.2, 0.2]  # facts with no record, with a record of layer 1, 2, 3
-MAIN, MIDDLE, SIDE, NEW, MOVED = 20_000, 20_000, 180_000, 20_000, 0.3
+MOVED, MIX = 0.3, ("main", "middle", "side", "new")
 WEIGHT = (25.0, 6.0, 1.0)  # how much more often a main, middle and side fact is asked
-ASKED, MIX = MAIN + MIDDLE + SIDE, ("main", "middle", "side", "new")
-DEFAULT = dict(memory=1, changes=1, questions=2.0, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
+DEFAULT = dict(memory=1, changes=1, questions=2.0, main=20_000, middle=20_000, side=180_000, new=20_000, d=128, layers=4, heads=4, hidden=512, groups=0, active=0, table=0, table_start=0.0, batch=512, lr=2e-3, seed=0)
 
 
 class World:
     """the same world for every variant; `changes` only says whether the changes of truth happen"""
 
-    def __init__(self, changes, seed=0):
-        rng, n = np.random.default_rng(seed), ASKED + NEW
+    def __init__(self, c, seed=0):
+        self.main, self.middle, self.side, self.new = MAIN, MIDDLE, SIDE, NEW = [c[k] for k in MIX]
+        self.asked = ASKED = MAIN + MIDDLE + SIDE
+        rng, n, changes = np.random.default_rng(seed), ASKED + NEW, c["changes"]
         codes = rng.permutation(np.unique(rng.integers(0, NAMES**3, int(n * 1.3))))[:n]
         self.name = np.stack([codes // NAMES**2, codes // NAMES % NAMES, codes % NAMES], 1)
         self.rel, self.tier = rng.integers(0, 8, n), rng.choice(4, n, p=SHARE)
@@ -87,8 +89,9 @@ class World:
     def tests(self, n=3000):
         """test questions, the same for every variant: only main facts whose truth never changes in training"""
         rng = np.random.default_rng(123)
-        still, first = np.setdiff1d(np.arange(MAIN), self.moved), dict(main=0, middle=MAIN, side=MAIN + MIDDLE, new=ASKED)
-        sets = {k: dict(ids=rng.choice(still, n, replace=False) if k == "main" else first[k] + rng.choice(dict(middle=MIDDLE, side=SIDE, new=NEW)[k], n, replace=False)) for k in MIX}
+        still, first = np.setdiff1d(np.arange(self.main), self.moved), dict(main=0, middle=self.main, side=self.main + self.middle, new=self.asked)
+        n = min(n, len(still), self.middle, self.side, self.new)
+        sets = {k: dict(ids=rng.choice(still, n, replace=False) if k == "main" else first[k] + rng.choice(getattr(self, k), n, replace=False)) for k in MIX}
         for s in sets.values():
             s.update(truth=self.truth[0, s["ids"]], record=self.record[0, s["ids"]], tier=self.tier[s["ids"]], was=self.tier[s["ids"]])
         for k in ("main", "middle"):
@@ -127,7 +130,7 @@ def train(out, name, args):
         k, v = a.split("=")
         c[k] = type(DEFAULT[k])(v)
     t.set_num_threads(int(os.environ.get("THREADS", 4)))
-    world, (model, head) = World(c["changes"]), make(c)
+    world, (model, head) = World(c), make(c)
     tests = world.tests()
     params = list(model.parameters()) + list(head.parameters())
     tables = {id(m.values) for m in model.mats() if m.k}
@@ -157,7 +160,7 @@ def train(out, name, args):
         for group in opt.param_groups:
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
-        seq = t.from_numpy(world.rows(rng.choice(ASKED, c["batch"], p=world.weight), step / steps, c["memory"]))
+        seq = t.from_numpy(world.rows(rng.choice(world.asked, c["batch"], p=world.weight), step / steps, c["memory"]))
         w = model.words.get()
         h = model.hidden(seq[:, :10], w)
         logits = h[:, 8:10] @ w.T
@@ -191,7 +194,7 @@ def train(out, name, args):
 def table(out, csv, names):
     import pandas as pd
 
-    tests, rows, layers = World(1).tests(), [], []
+    tests, rows, layers = World(json.load(open(f"{out}/{names[0]}.json"))).tests(), [], []
     half = {k: np.arange(len(s["ids"])) >= len(s["ids"]) // 2 for k, s in tests.items()}  # first half: thresholds; second half: numbers
     base = np.load(f"{out}/{names[0]}.npz")
 

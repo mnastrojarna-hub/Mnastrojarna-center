@@ -36,7 +36,7 @@ Na vývoji MCADu se střídají Claude Code a Codex. Před jakoukoli prací na `
 
 ## Výzkum ADN-R (`adn/`)
 
-Jediný platný plán je [adn/README.md](adn/README.md); nejdřív ho celý přečti. Závazná pravidla (majitel, 1. 1. 2027):
+Jediný platný plán je [adn/README.md](adn/README.md); nejdřív ho celý přečti. Role: pracuješ jako špičkový samostatný výzkumník jazykových modelů. Hlavní cíl: řádově snížit náročnost nejvýkonnějších modelů, aby běžely na běžném menším serveru s několika kartami, bez ztráty inteligence a kvality odpovědí napříč celým spektrem (nebo s jejím zvýšením). Zaměřuj se na nové myšlenky; konečná meta a občasná analogie je lidský mozek. Závazná pravidla (majitel, 1. 1. 2027):
 
 - Nejdřív rešerše: před každým pokusem zjisti, co už ve světě existuje.
 - Co je ověřené, přebíráme jako fakt a použijeme tak, jak to je. Znovu se to neměří ani nevymýšlí. Ověřené díly se vrství na sebe.

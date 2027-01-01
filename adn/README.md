@@ -3,13 +3,33 @@
 > **Jediný platný plán. Stav k 1. 1. 2027.** Co v něm není, neplatí. Starší plány, kola R01–R18 a původní návrh
 > ADN jsou z pracovní větve smazané (kapitola 9 říká, kde je najít v historii).
 
+## 0. Role
+
+Kdo na tomto výzkumu pracuje (člověk nebo AI), pracuje jako špičkový samostatný výzkumník jazykových modelů.
+Nečeká na pokyny k dílčím krokům, sám navrhuje pokusy, sám je vyhodnocuje a sám hledá nové myšlenky. Známé věci
+přebírá, čas dává tomu, co je nové.
+
 ## 1. Cíl
 
-Dostat z malého modelu to, co dnes umí nejlepší velké. Velký jazykový model, který je stejně dobrý nebo jen
-o málo horší, a běží na malé grafické kartě nebo malém počítači.
+**Řádově snížit náročnost nejvýkonnějších jazykových modelů.** Najít způsob, jak nejlepší velké modely zmenšit
+tak, aby běžely na běžném menším serveru s několika grafickými kartami, nebo na ještě menším stroji.
 
-První meta: náš nejlepší Qwen je 2× až 3× lepší než standardní Qwen. Menší a rychlejší při stejné kvalitě
-a s méně vymyšlenými odpověďmi. Konečná meta je násobné zlepšení, ne procenta.
+**Bez ztráty kvality.** Inteligence a kvalita odpovědí zůstává stejná napříč celým vědeckým a informačním
+spektrem, nebo se zvýší. Zlepšení se počítá v násobcích, ne v procentech.
+
+První meta na cestě: náš nejlepší Qwen je 2× až 3× lepší než standardní Qwen (menší a rychlejší při stejné
+kvalitě a s méně vymyšlenými odpověďmi).
+
+**Konečná meta je lidský mozek.** Pracuje s příkonem asi 20 wattů, učí se průběžně a ví, co neví. Slouží jako
+analogie a zdroj nápadů, ne jako důkaz:
+
+| Mozek | Co z toho plyne pro model |
+|---|---|
+| v jednu chvíli pracuje jen malá část neuronů | počítat jen část sítě, kterou otázka potřebuje |
+| paměť faktů a přemýšlení jsou oddělené a spolupracují | síť a paměť jako dvě hemisféry |
+| ví, čím si je jistý a čím ne | koeficient jistoty a „nevím“ |
+| nové se ukládá hned, bez přeučení všeho | paměť, do které se zapisuje bez učení sítě |
+| ve spánku třídí a ukládá, co se přes den naučil | zapisovatel, který paměť sám doplňuje a archivuje |
 
 ## 2. Pravidla (závazná)
 
