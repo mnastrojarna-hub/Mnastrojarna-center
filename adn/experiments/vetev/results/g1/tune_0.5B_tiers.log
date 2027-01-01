@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 7129.49it/s]
+out of memory: batch halved to 16
+0.22 s per step of 16 questions; the full plan is 6300 steps = 0.39 h; the budget of 1.0 h allows 16076 steps
+15:47:47 {"step": 50, "loss": 1.0737, "own_answer_right": 0.312, "seconds": 10} of 6300
+15:47:57 {"step": 100, "loss": 1.2437, "own_answer_right": 0.312, "seconds": 20} of 6300
