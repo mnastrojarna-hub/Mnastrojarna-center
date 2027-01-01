@@ -724,6 +724,29 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 | LT28-16 | Nýty a šrouby jako pravidlo spoje (rozteč, průměr, délka podle tloušťky): každý kus je v kusovníku, hmotnosti a pevnosti spoje, tvar se ukáže až při přiblížení, otvory na výkrese a v STEPu dílu | nad 1 000 000 kusů v kusovníku, soubor ani paměť nerostou s počtem kusů | otevřeno |
 | LT28-17 | Soustavy a vybavení po dílech: kabelové svazky, potrubí, ventily, držáky, sedadla, obložení, klimatizace, palivo | kusovník po soustavách, vedení bez průniku s konstrukcí | otevřeno |
 | LT28-18 | Otevření a práce s milionem výskytů: rozklad po oblastech, načítá se jen to, co je vidět, kolize a hmotnosti po podsestavách z uložených výsledků, zbytek počítá server (navazuje na VE28-01 až 03, SV28-03) | 1 000 000 výskytů: první pohled do 15 s, otáčení aspoň 20 snímků/s na běžném počítači | otevřeno |
+| LT28-19 | **Podsestava (majitel 1. 1. 2027).** Podvozek hlavní a příďový: noha s tlumičem, vzpěry, závěsy, kola, brzdy, pneumatiky, zasouvací a řídicí válce, zámky, dveře | zasunutí a vysunutí bez kolize, síla v tlumiči a napětí nohy při přistání; dál podle závazného postupu níže | rozpracováno |
+| LT28-20 | **Podsestava (majitel 1. 1. 2027).** Trup: přepážky, podélníky, panely, podlaha, tlaková přepážka, dveře, okna (kusy z LT28-15) | přetlak kabiny, hmotnost celku; dál podle závazného postupu níže | rozpracováno |
+| LT28-21 | **Podsestava (majitel 1. 1. 2027).** Křídla: nosníky, žebra, podélníky, panely, klapky s drahami, sloty, křidélka, rušiče vztlaku | vysunutí klapek bez kolize, průhyb z letu; dál podle závazného postupu níže | otevřeno |
+| LT28-22 | **Podsestava (majitel 1. 1. 2027).** Ocasní plochy a kormidla: skříně, závěsy, pohony | výchylky v mezích, závěsy v pevnosti; dál podle závazného postupu níže | otevřeno |
+| LT28-23 | **Podsestava (majitel 1. 1. 2027).** Motory se závěsem a gondolou (motor z MO28): uložení, kapoty, obraceč tahu, přípojky | 7 116 kusů, 0 průniků, tah přes závěs; dál podle závazného postupu níže | otevřeno |
+| LT28-24 | **Podsestava (majitel 1. 1. 2027).** Palivový systém: nádrže v křídle a trupu, čerpadla, ventily, potrubí, odvětrání, měření množství | průtok k motorům, přečerpání, těžiště podle paliva; dál podle závazného postupu níže | otevřeno |
+| LT28-25 | **Podsestava (majitel 1. 1. 2027).** Hydraulické okruhy: čerpadla, nádrže, akumulátory, filtry, ventily, trubky s příchytkami, válce | tlak a rychlost každého válce, výpadek okruhu; dál podle závazného postupu níže | otevřeno |
+| LT28-26 | **Podsestava (majitel 1. 1. 2027).** Kabeláž a elektřina: generátory, rozvaděče, svazky, konektory, příchytky, světla | úbytek napětí, jištění, svazek bez průniku a pod nejmenším ohybem neprojde; dál podle závazného postupu níže | otevřeno |
+| LT28-27 | **Podsestava (majitel 1. 1. 2027).** Ovládání: řídidla, pedály, páky, převody, signály, autopilot, přístroje a budíky v kabině | pohyb řídidla vychýlí kormidlo o spočtený úhel; dál podle závazného postupu níže | otevřeno |
+| LT28-28 | **Podsestava (majitel 1. 1. 2027).** Klimatizace, přetlak a vzduch z motorů, odmrazování, kyslík | průtok a teplota v kabině; dál podle závazného postupu níže | otevřeno |
+| LT28-29 | **Podsestava (majitel 1. 1. 2027).** Sedadla: kolejnice, rám, polstr, opěrky, pásy, stolek | jedno sedadlo do posledního šroubu, v letadle opakované; pevnost při 9 g dopředu; dál podle závazného postupu níže | otevřeno |
+| LT28-30 | **Podsestava (majitel 1. 1. 2027).** Interiér: obložení, stropy, police na zavazadla, kuchyňky, toalety, schody, nákladový prostor | kusovník po úsecích, 0 průniků; dál podle závazného postupu níže | otevřeno |
+
+**Závazný postup každé podsestavy letadla (majitel 1. 1. 2027: „po detailech, pintlich, do hloubky, jinak to nebude mít efekt“).** Podsestava je hotová, až má splněných všech osm bodů:
+
+1. Rozpis dílů do posledního šroubu: název, materiál, hlavní rozměry, uložení, počet kusů.
+2. Celá postavená **textem přes vzdálené připojení agentů (MCP)**, ne jen příkazovou řádkou.
+3. Totéž postavené **klikáním myší a klávesnicí** v prohlížeči jako člověk, bez textových příkazů.
+4. Porovnání obou: objem, hmotnost, těžiště, obrys, počty děr a závitů, vazby, STEP. Rozdíl nad 0,01 % se vysvětlí nebo opraví.
+5. Funkce: pohyb, průniky v krajních polohách, zatížení, napětí, únava; u soustav tlak, průtok, napětí, teplota.
+6. Výkres každého vyráběného dílu a sestavy s tolerancemi, drsnostmi a kusovníkem; PDF, DXF a STEP zpětně přečtené.
+7. Každá nalezená chyba: hlášení → test, který ji ukáže → oprava → zopakovat krok. Počet chyb a co to bylo se zapíše k podsestavě.
+8. Vložení do letadla: 0 průniků se sousedy, sedí hmotnosti po celcích a čas otevření v mezích VE28.
 
 Letadlo je vlastní návrh ve velikosti velkého dvoumotorového dopravního stroje, bez značky a bez převzatých podkladů výrobce.
 Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla; program to u výsledku uvede.
