@@ -6,12 +6,14 @@
                                                    creates the machine and starts the series G1 in it
     python adn/gpu/deploy.py status                where the series is and what the machine costs
     python adn/gpu/deploy.py pull                  copies the finished results and logs here
+    python adn/gpu/deploy.py watch [minutes=100]   copies every 10 minutes; ends when a step finished or the series ended
+    python adn/gpu/deploy.py export FOLDER         puts the copied results into a folder of the repository
     python adn/gpu/deploy.py extend hours=6        moves the time of the automatic stop
     python adn/gpu/deploy.py down yes              copies the results, then deletes the machine for good
 
 The state (which machine, what was already copied) is kept in the folder named by G1_STATE (default ./g1_state).
 The key is neither in this file nor in the repository.  In the cloud session the proxy adds it to the requests;
-elsewhere it is read from the variable RUNPOD_API_KEY.
+elsewhere it is read from the variable RUNPOD_API_KEY (or MNAI / mnai, the name the owner gave it on the environment).
 Safety: the machine is created with a time of automatic stop (the provider stops it then by itself), the series
 stops the machine by itself when it is done and the results were copied, and nothing here turns on automatic payments.
 """
@@ -27,6 +29,11 @@ STATE = os.environ.get("G1_STATE", "g1_state")
 CHUNK = 700_000     # bytes per call: the interface returns at most 1 MiB of output, base64 makes it a third longer
 
 
+def key():
+    """The key, when a variable holds it (its value is never printed).  Without one, the session's proxy is expected to add it."""
+    return next((os.environ[n].strip() for n in ("RUNPOD_API_KEY", "MNAI", "mnai") if os.environ.get(n, "").strip()), None)
+
+
 def call(method, path, body=None, headers=None, ok=(200, 201, 204), tries=4):
     """One request.  Returns (status, parsed body).  Waits and repeats on 429, 502, 503, 504 and on network errors."""
     data = None if body is None else json.dumps(body).encode()
@@ -34,7 +41,7 @@ def call(method, path, body=None, headers=None, ok=(200, 201, 204), tries=4):
         req = urllib.request.Request(API + path, data=data, method=method)
         req.add_header("Accept", "application/json")
         if data is not None: req.add_header("Content-Type", "application/json")
-        if os.environ.get("RUNPOD_API_KEY"): req.add_header("Authorization", "Bearer " + os.environ["RUNPOD_API_KEY"])
+        if key(): req.add_header("Authorization", "Bearer " + key())
         for k, v in (headers or {}).items(): req.add_header(k, v)
         try:
             with urllib.request.urlopen(req, timeout=60) as r: status, raw, head = r.status, r.read(), r.headers
@@ -60,6 +67,15 @@ def load():
 def save(state):
     os.makedirs(STATE, exist_ok=True)
     json.dump(state, open(f"{STATE}/state.json.tmp", "w"), indent=1); os.replace(f"{STATE}/state.json.tmp", f"{STATE}/state.json")
+
+
+def machine(state):
+    """The machine's id: from the state, or found by its name when the state was lost (a new session, a new folder)."""
+    if not state.get("pod"):
+        have = pods()
+        if not have: raise SystemExit("no machine")
+        state["pod"] = have[0]["id"]; save(state)
+    return state["pod"]
 
 
 def options(args, **defaults):
@@ -191,8 +207,7 @@ exit 0
 
 
 def status(args):
-    state = load(); pod = state.get("pod") or (pods() or [{}])[0].get("id")
-    if not pod: raise SystemExit("no machine")
+    state = load(); pod = machine(state)
     _, p = call("GET", f"/pods/{pod}", ok=(200, 404))
     if not p or p.get("status") is None: raise SystemExit(f"machine {pod} no longer exists")
     print(f"machine {pod}: {p['status']}, {p.get('cost')} USD/h, automatic stop at {p.get('stopAt')}, balance {balance():.2f} USD")
@@ -211,8 +226,7 @@ def fetch(pod, path):
 
 
 def pull(args):
-    state = load(); pod = state.get("pod")
-    if not pod: raise SystemExit("no machine in the state")
+    state = load(); pod = machine(state)
     out = f"{STATE}/results"; os.makedirs(out, exist_ok=True)
     listing = run(pod, f"cd {WORK} && stat -c '%n %s %Y' res_*.json g1.csv *.log /workspace/g1.out 2>/dev/null; true")
     fetched, new = state.setdefault("fetched", {}), []
@@ -231,14 +245,13 @@ def pull(args):
 
 def extend(args):
     o = options(args, hours=6.0); state = load()
-    call("PATCH", f"/pods/{state['pod']}", {"stopAt": stamp(o["hours"])}); state["stop_at"] = stamp(o["hours"]); save(state)
+    call("PATCH", f"/pods/{machine(state)}", {"stopAt": stamp(o["hours"])}); state["stop_at"] = stamp(o["hours"]); save(state)
     print(f"automatic stop moved to {state['stop_at']}")
 
 
 def down(args):
     if args[:1] != ["yes"]: raise SystemExit("this deletes the machine and everything on it for good: say `down yes`")
-    state = load(); pod = state.get("pod") or (pods() or [{}])[0].get("id")
-    if not pod: raise SystemExit("no machine")
+    state = load(); pod = machine(state)
     _, p = call("GET", f"/pods/{pod}", ok=(200, 404))
     if p and p.get("status") == "RUNNING":
         try: pull([])
@@ -251,6 +264,38 @@ def down(args):
     state["deleted"] = stamp(0); save(state)
 
 
+def watch(args):
+    """Copies results every few minutes.  Ends when a step finished, when the series ended, when the machine no longer
+    runs, or when the time is up - so the session that started it is woken with something to report."""
+    o = options(args, minutes=100.0, every=600.0); state = load(); pod = machine(state); began = time.time()
+    seen = {f for f in os.listdir(f"{STATE}/results") if f.endswith(".done")} if os.path.isdir(f"{STATE}/results") else set()
+    while True:
+        _, p = call("GET", f"/pods/{pod}", ok=(200, 404))
+        if not p or p.get("status") != "RUNNING":
+            print(f"WATCH: the machine is not running any more ({(p or {}).get('status', 'gone')})"); return
+        try: ended = pull([])
+        except SystemExit as e: print(f"WATCH: copying failed: {e}"); ended = False
+        new = {f for f in os.listdir(f"{STATE}/results") if f.endswith(".done")} - seen
+        if ended: print("WATCH: the series ended"); return
+        if new: print(f"WATCH: finished steps: {' '.join(sorted(x[:-5] for x in new))}"); return
+        if time.time() - began > o["minutes"] * 60: print("WATCH: time is up, nothing new finished"); return
+        time.sleep(o["every"])
+
+
+def export(args):
+    """Puts what was copied into a folder of the repository: the table, the logs, and the per-question results gzipped."""
+    if len(args) != 1: raise SystemExit("export FOLDER")
+    src, total = f"{STATE}/results", 0; os.makedirs(args[0], exist_ok=True)
+    for f in sorted(os.listdir(src)):
+        if f.endswith(".done") or f == "series.ended": continue
+        data = open(f"{src}/{f}", "rb").read()
+        name = f + ".gz" if f.startswith("res_") else f
+        open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
+    state = load()
+    json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)
+    print(f"exported to {args[0]}: {total / 1e6:.1f} MB")
+
+
 def check(args):
     _, a = call("GET", "/account")
     print(f"the key works (account {a['id']}); balance {balance():.2f} USD")
@@ -260,6 +305,6 @@ def check(args):
 
 
 if __name__ == "__main__":
-    commands = dict(check=check, up=up, status=status, pull=pull, extend=extend, down=down)
+    commands = dict(check=check, up=up, status=status, pull=pull, watch=watch, export=export, extend=extend, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])

@@ -31,13 +31,15 @@ proběhly. Na kartě samotné to vyzkoušené není.
 
 Majitel udělá jen tři věci: založí účet u poskytovatele, dobije kredit a vytvoří klíč, který uloží do
 zabezpečeného formuláře cloudové relace. Klíč není v repozitáři ani v tomto skriptu; k požadavkům ho přidává
-zprostředkovatel relace (mimo cloudovou relaci se čte z proměnné `RUNPOD_API_KEY`).
+zprostředkovatel relace, nebo se čte z proměnné prostředí (`RUNPOD_API_KEY`, případně `MNAI`, jak ji majitel pojmenoval).
 
 ```
 python adn/gpu/deploy.py check        # zůstatek a nabídka karet s cenami
 python adn/gpu/deploy.py up           # vytvoří stroj a spustí sérii
 python adn/gpu/deploy.py status       # kde série je a kolik stroj stojí
 python adn/gpu/deploy.py pull         # zkopíruje hotové výsledky a výpisy
+python adn/gpu/deploy.py watch        # kopíruje každých 10 minut; skončí, když doběhne krok nebo celá série
+python adn/gpu/deploy.py export SLOŽKA  # uloží zkopírované výsledky do složky v repozitáři
 python adn/gpu/deploy.py down yes     # zkopíruje výsledky a stroj smaže
 ```
 
@@ -54,6 +56,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 14 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 18 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

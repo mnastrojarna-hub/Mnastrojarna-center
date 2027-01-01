@@ -58,6 +58,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if self.headers.get("Authorization"): seen["auth"] = self.headers.get("Authorization")
         if path == "/v2/account": return self.answer(200, {"id": "user_standin", "email": None})
         if path == "/v2/billing/balance": return self.answer(200, {"balanceAmount": 25.0, "billingMode": "PREPAID"})
         if path == "/v2/pods": return self.answer(200, {"pods": [pod] if exists[0] else []})
@@ -106,7 +107,7 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 here = os.path.dirname(os.path.abspath(__file__))
 env = dict(os.environ, G1_API=f"http://127.0.0.1:{server.server_port}/v2", G1_STATE=f"{box}/state", no_proxy="127.0.0.1", NO_PROXY="127.0.0.1")
-env.pop("RUNPOD_API_KEY", None)
+for name in ("RUNPOD_API_KEY", "MNAI", "mnai"): env.pop(name, None)
 
 
 def deploy(*args, expect=0):
@@ -143,6 +144,15 @@ out = deploy("pull")
 must("copied 0 files" in out or "copied 1 files: g1.out" in out, "a second pull copies nothing again (only a log that grew)")
 time.sleep(4)
 must(os.path.exists(f"{box}/inside_stop") and open(f"{box}/inside_stop").read().split()[:2] == ["standin01", "pod-scoped-standin"], "the machine then asked the provider to stop it, with its own id and its own key")
+out = deploy("watch", "minutes=1", "every=1")
+must("WATCH: the series ended" in out, "the watch ends by itself when the series ended")
+deploy("export", f"{box}/exported")
+must(os.path.exists(f"{box}/exported/g1.csv") and os.path.exists(f"{box}/exported/res_big_tiers.json.gz") and os.path.exists(f"{box}/exported/machine.json"), "the export holds the table, the gzipped results and the note on the machine")
+os.remove(f"{box}/state/state.json")
+out = deploy("status")
+must("machine standin01" in out, "with the state lost, the machine is found again by its name")
+env["MNAI"] = "key-from-the-variable"; deploy("check"); env.pop("MNAI")
+must(seen.get("auth") == "Bearer key-from-the-variable", "a key saved in the variable MNAI is sent with the requests")
 deploy("extend", "hours=3")
 deploy("down", expect=1)
 must(seen["deleted"] == 0, "`down` without `yes` deletes nothing")
