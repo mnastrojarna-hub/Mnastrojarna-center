@@ -29,3 +29,6 @@ trivia | stream 87622 | sizes of the memory [300, 1000, 3000, 10000, 30000, 8762
 19:09 start read_q4   [100 min since the start]
 19:46:11 trivia with the whole memory, right: own 39.6 teacher 46.4 trusted 46.9 gold 52.4 both 46.9 random 34.1 | replies written 42642 of 56000 | pieces per second 100.2 | e.g. [["0|0|own", "Childe Harold's Pilgrimage."], ["0|0|teacher", "Childe Harold's Pil
 19:46 start answer_t4   [137 min since the start]
+20:00:52 trivia no memory: probe 3000 right 24.9 | stored questions 19846 right 26.2 | pieces per second 349.9 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The poem is \"Childe Harold's Pilgrimage.", "Childe Harold's"], ["Which Latin phrase,
+20:00 start read_t4   [151 min since the start]
+20:54:05 trivia with the whole memory, right: own 29.5 teacher 41.8 trusted 41.7 gold 46.5 both 42.8 random 25.2 | replies written 40451 of 56000 | pieces per second 159.5 | e.g. [["0|0|own", "The poem is \"Childe Harold's Pilgrimage."], ["0|0|teacher", "The p
