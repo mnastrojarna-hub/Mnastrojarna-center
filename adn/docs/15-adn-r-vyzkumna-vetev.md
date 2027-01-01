@@ -1277,7 +1277,10 @@ učení a nic nepřemazává. Když nevyjde T1, je naučené čtení paměti ot�
 
 ### Výsledky
 
-Série zatím neběžela.
+Série zatím neběžela. Skript je vyzkoušený na procesoru v malém od začátku do konce (nejmenší Qwen jako větší
+model i student, 120 otázek provozu, 10 zkušebních: data, odpovědi většího modelu, základ, doučení „číst paměť“
+i „do vah“ ve dvou velikostech, tabulka a meze). Ztráta při učení klesá a doučené modely píšou smysluplné krátké
+odpovědi; čísla z takhle malé zkoušky nic neříkají.
 
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
@@ -1382,4 +1385,15 @@ Co se stane podle výsledku:
 
 ### Výsledky
 
-Série zatím neběžela.
+**Stav 1. 1. 2027, 19:35 UTC:** první část (losování světa 0) běží na kartě A40 od 19:34 (stroj `adn-g3aw0`,
+nejvýš 7 hodin). Části pro losování 1 a 2 čekají na kredit.
+
+Před tím na procesoru:
+
+- **Celý skript v malém** od zkoušky po tabulky prošel (malý svět, 0,1 milionu otázek, všech pět podob i přesná
+  síť, s pamětí i bez ní, a delší běh pro mez N3b).
+- **Vývojová zkouška** (malý svět: 2 000 věcí, 20 pravidel; šířka 48; 0,6 milionu otázek; jedna síť od každé
+  podoby, takže jen náznak): přesná síť (0,221 MB) 57,3 % na neviděných dvojicích; šachovnice 2 bity od prvního
+  kroku (0,037 MB, 6× menší) 22,6 %; šachovnice zapnutá až po čtvrtině učení 26,4 %. Při stejné šířce a krátkém
+  učení se tedy síť se šachovnicí učí pomaleji; pozdější zapnutí tabulky tu nepomohlo víc než o šum. Na kartě je
+  učení 50× delší a srovnává se při stejných megabajtech, ne při stejné šířce.
