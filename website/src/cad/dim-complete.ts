@@ -2025,6 +2025,8 @@ export function cylSuggestions(q: DimReq, views: readonly CheckView[]): DimSugge
   for (const c of q.brepGeom?.cyls ?? []) {
     const ax = axisOf(c.dir);
     if (!ax) {
+      // pomocný pohled přesně ve směru osy ukáže kružnici
+      for (const v of views) if (v.cam && !v.brk && Math.abs(dot(v.cam.d, c.dir)) > 0.99999) end.push({ kind: q.entity?.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r });
       skew.push(...skewCallouts(q, c, views));
       continue;
     }
@@ -2186,7 +2188,13 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   }
   if (q.holes && q.kind === "size" && q.dim !== "lin") {
     const hs = q.holes;
-    for (let i = 0; i < (hs.dirs ? hs.centers.length : 1); i++) {
+    const n = hs.dirs ? hs.centers.length : 1;
+    // LT28-20: pohled přesně ve směru osy má přednost – v pohledu o 2° vedle je z díry elipsa a kóta průměru nemá kružnici
+    for (let i = 0; i < n; i++) {
+      const v = views.find((x) => x.cam && !x.brk && Math.abs(dot(x.cam.d, hs.dirs?.[i] ?? hs.dir)) > 0.99999);
+      if (v?.cam && arcSeen(v, hs.centers[i], hs.r) !== false) return { kind: "diameter", view: v.key, c: agent(v.cam, hs.centers[i]), r: hs.r };
+    }
+    for (let i = 0; i < n; i++) {
       const v = alongSeen(hs.dirs?.[i] ?? hs.dir, hs.centers[i], hs.r);
       if (v?.cam) return { kind: "diameter", view: v.key, c: agent(v.cam, hs.centers[i]), r: hs.r };
     }
@@ -2230,7 +2238,8 @@ export function suggestDim(q: DimReq, views: readonly CheckView[], bbox: [Vec3, 
   // oblouk se středem na kružnici středů (osa ± R ve směru kolmém na osu i na směr pohledu); další kandidáty zkusí doplnění
   if (q.entity && q.kind === "size" && q.entity.t === "round" && !q.brepGeom?.cyls?.length) return torusSuggestions(q, views)[0] ?? null;
   if (q.entity && q.kind === "size" && (q.entity.t === "round" || q.entity.t === "cyl")) {
-    const c = q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > 0.999));
+    const facing = (lim: number) => q.brepGeom?.cyls?.find((x) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, x.dir)) > lim));
+    const c = facing(0.99999) ?? facing(0.999); // LT28-20: z vějíře nýtových děr ta, na kterou je vidět přesně podél osy
     const v = c && alongSeen(c.dir, c.p, c.r);
     if (!c || !v?.cam) return null;
     return { kind: q.entity.t === "round" ? "radius" : "diameter", view: v.key, c: agent(v.cam, c.p), r: c.r };

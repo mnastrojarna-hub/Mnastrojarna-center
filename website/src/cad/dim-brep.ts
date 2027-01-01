@@ -255,6 +255,13 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     fulls.set(key, e);
   }
   // N21-02: díra načatá hranou nebo výřezem (válec přes 200°) patří ke skupině celých děr téhož průměru, ne k zaoblením
+  // LT28-20: osa o 1–2° mimo osu modelu (nýty v zakřiveném potahu) má bod nejblíž počátku třeba 3 m od díry – kóta pak mířila o
+  // setiny až desítky mm vedle; poloha i Ø se berou v místě díry
+  const local = (c: GCyl): GCyl => {
+    const tm = (c.t0 + c.t1) / 2;
+    return c.ext || c.dir.some((x) => Math.abs(x) === 1) || !axisK(c.dir) ? c : { ...c, p: add(c.p, mul(c.dir, tm)), t0: c.t0 - tm, t1: c.t1 - tm };
+  };
+  for (const e of fulls.values()) e.cyls = e.cyls.map(local);
   for (const [key, e] of [...rounds]) {
     const join = e.cyls.filter((c) => cutHole({ ext: c.ext, sweep: g.cyls.reduce((t, x) => t + (!isFull(x) && coax(c, x) ? (x.sweep ?? 0) : 0), 0) }) && [...fulls.values()].some((f) => !f.ext && Math.abs(f.r - c.r) < 0.005 && f.k === (axisK(c.dir)?.k ?? null)));
     if (!join.length) continue;
@@ -265,7 +272,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
   /** plochy téhož průměru mimo skupinu a proč (souosé úseky jsou zahrnuté) */
   const leftOf = (e: { r: number; ext: boolean; k: number | null; cyls: GCyl[] }): LeftFace[] =>
     g.cyls
-      .filter((c) => c.ext === e.ext && Math.abs(c.r - e.r) < 0.005 && !e.cyls.includes(c))
+      .filter((c) => c.ext === e.ext && Math.abs(c.r - e.r) < 0.005 && !e.cyls.some((x) => x.face === c.face))
       .map((c) => ({
         face: c.face,
         ...(!c.ext && coaxialHole(holes, c.p, c.dir) ? { why: "history" as const } : c.ext && threads.some((t) => eq(t, 2 * c.r)) ? { why: "thread" as const } : slotArc(c) ? { why: "slot" as const } : zones.length && inTeeth(c, isFull(c)) ? { why: "teeth" as const } : !isFull(c) && !interrupted(c) ? { why: "part" as const, deg: Math.round(((c.sweep ?? 0) * 180) / Math.PI) } : { why: "axis" as const }),

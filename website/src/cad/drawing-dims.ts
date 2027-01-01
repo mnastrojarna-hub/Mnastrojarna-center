@@ -1120,8 +1120,9 @@ function findArc(v: PV, c: Vec2, rad: number): { mid: Vec2; out: Vec2 } | null {
   let bd = Infinity;
   for (const e of v.ents ?? []) {
     // LT28-20: u velkých poloměrů nejvýš 0,5 mm – R2857,2 pásnice dřív dostal šipku na R2859,2 stojiny
+    if (e.t !== "arc" || e.hidden) continue;
     const dr = Math.abs(e.r - rad);
-    if (e.t !== "arc" || e.hidden || dr > Math.min(0.5, 0.02 + 0.01 * rad)) continue;
+    if (dr > Math.min(0.5, 0.02 + 0.01 * rad)) continue;
     const dd = Math.hypot(e.c[0] - c[0], e.c[1] - c[1]) + dr;
     if (dd < bd) {
       bd = dd;

@@ -255,14 +255,21 @@ const inclined = (d: Vec3) => d.filter((x) => Math.abs(x) > 1e-6).length >= 2;
  * v pohledu podél osy. Vrátí seznam pomocných pohledů listu doplněný o pohled ve směru PROTI vrtání (pohled do díry) pro každý
  * takový směr a co přibylo – jedna cesta pro `výkres dokótovat` i GUI („Pomocný pohled“ / „Doplnit vše“). `only` = jen položky.
  */
+const holeDirs = (q: DimReq): { dir: Vec3; dirs?: Vec3[] } | undefined => {
+  if (q.holes) return q.holes;
+  // LT28-20: díra odebraná válcem (ne prvkem Díra) – osy z plochy tělesa
+  const cyls = q.entity?.t === "cyl" ? (q.brepGeom?.cyls ?? []) : [];
+  return cyls.length && cyls.every((c) => !c.ext) ? { dir: cyls[0].dir, dirs: cyls.map((c) => c.dir) } : undefined;
+};
 export function obliqueHoleAux(dc: DimCompleteResult, views: readonly PlacedView[], o: Partial<DrawingOptions>, only?: (q: DimReq) => boolean): { aux: AuxViewOpt[]; made: { label: string; name: string; dir: Vec3; id: string }[] } {
   const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const along = (d: Vec3) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, d)) > 0.999);
+  // LT28-20: o 2° vedle je z díry elipsa – kóta průměru by neměla kružnici (nýty v zakřiveném potahu)
+  const along = (d: Vec3) => views.some((v) => v.cam && !v.brk && Math.abs(dot(v.cam.d, d)) > 0.99999);
   let aux: AuxViewOpt[] = [...(o.aux ?? [])];
   // jen šikmá díra (osa mimo osy modelu): díře v ose modelu chybí na listu pohled hlavní (přední / horní / levý), ne pomocný
   const made: { label: string; name: string; dir: Vec3; id: string }[] = [];
   for (const q of missingItems(dc)) {
-    const h = q.holes;
+    const h = holeDirs(q);
     if (!h || !inclined(h.dir) || q.kind !== "size" || q.dim === "lin" || (only && !only(q)) || (h.dirs ?? [h.dir]).some(along) || made.some((x) => Math.abs(dot(x.dir, h.dir)) > 0.999)) continue;
     const dir = h.dir.map((x) => Math.round(-x * 1e6) / 1e6 + 0) as Vec3;
     const label = nextViewLetter({ ...o, aux });
@@ -274,7 +281,7 @@ export function obliqueHoleAux(dc: DimCompleteResult, views: readonly PlacedView
 
 /** položka „Ø šikmé díry“ bez pohledu ve směru osy – GUI místo „Doplnit“ nabídne „Pomocný pohled“ (M1-18) */
 export const needsHoleAux = (q: DimReq, views: readonly PlacedView[]) =>
-  !!q.holes && inclined(q.holes.dir) && q.kind === "size" && q.dim !== "lin" && isMissing(q) && !views.some((v) => v.cam && !v.brk && (q.holes!.dirs ?? [q.holes!.dir]).some((d) => Math.abs(v.cam!.d[0] * d[0] + v.cam!.d[1] * d[1] + v.cam!.d[2] * d[2]) > 0.999));
+  !!q.holes && inclined(q.holes.dir) && q.kind === "size" && q.dim !== "lin" && isMissing(q) && !views.some((v) => v.cam && !v.brk && (q.holes!.dirs ?? [q.holes!.dir]).some((d) => Math.abs(v.cam!.d[0] * d[0] + v.cam!.d[1] * d[1] + v.cam!.d[2] * d[2]) > 0.99999));
 
 /**
  * Vynechané šikmé díry a kužely Chytrých kót, které list sám kryje (M1-18): díra – na listu je pohled podél její osy (pomocný
