@@ -1,0 +1,2 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 5945.08it/s]
+17:36:49 nq no memory: probe 3000 right 4.0 | stored questions 17517 right 4.6 | pieces per second 815.0 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the ", "Iron Maiden"]]

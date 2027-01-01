@@ -1,0 +1,2 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6709.54it/s]
+18:13:02 trivia with the whole memory, right: own 13.8 teacher 32.8 trusted 32.5 gold 37.1 both 32.6 random 11.7 | replies written 37742 of 56000 | pieces per second 267.1 | e.g. [["0|0|own", "The narrative poem by Lord Byron is \"Chi"], ["0|0|teacher", "Lord Byron's \"The Prelude\""]]

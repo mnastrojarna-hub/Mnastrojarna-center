@@ -1,0 +1,5 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
+Fetching 2 files:  50%|█████     | 1/2 [00:02<00:02,  2.98s/it]Fetching 2 files: 100%|██████████| 2/2 [00:08<00:00,  4.47s/it]Fetching 2 files: 100%|██████████| 2/2 [00:08<00:00,  4.25s/it]
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 3225.41it/s]
+18:19:12 trivia no memory: probe 3000 right 21.1 | stored questions 19846 right 22.1 | pieces per second 343.0 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "Childe Harold's Pilgrimage", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "bellum aequum", "CASUS BELLI"]]

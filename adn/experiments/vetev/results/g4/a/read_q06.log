@@ -1,0 +1,2 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 10620.22it/s]
+17:48:33 nq with the whole memory, right: own 4.6 teacher 15.3 trusted 15.3 gold 30.4 both 15.7 random 4.2 | replies written 33290 of 56000 | pieces per second 326.2 | e.g. [["0|0|own", "2020."], ["0|0|teacher", "1996"]]
