@@ -2185,4 +2185,71 @@ Vedle mezí se vypíše rozklad (bez meze): kolik z rozdílu mezi prostou a nau�
 
 ### Výsledky
 
-Zatím žádné; série se připravuje (zkouška v malém na procesoru, potom karta).
+**Stav 1. 1. 2027, 22:03 UTC:** kód je hotový a vyzkoušený. Každý krok (`g13.py`: data, neupravený model, doučení
+obou polovin) i tabulka s mezemi (`pyramid_trained.py`) doběhly na procesoru s nejmenším modelem rodiny a 240
+otázkami; ta čísla nic neříkají a nepočítají se. Zkouška ovládání karet prošla s novým jedenáctým scénářem. Série
+je předaná pomocné relaci ke spuštění na dvou kartách; ta si k tomu vyžádala souhlas majitele a čeká na něj.
+
+## 16. Série G14: pyramida po oborech, která roste podle zaplnění (návrh)
+
+Tohle je návrh. Meze se zapíšou před prvním během, až bude znát výsledek série G13 (jaká podoba naučeného „vím /
+nevím“ funguje). Pokus je v umělém světě pravidel, aby šel učit od začátku a do hloubky.
+
+### Co říká majitel (1. 1. 2027 večer)
+
+1. Otázka nemusí jít až nahoru ani do šířky. Počítají jen díly oborů, které potřebuje: na velikost cihly
+   matematika a stavba, ne biologie. To je hlavní úspora.
+2. Počet dílů nemá strop. Začne se jedním nebo dvěma a podle úkolu se přibírá, u složité úlohy třeba 80 % sítě.
+3. Spodní patra přibývají a doučují se po oborech; z pyramidy se stává diamant.
+4. Pravidlo růstu: díl, jehož kombinace jsou z 80 % plné, si vyžádá nový díl. Když jsou plné dva sousední díly,
+   vznikne mezi nimi díl do strany (oddělí se obor). Když je plný jen jeden, vzniknou pod ním jeden až dva díly,
+   stejně velké jako on.
+
+### Co je převzaté a co nové
+
+- Převzato ([plán stavby](16-plan-stavby.md)): výběr jen několika odborníků na každý kousek vstupu a jejich
+  různá velikost (E16, E18); přidání odborníka při novém oboru se zamčenými starými (E21; předpis U21); u malých
+  třídicích map růst do strany mezi dvě nejzatíženější jednotky a dolů pod přetíženou jednotku (E20).
+- Nové (díry E-14, E-15): počet dílů podle úkolu řízený naučeným „vím / nevím“; růst dílů jazykové sítě podle
+  změřeného zaplnění, s rozhodnutím „do strany, nebo dolů“; měřidlo zaplnění, které se dá číst za provozu.
+
+### Jak se majitelovo pravidlo převede na síť
+
+| Majitel | V síti |
+|---|---|
+| díl (buňka) | skupina neuronů střední vrstvy se svým řádkem ukazatele; ukazatel podle vstupu vybírá, které díly se počítají (`net.py`: `groups`, `active`) |
+| počet dílů bez stropu | při učení se počet počítaných dílů losuje (1, 2, 4 … všechny), takže síť umí odpovědět s libovolným počtem; při odpovídání začne jedním dílem a přibírá, dokud výstup jistoty neřekne „vím“ |
+| zaplnění dílu | pozorovatelné: podíl provozu, který dílem prochází, a chyba na otázkách, které vyřizuje; u dílu se šachovnicí navíc podíl kombinací tabulky v užívání. Pravdivé (jen v umělém světě): kolik bitů pravidel dílem prochází proti tomu, kolik jich unese (3,6 bitu na váhu, převzato) |
+| sousední díly | díly s nejpodobnějšími řádky ukazatele (berou podobné otázky) |
+| dva plní sousedé → díl do strany | nový díl začíná jako průměr obou sousedů a jeho ukazatel leží mezi jejich ukazateli; bere část provozu obou |
+| jeden plný → jeden až dva díly pod ním | nové díly začínají jako kopie rodiče s mírně posunutým ukazatelem; dělí si jeho provoz |
+| staré se nepřepisuje | staré díly, pozornost i slovník se zamknou; učí se jen nové díly a jejich ukazatele (předpis U21) |
+
+### Svět a podoby
+
+- Svět pravidel s pamětí (jako série G1b, G3a). Pravidla jsou rozdělená do oborů; obory jsou různě velké a různě
+  často tázané, aby zátěž dílů nebyla rovnoměrná. Úlohy jsou na jeden obor (jeden krok) a na dva obory za sebou.
+- Šíře: 4, 16 a 64 oborů při stejné velikosti jednoho dílu. Počet dílů roste se šíří; měří se, jestli počet
+  dílů potřebných na jednu otázku zůstává stejný (pak úspora roste se šíří, jak říká majitel).
+- Růst: síť začne menší, než svět potřebuje. Po naučení se změří zaplnění a přidá se stejný počet dílů třemi
+  způsoby: podle majitelova pravidla, náhodně, a rovnoměrným zdvojením. Vedle nich stojí síť stejné konečné
+  velikosti učená od začátku a síť bez růstu.
+- Nové obory: po naučení přijdou obory, které síť neviděla. Přidají se díly podle pravidla, staré se zamknou;
+  kontrola je doučení celé sítě bez zamčení.
+
+### Co se bude měřit (otázky; meze až před prvním během)
+
+1. Při jakém podílu počítaných dílů odpovídá síť se „žebříkem podle jistoty“ stejně jako celá síť (do 1 bodu), a
+   o kolik je lepší než síť s pevným počtem dílů při stejném průměrném výpočtu.
+2. Jestli úlohy na dva obory berou víc dílů než úlohy na jeden, bez ručního nastavení.
+3. Jestli úspora roste se šíří: 64 oborů proti 4 oborům.
+4. Jestli pozorovatelné měřidlo zaplnění pozná díly, které jsou podle pravdivého měřidla plné z 80 % a víc.
+5. Jestli růst podle pravidla dá po stejném doučení lepší síť než náhodné přidání stejného počtu dílů.
+6. Kolik starých znalostí zůstane po růstu se zamčenými starými díly a kolik po doučení celé sítě.
+
+### Co série říct může a co ne
+
+- Může říct, jestli má majitelovo pravidlo růstu výhodu proti prostému přidání kapacity a jestli se počet dílů
+  dá řídit naučeným „vím / nevím“. Je to malý umělý svět; o velkém jazykovém modelu rozhodne až stavba.
+- „Dolů“ a „do strany“ se tu liší tím, odkud nový díl začíná a čí provoz přebírá. Stromová stavba s vlastním
+  ukazatelem v každém rodiči je další krok, když tahle podoba vyjde.
