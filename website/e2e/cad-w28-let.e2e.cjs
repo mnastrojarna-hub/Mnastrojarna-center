@@ -184,7 +184,7 @@ async function craft(b, name, opts, tap) {
   if (!(await p.locator('[data-flight-craft]').count())) await hit(p, `${P} button:text-is("Z draku")`, tap);
   await p.waitForFunction((s) => ['ok', 'warn', 'bad', 'error'].includes(document.querySelector(s)?.getAttribute('data-flight-state')), P, { timeout: 180000 });
   const first = await settled(p);
-  ok(first === 'ok' && /200,\d+ t/.test(await p.locator('[data-flight-craft]').innerText()) && /holandský krok/.test(await result(p)), `${name}: nakreslený drak se zváží a vyváží (${first}, ${(await verdict(p)).replace(/\s+/g, ' ').slice(0, 200)})`);
+  ok(first === 'ok' && /210,\d+ t/.test(await p.locator('[data-flight-craft]').innerText()) && /holandský krok/.test(await result(p)), `${name}: nakreslený drak se zváží a vyváží (${first}, ${(await verdict(p)).replace(/\s+/g, ' ').slice(0, 200)})`);
   // okno Kolize, které stavba draku otevřela, nesmí výsledek letu zakrýt; kdo na něj přepne, záložkou se vrátí
   await p.waitForTimeout(800);
   ok(await p.locator('[data-flight-verdict]').isVisible(), `${name}: výsledek letu je vidět i s otevřeným oknem Kolize`);

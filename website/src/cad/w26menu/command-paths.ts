@@ -288,6 +288,7 @@ pneumatika kroky => u:pneu-panel.tsx#Kroky
 drak => g:airframe
 drak hmotnost => g:airframe
 součinitele => g:aero
+zatížení => g:wingload
 obvod => g:circuit
 soustava => g:system
 let => g:flight

@@ -25,6 +25,8 @@ export type Drawn = { text: string; w: Pick<Weight, "total" | "model" | "given" 
 const PULL = 5;
 /** Machova čísla sad součinitelů */
 const GRID = [0.1, 0.3, 0.45, 0.6, 0.7, 0.8, 0.9];
+/** hmota, která je palivo */
+export const isFuel = (id: string): boolean => FUEL.some((f) => fold(id).includes(f));
 const FUEL = ["paliv", "fuel", "kraftstoff", "nadrz", "tank", "benzin", "kerosin", "petrolej"];
 const m = (p: readonly number[]): V3 => [p[0] / 1000, p[1] / 1000, p[2] / 1000];
 
@@ -70,7 +72,7 @@ export function craftPlane(c: Craft, w: Drawn["w"], o: { h: number; /** Machovo 
   const from: Source[] = [];
   const say = (key: Source["key"], how: Source["how"], text: string) => void from.push({ key, how, text });
   const tanks: (Tank & { pair?: number })[] = [];
-  c.masses.filter((q) => FUEL.some((f) => fold(q.id).includes(f))).forEach((q, i) => {
+  c.masses.filter((q) => isFuel(q.id)).forEach((q, i) => {
     const at = m(q.at);
     if (q.pair && at[1]) tanks.push({ at, kg: q.kg / 2, pair: i + 1 }, { at: [at[0], -at[1], at[2]], kg: q.kg / 2, pair: i + 1 });
     else tanks.push({ at, kg: q.kg });

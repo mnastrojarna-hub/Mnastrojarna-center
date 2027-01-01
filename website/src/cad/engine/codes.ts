@@ -262,6 +262,8 @@ export const CODES = [
   { code: "flight.warn", level: "note", key: "let – pozor: {0}" },
   { code: "system.fail", level: "warn", key: "soustava nevyhovuje: {0}" },
   { code: "system.warn", level: "note", key: "soustava – pozor: {0}" },
+  { code: "wingload.fail", level: "warn", key: "zatížení nevyhovuje: {0}" },
+  { code: "wingload.warn", level: "note", key: "zatížení – pozor: {0}" },
   { code: "aero.warn", level: "note", key: "součinitele – pozor: {0}" },
   { code: "airframe.fail", level: "warn", key: "drak nevyhovuje: {0}" },
   { code: "airframe.warn", level: "note", key: "drak – pozor: {0}" },

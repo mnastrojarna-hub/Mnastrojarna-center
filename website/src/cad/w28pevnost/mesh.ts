@@ -242,10 +242,101 @@ class Nums {
 /** chybí-li místo mezi stěnami, síť se nepostaví – volající zmenší prvek */
 export class MeshError extends Error {}
 
+/** přepočet souřadnic po osách: skutečná poloha `real` ↔ poloha v mřížce `grid` (po částech přímka) */
+type Warp = { real: number[]; grid: number[] }[];
+const along = (a: readonly number[], b: readonly number[], x: number): number => {
+  let i = 1;
+  while (i < a.length - 1 && x > a[i]) i++;
+  return b[i - 1] + ((x - a[i - 1]) / (a[i] - a[i - 1])) * (b[i] - b[i - 1]);
+};
+
+/**
+ * Rovné plochy kolmé na osy mají padnout na roviny mřížky (pásnice, stojina, osazení). Jinak se jejich hrana zkusí jen dotáhnout,
+ * a kde to nejde, zůstane sražená: falešný vrub, na kterém vyjde napětí i o polovinu větší. Null = žádná taková plocha uvnitř není.
+ */
+function warpOf(s: Surface, size: number): Warp | null {
+  let inner = false;
+  const out = [0, 1, 2].map((k) => {
+    let [lo, hi] = [Infinity, -Infinity];
+    const at = new Map<number, number>();
+    for (let i = 0; i < s.t.length; i += 3) {
+      const [a, b, c] = [0, 1, 2].map((q) => [0, 1, 2].map((j) => s.v[3 * s.t[i + q] + ((k + j) % 3)]));
+      lo = Math.min(lo, a[0], b[0], c[0]);
+      hi = Math.max(hi, a[0], b[0], c[0]);
+      if (Math.max(a[0], b[0], c[0]) - Math.min(a[0], b[0], c[0]) > 1e-6 * size) continue;
+      const key = Math.round((a[0] / size) * 1e5);
+      at.set(key, (at.get(key) ?? 0) + Math.abs((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])) / 2);
+    }
+    const real = [lo, hi];
+    for (const [key, area] of [...at].sort((a, b) => b[1] - a[1])) {
+      const x = (key * size) / 1e5;
+      if (area > 0.25 * size * size && real.every((y) => Math.abs(x - y) >= 0.45 * size)) real.push(x);
+    }
+    real.sort((a, b) => a - b);
+    inner ||= real.length > 2;
+    const grid = [real[0]];
+    for (let i = 1; i < real.length; i++) grid.push(grid[i - 1] + size * Math.max(1, Math.round((real[i] - real[i - 1]) / size)));
+    return { real, grid };
+  });
+  return inner ? out : null;
+}
+
+/** povrch v souřadnicích mřížky: trojúhelníky se rozříznou v rovinách zlomu a vrcholy se přepočtou */
+function bend(s: Surface, w: Warp): Surface {
+  const v = Array.from(s.v);
+  let t = Array.from(s.t);
+  let f = Array.from(s.f);
+  w.forEach(({ real }, k) => {
+    for (const c of real.slice(1, -1)) {
+      const made = new Map<string, number>();
+      const eps = 1e-5 * (real[real.length - 1] - real[0]);
+      const side = (i: number) => (Math.abs(v[3 * i + k] - c) <= eps ? 0 : v[3 * i + k] > c ? 1 : -1);
+      const cut = (a: number, b: number): number => {
+        const key = a < b ? `${a},${b}` : `${b},${a}`;
+        let id = made.get(key);
+        if (id === undefined) {
+          const [p, q] = a < b ? [a, b] : [b, a];
+          const r = (c - v[3 * p + k]) / (v[3 * q + k] - v[3 * p + k]);
+          id = v.length / 3;
+          for (let j = 0; j < 3; j++) v.push(j === k ? c : v[3 * p + j] + r * (v[3 * q + j] - v[3 * p + j]));
+          made.set(key, id);
+        }
+        return id;
+      };
+      const [T, F]: [number[], number[]] = [[], []];
+      for (let i = 0; i < t.length; i += 3) {
+        const p = [t[i], t[i + 1], t[i + 2]];
+        const d = p.map(side);
+        if (!d.includes(1) || !d.includes(-1)) {
+          T.push(...p);
+          F.push(f[i / 3]);
+          continue;
+        }
+        for (const way of [1, -1]) {
+          const poly: number[] = [];
+          for (let e = 0; e < 3; e++) {
+            const n = (e + 1) % 3;
+            if (d[e] !== -way) poly.push(p[e]);
+            if (d[e] * d[n] < 0) poly.push(cut(p[e], p[n]));
+          }
+          for (let e = 2; e < poly.length; e++) {
+            T.push(poly[0], poly[e - 1], poly[e]);
+            F.push(f[i / 3]);
+          }
+        }
+      }
+      [t, f] = [T, F];
+    }
+  });
+  return { v: v.map((x, i) => along(w[i % 3].real, w[i % 3].grid, x)), t, f };
+}
+
 /**
  * Síť s prvky o velikosti přibližně `size`. `nodes` = nejvíc uzlů mřížky, než se výpočet odmítne (paměť).
  */
-export function tetMesh(s: Surface, size: number, maxCells = 4_000_000): TetMesh {
+export function tetMesh(real: Surface, size: number, maxCells = 4_000_000): TetMesh {
+  const warp = warpOf(real, size);
+  const s = warp ? bend(real, warp) : real;
   const lo: V3 = [Infinity, Infinity, Infinity];
   const hi: V3 = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < s.t.length; i++)
@@ -438,7 +529,7 @@ export function tetMesh(s: Surface, size: number, maxCells = 4_000_000): TetMesh
         }
       }
   if (!tet.length) throw new MeshError("coarse");
-  return finish(s, near, X.a.subarray(0, X.n), tet, hMin, hMax);
+  return finish(s, near, X.a.subarray(0, X.n), tet, hMin, hMax, warp && { warp, real });
 }
 
 /** trojúhelníky, které patří jen jednomu čtyřstěnu (povrch sítě), ven orientované */
@@ -511,7 +602,7 @@ function features(s: Surface): { edges: number[]; corners: V3[] } {
   return { edges, corners };
 }
 
-function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: number, hMax: number): TetMesh {
+function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: number, hMax: number, back: { warp: Warp; real: Surface } | null): TetMesh {
   // jen použité uzly
   const map = new Int32Array(X.length / 3).fill(-1);
   let n = 0;
@@ -612,7 +703,12 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
   m2.forEach((m, i) => m >= 0 && y.set(x.subarray(3 * i, 3 * i + 3), 3 * m));
   x = y;
   T = T.map((i) => m2[i]);
-  return quadratic(s, near, x, T, hMin, hMax);
+  if (!back) return quadratic(s, near, x, T, hMin, hMax);
+  // zpět do skutečných souřadnic; středy hran se dělají až tam, aby hrany prvků zůstaly rovné
+  const r = back.real;
+  const box = [0, 1, 2].map((k) => back.warp[k].real);
+  x = x.map((c, i) => along(back.warp[i % 3].grid, back.warp[i % 3].real, c));
+  return quadratic(r, new Near(r, box.map((b) => b[0]) as V3, box.map((b) => b[b.length - 1]) as V3, hMax * 1.5), x, T, hMin, hMax);
 }
 
 /** největší souvislý kus sítě (drobek oddělený ostrou špičkou by se při zatížení odletěl) */

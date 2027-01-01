@@ -6,7 +6,9 @@
  *  - L0: odchylka jako síť zobrazení (`meshTolerance` – 1/2000 úhlopříčky, nejméně 0,01 mm) – rozhodne dvojice s mezerou nad
  *    zhruba 3× součet odchylek (ložisko na čepu s vůlí 0,1 mm, díly vedle sebe);
  *  - L1: osmkrát jemnější (nejméně 2e-5 úhlopříčky) – jen pro dvojice, které L0 nerozhodla (zuby soukolí s vůlí setin mm).
- * Co nerozhodne ani L1 (dotyk, průnik, uložení bez vůle), spočítá přesně jádro jako dřív. Mez odchylky sítě: 2 × požadovaná
+ *  - L2: ještě 3,5krát jemnější (skoro rovné díly 12krát, síť jim neroste) – jen kontrola kolizí a jen když sítě L1 mají mezi sebou mezeru, která je menší než jejich
+ *    odchylky (tenké dlouhé díly: nosník 4 mm pod potahem křídla dlouhého 30 m; přesný průnik 25–45 s na dvojici).
+ * Co nerozhodnou ani jemné sítě (dotyk, průnik, uložení bez vůle), spočítá přesně jádro jako dřív. Mez odchylky sítě: 2 × požadovaná
  * lineární odchylka + největší tolerance tvaru + zaokrouhlení souřadnic sítě (float32).
  * Cena: hrubá fáze se vyplatí jen tam, kde je přesný výpočet drahý – u dvojice dvou těles s plochami volného tvaru (B-spline…).
  * Dvojici dvou analytických těles (roviny, válce, kužele, koule, toroidy) počítá jádro přesně hned; síť dílu volného tvaru se
@@ -16,7 +18,7 @@
 import * as r from "replicad";
 import { BIG_FACES } from "./mesh-budget";
 import { meshTolerance } from "./fastbool";
-import { buildPairMesh, meshGap, type DistHint, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
+import { buildPairMesh, meshDistance, meshGap, type DistHint, type MeshGap, type PairMesh, type RelM } from "./pair-mesh";
 import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -40,7 +42,7 @@ let cachedTris = 0;
 const hints = new Map<string, DistHint>();
 /** w24r11: dvojice dílů, u kterých L0 opakovaně nestačila a L1 ano (počet) */
 const fineFirst = new Map<string, number>();
-const hintOf = (ka: string, kb: string, level: 0 | 1): DistHint => {
+const hintOf = (ka: string, kb: string, level: Level): DistHint => {
   const k = `${ka}|${kb}|${level}`;
   let h = hints.get(k);
   if (!h) {
@@ -50,7 +52,7 @@ const hintOf = (ka: string, kb: string, level: 0 | 1): DistHint => {
   return h;
 };
 /** počty pro měření a testy: sítě (úroveň), rozhodnuté dvojice, přesné výpočty po neúspěchu hrubé fáze, čas dotazů na sítích [ms] */
-export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, tris0: 0, tris1: 0, gapMs0: 0, gapMs1: 0 };
+export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, separated2: 0, meshes2: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, meshMs2: 0, tris0: 0, tris1: 0, tris2: 0, gapMs0: 0, gapMs1: 0 };
 
 function infoOf(key: string, body: Shape): Info {
   const hit = infoCache.get(key);
@@ -127,7 +129,8 @@ function infoOf(key: string, body: Shape): Info {
   return info;
 }
 
-const deflOf = (diag: number, level: 0 | 1) => {
+type Level = 0 | 1 | 2;
+const deflOf = (diag: number, level: Level) => {
   const d0 = meshTolerance(diag);
   return level === 0 ? d0 : Math.max(d0 / 8, diag * 2e-5, 1e-4);
 };
@@ -136,7 +139,7 @@ const deflOf = (diag: number, level: 0 | 1) => {
  * Síť dílu úrovně `level` (z kopie tělesa); null = díl se hrubou fází nerozhoduje. `fresh: false` = novou síť nepočítat (jen
  * z mezipaměti) – undefined = síť zatím není.
  */
-function meshOf(key: string, body: Shape, level: 0 | 1, fresh = true): PairMesh | null | undefined {
+function meshOf(key: string, body: Shape, level: Level, fresh = true): PairMesh | null | undefined {
   const ck = `${key}|${level}`;
   if (meshCache.has(ck)) {
     const m = meshCache.get(ck)!;
@@ -149,17 +152,19 @@ function meshOf(key: string, body: Shape, level: 0 | 1, fresh = true): PairMesh 
   const info = infoOf(key, body);
   let out: PairMesh | null = null;
   if (info.solid && info.faces <= MAX_FACES && info.diag > 0) {
-    const defl = deflOf(info.diag, level);
-    const coarse = level === 1 ? meshCache.get(`${key}|0`) : undefined;
-    // odhad počtu trojúhelníků L1 z L0 (u zakřivených ploch roste s 1 / odchylka)
-    const est = coarse ? (coarse.triangles * deflOf(info.diag, 0)) / defl : 0;
+    const from = (level - 1) as Level;
+    const coarse = level ? meshCache.get(`${key}|${from}`) : undefined;
+    const flat = level === 2 && !!coarse && coarse.triangles < 1.5 * (meshCache.get(`${key}|0`)?.triangles ?? 0);
+    const defl = deflOf(info.diag, level) / (level < 2 ? 1 : flat ? 12 : 3.5);
+    // odhad počtu trojúhelníků z hrubší sítě (u zakřivených ploch roste s 1 / odchylka)
+    const est = coarse && !flat ? (coarse.triangles * deflOf(info.diag, from)) / defl : 0;
     if (est <= MAX_TRIS) {
       const t0 = Date.now();
       out = meshCopy(body, defl, info);
-      pairGapStats[level === 0 ? "meshMs0" : "meshMs1"] += Date.now() - t0;
+      pairGapStats[`meshMs${level}`] += Date.now() - t0;
       if (out) {
-        pairGapStats[level === 0 ? "meshes0" : "meshes1"]++;
-        pairGapStats[level === 0 ? "tris0" : "tris1"] += out.triangles;
+        pairGapStats[`meshes${level}`]++;
+        pairGapStats[`tris${level}`] += out.triangles;
       }
     }
   }
@@ -279,6 +284,18 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
     return g1;
   }
   fineFirst.delete(pk);
+  // mezera je vidět, jen je menší než odchylky sítí: jemnější síť ji prokáže (dotyk a průnik mezeru nemají)
+  if (near && g1.d > 0) {
+    const margin = a1.err + b1.err;
+    const d = meshDistance(a1, b1, m, margin / 8, undefined, margin);
+    const a2 = d > margin / 8 ? meshOf(ka, a, 2, freshA) : null;
+    const b2 = a2 ? meshOf(kb, b, 2, freshB) : null;
+    const g2 = a2 && b2 ? meshGap(a2, b2, m, undefined, cap) : null;
+    if (g2?.separated) {
+      pairGapStats.separated2++;
+      return g2;
+    }
+  }
   pairGapStats.undecided++;
   return null;
 }

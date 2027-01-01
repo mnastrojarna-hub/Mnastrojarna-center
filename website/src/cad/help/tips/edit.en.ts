@@ -138,6 +138,13 @@ export default {
     cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
     note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
   },
+  wingload: {
+    what: "Computes flight and landing loads of the wing: load factors, gusts, shear, bending, torsion, stress and fatigue life.",
+    when: "Will the wing carry the limit loads, where is it stressed most and how far does the tip bend?",
+    steps: ["Open an airframe with spars built in the Airframe window.", "Enter design speeds and material.", "Click Compute loads, then create the spar part for the strength check."],
+    cmd: 'airload VC 160 m/s VD 200 m/s material "EN AW-7075-T6"',
+    note: "Gusts are quasi-static and fatigue is not verified; this is a calculation, not an approval.",
+  },
   aero: {
     what: "Computes lift, drag, moments and derivatives of the whole aircraft, control effectiveness and the neutral point.",
     when: "Is the aircraft stable, how much lift and drag does it have, and what does a flap or control deflection do?",

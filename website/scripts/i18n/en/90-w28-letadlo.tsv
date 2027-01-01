@@ -21,7 +21,7 @@ Baterie 1	Battery 1
 Baterie 2	Battery 2
 Celé letadlo jako sestava: drak, dva motory rozkreslené podle oběhu, hydraulika s válci kormidel, elektřina, podvozek a pilotní kabina.	The whole aircraft as an assembly: airframe, two engines drawn from their cycle, hydraulics with control-surface actuators, electrics, landing gear and cockpit.
 Celé letadlo: i motory, soustavy a kabina	Whole aircraft: with engines, systems and cockpit
-čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé	one of these words is expected: fuselage, wing, htail, vtail, segment, flap, aileron, elevator, rudder, nacelle, gear, mass, profile, material, engines, systems, cockpit, sample, complete
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé	one of these words is expected: fuselage, wing, htail, vtail, segment, spars, flap, aileron, elevator, rudder, nacelle, gear, mass, profile, material, engines, systems, cockpit, sample, complete
 Čerpadlo	Pump
 Deska přístrojů	Instrument board
 dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m	the fan of nacelle “{0}” passes about {1} kg/s at most, the engine needs {2}; enlarge the nacelle diameter to at least {3} m
