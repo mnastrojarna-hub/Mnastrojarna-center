@@ -82,10 +82,11 @@ u uložených faktů hledání nenašlo v žádné práci.
 |---|---|---|---|---|
 | **1** | **Jedna naučená adresa pro síť i paměť.** Stejná adresa vybere, kterou část sítě počítat a které záznamy číst. | Adresa do paměti přímo ze sítě (Co-LMLM). Paměť, která ukládá jen rozhodnutí o výběru části sítě ([Routing by Analogy](https://arxiv.org/abs/2601.02144)). | Jedna adresa pro obojí, učená společně; paměť rozdělená podle téhož výběru jako síť. | Proti dvěma odděleným adresám: kolikrát levnější hledání při stejném podílu nalezených faktů. Potřebuje skutečný jazyk. |
 | **2** | **Paměť ve vrstvách jistoty s koeficientem, učená se sítí od začátku.** Síť se sama naučí, kdy věřit paměti a kdy sobě, a ke každé odpovědi dá koeficient. | Fakta v paměti při tréninku (tam se síti zapamatování brání ručně, vynecháním z učení); štítky věrohodnosti a výpočet jistoty při doladění hotového modelu; odmítání odpovědi. Každé zvlášť. | Všechno dohromady a od nuly: tvrdý fakt přebije síť, domněnka jen napoví, koeficient sedí se skutečností, „nevím“ místo vymyšlené odpovědi. Síť si sama rozdělí práci: co je v paměti jistě, to se neučí. | Malá síť učená od nuly na světě faktů. Proti síti bez paměti a proti ručně napsaným pravidlům. Čtyři čísla: správně, špatně, „nevím“, a jak koeficient sedí. |
+| **2b** | **Jistota záznamů se sama učí a paměť roste.** Hodnotitelé (člověk nebo dva jazykové modely) posoudí odpověď a jejich verdikt se vrátí do paměti: koeficient záznamu stoupne nebo klesne, mylný záznam se přepíše, nový správný se přidá. Platí jen pro záznamy s pravděpodobností (vrstvy 2 a 3). Vrstva 1 je zamčená: nemění ji nikdo a dostane se do ní jen to, co ověřil stroj. | Paměť s vrstvami a sílou záznamu ([StageMem](https://arxiv.org/abs/2604.16774)); hodnotitel, po jehož verdiktu se paměť upraví ([Distilling Feedback into Memory-as-a-Tool](https://arxiv.org/abs/2601.05960)); odhad spolehlivosti zdrojů bez hodnotitele ([RA-RAG](https://arxiv.org/abs/2410.22954)). | Smyčka dohromady se sítí, která je od začátku učená koeficient poslouchat: změní se koeficient v paměti a síť se začne chovat jinak bez přeučení. Se zamčenou vrstvou 1. | Život paměti po kolech: správně, špatně a „nevím“ v čase; kolik mylných záznamů hodnotitelé povýší a kolik pravdivých srazí, s jedním a se dvěma hodnotiteli. |
 | **3** | **Obojí v jednom malém modelu** spolu s hrubými vahami a výběrem části sítě. To je ADN-R. | Jednotlivé díly. | Jestli se zisky násobí, nebo se perou. | Megabajty a výpočet proti obyčejné síti se stejnou kvalitou odpovědí. |
 
-Pořadí práce: nejdřív prvek 2, protože jde měřit hned a bez grafické karty. Prvek 1 potřebuje skutečný jazyk.
-Potom prvek 3 a kombinace.
+Pořadí práce: nejdřív prvky 2 a 2b, protože jdou měřit hned a bez grafické karty. Prvek 1 potřebuje skutečný
+jazyk. Potom prvek 3 a kombinace.
 
 K tomu později: **zapisovatel**, který do nejspodnější vrstvy paměti pouští jen to, co ověří stroj, takže se paměť
 plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidávají postupně.
@@ -101,13 +102,13 @@ plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidáv
                  │            │
    ┌─────────────▼───┐   ┌────▼────────────────────────────────┐
    │ SÍŤ             │   │ PAMĚŤ (nový prvek 2)                │
-   │ hrubé váhy      │   │ 1 tvrdá fakta, ověřil stroj   100 % │
+   │ hrubé váhy      │   │ 1 tvrdá fakta, ověřil stroj   100 % │  zamčeno
    │ počítá se jen   │◄──┤ 2 znalosti se zdrojem a datem  ~90 % │
    │ vybraná část    │   │ 3 domněnky                     ~60 % │
    │ (převzato)      │   │ každý záznam má koeficient jistoty  │
-   └─────────┬───────┘   └────▲────────────────────────────────┘
-             │                │ zapisuje jen zapisovatel
-             ▼                │ se strojovou kontrolou
+   └─────────┬───────┘   └────▲───────────────────▲────────────┘
+             │                │ do vrstvy 1 jen    │ vrstvy 2 a 3 přepisuje
+             ▼                │ strojová kontrola  │ verdikt hodnotitelů (2b)
    ┌──────────────────────────┴──────────────┐
    │ ROZHODNUTÍ, naučené se sítí             │
    │ tvrdý fakt přebije síť                  │
@@ -150,12 +151,16 @@ zavřené vlastním měřením.
 Tento stroj má 4 procesorová jádra a žádnou kartu. Bez karty jde měřit nové prvky v malém a na hotovém Qwenu;
 nejde doučit Qwen.
 
-| | Co | Druh | Podmínka |
+| | Co | Druh | Stav |
 |---|---|---|---|
-| K1 | Doučit Qwen s hrubými vahami (4 bity, potom méně) | převzato, jen provést | žádná |
-| K2 | Doučit Qwen s pamětí ve vrstvách jistoty a s koeficientem | nový prvek 2 na skutečném jazyce | prvek 2 projde v malém |
-| K3 | Jedna adresa pro síť i paměť | nový prvek 1 | prvek 2 hotový |
-| K4 | Všechno dohromady v jednom modelu | nový prvek 3 | K1 až K3 |
+| G1 | Qwen doučený s pamětí ve vrstvách jistoty a s koeficientem, na skutečných otázkách; k tomu převzatý základ (paměť s adresou, hrubé váhy) | nový prvek 2 | připraveno: [gpu/](gpu/), meze v [dokumentu 15](docs/15-adn-r-vyzkumna-vetev.md), kap. 5 |
+| G2 | Zpětná vazba hodnotitelů do paměti na skutečných otázkách | nový prvek 2b | po G1 |
+| G3 | Jedna adresa pro síť i paměť | nový prvek 1 | po G1 |
+| G4 | Hrubé váhy učené při doučení (4 bity, potom méně) | převzato, jen provést | po G1 |
+| G5 | Všechno dohromady v jednom modelu | nový prvek 3 | po G2 až G4 |
+
+První rozpočet majitele je 1000 Kč. Série G1 má čas učení omezený skriptem na nejvýš 11 hodin jedné karty s 24 GB;
+vyhodnocení omezené není (odhad 2 až 4 hodiny). Po sérii se podle mezí rozhodne, jestli pokračovat.
 
 Ověřené údaje k velikosti karty a ceně:
 
@@ -175,6 +180,7 @@ Ověřené údaje k velikosti karty a ceně:
 | [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md) | pokusy s novými prvky a jejich výsledky |
 | [experiments/stavba/](experiments/stavba/) | skripty a tabulky k deníku 14 |
 | [experiments/vetev/](experiments/vetev/) | skripty a tabulky k dokumentu 15 |
+| [gpu/](gpu/) | pokusy na grafické kartě, spuštění jedním příkazem |
 | [oponent/](oponent/) | balíčky pro nezávislého oponenta a jeho posudky |
 | [mlab/](mlab/) | jiný projekt: MLab, virtuální laboratoř nad MCADem. S tímto plánem nesouvisí. |
 

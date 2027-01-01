@@ -1,0 +1,28 @@
+#!/bin/bash
+# Series G1 on a rented graphics card, from start to end.  One command:
+#     bash adn/gpu/run.sh            (results and logs go to /workspace/g1, or give another folder as the first argument)
+# Every step is skipped when it is already done, so the command can be started again after a stop.
+# A step that fails does not stop the ones after it.  At the end the table of results is printed between two marks.
+WORK=${1:-/workspace/g1}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
+export HF_HOME=${HF_HOME:-$WORK/hf}   # the models (about 25 GB) are kept beside the results
+pip install -q -U "transformers>=4.45" accelerate pandas pyarrow scikit-learn scipy huggingface_hub 2>&1 | tail -1
+python -c "import torch; print('torch', torch.__version__, '| card:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE - this would run on the processor')"
+step() {  # step NAME g1.py-arguments...
+  name=$1; shift
+  if [ -f "$WORK/$name.done" ]; then echo "$(date +%H:%M) skip $name (done)"; return; fi
+  echo "$(date +%H:%M) start $name   [$(( ($(date +%s) - BEGAN) / 60 )) min since the start]"
+  if python -u "$HERE/g1.py" "$@" > "$WORK/$name.log" 2>&1; then touch "$WORK/$name.done"; else echo "FAILED $name: last lines of $WORK/$name.log"; tail -5 "$WORK/$name.log"; fi
+}
+Q=Qwen/Qwen2.5
+step data data "$WORK"
+# 1. the unmodified models: the line to compare with (minutes each)
+for m in 0.5B 1.5B 3B 7B; do step base_$m base "$WORK" $Q-$m; done
+# 2. the new element on the middle model, with its control and the adopted base
+for v in tiers hidden memory closed; do step tune_1.5B_$v tune "$WORK" $Q-1.5B $v hours=1.0; done
+# 3. the same on a smaller and on a bigger model
+for m in 0.5B 3B; do for v in tiers memory; do step tune_${m}_$v tune "$WORK" $Q-$m $v hours=1.0; done; done
+# 4. the biggest model that fits on one card with 24 GB
+for v in tiers memory; do step tune_7B_$v tune "$WORK" $Q-7B $v hours=1.5; done
+python "$HERE/g1.py" table "$WORK" "$WORK/g1.csv"
+tar czf "$WORK/g1_results.tgz" -C "$WORK" $(cd "$WORK" && ls res_*.json *.log g1.csv 2>/dev/null)
+echo "$(date +%H:%M) all done in $(( ($(date +%s) - BEGAN) / 60 )) min. Results: $WORK/g1.csv and $WORK/g1_results.tgz"

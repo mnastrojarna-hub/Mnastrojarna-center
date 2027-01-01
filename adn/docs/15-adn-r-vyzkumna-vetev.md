@@ -145,3 +145,85 @@ faktů hodně a učení dlouhé: hlavní fakta se naučí, okrajová se do vah n
 ### Výsledky
 
 Doplní se.
+
+## 4. Nový prvek 2b: jistota záznamů se sama učí a paměť roste
+
+Myšlenka majitele (1. 1. 2027): vrstvy jistoty nesmějí být napevno. Hodnotitelé (člověk, nebo dva jazykové modely)
+posoudí odpověď a jejich verdikt se vrátí do paměti. Jinak by paměť nemohla růst. Přepisují se jen záznamy
+s pravděpodobností; co ověřil stroj (vrstva 1), je zamčené.
+
+Skript [`world.py life`](../experiments/vetev/world.py). Síť z kapitoly 3 odpovídá na směs otázek pořád dokola
+a **její váhy se nemění**. Mění se jen paměť:
+
+- Na začátku má 30 % faktů zamčený záznam vrstvy 1, 40 % neověřenou domněnku (pravdivou v 60 %) a 30 % nic.
+- Každou odpověď posoudí hodnotitelé. Každý se splete s danou pravděpodobností (10 %).
+- Shodnou-li se, že je odpověď správně, jistota záznamu stoupne. Shodnou-li se, že je špatně, klesne. Neshodnou-li
+  se, nemění se nic. O kolik, určuje počet hodnotitelů a jejich chybovost (Bayesův vzorec).
+- Záznam s jistotou od 80 % se síti ukazuje jako „nejspíš pravda“, pod 80 % jako „domněnka“, pod 20 % se smaže.
+  Do vrstvy 1 se verdiktem hodnotitelů nedostane nic.
+- Když síť odpoví něco jiného, než je v paměti, a hodnotitelé to potvrdí, zapíše se to jako nový záznam.
+- V polovině se u 10 % nezamčených faktů změní pravda.
+
+Meze určené předem (dva hodnotitelé, každý s chybovostí 10 %; „odpoví“ znamená koeficient od 75 %):
+
+| | Tvrzení | Mez |
+|---|---|---|
+| H7 | Paměť roste a síť s ní. | po 4 kolech je správných odpovědí aspoň o 10 bodů víc než na začátku a špatných nejvýš 3 % |
+| H8 | Hodnotitelé paměť nezkazí. | mezi záznamy „nejspíš pravda“ jsou nejvýš 2 % mylných; smazaných pravdivých záznamů je nejvýš 2 % faktů |
+| H9 | Změna světa se do paměti propíše. | do 3 kol po změně jsou špatné odpovědi zpět nejvýš na 3 % |
+
+K pozorování bez meze: jeden hodnotitel místo dvou, horší hodnotitelé (chybovost 20 %), a hodnotitel, který ke
+špatné odpovědi rovnou dodá správnou.
+
+### Výsledky
+
+Doplní se.
+
+## 5. Série G1 na grafické kartě: vrstvy jistoty na skutečných otázkách
+
+Skripty [`gpu/g1.py`](../gpu/g1.py) a [`gpu/run.sh`](../gpu/run.sh). Rozpočet majitele: 1000 Kč.
+
+### Co je převzaté a co nové
+
+- **Převzato, jen se provede:** Qwen doučený odpovídat s odstavcem z paměti před otázkou; hrubé váhy (16 hodnot na
+  řádek) po doučení.
+- **Nové (prvek 2):** každý záznam paměti nese vrstvu jistoty (ověřeno / nejspíš / domněnka) a model se spolu
+  s koeficientem jistoty učí, kdy věřit paměti a kdy sobě. Kontrola je stejné doučení se skrytou vrstvou.
+
+### Jak je to postavené
+
+- **Otázky:** skutečné dotazy z vyhledávače Google (Natural Questions). 50 419 na učení, 1 000 ověřovacích, 2 000
+  zkušebních. Modely: neupravené Qwen2.5 s 0,5 / 1,5 / 3 / 7 miliardami vah.
+- **Paměť s adresou** (převzatý základ): 73 656 odstavců encyklopedie, adresa počítáním slov. U poloviny
+  ověřovacích a zkušebních otázek byl odstavec s odpovědí z paměti vyjmut.
+- **Paměť ve vrstvách** (nové): záznam je odstavec, který k otázce patří. Mylný záznam je tentýž odstavec s odpovědí
+  přepsanou na jinou odpověď stejného druhu. 30 % otázek záznam nemá, 30 % má ověřený (pravdivý vždy), 20 %
+  „nejspíš“ (pravdivý v 90 %), 20 % domněnku (pravdivou v 60 %). Při učení 15 % ověřených záznamů říká něco jiného
+  než stará odpověď a správná odpověď je ta ze záznamu (svět se změnil).
+- **Doučení:** malé přídavné matice ke všem vrstvám (LoRA), základ modelu se nemění. Čas učení jednoho běhu je
+  omezený (1 hodina, u největšího modelu 1,5 hodiny).
+- **Čtyři varianty:** bez paměti; s odstavcem nalezeným adresou; s vrstvami; s vrstvami skrytými.
+- Zkušební sady jako v kapitole 3: vlastní záznam, bez záznamu, změna, mylná domněnka.
+
+### Meze určené předem
+
+| | Tvrzení | Mez |
+|---|---|---|
+| G1 | Vrstvy pomáhají proti vymýšlení. | při nejvýš 3 % špatných odpovědí má model s vrstvami aspoň o 5 bodů víc správných odpovědí než kontrola se skrytou vrstvou (model s 1,5 mld. vah) |
+| G2 | Mylná domněnka nepřebije, co model zná sám. | z otázek, které zná bez záznamu, udrží proti mylné domněnce aspoň o 20 bodů víc než kontrola |
+| G3 | Ověřený záznam přebije, co si model pamatuje. | v sadě „změna“ odpoví podle záznamu aspoň v 90 % |
+| G4 | Koeficient sedí se skutečností. | průměrná odchylka nejvýš 10 bodů |
+| G5 | Malý model s pamětí proti velkému bez ní (převzatý základ, měří se jednou). | doučený model s 1,5 mld. vah, pamětí a hrubými vahami odpoví správně aspoň tak často jako neupravený model se 7 mld. vah bez paměti |
+
+### Co se stane po sérii
+
+- **Pokračovat druhou vlnou**, když vyjdou G1 a G2: zpětná vazba hodnotitelů (prvek 2b) na skutečných otázkách,
+  jedna adresa pro síť i paměť (prvek 1) a delší učení.
+- **Zastavit kartu a přepracovat návrh**, když se model s vrstvami od kontroly neliší víc než o šum.
+- Výsledky půjdou před rozhodnutím nezávislému oponentovi.
+
+### Výsledky
+
+Série zatím neběžela. Skripty jsou vyzkoušené na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném
+formátu karty); na kartě samotné vyzkoušené nejsou.
+
