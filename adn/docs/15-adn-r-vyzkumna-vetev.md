@@ -2372,5 +2372,18 @@ buněk pod adresou, čte z ní jen potřebné buňky a paměť roste dělením p
   nebo se požírají?); kolik megabajtů stojí nový díl se společnou tabulkou a s vlastní; jestli zaplnění tabulky
   pozná plný díl stejně dobře jako pravdivé měřidlo.
 
-Podmínka: když v G3b žádná podoba šachovnice nevyjde, dostanou díly převzaté hrubé váhy (tři hodnoty nebo
-4 bity) a zaplnění se měří provozem a chybou dílu. Kombinace s pyramidou se měří i tak.
+**Upřesnění majitele (1. 1. 2027, 22:30 UTC):** i kdyby šachovnice sama vyšla jen stejně jako běžná síť, může mít
+hlavní přínos až v pyramidě. Série G16 se proto pouští se šachovnicí vždy, když šachovnice v G3b není zřetelně
+horší než přesná síť při stejných megabajtech. Hlavní srovnání je při stejných megabajtech:
+
+- pyramida z přesných dílů (méně dílů);
+- pyramida z dílů se šachovnicí a jednou společnou tabulkou (víc dílů za stejné megabajty, protože nový díl stojí
+  jen adresy);
+- přesná síť bez dílů.
+
+Pyramida šetří výpočet, ale stojí místo (dílů je víc, než kolik jich jedna otázka použije). Šachovnice šetří
+místo. Otázka je, jestli se to složí: víc užších odborných dílů při stejném souboru a stejném výpočtu na otázku
+dá lepší odpovědi než méně přesných dílů.
+
+Když šachovnice v G3b vyjde zřetelně hůř, dostanou díly převzaté hrubé váhy (tři hodnoty nebo 4 bity), zaplnění
+se měří provozem a chybou dílu a kombinace s pyramidou se měří i tak.

@@ -227,6 +227,7 @@ class Block(nn.Module):
             return (parts * keep + self.fill * (1 - keep)).sum(1)
         scores = x @ self.pointer.T
         top = scores.topk(a, dim=1)
+        self.seen = top.indices  # tokens x active: the groups picked just now, best first (world3.py reads it)
         gate = F.softmax(top.values, dim=1) * a
         out = x.new_zeros(x.shape)
         for i in range(g):
