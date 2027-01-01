@@ -1762,6 +1762,26 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
 - Rozhodující šířky 96 a 128 (meze K1 a K2), tři hodnoty váhy (`t3`, mez K4), vlastní tabulka pro každou vrstvu
   (`c2own`, K5) a součet dvou položek (`c2s`, K6) ještě běží.
 
+**Průběžně, 1. 1. 2027 22:15 UTC (losování světa 0, další tři běhy).**
+
+| síť | megabajty | odvodí správně (jeden krok) | dva kroky |
+|---|---|---|---|
+| šachovnice `c2`, šířka 96 | 0,112 | 46,3 % | 15,5 % |
+| tři hodnoty váhy `t3` (známá podoba), šířka 64 | 0,046 | 30,7 % | 12,8 % |
+| tři hodnoty váhy `t3`, šířka 80 | 0,066 | 38,4 % | 14,8 % |
+| přesná síť šířky 24 (pro srovnání) | 0,069 | 33,7 % | 6,9 % |
+| přesná síť šířky 32 (pro srovnání) | 0,111 | 44,0 % | 10,6 % |
+
+- **Mez K2 v losování 0 nevyšla.** Šachovnice `c2` šířky 96 má při stejných megabajtech jako přesná síť šířky 32
+  o 2,3 bodu víc (46,3 proti 44,0 %); mez chtěla 15 bodů. K2 musí vyjít ve všech třech losováních, takže už
+  nevyjde celá. Platí to pro tuto konfiguraci: jedna položka tabulky na skupinu 4 vah, 256 položek, 2 bity na
+  váhu, tabulka od prvního kroku, tři vrstvy, 32 milionů otázek, svět pravidel s pamětí.
+- **Známé tři hodnoty váhy jsou zatím na megabajt lepší než šachovnice s jednou položkou:** `t3` šířky 80 má
+  38,4 % při 0,066 MB, `c2` šířky 80 má 31,7 % při 0,082 MB. Proti přesné síti podobné velikosti (šířka 24,
+  0,069 MB, 33,7 %) je `t3` o 4,7 bodu lepší.
+- Zbývá: `c2` šířky 128 a 192 (K1, K3), `t3` a `c1` větších šířek (K4), vlastní tabulka (K5), součet dvou
+  položek (K6). O majitelově podobě „váha jako součet více políček“ rozhoduje série G3b (2 až 20 políček).
+
 Před tím na procesoru:
 
 - **Celý skript v malém** od zkoušky po tabulky prošel (malý svět, 0,1 milionu otázek, všech pět podob i přesná
@@ -1971,6 +1991,34 @@ Co se stane podle výsledku:
 **Stav 1. 1. 2027:** na procesoru prošla vývojová zkouška nového měření (malý svět, 2 000 věcí, šířka 48, 0,6
 milionu otázek; jen ověření, že stroj funguje): síť bez paměti po fázi faktů a fázi pravidel zná 97,8 % faktů a
 odvodí 9,7 %, se správnými vlastnostmi 9,6 %; síť s pamětí 14,8 % a 14,8 %. Na závěr je to příliš krátké.
+
+**Průběžně, 1. 1. 2027 22:15 UTC (tři losování, polovina se šířkou sítě 64, 48 milionů otázek; šířka 128 a zbylé
+počty věcí ještě běží; meze se hodnotí z úplných tabulek a po oponentovi).** „Bez paměti“ znamená, že síť drží
+fakta ve vahách (nejdřív se učila fakta, potom pravidla). Hlavní číslo je odvození na dvojicích, které síť v učení
+neviděla, když dostane správné vlastnosti (`given_one_apart`).
+
+| síť, počet věcí | zná fakta | odvodí se správnými vlastnostmi (losování 0 / 1 / 2) |
+|---|---|---|
+| bez paměti, 2 000 věcí | 100 % | 98,9 / 95,6 / 97,9 % |
+| bez paměti, 5 000 věcí | 99,9 až 100 % | 59,3 / 58,8 / 47,9 % |
+| bez paměti, 10 000 věcí | 99,8 až 99,9 % | 18,9 / 18,7 / zatím není |
+| s pamětí, 20 000 věcí | čte z paměti | 99,9 / 99,6 / 99,8 % |
+| s pamětí, 60 000 věcí | čte z paměti | 99,3 / 99,5 / 99,9 % |
+
+- **Čím víc faktů síť drží ve vahách, tím hůř odvozuje, i když fakta zná skoro na 100 %:** z 96 až 99 % při
+  2 000 věcech na 48 až 59 % při 5 000 a 19 % při 10 000. Síť s pamětí odvozuje na 99,3 až 99,9 % při 20 000
+  i 60 000 věcech. To je směr meze C2 (chtěla pokles aspoň o 15 bodů; tady je 50 až 80 bodů). Chybí ještě síť
+  s pamětí při 2 000 věcech a kontrola, že učení doběhlo (C5).
+- **Chyba je v odvození samém, ne ve vybavení faktů:** bez dodaných vlastností (`one_apart`) vychází stejné číslo
+  jako s dodanými (rozdíl nejvýš 0,1 bodu).
+- **Rozhodne šířka 128 (mez C3):** když se tam pokles zmenší aspoň na polovinu, jde o místo ve vahách; když ne,
+  o potíž učení.
+- Fáze faktů: síť šířky 64 bez paměti se na stropu 2 000 otázek na věc naučila fakta na 99,2 až 99,5 % jen při
+  2 000 věcech; při 5 000 až 20 000 věcech na 62 až 92 % (zbytek doučila až ve druhé fázi).
+- Dva kroky za sebou (síť s pamětí, šířka 64): od 12,9 do 99,3 % podle losování a počtu věcí (20 000 věcí:
+  99,3 / 42,7 / 12,9 %; 60 000 věcí: 49,0 / 70,8 / 19,5 %). Se správně podaným prvním výsledkem (`step2`) vychází
+  skoro stejné číslo (49,3 proti 49,0 %): nedoučená síť tedy neumí druhý krok sám, ne navázání. Mez C6 se čte až
+  na šířce 128.
 
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
 
@@ -2253,3 +2301,64 @@ nevím“ funguje). Pokus je v umělém světě pravidel, aby šel učit od zač
   dá řídit naučeným „vím / nevím“. Je to malý umělý svět; o velkém jazykovém modelu rozhodne až stavba.
 - „Dolů“ a „do strany“ se tu liší tím, odkud nový díl začíná a čí provoz přebírá. Stromová stavba s vlastním
   ukazatelem v každém rodiči je další krok, když tahle podoba vyjde.
+
+## 17. Šachovnice uvnitř pyramidy a pyramida i pro paměť (návrh majitele, 1. 1. 2027 večer)
+
+Návrh. Meze se zapíšou před prvním během; pořadí je až po sériích G13 (pyramida s naučeným „vím / nevím“), G3b
+(kolik políček sčítat) a G14 (růst podle zaplnění).
+
+### Co říká majitel
+
+1. Nejzajímavější může být kombinace: každá cihla pyramidy má váhy ze šachovnice (součet několika políček jedné
+   tabulky), všechno naučené.
+2. Pyramida je myšlená pro váhy i pro paměť. Pro obojí platí stejné pravidlo buněk, rozšiřování a organického
+   růstu.
+3. Pokud byla pyramida na paměti zavřená zkouškou bez učení, byla zavřená špatně.
+
+### Co bylo u pyramidy na paměti zavřeno a v jaké podobě
+
+Kola R12 až R16 (Codex, před tímto plánem): paměť byla tabulka četností „co následuje po posledních pěti
+bajtech“, rozdělená na čtyři obory s řadičem (R12), doplněná stromem 64 × 16 až 65 536 listů (R13, R14) a růstem
+a odkládáním větví hashované paměti na náhodných klíčích (R16). Měřila se předpověď dalšího bajtu na 10 MB textu.
+Vyšlo zlepšení 0,4 až 3 % při stejné velikosti a několikrát pomalejší běh.
+
+**V těch kolech nebyla žádná neuronová síť, která by se s pamětí učila.** Tabulka se plnila počítáním a četla
+pevným pravidlem. Majitel má tedy pravdu: zavřená je jen tahle podoba (bajtové tabulky bez učené sítě, 10 MB
+textu). Naučená podoba zavřená není a podle pravidla 12 se musí změřit: síť učená s pamětí, která je rozdělená do
+buněk pod adresou, čte z ní jen potřebné buňky a paměť roste dělením plných buněk. V tabulce slepých cest
+(README, kap. 7) je to opraveno.
+
+### Co je převzaté (z výsledků hledání 1. 1. 2027; práce nečteny celé)
+
+- **Paměť od hrubého k jemnému:** hledání nejdřív v hrubých buňkách, potom uvnitř vybrané buňky, je běžná stavba
+  vektorových databází. Strom souhrnů nad texty čtený v několika úrovních
+  ([RAPTOR](https://arxiv.org/abs/2401.18059)) a strom paměti, který roste za provozu vkládáním nových uzlů
+  ([MemTree](https://arxiv.org/abs/2410.14052)).
+- **Dělení plné buňky paměti:** když buňka přeroste, rozdělí se a záznamy na hranici se přeřadí sousedům; jde to
+  za provozu bez přestavby celku ([SPFresh](https://arxiv.org/abs/2410.14452)). To je majitelovo pravidlo růstu
+  pro paměť v hotové podobě; přebírá se.
+- **Tabulky a hrubé váhy po odbornících u hotových modelů:** společná část odborníků držená zvlášť a zbytek
+  v tabulkách ([KBVQ-MoE](https://arxiv.org/abs/2602.11184)); přesnost volená podle odborníka
+  ([MatMoE](https://arxiv.org/abs/2611.01704)). Vždy převod hotového modelu, ne učení od začátku.
+
+### Co je nové
+
+- **Jedna adresa a jedno pravidlo růstu pro paměť i síť** (nový prvek 1 a díra E-16): nový obor znamená novou
+  buňku paměti a zároveň nový díl sítě pod stejnou adresou. Nenašlo se.
+- **Šachovnice uvnitř dílů pyramidy, učená od začátku** (díra E-17): všechny díly čtou z jedné tabulky čísel,
+  takže nový díl stojí jen adresy; počet sčítaných políček může být u každého dílu jiný (malé díly hrubší, velké
+  jemnější); zaplnění tabulky (podíl kombinací v užívání) je přímo měřidlo, které spouští růst.
+
+### Dvě série
+
+- **G15: pyramida paměti v naučené podobě.** Svět faktů a pravidel; paměť rozdělená do buněk pod adresou, síť
+  učená s ní. Měří se: kolik buněk je třeba přečíst na jednu otázku při stejné přesnosti jako s celou pamětí;
+  jestli dělení plné buňky (převzaté) drží přesnost, když paměť roste desetkrát; jestli společná adresa pro
+  buňky paměti a díly sítě stojí přesnost proti dvěma odděleným adresám.
+- **G16: šachovnice × pyramida.** Síť z dílů po oborech (G14), váhy dílů ze šachovnice v podobě, kterou vybere
+  G3b. Měří se: megabajty × výpočet proti přesné síti se všemi díly při stejné kvalitě (násobí se obě úspory,
+  nebo se požírají?); kolik megabajtů stojí nový díl se společnou tabulkou a s vlastní; jestli zaplnění tabulky
+  pozná plný díl stejně dobře jako pravdivé měřidlo.
+
+Podmínka: když v G3b žádná podoba šachovnice nevyjde, dostanou díly převzaté hrubé váhy (tři hodnoty nebo
+4 bity) a zaplnění se měří provozem a chybou dílu. Kombinace s pyramidou se měří i tak.
