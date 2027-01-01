@@ -23,3 +23,5 @@ trivia | stream 87622 | sizes of the memory [300, 1000, 3000, 10000, 30000, 8762
 18:05 start answer_t17   [55 min since the start]
 18:10:49 nq no memory: probe 3000 right 9.0 | stored questions 17517 right 9.5 | pieces per second 642.9 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The song \"666 the 
 18:10 start read_t17   [60 min since the start]
+18:26:32 nq with the whole memory, right: own 9.8 teacher 17.1 trusted 17.2 gold 32.4 both 17.2 random 8.2 | replies written 34232 of 56000 | pieces per second 239.3 | e.g. [["0|0|own", "2000."], ["0|0|teacher", "1992"]]
+18:26 start answer_q4   [76 min since the start]
