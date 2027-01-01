@@ -257,6 +257,7 @@ export function docSupply(asm: CadDoc, key: (c: AsmComponent) => string): DocSup
   const buy = new Set<string>();
   const walk = (comps: readonly AsmComponent[], depth: number) => {
     for (const c of comps) {
+      if (c.inside && comps.some((x) => x.id === c.inside)) continue; // část koupeného celku (pístnice válce)
       if (c.source.kind === "asm") {
         if (depth < 16) walk(c.source.doc.components ?? [], depth + 1);
         continue;

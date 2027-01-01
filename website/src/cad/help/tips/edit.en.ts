@@ -211,7 +211,7 @@ export default {
   pneu: {
     what: "Calculates a pneumatic cylinder over time: extend and retract time, speed, end impact, pressures and air consumption.",
     when: "When designing a fixture or machine: which cylinder and valve to choose, does it meet the cycle, will the stops hold?",
-    steps: ["Choose Cylinder, Design, Tank or Steps.", "Enter the dimensions, pressure, mass and the valve conductance C from the catalogue.", "Enter the allowed time – the conclusion says whether the cylinder makes it and the chart shows the motion."],
+    steps: ["Choose Cylinder, Design, Tank or Steps; the Parts tab joins parts and runs hoses in an assembly.", "Enter the dimensions, pressure, mass and the valve conductance C from the catalogue.", "Enter the allowed time – the conclusion says whether the cylinder makes it and the chart shows the motion."],
     cmd: "pneumatics cylinder 50/20 stroke 200 pressure 6 valve C 5",
     note: "No part is needed for the calculation. Friction differs on the machine, so the result also gives the spread of the time.",
   },

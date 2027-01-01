@@ -211,7 +211,7 @@ export default {
   pneu: {
     what: "Berechnet einen Pneumatikzylinder über der Zeit: Aus- und Einfahrzeit, Tempo, Aufprall, Drücke und Luftverbrauch.",
     when: "Beim Entwurf von Vorrichtung oder Automat: Welcher Zylinder, welches Ventil, reicht der Takt, halten die Anschläge?",
-    steps: ["Zylinder, Auslegung, Behälter oder Schritte wählen.", "Maße, Druck, Masse und den Ventilleitwert C aus dem Katalog eingeben.", "Die zulässige Zeit eingeben – das Urteil sagt, ob der Zylinder sie schafft, das Diagramm zeigt den Verlauf."],
+    steps: ["Zylinder, Auslegung, Behälter oder Schritte wählen; die Karte Teile verbindet Teile in der Baugruppe.", "Maße, Druck, Masse und den Ventilleitwert C aus dem Katalog eingeben.", "Die zulässige Zeit eingeben – das Urteil sagt, ob der Zylinder sie schafft, das Diagramm zeigt den Verlauf."],
     cmd: "pneumatik zylinder 50/20 hub 200 druck 6 ventil C 5",
     note: "Ein Teil ist nicht nötig. Die Reibung weicht an der Maschine ab, daher steht auch die Streuung der Zeit dabei.",
   },

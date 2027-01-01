@@ -257,6 +257,7 @@ export const CODES = [
   { code: "hydro.fail", level: "warn", key: "hydraulika nevyhovuje: {0}" },
   { code: "hydro.warn", level: "note", key: "hydraulika – pozor: {0}" },
   { code: "pneu.fail", level: "warn", key: "pneumatika nevyhovuje: {0}" },
+  { code: "pneu.hose", level: "note", key: "hadice – pozor: {0}" },
   { code: "pneu.warn", level: "note", key: "pneumatika – pozor: {0}" },
   { code: "flight.fail", level: "warn", key: "let nevyhovuje: {0}" },
   { code: "flight.warn", level: "note", key: "let – pozor: {0}" },

@@ -101,7 +101,7 @@ ks ·	pcs ·
 # cad-app
  (úroveň {0})	 (level {0})
 .mcad díl nebo STEP/IGES/STL… jako komponenta	.mcad part or STEP/IGES/STL… as a component
-103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“.	103 families: screws, bearings, gears, profiles, mould standards… Just type “M8x30”.
+124 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“.	124 families: screws, bearings, gears, profiles, mould standards… Just type “M8x30”.
 24 kapitol, postupy krok za krokem, FAQ – otevře se v nové záložce	24 chapters, step-by-step procedures, FAQ – opens in a new tab
 2D profil na rovině nebo ploše	2D profile on a plane or face
 3D tisk	3D printing

@@ -80,6 +80,7 @@ import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
 import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
+import { parsePneuPartLine, PNEU_PART_COMMANDS } from "./w28pneudily/parse";
 import { parseSystemLine, SYSTEM_COMMANDS } from "./w28soustava/parse";
 import { FLIGHT_COMMANDS, parseFlightLine } from "./w28let/parse";
 import { AERO_COMMANDS, parseAeroLine } from "./w28drak/aero-parse";
@@ -225,6 +226,7 @@ export type AgentOp =
   /** vlna 28 (LT28-02): hydraulika v čase – válec, servo, akumulátor, tlakový ráz, sled kroků (w28hydro/) */
   | { k: "hydro"; cmd: import("./w28hydro/parse").HydroCmd; line: number }
   | { k: "pneu"; cmd: import("./w28pneu/parse").PneuCmd; line: number }
+  | { k: "pneuPart"; cmd: import("./w28pneudily/parse").PneuPartCmd; line: number }
   /** vlna 28 (LT28-07): drak letadla z parametrů (w28drak/) */
   | { k: "aero"; cmd: import("./w28drak/aero-parse").AeroCmd; line: number }
   | { k: "airframe"; cmd: import("./w28drak/parse").AirframeCmd; line: number }
@@ -939,6 +941,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         ops.push({ k: "channel", cmd: inner, line: no });
         return;
       }
+      // přípojky, spojení a hadice dílů pneumatiky (vlna 28, PN28-04) – null = jiný příkaz
+      const fit = parsePneuPartLine(line);
+      if (fit) {
+        endBlock();
+        ops.push({ k: "pneuPart", cmd: fit, line: no });
+        return;
+      }
       // pneumatika v čase a návrh válce (vlna 28, LT28-03, PN28-05) – null = jiný příkaz
       const pneu = parsePneuLine(line);
       if (pneu) {
@@ -1465,7 +1474,9 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
         }
         case "library": {
           // normálie M8x30 [v x y z] – text za příkazem jde do hledání knihovny
-          const i = tokens.findIndex((t) => canon(t) === "at");
+          // „na“ bez čísla patří do označení (vidlice na pístnici M16x1,5)
+          const i = tokens.findIndex((t, k) => canon(t) === "at" && /^[+-]?[\d.,]+$/.test(tokens[k + 1] ?? ""));
+          if (i < 0) void o.words.at;
           const query = (i >= 0 ? tokens.slice(0, i) : tokens).join(" ").trim();
           if (!query) throw new Error(tr("normálie potřebuje označení: normálie M8x30 · normálie ložisko 6204 · normálie pero 8x7x40"));
           const p = posOf(o);
@@ -2374,6 +2385,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...CHANNEL_COMMANDS,
   ...HYDRO_COMMANDS,
   ...PNEU_COMMANDS,
+  ...PNEU_PART_COMMANDS,
   ...CIRCUIT_COMMANDS,
   ...SYSTEM_COMMANDS,
   ...FLIGHT_COMMANDS,

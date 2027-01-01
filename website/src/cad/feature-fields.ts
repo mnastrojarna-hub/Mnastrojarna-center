@@ -462,6 +462,7 @@ export function featureFields(): FieldTable {
         xDir: { k: "direction", desc: tr("směr osy X (ortogonalizuje se vůči Z)") },
         zDir: { k: "direction", desc: tr("směr osy Z") },
         size: N(tr("velikost zobrazení"), "mm", undefined, true),
+        port: { k: "json", opt: true, desc: tr("přípojka dílu: join = co se spojuje (G1/4, tube 8), sex = f vnitřní, m vnější, b stejné") },
       },
     },
   } satisfies FieldTable;

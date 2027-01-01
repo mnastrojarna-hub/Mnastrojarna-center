@@ -28,7 +28,8 @@ describe("pravidlo zařazení (bez jádra)", () => {
     expect(nominalDiameter("M8-6H")).toBe(8);
     expect(nominalDiameter(" m6 ")).toBe(6);
     expect(nominalDiameter("M2,5")).toBe(2.5);
-    for (const x of ["G1/4", "UNC 1/4-20", "Tr20x4", "NPT 1/2", "", undefined, "M", "Mx10"]) expect(nominalDiameter(x)).toBeNull();
+    expect(nominalDiameter("G1/4")).toBe(13.157); // trubkové závity G podle ISO 228-1 (vlna 28, PN28)
+    for (const x of ["UNC 1/4-20", "Tr20x4", "NPT 1/2", "", undefined, "M", "Mx10"]) expect(nominalDiameter(x)).toBeNull();
   });
 
   it("rozhodnutí podle objemů: šum = závit, malý prstenec u vstupu = pod hlavou, hluboko / velký zbytek = skutečná", () => {
@@ -130,10 +131,10 @@ describe("P9: šroub × závit se skutečným jádrem (10 případů)", async ()
       expect(ms).toBeLessThan(15_000);
     }, 120_000);
 
-  it("neznámé označení závitu (G 1/4) souosé s průnikem → nevyhodnotitelné; opakované zařazení z mezipaměti", async () => {
+  it("neznámé označení závitu (NPT 1/4) souosé s průnikem → nevyhodnotitelné; opakované zařazení z mezipaměti", async () => {
     // trubkový závit G 1/4 jako vnitřní závit na hladké díře (jádro ho nepostaví, označení ale nese)
     const plate = partOf("Deska", "kvádr 40 40 30\ndíra 11,445 hloubka 25 v 20 20 30");
-    plate.features.push({ id: "g14", name: "Závit G1/4", type: "thread", designation: "G1/4", position: [20, 20, 30], axis: "Z", length: 20, modeled: false, internal: true } as Feature);
+    plate.features.push({ id: "g14", name: "Závit NPT 1/4", type: "thread", designation: "NPT 1/4", position: [20, 20, 30], axis: "Z", length: 20, modeled: false, internal: true } as Feature);
     const doc = { ...emptyAssembly("G"), components: [partComponent(plate, {}, { name: "Deska" }), partComponent(partOf("Šroub", "válec 13 25"), { position: [20, 20, 5] }, { name: "Šroub" })] };
     const pairs = await kernel.interference(doc);
     const a = await classifyClashes(kernel, doc, pairs);

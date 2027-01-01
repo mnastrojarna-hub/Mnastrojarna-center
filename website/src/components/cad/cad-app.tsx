@@ -5029,7 +5029,7 @@ export function CadApp() {
           { id: "tunnel", label: tr("Aerodynamický tunel"), icon: "tunnel", tone: "tool", active: tunnelOpen, disabled: !hasBody, why: WHY_BODY, onClick: () => setTunnelOpen((v) => !v), hint: tr("obtékání dílu nebo sestavy vzduchem či vodou: odpor, vztlak, tlak na povrchu, proudnice") },
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
           { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
-          { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
+          { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků, spojení dílů a hadice v sestavě") },
           { id: "aero", label: tr("Součinitele letounu"), icon: "aero", tone: "tool", active: aeroOpen, onClick: () => setAeroOpen((v) => !v), hint: tr("vztlak, odpor, momenty, stabilita a účinnost kormidel otevřeného draku; tlak a vztlak na letounu") },
           { id: "airframe", label: tr("Drak letadla"), icon: "airframe", tone: "create", active: airframeOpen, onClick: () => setAirframeOpen((v) => !v), hint: tr("trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
@@ -5999,7 +5999,7 @@ export function CadApp() {
             )}
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
             {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
-            {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
+            {pneuOpen && <PneuPanel doc={doc} picked={asmSel} run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {aeroOpen && doc.kind !== "draft" && (
               <AeroPanel
                 key={`aero:${docKeyNow}`}
@@ -6415,8 +6415,9 @@ export function CadApp() {
               flash(tr("{0} otevřen jako nový díl.", d.name));
               setTimeout(() => vp.current?.setView("iso"), 900);
             }}
-            onInsertComponent={(d, group) => {
+            onInsertComponent={(d, group, line) => {
               setLibraryOpen(null);
+              if (line) return void runAgentRef.current(line); // válec: těleso a pístnice s vazbami (PN28-01)
               insertPart(d, group || tr("Normálie"));
               flash(tr("{0} vložen do sestavy.", d.name));
             }}
@@ -6502,7 +6503,7 @@ export function CadApp() {
             ]}
             secondary={[
               { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), art: "gears", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
-              { id: "lib", label: tr("Knihovna normálií"), desc: tr("103 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
+              { id: "lib", label: tr("Knihovna normálií"), desc: tr("124 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
               { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), art: "palette", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
               { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), art: "agent", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
               { id: "assistants", label: tr("Pro AI asistenty"), desc: tr("Jak MCAD připojit k asistentům Claude, Codex a Gemini: příkazy ke zkopírování (otevře se v nové záložce)."), art: "assist", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },

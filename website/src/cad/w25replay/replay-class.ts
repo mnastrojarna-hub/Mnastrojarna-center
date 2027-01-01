@@ -41,6 +41,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   pop: "model",
   edit: "model",
   asm: "model",
+  pneuPart: (op) => (op.cmd.k === "ports" ? "output" : "model"),
   surf: "model",
   draft: "model",
   functional: "model",
