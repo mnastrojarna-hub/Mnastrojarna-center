@@ -30,7 +30,6 @@ model není platné těleso – STEP by nebyl platný; ověřte „kontrola pře
 model {0} → {1}	Modell {0} → {1}
 nese toleranci {0}	trägt die Toleranz {0}
 odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu	Klammern entfernen (zeichnung bearbeiten {0} hilfsmass=nein) und ein anderes, nicht funktionales Kettenglied in Klammern setzen
-opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie	überschriebenen Maßtext korrigieren (zeichnung bearbeiten {0} text=…) oder das Maß löschen – der Maßwert ergibt sich aus der Geometrie
 pozice	Positionen
 překryvy na listu: {0}	Überlappungen auf dem Blatt: {0}
 soubor nenese stav „PRACOVNÍ“, ač má list otevřené body – před předáním exportujte znovu (výkres export …)	die Datei trägt den Status „ARBEITSSTAND“ nicht, obwohl das Blatt offene Punkte hat – vor der Übergabe erneut exportieren (zeichnung export …)

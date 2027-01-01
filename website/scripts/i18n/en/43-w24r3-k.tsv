@@ -7,7 +7,6 @@ bez skrytých hran v pohledech s řezem	no hidden edges in views with a section
 Částečný řez 1 klikem	Broken-out section in 1 click
 Částečný řez vložen (hloubka {0} mm – upravíte v seznamu).	Broken-out section added (depth {0} mm – edit it in the list).
 Doplnit značky středu ({0})	Add center marks ({0})
-výkres dokótovat, nebo ručně: značka (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)	drawing autodimension, or by hand: a mark (drawing axes yes, drawing mark center view <v> center x y [r R]) and a dimension to the center or to the arc apex; for a center outside the part, the radius and the position of both arc ends are enough (drawing dim horizontal|vertical …)
 export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}	export refused – an agent drawing must define the center of every arc (R16): {0}; {1}
 ℹ značka středu {0} už na listu je	ℹ center mark {0} is already on the sheet
 klik do pohledu na místo, které má řez ukázat – oblast kolem bodu do poloviny hloubky dílu (C3)	click into a view where the section should show – area around the point to half the part depth (C3)

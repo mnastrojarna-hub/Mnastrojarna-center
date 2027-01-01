@@ -85,4 +85,35 @@ describe("výkres: audit vlny 28", async () => {
     const both = await sheet([...base, 'výkres poznámka "Odmastit"', 'výkres poznámka "Konzervovat olejem"', 'výkres poznámka přidat "Odmastit"']);
     expect(both.all).not.toMatch(/přidat "Odmastit"[^]*nahrazuje „Konzervovat/);
   }, 240_000);
+
+  const PLATE = [...HEAD("Deska"), "kvádr 80 60 20", "díra 10 skrz v 20 20", "díra 6 skrz v 60 40", STAMP, "výkres A3 měřítko 1:1 pohledy přední,horní", "výkres kóta průměr pohled horní střed 20 20", "výkres tolerance a10 H7", "výkres kóta vodorovně pohled horní 0 0 20 20"];
+  const offers = (t: string) => [...new Set([...t.matchAll(/výkres kóta [^;·:…]*? místo a\d+/g)].map((m) => m[0]))];
+  it("AU28-09 změněný průměr převezme kóta sama i s tolerancí", async () => {
+    const x = await sheet([...PLATE, 'upravit "Díra 1" diameter=12', "výkres přepočítat", "výkres stav vše"]);
+    expect(x.errors).toEqual([]);
+    expect(x.anns.find((a) => a.type === "dim" && a.kind === "diameter")).toMatchObject({ r: 6, tolerance: expect.anything() });
+  }, 240_000);
+  it("AU28-09 kóta smazané díry a uříznutého rohu nabídne novou geometrii; příkaz z hlášení kótu připojí s číslem z modelu", async () => {
+    for (const change of [['smazat "Díra 1"', "díra 14 skrz v 24 22"], ["zkosit 5 hrany svislé"]]) {
+      const x = await sheet([...PLATE, ...change, "výkres přepočítat"]);
+      const cmds = offers(x.all);
+      expect(cmds.length).toBeGreaterThan(0);
+      // každá kóta: první (nejpravděpodobnější) nabídka
+      const first = [...new Map([...cmds].reverse().map((c) => [/a\d+$/.exec(c)![0], c])).values()];
+      const y = await sheet([...PLATE, ...change, "výkres přepočítat", ...first, "výkres stav vše"]);
+      expect(y.errors).toEqual([]);
+      expect(y.r.entries.filter((e) => e.code === "drawing.dim-detached" && e.line === y.r.entries.at(-1)!.line)).toEqual([]);
+      expect(y.anns.filter((a) => a.type === "dim" && a.text)).toEqual([]);
+      if (change.length > 1) expect(y.anns.find((a) => a.type === "dim" && a.kind === "diameter")).toMatchObject({ r: 7, tolerance: expect.anything() });
+    }
+  }, 240_000);
+  it("AU28-23 duplicita má číslo kóty, pohled i příkaz, který ji odstraní", async () => {
+    const x = await sheet([...PLATE, "výkres stav vše"]);
+    const t = x.r.entries.find((e) => e.code === "drawing.dim-duplicate")!.text;
+    expect(t).toMatch(/a\d+ .*\[pohled horní\]/);
+    const cmd = /výkres (?:smazat|upravit) a\d+(?: pomocná=ano)?/.exec(t)![0];
+    const y = await sheet([...PLATE, cmd, "výkres stav vše"]);
+    expect(y.errors).toEqual([]);
+    expect(y.r.entries.filter((e) => e.code === "drawing.dim-duplicate")).toEqual([]);
+  }, 240_000);
 });

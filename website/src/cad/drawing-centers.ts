@@ -562,7 +562,7 @@ export function centerFixed(r: CenterCheck, views: readonly PlacedView[], p: rea
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
 const VIEW_CS: Record<string, string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", section: "řez A–A" };
-const viewName = (k: string) => tr(VIEW_CS[k] ?? k);
+export const viewName = (k: string) => tr(VIEW_CS[k] ?? k.replace(/^(aux|cut|detail):/, ""));
 
 /** text položky: „R250 [pohled horní, střed 40; −216,78]: chybí poloha středu ve vodorovném směru“ */
 export function centerItemText(q: CenterItem): string {
@@ -583,12 +583,17 @@ export function centerLine(r: CenterCheck): string | null {
 }
 
 /** rada k doplnění */
-const HOW = () => tr("výkres dokótovat, nebo ručně: značka (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)");
+const HOW = (items: readonly CenterItem[]) => {
+  // AU28-23: příkaz zkopírovaný z hlášení musí fungovat – první chybějící značka má souřadnice rovnou v něm
+  const q = items.find((x) => x.missing.includes("mark") && VIEW_CS[x.view] && x.view !== "section");
+  const n = (v: number) => String(Math.round(v * 1000) / 1000);
+  return tr("výkres dokótovat, nebo ručně: značka (výkres osy ano, {0}) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)", q ? `výkres značka středu pohled ${VIEW_CS[q.view]} střed ${n(q.c[0])} ${n(q.c[1])} r ${n(q.r)}` : tr("výkres značka středu pohled <p> střed x y [r R]"));
+};
 
 /** hlášení kontroly R16: list agenta ✗, člověk ⚠ (kód drawing.arc-center) */
 export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheetName?: string; agent?: boolean } = {}): DrawingIssue[] {
   if (!r?.items.length) return [];
-  const text = tr("střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : ""), HOW());
+  const text = tr("střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : ""), HOW(r.items));
   return [{ level: o.agent ? "error" : "warn", code: "drawing.arc-center", kind: "other", text, data: { total: r.total, ok: r.ok, items: r.items, agent: !!o.agent, ...(o.sheetName ? { sheetName: o.sheetName } : {}) }, ...(o.sheetId ? { sheetId: o.sheetId } : {}) }];
 }
 
@@ -599,5 +604,5 @@ export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheet
 export function centerGate(s: Pick<DrawingDoc, "by"> | undefined, sheetName: string, r: CenterCheck | null): void {
   // „loaded“ (otevřít / --open / HTTP open) = list agenta jako u brány R8 (OPP1-15)
   if (!r?.items.length || !(!s || s.by === "agent" || s.by === "loaded")) return;
-  throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW())], undefined, "error");
+  throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW(r.items))], undefined, "error");
 }

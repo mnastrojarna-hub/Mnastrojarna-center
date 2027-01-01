@@ -7,7 +7,6 @@
 {0} sestavy se zapisuje z kopie dílu: {1}	assembly {0} is written from a part copy: {1}
 Kóta se po změně modelu přichytila ke změněné geometrii: zadáno {0}, na listu {1}. Kliknutím ji potvrdíte (uloží se nynější geometrie).	After the model change the dimension snapped to the changed geometry: entered {0}, on the sheet {1}. Click to confirm it (the current geometry is stored).
 kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})	insert the dimension without geometry again or delete it (drawing delete {0})
-přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)	check the snapped dimension and confirm it (drawing edit {0} offset=…)
 ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}	manual dimensions no longer match the geometry after a model change ({0}): {1} – {2}
 tabulka × rám	table × frame
 tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát	table over a frame line or centring mark: parts list above the title block / on its own sheet (drawing bom above | sheet) or another format

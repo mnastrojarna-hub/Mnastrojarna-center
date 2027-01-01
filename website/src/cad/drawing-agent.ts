@@ -1455,7 +1455,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
         const vals = nNew ? tr(" · kóty s novou hodnotou {0}: {1} – tolerance, uložení, přípony, text a poloha popisku zůstaly", nNew, [...r.settled.slice(0, 8).map((x) => settledText(x, res.views)), ...regen].slice(0, 8).join(", ") + (nNew > 8 ? " …" : "")) : tr(" · kóty sedí na geometrii (žádná nová hodnota)");
         log.push(head + vals);
         if (r.views.length) log.push(tr("  změněné pohledy: {0}", r.views.map((c) => changeText(c)).join(", ")));
-        const orph = orphanText(r.orphans, o);
+        const orph = orphanText(r.orphans, o, res.views);
         if (orph) log.push(`  ${orph}`);
         if (s0.issued && sheetState(doc, s0) === "stale") log.push(tr("  vydání: rev. {0} z modelu {1} se přepočtem nepřepisuje – list zůstává zastaralý, vydejte novou revizi (výkres vydat {2})", s0.issued.rev, s0.issued.modelRev, nextRevOf(s0.issued.rev)));
         // R15e: znovu kontrola úplnosti kót (stopa f) a překryvů listu – nový prvek bez kóty je hned vidět

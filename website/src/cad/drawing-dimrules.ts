@@ -16,6 +16,7 @@
  * (sheet-eval.ts) a panel kontroly kót v GUI.
  */
 import { dimRounding } from "./w28vykresy2/computed-size";
+import { viewName } from "./drawing-centers";
 import { annRef } from "./w25e/ann-ids";
 import { dimLabel, type PlacedView } from "./drawing";
 import { dimAffixes, dimTolOf, fmtDimTol, isAuxDim } from "./dim-tol";
@@ -77,6 +78,13 @@ function value(views: PlacedView[], a: DimA): number {
   return Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1]);
 }
 
+/** AU28-23: pohled kót nálezu – „[pohled horní]“, v různých pohledech „[a5 horní, a15 přední]“ */
+function where(l: readonly DrawingAnnotation[], id: (a: DrawingAnnotation) => string): string {
+  const seen = l.filter((a) => a.view !== "sheet");
+  if (!seen.length) return "";
+  return seen.every((a) => a.view === seen[0].view) ? ` [${tr("pohled {0}", viewName(seen[0].view))}]` : ` [${seen.map((a) => `${id(a)} ${viewName(a.view)}`).join(", ")}]`;
+}
+
 /**
  * Nálezy R18a / R18b listu. `views` = umístěné pohledy (směr šikmé kóty), `anns` = poznámky listu (se sloučenými Chytrými
  * kótami), `functional` = funkční rozměry listu, `agent` = list agenta (úroveň ✗ / ⚠), `id` = zobrazované id kóty (a1…).
@@ -97,7 +105,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     if (!tx && !fun) continue;
     const why = tx ? tr("nese toleranci {0}", tx) : tr("je funkční rozměr listu {0}", fmt(v));
     const fix = tr("odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu", id(a));
-    out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
+    out.push({ code: "drawing.dim-aux-functional", level: strict, text: tr(DIM_AUX_KEY, `${label(views, a, id)}${where([a], id)} ${why}`, fix), ids: [a.id], fix: { id: a.id, aux: false } });
   }
 
   // R18b – uzavřené řetězce délkových kót na ose modelu (přes pohledy) nebo v pohledu a směru (šikmé)
@@ -199,7 +207,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
           .join(",");
         if (seen.has(key)) continue;
         seen.add(key);
-        const labels = cycle.map((c) => label(views, c.a, id)).join(", ");
+        const labels = cycle.map((c) => label(views, c.a, id)).join(", ") + where(cycle.map((c) => c.a), id);
         // rozpor: hodnoty na listu se v řetězci nesečtou – celková = nejdelší článek, dílčí = cesta ostatních článků mezi
         // jejími konci (znaménko podle orientace článku na ose)
         if (cycle.every((c) => c.shown !== null)) {
@@ -218,7 +226,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
           if (at === total.v && Math.abs(sum - total.shown!) > 0.006 + cycle.reduce((m, c) => m + dimRounding(c.d), 0)) {
             // kóta, jejíž text neodpovídá geometrii (přepsaný text), jinak celková
             const wrong = cycle.find((c) => Math.abs(c.shown! - c.d) > 0.006) ?? total;
-            const fix = tr("opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
+            const fix = tr("opravte přepsaný text kóty (měřená hodnota: výkres upravit {0} text=\"\") nebo kótu smažte – hodnota kóty plyne z geometrie", id(wrong.a));
             out.push({ code: "drawing.dim-chain-conflict", level: strict, text: tr(DIM_CHAIN_CONFLICT_KEY, labels, fmt(sum), `${id(total.a)} ${fmt(total.shown!)}`, fix), ids: cycle.map((c) => c.a.id) });
             continue;
           }
@@ -251,7 +259,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     // kolo 17 (mcpd, AG17-04): tolerovaná kóta (H7, ±, úchylky) se ke smazání nenavrhuje – w25mcpd17/smart-dup.ts
     const victim = dupVictim(real, rank);
     const fix = !victim ? tr("všechny kóty skupiny nesou toleranci – ponechte jednu a toleranci ostatních do ní přeneste (výkres tolerance aN …), pak nadbytečnou smažte") : victim.type === "dim" ? tr("nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)", id(victim)) : real.some((a) => a !== victim && dupTolerated(a)) ? tr("nadbytečný popis smažte (výkres smazat {0}) – tolerance zůstává na druhé kótě", id(victim)) : tr("nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu", id(victim));
-    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = "), fix), ids: real.map((a) => a.id), ...(victim?.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
+    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = ") + where(real, id), fix), ids: real.map((a) => a.id), ...(victim?.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
   }
   return out;
 }

@@ -8,3 +8,10 @@ závit bez tenké kružnice	Gewinde ohne dünnen Kreis
 osa v plném materiálu řezu	Achse im vollen Material des Schnitts
 čáru kreslí MCAD sám, příkazem ji opravit nejde – nahlaste: nahlásit "{0}"	diese Linie zeichnet MCAD selbst, kein Befehl kann sie beheben – melden: nahlásit "{0}"
 ✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat "{2}")	✓ Hinweis: {0} (ersetzt „{1}“; den ursprünglichen zusätzlich zurückholen: zeichnung notiz hinzufügen "{2}")
+nejspíš nová geometrie (ověřte a zadejte): {0}	wahrscheinlich neue Geometrie (prüfen und eingeben): {0}
+nové hodnoty zkontrolujte a zapište (výkres přepočítat)	neue Werte prüfen und übernehmen (zeichnung aktualisieren)
+nejbližší odpovídající geometrie v pohledu – hodnota bude z modelu, tolerance zůstane	nächste passende Geometrie in der Ansicht – der Wert kommt aus dem Modell, die Toleranz bleibt
+Připojit k {0}	An {0} anhängen
+opravte přepsaný text kóty (měřená hodnota: výkres upravit {0} text="") nebo kótu smažte – hodnota kóty plyne z geometrie	den überschriebenen Maßtext korrigieren (Messwert: zeichnung bearbeiten {0} text="") oder das Maß löschen – der Wert folgt aus der Geometrie
+výkres značka středu pohled <p> střed x y [r R]	zeichnung symbol mitte ansicht <a> mitte x y [r R]
+výkres dokótovat, nebo ručně: značka (výkres osy ano, {0}) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)	výkres dokótovat ausführen oder von Hand: Markierung (výkres osy ano, {0}) und ein Maß zur Mitte oder zum Scheitel des Bogens; liegt die Mitte außerhalb des Teils, genügen Radius und Lage beider Bogenenden (výkres kóta vodorovně|svisle …)
