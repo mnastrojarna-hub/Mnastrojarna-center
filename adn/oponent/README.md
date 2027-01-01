@@ -11,3 +11,4 @@ nové, kde jsou data a skripty, co se nepovedlo a co série neměřila.
 | Měření dílů na hotových modelech (deník 14) | [../docs/14-adn-r-stavba-denik.md](../docs/14-adn-r-stavba-denik.md) | oponentura z 1. 1. 2027, zapracovaná v deníku (souhrn a kap. 0) | opraveno podle posudku |
 | Prvek 2 ve světě faktů, běhy `b0` a `jp` (deník 15, kap. 3) | [../docs/15-adn-r-vyzkumna-vetev.md](../docs/15-adn-r-vyzkumna-vetev.md) | [2027-01-01-prvek2-svet-faktu.md](2027-01-01-prvek2-svet-faktu.md) | kontrola tabulkou přepočítána a přidána; další body zařazeny |
 | Svět faktů dokončen (`j`, `jn`), hodnotitelé na třech losováních, první náznak ze světa pravidel (deník 15, kap. 3, 4, 6) | [2027-01-01-balicek-e1-hodnotitele.md](2027-01-01-balicek-e1-hodnotitele.md) | – | čeká na posudek |
+| Série G2: návrh a meze před výsledky; průběžný výsledek série G1 (deník 15, kap. 5 a 7) | [2027-01-01-balicek-g2-navrh.md](2027-01-01-balicek-g2-navrh.md) | – | čeká na oponenta |
