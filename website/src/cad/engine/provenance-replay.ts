@@ -78,8 +78,9 @@ const prefixOf = (a: readonly ReplayRun[], b: readonly ReplayRun[]): boolean => 
 /**
  * Vlastní dokumenty deníku (vlna 27, MG27-03): ke každému řádku `otevřít "….mcad"` najde dokument vložený v sestavě (jinak
  * soubor ze vstupů hostitele) a DOLOŽÍ ho přehráním jeho vlastního deníku. Co se doložit nedá, jde do `reasons` = NEOVĚŘENO.
+ * `history` = celý deník (přehrává se jen `runs`): dokument vzniklý touž historií se nedokládá zvlášť.
  */
-async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[]): Promise<OwnSupply> {
+async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[], history: readonly ReplayRun[], brief: boolean): Promise<OwnSupply> {
   const out: OwnSupply = { files: [], pre: [], reasons: [], bare: [] };
   const embedded = doc ? embeddedDocs(doc) : [];
   const opened = runs.flatMap((r) => r.lines.flatMap(lineOwn)).map((file, i): OwnDoc => (recs[i]?.file === file ? recs[i] : { file }));
@@ -90,7 +91,7 @@ async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jo
     const fp = journalFingerprint(job);
     const key = `${job.id}|${fp}|${modelRev(e)}`;
     if (trail.includes(key)) return out.reasons.push(tr("vložený dokument „{0}“ se odkazuje sám na sebe", label)), false;
-    const p = proofFor(job.id, fp, modelRev(e)) ?? (await proveDoc(host, ws, e, [...trail, key]));
+    const p = proofFor(job.id, fp, modelRev(e)) ?? (await proveDoc(host, ws, e, [...trail, key], brief));
     if (!p.ok) out.reasons.push(tr("vložený dokument „{0}“ není ověřený: {1}", label, p.reasons.slice(0, 2).join("; ")));
     return p.ok;
   };
@@ -107,7 +108,7 @@ async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jo
     }
     used.add(e);
     const ej = jobOf(e);
-    if (ej && ej.id === jobId && prefixOf(replayScript(ej.journal).runs, runs)) {
+    if (ej && ej.id === jobId && prefixOf(replayScript(ej.journal).runs, history)) {
       out.files.push(null);
       out.bare.push(e.name);
     }
@@ -209,7 +210,7 @@ export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, tra
   const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch((bug0) => quiet(bug0, "provenance-replay.dims", null));
   const attempt = async (s: Pick<typeof full, "runs" | "own" | "lines">) => {
     const reasons = [...base];
-    const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`]);
+    const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`], full.runs, brief);
     reasons.push(...own.reasons);
     let replayGeo: GeoPrint | null = null;
     let replayDims: { fp: string } | null = null;
@@ -472,7 +473,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   }
   const name = j.doc?.name ?? (format === "mcad" || format === "json" ? (outDoc?.name ?? "") : "");
   const kind = j.doc?.kind ?? (format === "mcad" || format === "json" ? outDoc?.kind : undefined);
-  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mcad" || format === "json" ? outDoc : null), j.id, runs, j.own, []);
+  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mcad" || format === "json" ? outDoc : null), j.id, runs, j.own, [], runs, false);
   reasons.push(...own.reasons);
   const rp = await replayRuns(host, runs, name, kind, undefined, own);
   // deník jako text nezná název dokumentu – porovná se dokument, který přehrání nechalo aktivní

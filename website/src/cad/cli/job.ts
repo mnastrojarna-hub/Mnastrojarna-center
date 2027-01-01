@@ -388,7 +388,10 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
       continue;
     }
     // štítek původu výstupů závěru = přehrání deníku jako u `export step` ve skriptu (out-dedupe.ts `proveForOutputs`)
-    if (formatsFor(it.doc, p.formats).length) await proveForOutputs(host, ws, it.doc);
+    // AU28-10: samotný .mcad štítek nenese (nese celý deník) – sestava kvůli mezikroku zakázky nepřehrává historii všech dílů;
+    // doloží se před STEP / PDF / odkazem, `předat` nebo `zakázka ověřit`, do té doby je v J `origin=undetermined`
+    const fmts = formatsFor(it.doc, p.formats);
+    if (fmts.some((f) => f !== "mcad") || (fmts.length && it.doc.kind !== "assembly")) await proveForOutputs(host, ws, it.doc);
     for (const fmt of formatsFor(it.doc, p.formats).filter((f) => (!sketchOnly.has(it.id) || f === "mcad") && !(p.written && writtenThisRun(p.written(), it.doc, f)))) {
       // vlna 26 AU26-09: --all-docs --formats csv = kusovníky sestav; díl kusovník nemá a sadu kvůli tomu neshodí
       if (fmt === "csv" && it.doc.kind !== "assembly" && targets.some((x) => x.doc.kind === "assembly")) {

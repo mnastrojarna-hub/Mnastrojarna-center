@@ -3,6 +3,7 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { proveDoc } from "../engine/provenance-replay";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
+import { ReportBuilder } from "../engine/protocol";
 import { modelRev } from "../engine/result-key";
 import { runScript } from "../engine/run";
 import { clearProofs, originOf } from "../provenance";
@@ -72,6 +73,33 @@ describe("export v zakázce (skutečné jádro)", () => {
     const d = ws.present();
     expect(d.name).toBe("Kulička");
     expect(originOf(d, modelRev(d)).kind).toBe("native");
+  }, 180_000);
+
+  it("totéž z uloženého souboru v nové relaci", async () => {
+    const { ws, host, built } = await make(`${JOB}\nuložit "k.mcad"`);
+    const file = host.files as unknown as { files: Map<string, { data: Uint8Array }> };
+    clearProofs();
+    const next = new MemoryWorkspace();
+    const r = await runScript(next, 'otevřít "k.mcad"\nexport step "k.step"', { ...host, inputs: memoryFileSource({ "k.mcad": file.files.get("k.mcad")!.data }) } as EngineHost, {});
+    expect(r.entries.filter((e) => e.level === "error")).toEqual([]);
+    expect([...new Set(built)]).toEqual(["Kulička"]);
+    expect(originOf(next.present(), modelRev(next.present())).kind).toBe("native");
+    expect(ws.present().name).toBe("Kulička");
+  }, 180_000);
+
+  it("mezikrok zakázky (jen .mcad sestavy) nepřehrává historii dílů, výslovný STEP ano", async () => {
+    const { finishRun } = await import("../cli/job");
+    const end = async (formats: "auto" | ["step"]) => {
+      const { ws, host } = await make(`${JOB}\nzáložka "Celek"`);
+      const rb = new ReportBuilder({ lang: "cs", lines: 1, strict: false });
+      rb.add({ line: 1, level: "note", code: "msg.note", text: "x" } as never);
+      clearProofs();
+      await finishRun(ws, host, rb, { formats, allDocs: false, noOutputOnError: false } as never, { opStart: () => undefined, opEnd: () => undefined } as never);
+      const d = ws.present();
+      return { files: [...(host.files as unknown as { files: Map<string, unknown> }).files.keys()], kind: originOf(d, modelRev(d)).kind };
+    };
+    expect(await end("auto")).toEqual({ files: ["Celek.mcad"], kind: "undetermined" });
+    expect(await end(["step"])).toEqual({ files: ["Celek.step"], kind: "native" });
   }, 180_000);
 
   it("úprava mimo deník se pozná i s výběrem; zakázka ověřit přehraje celý deník", async () => {
