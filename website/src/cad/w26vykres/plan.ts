@@ -52,6 +52,8 @@ function blindMouths(g: PartGeom, holes: readonly GCyl[], k: 0 | 1 | 2, tol: num
   return r;
 }
 
+const OPPOSITE: Partial<Record<ViewKey, ViewKey>> = { front: "back", back: "front", top: "bottom", bottom: "top", left: "right", right: "left" };
+
 /** `tips` = poloměry hlavových kružnic ozubení dílu (dim-brep.ts featureNames().teeth) */
 export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const ext = [0, 1, 2].map((i) => g.bbox[1][i] - g.bbox[0][i]);
@@ -153,6 +155,9 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   const plan = (views: ViewKey[]): ViewPlan => ({ views, rotation, section: section && views.includes(secIn) ? section : null, ...(section && views.includes(secIn) ? { sectionIn: secIn } : {}) });
   const third = keys.find((q) => q !== along && q !== second)!;
   return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third]),
+    // slepé díry z obou protilehlých čel (závity v čelech nábojů vahadla): popis v jednom pohledu platí jen pro jeho stranu,
+    // druhé čelo ukáže protější pohled – řez podél dílu přitom zůstane
+    ...(mouths.up > 0 && mouths.down > 0 ? [plan([second, along, OPPOSITE[along]!])] : []),
     // MO28-33: díry ve stěně na zadní straně (skříň) přední pohled neukáže – poslední možnost je pohled zezadu
     ...(near === "front" && holes.some((c) => axisOf(c.dir) === main && (eye > 0 ? Math.max(c.t0, c.t1) < g.bbox[1][main] - tol : Math.min(c.t0, c.t1) > g.bbox[0][main] + tol)) ? [plan([second, third, "back"]), plan([second, along, third, "back"])] : [])] };
 }

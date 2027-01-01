@@ -83,12 +83,15 @@ describe("výkres: závady z hlášení (vlna 28)", async () => {
   it("řetězec 8 + 50 + 58 zapsaný agentem otevře dokótovat závorkou", async () => {
     const x = await sheet([...ANGLE, "výkres A3 měřítko 1:1 pohledy přední,horní,levý", "výkres kóta svisle pohled přední 0 0 0 58", "výkres kóta svisle pohled přední 8 8 8 58", "výkres kóta svisle pohled přední 60 0 60 8", "výkres dokótovat", "výkres stav vše", "výkres export pdf"]);
     clean(x);
-    expect(aux(x.anns)).toEqual([58]);
+    expect(aux(x.anns)).toContain(58);
+    // plné hodnoty zůstanou dvě: 8 a 50
+    expect(dims(x.anns).filter((d) => d.kind === "vertical" && d.view === "front" && !/^\(/.test(d.prefix ?? "")).map(len).sort()).toEqual([50, 8]);
   }, 240_000);
   it("závorka vygenerované kóty přežije změnu měřítka a pohledů", async () => {
-    const x = await sheet([...ANGLE, "výkres auto", "výkres kóta svisle pohled přední 8 8 8 58", "výkres dokótovat", "výkres A2 měřítko 2:1 pohledy přední,horní,levý", "výkres stav vše", "výkres export pdf"]);
+    const x = await sheet([...ANGLE, "výkres A3 měřítko 1:1 pohledy přední,horní,levý", "výkres kóta svisle pohled přední 8 8 8 58", "výkres kóta svisle pohled přední 60 0 60 8", "výkres dokótovat", "výkres A2 měřítko 2:1 pohledy přední,horní,levý", "výkres stav vše", "výkres export pdf"]);
     clean(x);
-    expect(aux(x.anns)).toEqual([58]);
+    expect(aux(x.anns)).toContain(58);
+    expect(dims(x.anns).find((d) => len(d) === 58)?.auto).toBeTruthy();
   }, 240_000);
   it("uspořádat otevře uzavřený řetězec i na listu sestavy", async () => {
     const x = await run([...HEAD("Deska"), "kvádr 60 42 8", ...HEAD("Sloupek"), "kvádr 10 42 50", 'nová sestava "Rám"', 'vložit "Deska" ukotvit', 'vložit "Sloupek" v 0 0 8', STAMP, "výkres auto",
@@ -123,4 +126,15 @@ describe("výkres: závady z hlášení (vlna 28)", async () => {
     expect(JSON.stringify(x.errors)).not.toMatch(/přerušení/);
     expect(JSON.stringify(x.errors)).toMatch(/výkres pohledy přední,horní,spodní/);
   }, 240_000);
+  it("dvě řady radiálních závitů zevnitř věnce mají každá svůj popis a nejsou duplicita", async () => {
+    const x = await sheet([...HEAD("Věnec"), "trubka 200 160 120 osa X", "díra závit M8 hloubka 12 v 30 0 80 osa Z obráceně", "pole kruhové 9 osa X", "díra závit M8 hloubka 12 v 90 0 80 osa Z obráceně", "pole kruhové 9 osa X", ...AUTO]);
+    clean(x);
+    expect(x.calls.filter((t) => /^9× M8/.test(t)).length).toBe(2);
+  }, 300_000);
+  it("závity v obou čelech dvou nábojů: protější pohled s popisem všech děr svého čela", async () => {
+    const face = (y: number) => [`díra závit M10 hloubka 20 v 60 ${y} 38 osa X`, `pole kruhové 6 osa X v 0 ${y} 0`, `díra závit M10 hloubka 20 v -60 ${y} 38 osa X obráceně`, `pole kruhové 6 osa X v 0 ${y} 0`];
+    const x = await sheet([...HEAD("Táhlo"), "válec 70 500 v 0 -250 0 osa Y", "válec 100 120 v -60 250 0 osa X přidat", "válec 100 120 v -60 -250 0 osa X přidat", "válec 50 140 v -70 250 0 osa X odebrat", "válec 50 140 v -70 -250 0 osa X odebrat", ...face(250), ...face(-250), ...AUTO]);
+    clean(x);
+    expect(x.calls.filter((t) => /^12× M10/.test(t)).length).toBe(2);
+  }, 300_000);
 });

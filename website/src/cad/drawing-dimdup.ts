@@ -222,6 +222,21 @@ const bySide = (v: PlacedView, k: string): string[] => {
   return s ? [k, `${k}~${s}`] : [k];
 };
 
+/**
+ * Řada stejných radiálních děr rovnoměrně po obvodu popsaná z boku („9× M8 ↧16 rovnoměrně“ na stěně díry v řezu): dvě řady ve dvou
+ * rovinách dílu mají stejný text, ale jsou to jiné díry. Rovinu řady určuje stěna, na kterou ukazuje odkaz.
+ */
+const rowPlane = (v: PlacedView, tip: Vec2): string => {
+  for (const e of v.ents ?? []) {
+    if (e.t !== "line" || e.hidden) continue;
+    for (const i of [0, 1] as const) {
+      const j = 1 - i;
+      if (Math.abs(e.a[i] - e.b[i]) < 1e-3 && Math.abs(e.a[i] - tip[i]) < 0.05 && tip[j] > Math.min(e.a[j], e.b[j]) - 0.05 && tip[j] < Math.max(e.a[j], e.b[j]) + 0.05) return `@${v.key}:${i}:${r3(e.a[i])}`;
+    }
+  }
+  return "";
+};
+
 /** klíče významu kóty (prázdné = kóta se neporovnává) */
 export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotation): string[] {
   const v = views.find((x) => x.key === a.view);
@@ -248,7 +263,7 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
   if (a.type === "callout") {
     const c = v ? calloutCircle(v, a) : null;
     // stejné díry rovnoměrně na dvou roztečných kružnicích (20× Ø18 a 12× Ø18) jsou dvě skupiny – popis patří své kružnici
-    const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : "";
+    const own = c && v && EQS_RE().test(a.lines[0] ?? "") ? `@${v.key}:${r3(Math.hypot(c.c[0] - v.x0 - v.w / 2, c.c[1] - v.y0 - v.h / 2))}` : v && !c && EQS_RE().test(a.lines[0] ?? "") ? rowPlane(v, a.tip) : "";
     const text = `C:${a.lines.map((l) => l.replace(/^\d+× /, "")).join("|")}${own}`;
     // slepé díry z protilehlých stran (2× M6 ↧22 shora a 2× M6 ↧22 zespodu) jsou různé díry, i když leží proti sobě: popis platí
     // jen pro stranu, ze které se pohled dívá; popis mimo kružnici stranu neurčuje, a proto se porovná se všemi
