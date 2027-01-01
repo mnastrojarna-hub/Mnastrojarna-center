@@ -267,8 +267,10 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const thin = new (await import("../w26vykon/progress-thin")).ProgressThin();
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
   const watchdog = runRec ? startWatchdog({ entry: String(io.entry), out: outDir, env: io.env }) : () => {}; // vlna 26 (N22-13)
+  const early = new (await import("../w28behy/early")).EarlyResults(); // AU28-11: hotový soubor a odkaz hned
   const onEvent = (e: ThreadEvent) => {
     runRec?.event(e);
+    early.event(e, Date.now());
     tick.event(e, Date.now());
     if (e.t === "note") return void io.stderr(e.text); // vlna 27: odhad dlouhého pohybu i bez --progress
     if (!a.progress) return;
@@ -290,6 +292,8 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   // vlna 26 (N22-13): záznam běhu se zapisuje i během dlouhé operace – po zabití nese paměť a čas z doby těsně před ním
   const recTicker = runRec ? setInterval(() => runRec.tick(), 2000) : undefined;
   recTicker?.unref?.();
+  const earlyTicker = setInterval(() => early.due(Date.now()).forEach((s) => io.stderr(s)), 1000);
+  earlyTicker.unref?.();
   const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
   const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;
   const off = io.onSignal?.(() => void thread.interrupt());
@@ -300,6 +304,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
     off?.();
     if (ticker) clearInterval(ticker);
     if (recTicker) clearInterval(recTicker);
+    clearInterval(earlyTicker);
   }
   await thread.close(); // vlákno po zásahu hlídače už neběží; jinak řádný konec (i po odmítnutém požadavku)
   setLang(a.lang);
@@ -398,6 +403,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   if (a.status) {
     io.stdout(rep.statusLine());
     io.stdout((await import("../w25hlaseni19/report-states")).statesLine(rep.snapshot())); // kolo 19 (N19-13): stavy a dedup
+    for (const l of (await import("../w28audit/network")).pendingText(rep.snapshot().queue)) io.stdout(l); // AU28-18
     return 0;
   }
   if (a.flush) {
@@ -491,6 +497,10 @@ async function cmdHelp(topic: string[], io: Io): Promise<number> {
   if (["commands", "příkazy", "prikazy", "befehle"].includes(t)) {
     const { AGENT_COMMANDS } = await import("../agent");
     io.stdout(AGENT_COMMANDS.map((c) => `${c.cmd}\n    ${c.en} · ${c.de} – ${c.desc}`).join("\n"));
+    return 0;
+  }
+  if (["network", "net", "síť", "sit", "netzwerk"].includes(t)) {
+    io.stdout((await import("../w28audit/network")).networkText());
     return 0;
   }
   // tahák a hledání v nápovědě (help/answer.ts – totéž co `nápověda tahák` / `nápověda hledat …` v běhu)

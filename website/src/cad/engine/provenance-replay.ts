@@ -27,6 +27,7 @@ import { asmSumDiff, asmTreeDiff, embeddedDocs, matchOwn } from "./asm-proof";
 import { alignedKernel } from "../w25step19/replay-reuse";
 import type { Workspace } from "./workspace";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { sliceJournal } from "../w28behy/replay-slice";
 
 /** nejvíc řádků deníku, které se přehrají automaticky před exportem (větší deník = jen příkazem `zakázka ověřit`) */
 export const AUTO_REPLAY_MAX_LINES = 400;
@@ -77,8 +78,9 @@ const prefixOf = (a: readonly ReplayRun[], b: readonly ReplayRun[]): boolean => 
 /**
  * Vlastní dokumenty deníku (vlna 27, MG27-03): ke každému řádku `otevřít "….mcad"` najde dokument vložený v sestavě (jinak
  * soubor ze vstupů hostitele) a DOLOŽÍ ho přehráním jeho vlastního deníku. Co se doložit nedá, jde do `reasons` = NEOVĚŘENO.
+ * `history` = celý deník (přehrává se jen `runs`): dokument vzniklý touž historií se nedokládá zvlášť.
  */
-async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[]): Promise<OwnSupply> {
+async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jobId: string, runs: readonly ReplayRun[], recs: readonly OwnDoc[], trail: readonly string[], history: readonly ReplayRun[], brief: boolean): Promise<OwnSupply> {
   const out: OwnSupply = { files: [], pre: [], reasons: [], bare: [] };
   const embedded = doc ? embeddedDocs(doc) : [];
   const opened = runs.flatMap((r) => r.lines.flatMap(lineOwn)).map((file, i): OwnDoc => (recs[i]?.file === file ? recs[i] : { file }));
@@ -89,7 +91,7 @@ async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jo
     const fp = journalFingerprint(job);
     const key = `${job.id}|${fp}|${modelRev(e)}`;
     if (trail.includes(key)) return out.reasons.push(tr("vložený dokument „{0}“ se odkazuje sám na sebe", label)), false;
-    const p = proofFor(job.id, fp, modelRev(e)) ?? (await proveDoc(host, ws, e, [...trail, key]));
+    const p = proofFor(job.id, fp, modelRev(e)) ?? (await proveDoc(host, ws, e, [...trail, key], brief));
     if (!p.ok) out.reasons.push(tr("vložený dokument „{0}“ není ověřený: {1}", label, p.reasons.slice(0, 2).join("; ")));
     return p.ok;
   };
@@ -106,7 +108,7 @@ async function supplyOwn(host: EngineHost, ws: Workspace, doc: CadDoc | null, jo
     }
     used.add(e);
     const ej = jobOf(e);
-    if (ej && ej.id === jobId && prefixOf(replayScript(ej.journal).runs, runs)) {
+    if (ej && ej.id === jobId && prefixOf(replayScript(ej.journal).runs, history)) {
       out.files.push(null);
       out.bare.push(e.name);
     }
@@ -191,54 +193,63 @@ export async function replayRuns(host: EngineHost, runs0: readonly ReplayRun[], 
 
 /**
  * Přehrání deníku zakázky dokumentu a porovnání s dokumentem. Výsledek si relace zapamatuje (`rememberProof`) – štítek
- * výstupů ho pak čte (`originFor`).
+ * výstupů ho pak čte (`originFor`). `brief` (automaticky před exportem, AU28-10): u dílu se nejdřív přehraje jen jeho vlastní
+ * historie bez ostatních dílů zakázky; když výsledek nesedí, celý deník.
  */
-export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, trail: readonly string[] = []): Promise<Proof> {
+export async function proveDoc(host: EngineHost, ws: Workspace, doc: CadDoc, trail: readonly string[] = [], brief = false): Promise<Proof> {
   const job = journalOf(doc) as CadJob;
   const journal = journalFingerprint(job);
   const rev = modelRev(doc);
-  const s = replayScript(job.journal);
-  const reasons: string[] = [];
-  if (job.dropped) reasons.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
-  const foreign = [...new Set([...s.imports, ...docImports(doc), ...nestedJournalImports(doc)])];
-  if (foreign.length) reasons.push(tr("model obsahuje import: {0}", foreign.join(", ")));
-  const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`]);
-  reasons.push(...own.reasons);
+  const full = replayScript(job.journal);
+  const slice = brief && isPart(doc) ? sliceJournal(full.runs, full.own, doc.name) : null;
+  const base: string[] = [];
+  if (job.dropped) base.push(tr("deník je neúplný – {0} nejstarších řádků vypuštěno nad limit", job.dropped));
+  const foreign = [...new Set([...full.imports, ...docImports(doc), ...nestedJournalImports(doc)])];
+  if (foreign.length) base.push(tr("model obsahuje import: {0}", foreign.join(", ")));
   const geo = await geoOf(host.kernel, doc);
   const dims = doc.kind === "draft" ? null : await dimsOf(host, ws, doc).catch((bug0) => quiet(bug0, "provenance-replay.dims", null));
-  let replayGeo: GeoPrint | null = null;
-  let replayDims: { fp: string } | null = null;
-  // nedoložený vložený dokument nebo cizí soubor: výsledek je jasný, přehrání velké sestavy se neplýtvá
-  const hopeless = own.reasons.length > 0 || (foreign.length > 0 && doc.kind === "assembly");
-  const rp: ReplayOutcome = hopeless ? { ws: new MemoryWorkspace(), doc: null, errors: [], lines: s.lines, runs: s.runs.length } : await replayRuns(host, s.runs, doc.name, doc.kind, doc, own);
-  if (hopeless) void 0;
-  else if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")), ...bareHint(own, rp));
-  if (hopeless) void 0;
-  else if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
-  else {
-    replayGeo = await geoOf(alignedKernel(host.kernel, doc), rp.doc);
-    // historie mimo deník (obsah dokumentu před začátkem zakázky, GUI bez deníku) – i když nemá těleso (skica, pomocná rovina)
-    if (doc.features.length !== rp.doc.features.length) reasons.push(tr("přehrání: prvků ve stromu {0} × {1} – část historie vznikla mimo deník zakázky", doc.features.length, rp.doc.features.length));
-    if (geo || replayGeo) {
-      if (!geo || !replayGeo) reasons.push(tr("přehrání: těleso {0} × {1}", geo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
-      else {
-        const d = geoDiff(geo, replayGeo);
-        if (d.length) reasons.push(tr("geometrie přehrání se liší: {0}", d.join(", ")));
+  const attempt = async (s: Pick<typeof full, "runs" | "own" | "lines">) => {
+    const reasons = [...base];
+    const own = await supplyOwn(host, ws, doc, job.id, s.runs, s.own, trail.length ? trail : [`${job.id}|${journal}|${rev}`], full.runs, brief);
+    reasons.push(...own.reasons);
+    let replayGeo: GeoPrint | null = null;
+    let replayDims: { fp: string } | null = null;
+    // nedoložený vložený dokument nebo cizí soubor: výsledek je jasný, přehrání velké sestavy se neplýtvá
+    const hopeless = own.reasons.length > 0 || (foreign.length > 0 && doc.kind === "assembly");
+    const rp: ReplayOutcome = hopeless ? { ws: new MemoryWorkspace(), doc: null, errors: [], lines: s.lines, runs: s.runs.length } : await replayRuns(host, s.runs, doc.name, doc.kind, doc, own);
+    if (hopeless) void 0;
+    else if (rp.errors.length) reasons.push(tr("přehrání deníku hlásí ✗: {0}", rp.errors.slice(0, 3).join("; ")), ...bareHint(own, rp));
+    if (hopeless) void 0;
+    else if (!rp.doc) reasons.push(tr("přehrání deníku nevytvořilo dokument „{0}“ – část modelu vznikla mimo deník (GUI, soubor, jiný dokument)", doc.name));
+    else {
+      replayGeo = await geoOf(alignedKernel(host.kernel, doc), rp.doc);
+      // historie mimo deník (obsah dokumentu před začátkem zakázky, GUI bez deníku) – i když nemá těleso (skica, pomocná rovina)
+      if (doc.features.length !== rp.doc.features.length) reasons.push(tr("přehrání: prvků ve stromu {0} × {1} – část historie vznikla mimo deník zakázky", doc.features.length, rp.doc.features.length));
+      if (geo || replayGeo) {
+        if (!geo || !replayGeo) reasons.push(tr("přehrání: těleso {0} × {1}", geo ? tr("je") : tr("není"), replayGeo ? tr("je") : tr("není")));
+        else {
+          const d = geoDiff(geo, replayGeo);
+          if (d.length) reasons.push(tr("geometrie přehrání se liší: {0}", d.join(", ")));
+        }
+      }
+      // sestava (vlna 27, MG27-03): každý díl a jeho poloha, ne jen počet prvků
+      if (doc.kind === "assembly") {
+        const d = await asmTreeDiff(host.kernel, doc, rp.doc);
+        if (d.length) reasons.push(tr("sestava se liší od přehrání deníku: {0}", d.join(", ")));
+      }
+      // samostatný 2D výkres (vlna 26, N19-20) nemá listy modelu – porovná se celý obsah výkresu, ne kóty listů
+      if (doc.kind === "draft") {
+        if (modelRev(doc) !== modelRev(rp.doc)) reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
+      } else if (hasSheets(doc) || hasSheets(rp.doc)) {
+        replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch((bug0) => quiet(bug0, "provenance-replay.proveDoc", null));
+        if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
       }
     }
-    // sestava (vlna 27, MG27-03): každý díl a jeho poloha, ne jen počet prvků
-    if (doc.kind === "assembly") {
-      const d = await asmTreeDiff(host.kernel, doc, rp.doc);
-      if (d.length) reasons.push(tr("sestava se liší od přehrání deníku: {0}", d.join(", ")));
-    }
-    // samostatný 2D výkres (vlna 26, N19-20) nemá listy modelu – porovná se celý obsah výkresu, ne kóty listů
-    if (doc.kind === "draft") {
-      if (modelRev(doc) !== modelRev(rp.doc)) reasons.push(tr("přehrání: 2D výkres se liší od dokumentu – část vznikla mimo deník zakázky"));
-    } else if (hasSheets(doc) || hasSheets(rp.doc)) {
-      replayDims = await dimsOf({ ...host, kernel: alignedKernel(host.kernel, doc) }, rp.ws, rp.doc).catch((bug0) => quiet(bug0, "provenance-replay.proveDoc", null));
-      if ((dims?.fp ?? "-") !== (replayDims?.fp ?? "-")) reasons.push(tr("kóty výkresu přehrání se liší ({0} × {1} kót)", dims?.n ?? 0, (replayDims as { n?: number } | null)?.n ?? 0));
-    }
-  }
+    return { reasons, replayGeo, replayDims: replayDims as { fp: string } | null, rp };
+  };
+  let got = slice ? await attempt(slice) : null;
+  if (!got || got.reasons.length > base.length) got = await attempt(full);
+  const { reasons, replayGeo, replayDims, rp } = got;
   const proof: Proof = {
     ok: !reasons.length,
     job: job.id,
@@ -309,7 +320,7 @@ export async function ensureProof(host: EngineHost, ws: Workspace, doc0: CadDoc,
   let o = originFor(doc);
   const job = jobOf(doc);
   if (o.kind === "undetermined" && job && !job.dropped && o.lines + nestedLines(doc, job.id) <= AUTO_REPLAY_MAX_LINES && !proofFor(job.id, o.journal ?? "", o.rev ?? "")) {
-    await proveDoc(host, ws, doc);
+    await proveDoc(host, ws, doc, [], true);
     o = originFor(doc);
   }
   if (job || o.imports.length) rememberOutputOrigin(exportKey(doc0), o);
@@ -462,7 +473,7 @@ export async function verifyOutputFile(host: EngineHost, outputName: string, jou
   }
   const name = j.doc?.name ?? (format === "mcad" || format === "json" ? (outDoc?.name ?? "") : "");
   const kind = j.doc?.kind ?? (format === "mcad" || format === "json" ? outDoc?.kind : undefined);
-  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mcad" || format === "json" ? outDoc : null), j.id, runs, j.own, []);
+  const own = await supplyOwn(host, new MemoryWorkspace(), j.doc ?? (format === "mcad" || format === "json" ? outDoc : null), j.id, runs, j.own, [], runs, false);
   reasons.push(...own.reasons);
   const rp = await replayRuns(host, runs, name, kind, undefined, own);
   // deník jako text nezná název dokumentu – porovná se dokument, který přehrání nechalo aktivní

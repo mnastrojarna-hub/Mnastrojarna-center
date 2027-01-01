@@ -60,3 +60,35 @@ R{0} (vnější poloměr prstence)	R{0} (outer ring radius)
 poloha středu prstence R{0}	position of ring center R{0}
 místo vady: {0}	location of the fault: {0}
 nejspíš proto, že se tu dvě plochy jen dotýkají v jednom bodě: {0} – posuň nebo zvětši jeden z tvarů aspoň o 0,01 mm, aby se protnuly, nebo oddělily	probably because two faces only touch at a single point here: {0} – move or enlarge one of the shapes by at least 0.01 mm so that they intersect or separate
+(platí pro úplnost a čitelnost výkresu; funkci konstrukce ani odhadnuté rozměry neposuzuje)	(covers completeness and legibility of the drawing; it does not assess the function of the design or estimated dimensions)
+bez otevřených bodů – výrobní PDF udělá výkres export pdf	no open points – the production PDF is made by výkres export pdf
+Bez otevřených bodů.	No open points.
+díl nemá list – nejdřív výkres auto	the part has no sheet – run výkres auto first
+ℹ „{0}“ je jméno souboru – vkládá se dokument „{1}“	ℹ “{0}” is a file name – inserting the document “{1}”
+ℹ soubor se jmenuje „{0}“, dokument dál „{1}“ – do sestavy se vkládá: vložit "{1}"	ℹ the file is called “{0}”, the document is still “{1}” – insert it into an assembly with: vložit "{1}"
+každý vyráběný díl má výkres ze stejné geometrie; jestli jsou ty výkresy úplné, řekne výkres stav vše	every manufactured part has a drawing of the same geometry; výkres stav vše tells whether those drawings are complete
+Každý vyráběný díl má výkres ze stejné geometrie.	Every manufactured part has a drawing of the same geometry.
+NEÚPLNÉ – JEN PRO KONTROLU, NENÍ PRO VÝROBU (seznam na konci)	INCOMPLETE – FOR REVIEW ONLY, NOT FOR PRODUCTION (list at the end)
+otevřených bodů {0} – seznam je na konci PDF	open points: {0} – listed at the end of the PDF
+PDF dílu s razítkem „jen pro kontrolu“ a úplným seznamem toho, co výkresu chybí – není pro výrobu	PDF of the part stamped “for review only” with a full list of what the drawing lacks – not for production
+Skutečný úběr začíná v bodě [{0}]. Uzavřenou dutinu přesně od zadaného bodu udělá válec s úpravou odebrat.	The actual cut starts at [{0}]. A closed cavity starting exactly at the given point is made by a cylinder with the remove mode.
+u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ u sestavy i u dílu: na konci seznam dílů bez platného výkresu, u dílu všechno, co výkresu chybí; výrobní export neúplného výkresu zůstává zakázaný	for an assembly: attaches valid drawings from open tabs to the part copies (also in subassemblies), only when the part geometry matches – the rest is listed with the repair command (výkres auto of an assembly does it itself); review preview = PDF “for review only” for an assembly or a part: at the end the list of parts without a valid drawing, for a part everything the drawing lacks; production export of an incomplete drawing stays blocked
+chybí kóta: {0}	missing dimension: {0}
+po každém běhu s chybou nebo upozorněním, samo	after every run with an error or warning, automatically
+kód a text hlášky, text příkazu, číslo kroku, doba a verze MCADu; může v nich být rozměr nebo název z příkazu. Hesla, klíče a kontakty se před odesláním nahradí. Nikdy soubor, model, výkres ani celý skript	message code and text, command text, step number, duration and MCAD version; it may include a dimension or a name from the command. Passwords, keys and contacts are replaced before sending. Never a file, model, drawing or the whole script
+jen když web odpoví, ale hlášení nepředá	only when the website answers but does not pass the report on
+totéž hlášení, nic navíc	the same report, nothing more
+nejvýš jednou za den	at most once a day
+že MCAD dnes něco nakreslil; bez jména, počítače a modelu	that MCAD drew something today; no name, computer or model
+jen na příkaz sdílet nebo s volbou --share	only on the share command or with the --share option
+model zašifrovaný klíčem, který je jen v odkazu	the model, encrypted with a key that is only in the link
+jen v živé relaci, kterou někdo založil	only in a live session that someone started
+zašifrované kroky konstrukce; klíč je jen v odkazu	encrypted design steps; the key is only in the link
+jen při instalaci přes npx	only when installing via npx
+nic se neposílá, stahuje se program	nothing is sent, the program is downloaded
+Kam MCAD posílá data a co v nich je:	Where MCAD sends data and what it contains:
+Výpočet modelu, výkresy a soubory vznikají na vašem počítači. Přesné znění hlášení čekajících na odeslání: mcad report --status.	Models, drawings and files are computed on your computer. The exact text of reports waiting to be sent: mcad report --status.
+Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve složce výstupu v souboru mcad-reports.json.	If the environment does not allow sending, work continues and the report waits in mcad-reports.json in the output folder.
+odešle se přesně tohle ({0}):	exactly this will be sent ({0}):
+mcad help network = kam MCAD posílá data a co v nich je	mcad help network = where MCAD sends data and what it contains
+Síť a hlášení (kam MCAD posílá data)	Network and reports (where MCAD sends data)

@@ -60,3 +60,35 @@ R{0} (vnější poloměr prstence)	R{0} (Außenradius des Rings)
 poloha středu prstence R{0}	Lage der Ringmitte R{0}
 místo vady: {0}	Stelle des Fehlers: {0}
 nejspíš proto, že se tu dvě plochy jen dotýkají v jednom bodě: {0} – posuň nebo zvětši jeden z tvarů aspoň o 0,01 mm, aby se protnuly, nebo oddělily	wahrscheinlich, weil sich hier zwei Flächen nur in einem Punkt berühren: {0} – eine der Formen um mindestens 0,01 mm verschieben oder vergrößern, damit sie sich schneiden oder trennen
+(platí pro úplnost a čitelnost výkresu; funkci konstrukce ani odhadnuté rozměry neposuzuje)	(gilt für Vollständigkeit und Lesbarkeit der Zeichnung; Funktion der Konstruktion und geschätzte Maße werden nicht beurteilt)
+bez otevřených bodů – výrobní PDF udělá výkres export pdf	keine offenen Punkte – das Fertigungs-PDF erstellt výkres export pdf
+Bez otevřených bodů.	Keine offenen Punkte.
+díl nemá list – nejdřív výkres auto	das Teil hat kein Blatt – zuerst výkres auto
+ℹ „{0}“ je jméno souboru – vkládá se dokument „{1}“	ℹ „{0}“ ist ein Dateiname – eingefügt wird das Dokument „{1}“
+ℹ soubor se jmenuje „{0}“, dokument dál „{1}“ – do sestavy se vkládá: vložit "{1}"	ℹ die Datei heißt „{0}“, das Dokument weiterhin „{1}“ – in eine Baugruppe einfügen: vložit "{1}"
+každý vyráběný díl má výkres ze stejné geometrie; jestli jsou ty výkresy úplné, řekne výkres stav vše	jedes Fertigungsteil hat eine Zeichnung derselben Geometrie; ob diese Zeichnungen vollständig sind, sagt výkres stav vše
+Každý vyráběný díl má výkres ze stejné geometrie.	Jedes Fertigungsteil hat eine Zeichnung derselben Geometrie.
+NEÚPLNÉ – JEN PRO KONTROLU, NENÍ PRO VÝROBU (seznam na konci)	UNVOLLSTÄNDIG – NUR ZUR PRÜFUNG, NICHT FÜR DIE FERTIGUNG (Liste am Ende)
+otevřených bodů {0} – seznam je na konci PDF	offene Punkte: {0} – Liste am Ende der PDF
+PDF dílu s razítkem „jen pro kontrolu“ a úplným seznamem toho, co výkresu chybí – není pro výrobu	PDF des Teils mit Stempel „nur zur Prüfung“ und vollständiger Liste, was der Zeichnung fehlt – nicht für die Fertigung
+Skutečný úběr začíná v bodě [{0}]. Uzavřenou dutinu přesně od zadaného bodu udělá válec s úpravou odebrat.	Der tatsächliche Abtrag beginnt im Punkt [{0}]. Einen geschlossenen Hohlraum genau ab dem angegebenen Punkt erzeugt ein Zylinder mit Abziehen.
+u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ u sestavy i u dílu: na konci seznam dílů bez platného výkresu, u dílu všechno, co výkresu chybí; výrobní export neúplného výkresu zůstává zakázaný	bei einer Baugruppe: hängt gültige Zeichnungen aus offenen Registern an die Teilkopien an (auch in Unterbaugruppen), nur wenn die Teilegeometrie übereinstimmt – den Rest listet es mit dem Reparaturbefehl auf (výkres auto der Baugruppe macht es selbst); Prüfvorschau = PDF „nur zur Prüfung“ für Baugruppe und Teil: am Ende die Liste der Teile ohne gültige Zeichnung, beim Teil alles, was der Zeichnung fehlt; der Fertigungsexport einer unvollständigen Zeichnung bleibt gesperrt
+chybí kóta: {0}	fehlendes Maß: {0}
+po každém běhu s chybou nebo upozorněním, samo	nach jedem Lauf mit Fehler oder Warnung, automatisch
+kód a text hlášky, text příkazu, číslo kroku, doba a verze MCADu; může v nich být rozměr nebo název z příkazu. Hesla, klíče a kontakty se před odesláním nahradí. Nikdy soubor, model, výkres ani celý skript	Code und Text der Meldung, Befehlstext, Schrittnummer, Dauer und MCAD-Version; ein Maß oder ein Name aus dem Befehl kann enthalten sein. Passwörter, Schlüssel und Kontakte werden vor dem Senden ersetzt. Nie eine Datei, ein Modell, eine Zeichnung oder das ganze Skript
+jen když web odpoví, ale hlášení nepředá	nur wenn die Website antwortet, die Meldung aber nicht weitergibt
+totéž hlášení, nic navíc	dieselbe Meldung, nichts weiter
+nejvýš jednou za den	höchstens einmal am Tag
+že MCAD dnes něco nakreslil; bez jména, počítače a modelu	dass MCAD heute etwas gezeichnet hat; ohne Namen, Computer und Modell
+jen na příkaz sdílet nebo s volbou --share	nur auf den Befehl Teilen oder mit der Option --share
+model zašifrovaný klíčem, který je jen v odkazu	das Modell, verschlüsselt mit einem Schlüssel, der nur im Link steht
+jen v živé relaci, kterou někdo založil	nur in einer Live-Sitzung, die jemand gestartet hat
+zašifrované kroky konstrukce; klíč je jen v odkazu	verschlüsselte Konstruktionsschritte; der Schlüssel steht nur im Link
+jen při instalaci přes npx	nur bei der Installation über npx
+nic se neposílá, stahuje se program	es wird nichts gesendet, das Programm wird heruntergeladen
+Kam MCAD posílá data a co v nich je:	Wohin MCAD Daten sendet und was sie enthalten:
+Výpočet modelu, výkresy a soubory vznikají na vašem počítači. Přesné znění hlášení čekajících na odeslání: mcad report --status.	Modelle, Zeichnungen und Dateien entstehen auf Ihrem Computer. Genauer Wortlaut der wartenden Meldungen: mcad report --status.
+Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve složce výstupu v souboru mcad-reports.json.	Wenn die Umgebung das Senden nicht erlaubt, läuft die Arbeit weiter und die Meldung wartet im Ausgabeordner in mcad-reports.json.
+odešle se přesně tohle ({0}):	genau das wird gesendet ({0}):
+mcad help network = kam MCAD posílá data a co v nich je	mcad help network = wohin MCAD Daten sendet und was sie enthalten
+Síť a hlášení (kam MCAD posílá data)	Netz und Meldungen (wohin MCAD Daten sendet)

@@ -45,6 +45,8 @@ export type TaskState = {
   line?: number;
   lines?: number;
   what?: string;
+  /** hotové soubory a odkazy, než úloha skončí (AU28-11) */
+  ready?: string[];
   /** složka, do které úloha píše (nikdo jiný do ní zatím nesmí) */
   dir: string | null;
 };

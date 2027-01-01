@@ -7,6 +7,7 @@ import type { TaskHost } from "../w28agenti/task-run";
 import { runOutcome } from "../w28agenti/outcome";
 import { killedOnCall } from "../w25obejit18/on-call";
 import { runBegin } from "../w25obejit18/run-record";
+import { readyItems } from "../w28behy/early";
 import { pidSpace } from "../w26pohyb/run-alive";
 import { JournalEngine, TaskJournal } from "./journal";
 import { end } from "./run";
@@ -55,7 +56,9 @@ export async function taskMain(dir: string, attempt: number, io0: Io): Promise<n
     if (e.t === "note") io.stderr(e.text);
     if (e.t !== "op-start" && e.t !== "op-end" && e.t !== "progress") return;
     s = { ...s, moved: new Date().toISOString(), ...("line" in e && e.line ? { line: e.line, what: (lines[e.line - 1] ?? "").trim().slice(0, 120) } : {}) };
-    save();
+    const ready = e.t === "op-end" ? readyItems(e.files ?? [], e.entries ?? []) : [];
+    if (ready.length) s = { ...s, ready: [...new Set([...(s.ready ?? []), ...ready])].slice(-20) };
+    save(ready.length > 0);
   };
   let lines: string[] = [];
   const onScript = (script: string) => {

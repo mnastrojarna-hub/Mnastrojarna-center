@@ -8,11 +8,21 @@ import { copyOrigin } from "../../asm-refresh";
 import { tr } from "../../i18n";
 import type { CadDoc } from "../../types";
 import { runOf } from "../run-doc";
+import { findOpenAssembly } from "../../w25asm17/insert-asm";
+import { byFileText, docNameOfFile } from "../../w28audit/file-names";
 import { isEmptyPart } from "../../w25asm17/empty-part";
 import { coded, say, type OpHandler } from "./util";
 
-export const insertOp: OpHandler<"insert"> = async (op, ctx) => {
+export const insertOp: OpHandler<"insert"> = async (op0, ctx) => {
   const r = runOf(ctx);
+  let op = op0;
+  if (!ctx.ws.findPart(op.tab) && !findOpenAssembly(ctx.ws, op.tab)) {
+    const named = docNameOfFile(ctx.ws, op.tab);
+    if (named) {
+      say(ctx, byFileText(op.tab, named));
+      op = { ...op0, tab: named };
+    }
+  }
   if (r.doc.kind !== "assembly") return (await import("../../w27tvary/insert-op")).insertAsBody(op, ctx); // TV27-02: do dílu = další těleso
   const src = ctx.ws.findPart(op.tab);
   // kolo 17 (asm, S17-06): otevřená sestava = podsestava (w25asm17/insert-asm.ts)
