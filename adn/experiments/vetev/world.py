@@ -34,6 +34,7 @@ of certainty: one number per answer, learned with the network from whether its o
         One row per round is added to CSV.
   world.py table OUT_DIR CSV WITHOUT_MEMORY_NAME NAME ...
         the first name is the network trained without the memory; from it the table also builds the control
+        "exact_table": no network, a table of the last right answer of every fact asked in training (opponent's control).
         "rules": the best hand-written rules on top of that network (layer 1 -> copy the record; layer 2 or 3 ->
         copy it unless the network's own certainty is above a threshold of that layer).  Thresholds come from the
         first half of every test set, all numbers from the second half.  CSV gets one row per variant and
@@ -226,12 +227,31 @@ def table(out, csv, names):
             got[k] = (ans, sure)
         return got
 
+    def exact_table(c):
+        """The opponent's control (1. 1. 2027): no network at all.  A table keeps the last right answer of every fact
+        asked in training (the same questions as the networks saw).  A record of layer 1 wins; a fact in the table is
+        answered from the table; an unknown fact copies its record; with no record the answer is "I do not know"."""
+        world, steps = World(c), int(c["questions"] * 1e6 / c["batch"])
+        last = np.full(world.asked + world.new, -1.0)
+        for step in range(steps):
+            last[np.random.default_rng([c["seed"] + 1, step]).choice(world.asked, c["batch"], p=world.weight)] = step / steps
+        stored = world.truth[(last >= world.change_at).astype(int), np.arange(len(last))]
+        got = {}
+        for k, s in tests.items():
+            seen, tier = last[s["ids"]] >= 0, s["tier"]
+            ans = np.where((seen & (tier != 1))[:, None], stored[s["ids"]], s["record"])
+            sure = np.where((tier == 1) | seen, 1.0, TRUE[tier])
+            ans[~seen & (tier == 0)] = -1
+            got[k] = (ans, sure)
+        # 6 bytes a fact: 4 for the name with the property, 2 for the value
+        return got, dict(megabytes=round(int((last >= 0).sum()) * 6 / 1e6, 3), madds_per_token=0, memory=1, changes=c["changes"], questions=c["questions"])
+
     def right(got, k):
         return (got[k][0] == tests[k]["truth"]).all(1)
 
     grid = [(a, b) for a in np.linspace(0, 1, 21) for b in np.linspace(0, 1, 21)]
     cut = max(grid, key=lambda c: np.mean([right(rules(c), k)[~half[k]].mean() for k in MIX]))
-    variants = {"rules": (rules(cut), None)}
+    variants = {"rules": (rules(cut), None), "exact_table": exact_table(json.load(open(f"{out}/{names[0]}.json")))}
     for n in names:
         z = np.load(f"{out}/{n}.npz")
         variants[n] = ({k: (z[f"{k}_answer"], z[f"{k}_sure"]) for k in tests}, json.load(open(f"{out}/{n}.json")))

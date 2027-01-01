@@ -198,6 +198,39 @@ potká fakt, který zná, s domněnkou, která je špatně. Odpovídá to i prvk
 Oprava průběžného čtení: po prvním milionu otázek uměla síť s pamětí sama 26 % hlavních faktů a vypadalo to, že jí
 paměť zrychluje učení. Není to tak. Těch 26–30 % jsou právě fakta bez záznamu; na nich se křivka zastavila.
 
+### Kontrola oponenta: tabulka místo sítě (1. 1. 2027)
+
+Oponent ([posudek](../oponent/2027-01-01-prvek2-svet-faktu.md)) vzal stejný svět a stejné otázky a místo sítě použil
+tabulku, která si u každého faktu pamatuje poslední správnou odpověď. Přepočítali jsme to vlastním během (kontrola
+`exact_table` v `world.py table`) a čísla sedí:
+
+| Co se měří | pravidla | síť učená s pamětí | **tabulka bez sítě** |
+|---|---|---|---|
+| správně na směsi | 71,9 % | 80,5 % | **89,7 %** |
+| okrajová fakta | 60,7 % | 67,1 % | 100 % |
+| nová fakta | 58,1 % | 55,0 % | 58,9 % |
+| hlavní fakta, v paměti je špatná domněnka | 91,3 % | 0,0 % | 100 % |
+| při koeficientu ≥ 0,75: odpoví / špatně | 64,7 / 2,4 % | 82,5 / 4,1 % | 87,5 / 0,5 % |
+| velikost | síť 1,72 MB | síť 1,72 MB | 1,26 MB |
+
+Co z toho plyne:
+
+- V tomto světě jsou fakta náhodná a nic je nespojuje. Na takovou úlohu je přesná tabulka nejlepší možný nástroj
+  a síť ji překonat nemůže. Pokus proto ukazuje jen **dělbu ukládání** mezi síť a paměť, ne víc.
+- O tom, jestli síť uvolněné místo využije k lepšímu uvažování, neříká nic. Na to je potřeba svět, kde jsou fakta
+  provázaná pravidly a kde odpověď v paměti není.
+- Pro plán to znamená: přesná fakta patří do přesné paměti (to je původní myšlenka majitele) a síť se má měřit na
+  tom, co tabulka neumí. Kontrola tabulkou bude u každého dalšího pokusu v tomto světě.
+
+Zařazeno (nové hypotézy se vedou zvlášť, meze se zapíší před prvním během; H1–H9 se nemění):
+
+1. Řada síly rušení paměti (0, 5, 10, 20, 40, 60 %) a skupina cílených střetů: jak se mění to, co síť ukládá dvojmo,
+   a co ji stojí nedůvěra.
+2. Korelované chyby hodnotitelů v prvku 2b.
+3. Druhý svět: fakta provázaná skrytými pravidly, výjimky, otázky na víc kroků; zvlášť měřit paměť a zvlášť
+   odvozování.
+4. Každá varianta na více losováních světa.
+
 ## 4. Nový prvek 2b: jistota záznamů se sama učí a paměť roste
 
 Myšlenka majitele (1. 1. 2027): vrstvy jistoty nesmějí být napevno. Hodnotitelé (člověk, nebo dva jazykové modely)
