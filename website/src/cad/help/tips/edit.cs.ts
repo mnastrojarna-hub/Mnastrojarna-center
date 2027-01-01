@@ -124,6 +124,13 @@ export default {
     cmd: "teplo teplota F1 100 proudění ostatní 10 20",
     note: "Plochy bez podmínky se berou jako izolované. Sálání se nepočítá.",
   },
+  couple: {
+    what: "Provede zadáním po krocích: proud, držení, teplo. Tlak a teplota z proudění zatíží díl a závěr řekne, jestli vyhovuje.",
+    when: "Když na díl působí vítr, voda nebo kapalina v kanálech a chcete vědět, jestli to vydrží.",
+    steps: ["Zvolte, jestli tekutina teče kolem dílu, nebo uvnitř, a zadejte rychlost či průtok.", "Vyberte plochu, za kterou je díl držený, a přidejte ji jako vetknutí.", "V kroku Závěr opravte, co je červeně, a klikněte na Spočítat a posoudit."],
+    cmd: "souběh tunel voda 15 rychlost 2 pevnost podpora -Z",
+    note: "Počítá se ustálený stav a tvar bez průhybu. Výsledek je podklad pro návrh, ne posudek.",
+  },
   tunnel: {
     what: "Pustí na díl nebo sestavu proud vzduchu či vody: spočítá odpor, vztlak a tlak na povrchu, ukáže proudnice a řez.",
     when: "Když chcete vědět, jakou silou proud na díl působí, kde se tvoří víry nebo která varianta klade menší odpor.",

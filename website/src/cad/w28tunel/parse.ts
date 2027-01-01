@@ -32,7 +32,7 @@ add("water", "voda", "water", "wasser");
 add("own", "tekutina", "kapalina", "fluid", "liquid", "flüssigkeit");
 add("rho", "hustota", "density", "dichte");
 add("visc", "viskozita", "viscosity", "viskosität");
-add("speed", "rychlost", "speed", "velocity", "geschwindigkeit");
+add("speed", "rychlost", "speed", "velocity", "geschwindigkeit", "tempo");
 add("dir", "směr", "direction", "richtung");
 add("up", "nahoru", "up", "oben");
 add("area", "plocha", "area", "fläche");

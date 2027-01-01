@@ -5101,6 +5101,38 @@ pevnost kmity 3 podpora -X
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
 
+## Souběh proudění a pevnosti (\`souběh …\`)
+
+**\`souběh [kontrola] tunel …|proudění … [teplo …] pevnost podpora … [bezpečnost …] [průhyb …]\`** (EN \`coupled\`, DE \`kopplung\`; v aplikaci
+Nástroje › Analýza › Výpočty › Průvodce výpočtem) spočítá proudění kolem dílu (\`tunel\`) nebo v jeho kanálech (\`proudění\`), tlak a teplotu z něj
+rovnou přenese na díl a posoudí pevnost, průhyb a teplotu. Model nemění. Části se píšou stejně jako samostatné příkazy \`tunel\`, \`proudění\`,
+\`teplo\` a \`pevnost\`.
+
+| zápis | význam |
+|---|---|
+| \`kontrola\` | nepočítá, jen řekne, co v zadání chybí a co je mimo meze – udělejte ji před dlouhým výpočtem |
+| \`tunel vzduch 20 rychlost 40 m/s směr +X\` | tekutina kolem dílu |
+| \`výška 3000 m\` | vzduch podle standardní atmosféry (jen u \`tunel vzduch\`) |
+| \`proudění voda 80 vstup 1 průtok 20 l/min výstup 2 tlak 6 bar\` | tekutina v kanálech dílu; čísla otvorů vypíše \`proudění otvory\` |
+| \`teplo zdroj 50 výchozí 20 dovoleno 80\` | teplo navíc, teplota dílu bez napětí a nejvyšší dovolená teplota; přestup na smáčených plochách se dopočítá |
+| \`pevnost podpora -Z\` | držení dílu, podle potřeby další zatížení, \`Re=\` a \`síť\` |
+| \`bezpečnost 1.5\`, \`průhyb 0.2 mm\` | žádaná bezpečnost k mezi kluzu (bez zadání 1,5) a dovolené posunutí |
+| \`obrázek\` | barevné obrázky tlaku, napětí a teploty (PNG) |
+
+\`\`\`
+souběh kontrola tunel voda 15 rychlost 2 m/s pevnost podpora -Z
+souběh tunel vzduch výška 3000 m rychlost 60 m/s směr +X pevnost podpora -Z průhyb 0.2 mm
+souběh proudění voda 80 vstup 1 průtok 20 l/min výstup 2 tlak 6 bar pevnost podpora F1
+\`\`\`
+
+- První řádek je závěr: \`VYHOVUJE\`, \`VYHOVUJE S VÝHRADOU\`, \`NEROZHODNUTO\`, \`NEOVĚŘENO\` nebo \`NEVYHOVUJE\`, s místem a důvodem. **Předejte ho beze
+  změny.** Nevyhovující hlásí \`couple.fail\`, výhrada \`couple.warn\`, neúplné zadání při kontrole \`couple.input\`. Strojově \`verdict=\`, \`safety=\`, \`vm.max=\`,
+  \`vm.at=\`, \`u.max=\`, \`err=\`, \`reliable=\`, \`check.stress=\`, \`check.move=\`, \`check.heat=\`, \`check.flow=\`.
+- Nejistota proudění, sítě a přestupu tepla se sčítá do \`err\` a závěr s ní počítá. \`reliable=no\` = proudění je mimo ověřený rozsah, tlak i napětí
+  jsou jen orientační.
+- \`force.err\` je rozdíl mezi silou z proudění a součtem sil v podporách (kontrola přenosu).
+- Vazba je jednosměrná: proud se počítá kolem dílu bez průhybu. Ustálený stav, bez kmitání od vírů, rázů v potrubí a tlaku hloubky vody.
+
 ## Aerodynamický tunel (\`tunel …\`)
 
 **\`tunel <tekutina> rychlost … [směr …] [nahoru …] [dovoleno …]\`** (EN \`windtunnel\`, DE \`windkanal\`; v aplikaci Nástroje › Analýza ›

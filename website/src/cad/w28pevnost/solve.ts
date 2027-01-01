@@ -24,6 +24,8 @@ export type Loads = {
   dT?: number;
   /** vlna 28 (SI28-03): ohřátí v uzlech [K] z výpočtu tepla; v prvku se bere lineárně z rohů – stejně jako poměrné prodloužení */
   temp?: ArrayLike<number>;
+  /** tlak na povrchu z výpočtu proudění (SI28-10): středy trojúhelníků [mm], plocha dílu a tlak [MPa]; kladný tlačí do materiálu */
+  skin?: { x: ArrayLike<number>; f: ArrayLike<number>; p: ArrayLike<number>; /** vzdálenost nejvzdálenějšího vrcholu od středu mm; část plochy dál od dat zůstane bez tlaku */ r: ArrayLike<number> };
 };
 /** vetknutá plocha (`n` chybí), nebo plocha posuvná po rovině či válci (drží jen ve směru normály) */
 export type Support = { faces: number[]; slide?: boolean };
@@ -244,11 +246,55 @@ const solve3 = (A: number[][], b: ArrayLike<number>): number[] => {
   return [0, 1, 2].map((k) => det(A.map((r, i) => r.map((v, j) => (j === k ? b[i] : v)))) / D);
 };
 
+/** tlak v místě povrchu podle nejbližšího trojúhelníku téže plochy; sražená hrana (face < 0) bere nejbližší plochu do 4 velikostí prvku */
+function skinAt(s: NonNullable<Loads["skin"]>): (p: number[], face: number, h: number) => number {
+  const n = s.p.length;
+  const lo = [Infinity, Infinity, Infinity];
+  const hi = lo.map((v) => -v);
+  for (let i = 0; i < 3 * n; i++) {
+    lo[i % 3] = Math.min(lo[i % 3], s.x[i]);
+    hi[i % 3] = Math.max(hi[i % 3], s.x[i]);
+  }
+  const size = hi.map((v, k) => Math.max(1e-6, v - lo[k]));
+  const c = Math.max(Math.sqrt((size[0] * size[1] + size[1] * size[2] + size[0] * size[2]) / Math.max(1, n)) * 1.5, Math.max(...size) / 400);
+  const d = size.map((v) => Math.floor(v / c) + 1);
+  const box = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) {
+    const k = [0, 1, 2].map((j) => Math.floor((s.x[3 * i + j] - lo[j]) / c));
+    const id = k[0] + d[0] * (k[1] + d[1] * k[2]);
+    const b = box.get(id);
+    if (b) b.push(i);
+    else box.set(id, [i]);
+  }
+  const top = Math.max(...d);
+  return (p, face, h) => {
+    const far = 4 * h;
+    const k = p.map((v, j) => Math.max(0, Math.min(d[j] - 1, Math.floor((v - lo[j]) / c))));
+    let [best, out, near] = [Infinity, 0, 0];
+    for (let r = 0; r <= top && best > ((r - 1) * c) ** 2; r++) {
+      if (face < 0 && (r - 1) * c > far) break;
+      for (let a = Math.max(0, k[0] - r); a <= Math.min(d[0] - 1, k[0] + r); a++)
+        for (let b = Math.max(0, k[1] - r); b <= Math.min(d[1] - 1, k[1] + r); b++) {
+          const rim = Math.abs(a - k[0]) === r || Math.abs(b - k[1]) === r;
+          for (let e = Math.max(0, k[2] - r); e <= Math.min(d[2] - 1, k[2] + r); e++) {
+            if (!rim && Math.abs(e - k[2]) !== r) continue;
+            for (const i of box.get(a + d[0] * (b + d[1] * e)) ?? []) {
+              if (face >= 0 && s.f[i] !== face) continue;
+              const q = (s.x[3 * i] - p[0]) ** 2 + (s.x[3 * i + 1] - p[1]) ** 2 + (s.x[3 * i + 2] - p[2]) ** 2;
+              if (q < best) [best, out, near] = [q, s.p[i], i];
+            }
+          }
+        }
+    }
+    return best > (face < 0 ? far : 1.5 * s.r[near] + 0.25 * h) ** 2 ? 0 : out;
+  };
+}
+
 /** síly v uzlech od zatížení */
 export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
   const f = new Float64Array(m.x.length);
   const x = m.x;
-  const surf = (faces: number[], put: (n: number[], N: V3, w: number, ids: number[]) => void) => {
+  const surf = (faces: number[], put: (n: number[], N: V3, w: number, ids: number[], face: number) => void) => {
     const F = new Set(faces);
     let hit = false;
     for (let i = 0; i < m.bf.length; i++) {
@@ -267,12 +313,26 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
             v[q] += dt[k] * x[3 * p + q];
           }
         });
-        put(n, [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], w / 2, ids);
+        put(n, [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], w / 2, ids, m.bf[i]);
       }
     }
     if (!hit) throw new SolveError("face");
   };
   for (const p of l.pressure ?? []) surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] -= p.p * N[i] * n[k] * w))));
+  if (l.skin) {
+    const near = skinAt(l.skin);
+    const own = new Set(Array.from(l.skin.f));
+    const all = new Set(Array.from(m.bf, (b) => b).filter((b) => b < 0 || own.has(b)));
+    // sražená hrana mezi smáčenou a suchou plochou se nezatíží, stejně jako u zadaného tlaku
+    const dry = new Uint8Array(x.length / 3);
+    for (let i = 0; i < m.bf.length; i++) if (m.bf[i] >= 0 && !own.has(m.bf[i])) for (let k = 0; k < 3; k++) dry[m.bt[6 * i + k]] = 1;
+    surf([...all], (n, N, w, ids, face) => {
+      if (face < 0 && (dry[ids[0]] || dry[ids[1]] || dry[ids[2]])) return;
+      const at = [0, 1, 2].map((i) => ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0));
+      const p = near(at, face, m.h);
+      ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] -= p * N[i] * n[k] * w)));
+    });
+  }
   const moments = [...(l.moment ?? [])];
   for (const p of l.force ?? []) {
     let area = 0;

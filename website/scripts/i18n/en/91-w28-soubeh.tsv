@@ -1,0 +1,130 @@
+, díl se při ohřátí nemá kam roztáhnout – dejte mu na jedné straně posuvnou podporu	, the heated part has no room to expand – give it a sliding support on one side
+{0} m/s je {1} rychlosti zvuku; výpočet platí jen do {2} m/s	{0} m/s is {1} of the speed of sound; the calculation is valid only up to {2} m/s
+{0}: hustota {1} kg/m³, viskozita {2} mPa·s	{0}: density {1} kg/m³, viscosity {2} mPa·s
+{0}: mez {1} MPa, žádaná bezpečnost {2}	{0}: limit {1} MPa, required safety {2}
+Bezpečnost	Safety factor
+bezpečnost {0} ({1}) je žádané {2} tak blízko, že to výpočet nerozhodne – {3}	safety {0} ({1}) is so close to the required {2} that the calculation cannot decide – {3}
+bezpečnost {0} je nad žádanou {1}; největší napětí {2} ({3}) – {4}	safety {0} is above the required {1}; maximum stress {2} ({3}) – {4}
+celý díl se z {0} °C ustálí na teplotě tekutiny {1} °C; jiné zdroje tepla nejsou zadané	the whole part goes from {0} °C to the fluid temperature {1} °C; no other heat sources are entered
+Co s tím: {0}	What to do: {0}
+Dál: {0}	Next: {0}
+díl drží jen posuvné podpory – zkontrolujte, že se nemůže posunout ani otočit	the part is held only by sliding supports – check that it cannot move or turn
+díl drží plochy {0}	the part is held by faces {0}
+díl nemá otvor, kterým by tekutina mohla téct	the part has no opening for the fluid to flow through
+Díl ohřívá i něco jiného než tekutina	Something other than the fluid also heats the part
+Díl se ohřeje o	The part warms by
+díl se prohne o {0} mm a proud by se tím změnil; výpočet počítá s tvarem bez průhybu	the part deflects by {0} mm, which would change the flow; the calculation uses the undeflected shape
+Dovolený průhyb (0 = nezadáno)	Allowed deflection (0 = not set)
+dovolený průhyb není zadaný – posoudí se jen pevnost	allowed deflection is not set – only strength will be judged
+Držení	Support
+hledám otvory dílu	looking for the openings of the part
+chybí podpora – vyberte plochu, za kterou je díl držený	support is missing – select the face that holds the part
+chybí, čím je díl držený (pevnost podpora -Z)	what holds the part is missing (strength support -Z)
+jen zkontroluje zadání před výpočtem: co chybí, co je mimo meze a co program předpokládá	only checks the input before the calculation: what is missing, what is out of range and what the program assumes
+kmity, otáčky a cykly počítá samostatný příkaz pevnost	vibration, rotation and cycles are calculated by the separate strength command
+Kolem dílu	Around the part
+Kolik tepla tekutina odvede, si program spočítá sám z rychlosti a tekutiny.	The program works out from the speed and the fluid how much heat is carried away.
+materiál „{0}“ nemá v programu modul pružnosti – změňte materiál dílu, nebo zadejte E=, nu=, Re=, Rm=	the program has no elastic modulus for material "{0}" – change the part material or enter E=, nu=, Re=, Rm=
+materiál „{0}“ nemá v programu vodivost – zadejte lambda= a c=	the program has no conductivity for material "{0}" – enter lambda= and c=
+Meze výpočtu: ustálený stav, proudění se počítá kolem nezdeformovaného dílu, materiál je pružný s hodnotami pro 20 °C. Kmitání od vírů, rázy v potrubí, síly od hadic a zátek a tlak hloubky vody v tom nejsou. Je to výpočet, ne schválený návrh.	Limits of the calculation: steady state, flow around the undeformed part, elastic material with values for 20 °C. Vortex-induced vibration, pressure surges, forces from hoses and plugs and hydrostatic depth pressure are not included. This is a calculation, not an approved design.
+na výstupu není zadaný tlak – počítá se, že tekutina vytéká volně; u tlakového okruhu zadejte tlak na výstupu	no outlet pressure is set – free outflow is assumed; for a pressurised circuit enter the outlet pressure
+napětí {0} ({1}) dává bezpečnost {2}, žádaná je {3} – {4}	stress {0} ({1}) gives safety {2}, required is {3} – {4}
+napětí {0} nejde posoudit, mez kluzu materiálu program nezná – {1}	stress {0} cannot be judged, the program does not know the yield strength – {1}
+napětí se se zjemněním sítě ještě mění	the stress still changes when the mesh is refined
+Nejdřív vyberte plochu v modelu.	First select a face in the model.
+Nejmenší tlak na povrchu	Lowest surface pressure
+Největší napětí	Maximum stress
+Největší posunutí	Maximum displacement
+Největší tlak na povrchu	Highest surface pressure
+nejvyšší teplota {0} je dovoleným {1} tak blízko, že to výpočet nerozhodne	maximum temperature {0} is so close to the allowed {1} that the calculation cannot decide
+nejvyšší teplota {0} je nad dovolenými {1}	maximum temperature {0} is above the allowed {1}
+NEOVĚŘENO, ALE S VELKOU REZERVOU: i třikrát větší zatížení od proudu by díl unesl; {0}	NOT VERIFIED, BUT WITH A LARGE MARGIN: the part would carry even three times the flow load; {0}
+NEOVĚŘENO: {0}	NOT VERIFIED: {0}
+NEROZHODNUTO: {0}	UNDECIDED: {0}
+ohřátí se bere z teploty tekutiny, za slovem pevnost se nezadává	heating is taken from the fluid temperature, do not enter it after the word strength
+Olej VG 46	Oil VG 46
+Otvor {0}	Opening {0}
+otvory vypíše samostatný příkaz proudění otvory	openings are listed by the separate command flow openings
+počítá se jeden díl, otevřená je sestava – otevřete díl, který chcete posoudit	a single part is calculated, but an assembly is open – open the part you want to judge
+Počítám pevnost	Calculating strength
+Počítám proudění	Calculating flow
+Počítám teplo a pevnost	Calculating heat and strength
+pod 0,001 mm	below 0.001 mm
+pod 0,01 MPa	below 0.01 MPa
+proud je na tento díl příliš pomalý nebo hustý (Reynoldsovo číslo {0}), výpočet by se neustálil	the flow is too slow or too viscous for this part (Reynolds number {0}), the calculation would not settle
+proudění kolem dílu ho rovnou zatíží: tlak na povrchu a teplota tekutiny přejdou do pevnosti a program řekne, jestli díl vyhovuje, kde je nejslabší a proč; počítá tunel, podle potřeby teplo, a pevnost po sobě	flow around the part loads it directly: surface pressure and fluid temperature go into the strength calculation and the program says whether the part passes, where it is weakest and why; runs the wind tunnel, heat if needed, and strength in turn
+proudění, teplo a pevnost najednou: zadání po krocích a závěr, jestli díl vyhovuje, kde a proč	flow, heat and strength at once: step-by-step input and a verdict whether the part passes, where and why
+průhyb {0} ({1}) je do dovolených {2} – {3}	deflection {0} ({1}) is within the allowed {2} – {3}
+průhyb {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne – {3}	deflection {0} ({1}) is so close to the allowed {2} that the calculation cannot decide – {3}
+průhyb {0} ({1}) je nad dovolenými {2} – {3}	deflection {0} ({1}) is above the allowed {2} – {3}
+Průvodce	Guide
+Průvodce výpočtem	Calculation guide
+první slovo je tunel (kolem dílu), nebo proudění (uvnitř dílu)	the first word is windtunnel (around the part) or flow (inside the part)
+přes 1000	over 1000
+Přestup tepla	Heat transfer
+přestup tepla je mimo ověřený rozsah vzorců, teploty jsou jen orientační	heat transfer is outside the verified range of the formulas, temperatures are only indicative
+přestup tepla na smáčených plochách se dopočítá z proudění (nejistota asi {0} %)	heat transfer on the wetted faces is derived from the flow (uncertainty about {0} %)
+při {0} °C už pevnost a tuhost materiálu klesá; výpočet bere hodnoty pro 20 °C	at {0} °C the strength and stiffness of the material already drop; the calculation uses values for 20 °C
+při {0} už pevnost a tuhost materiálu klesá, výpočet bere hodnoty pro 20 °C	at {0} the strength and stiffness of the material already drop, the calculation uses values for 20 °C
+Přidat posuvnou	Add sliding
+Přidat vetknutí	Add fixed
+Reynoldsovo číslo asi {0} je nad mezí sítě ({1}): tlak i síla vyjdou jen orientačně a závěr bude s výhradou	Reynolds number about {0} is above the grid limit ({1}): pressure and force will only be indicative and the verdict will carry a reservation
+Reynoldsovo číslo asi {0} je v ověřeném rozsahu	Reynolds number about {0} is within the verified range
+Síla proudu na díl	Flow force on the part
+síla přenesená do pevnosti se od výsledku proudění liší o {0} %	the force passed to the strength calculation differs from the flow result by {0} %
+souběh	coupled
+souběh [kontrola] tunel vzduch 20 rychlost 40 m/s [výška 3000 m] … | proudění voda 80 vstup 1 průtok 20 l/min výstup 2 … [teplo zdroj 50 …] pevnost podpora <plochy> [bezpečnost 1,5] [průhyb 0,2 mm] [obrázek]	coupled [check] windtunnel air 20 speed 40 m/s [altitude 3000 m] … | flow water 80 inlet 1 flow 20 l/min outlet 2 … [heat source 50 …] strength support <faces> [safety 1.5] [deflection 0.2 mm] [picture]
+souběh počítá ustálený stav, čas se nezadává – ohřev v čase počítá příkaz teplo	coupled calculates the steady state, time is not entered – heating over time is calculated by the heat command
+Souběh proudění a pevnosti „{0}“: {1}	Coupled flow and strength "{0}": {1}
+souběh: {0}	coupled: {0}
+souběh: u materiálu dílu program nezná vodivost – zadejte lambda= a c= za slovem teplo	coupled: the program does not know the conductivity of the part material – enter lambda= and c= after the word heat
+souběh: u vlastní tekutiny program nezná vodivost a měrné teplo, teplo s ní nespočítá – zvolte vodu, olej nebo vzduch, nebo nechte teplo stranou	coupled: for a custom fluid the program does not know conductivity and specific heat and cannot calculate heat – choose water, oil or air, or leave heat out
+souběh: všechny obtékané plochy už mají jinou tepelnou podmínku, tekutina by díl nechladila ani nehřála	coupled: all wetted faces already have another heat condition, the fluid would neither cool nor heat the part
+souběh: žádná plocha neodpovídá „{0}“ (ploch celkem {1}) – čísla ploch ukáže: měřit plocha vše	coupled: no face matches "{0}" ({1} faces in total) – face numbers are shown by: measure face all
+součet sil v podporách sedí s prouděním do {0} %	the sum of support forces agrees with the flow within {0} %
+Spočítat a posoudit	Calculate and judge
+tekutina má stejnou teplotu jako díl, teplo ho nezatíží	the fluid has the same temperature as the part, heat will not load it
+tekutina se v dílu ohřeje o {0} °C	the fluid warms by {0} °C inside the part
+Teplota dílu	Part temperature
+teplota tekutiny není zadaná, díl se zatíží jen tlakem	fluid temperature is not set, the part is loaded by pressure only
+teplota vzduchu podle standardní atmosféry {0} °C	air temperature by the standard atmosphere {0} °C
+tlak působí na stěny, kterých se tekutina dotýká; vnější povrch je bez tlaku	pressure acts on the walls touched by the fluid; the outer surface has no pressure
+Tlak za výstupem	Pressure behind the outlet
+totéž pro tekutinu uvnitř dílu: tlak na stěny kanálů a teplota kapaliny zatíží díl	the same for fluid inside the part: pressure on the channel walls and the fluid temperature load the part
+tření {0} je rozložené rovnoměrně na obtékaný povrch	friction {0} is spread evenly over the wetted surface
+u materiálu „{0}“ program nezná mez kluzu – napětí spočítá, ale neposoudí; zadejte Re=	the program does not know the yield strength of "{0}" – it calculates the stress but cannot judge it; enter Re=
+u podpory {0} ({1}) dává bezpečnost {2}, tam ale výpočet špičku přehání; dál od ní je {3} a žádaná je {4} – {5}	at the support {0} ({1}) gives safety {2}, but the calculation exaggerates the peak there; away from it safety is {3}, required is {4} – {5}
+u vlastní tekutiny program nezná vodivost a měrné teplo – teplo nechte stranou, nebo zvolte vodu, olej či vzduch	for a custom fluid the program does not know conductivity and specific heat – leave heat out or choose water, oil or air
+ukázat	show
+Uvnitř dílu	Inside the part
+Vetknutí drží plochu pevně (svar, sešroubování). Posuvná ji drží jen kolmo, díl se po ní může roztáhnout.	Fixed holds the face rigidly (weld, bolted joint). Sliding holds it only perpendicularly, the part can expand along it.
+Vyberte v modelu plochu.	Select a face in the model.
+Výkon na plochu	Power on face
+výška mění jen vzduch – u jiné tekutiny ji nezadávejte	altitude only changes air – do not enter it for another fluid
+výška patří k obtékání vzduchem, ne k proudění v dílu	altitude belongs to air flow around the part, not to flow inside it
+vyztužte díl, nebo výsledek ověřte zkouškou	stiffen the part or verify the result by a test
+Vzduch podle výšky letu	Air by flight altitude
+vzduch ve výšce {0} m	air at altitude {0} m
+ZADÁNÍ JDE SPOČÍTAT, ALE POZOR: {0}	INPUT CAN BE CALCULATED, BUT NOTE: {0}
+ZADÁNÍ JE ÚPLNÉ	INPUT IS COMPLETE
+ZADÁNÍ NEJDE SPOČÍTAT: {0}	INPUT CANNOT BE CALCULATED: {0}
+zadejte menší prvek (síť)	enter a smaller element (mesh)
+zadejte mez kluzu (Re=)	enter the yield strength (Re=)
+zadejte mez kluzu pro tuto teplotu (Re=)	enter the yield strength for this temperature (Re=)
+zadejte rychlost proudu	enter the flow speed
+Závěr	Verdict
+zesilte díl v tomto místě, zaoblete kout, podepřete ho blíž, nebo zvolte pevnější materiál{0}	thicken the part here, round the corner, support it closer, or choose a stronger material{0}
+zkontrolujte napojení na podporu: zaoblení a skutečné upnutí	check the connection to the support: fillet and real clamping
+zvětšete tloušťku, přidejte žebro nebo další podporu	increase the thickness, add a rib or another support
+zvolte otvor, kterým tekutina vtéká	choose the opening where the fluid enters
+zvolte otvor, kterým tekutina vytéká	choose the opening where the fluid leaves
+zvyšte rychlost nebo průtok, zvětšete chlazenou plochu, nebo snižte výkon	increase the speed or flow rate, enlarge the cooled surface, or reduce the power
+Žádaná bezpečnost	Required safety
+#!dynamic
+Souběh proudění a pevnosti (souběh …)	Coupled flow and strength (coupled …)
+zadání souběhu nejde spočítat: {0}	the coupled input cannot be calculated: {0}
+díl při proudění nevyhovuje: {0}	the part fails under the flow: {0}
+souběh – pozor: {0}	coupled – caution: {0}
+doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu	add or fix what the sentence names and run the input check again
+zesil díl v místě, které závěr jmenuje, přidej podporu nebo zaoblení, nebo sniž rychlost, tlak či teplotu	strengthen the part where the verdict says, add a support or a fillet, or lower the speed, pressure or temperature
+výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou	do not pass the result on as certain: try a finer calculation (fine) and a smaller element (mesh), otherwise verify by a test
