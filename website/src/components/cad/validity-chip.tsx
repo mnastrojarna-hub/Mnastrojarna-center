@@ -49,7 +49,7 @@ export function ValidityChip({ doc, fast, exact, dark }: { doc: CadDoc; fast: bo
               : fast
                 ? tr("platné · rychlá kontrola")
                 : tr("NEPLATNÉ · rychlá kontrola");
-  const title = cur?.v ? validityText(cur.v, fast) : cur?.error ? cur.error : exact ? tr("Přesná kontrola platnosti proběhla hned po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.") : tr("Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně). Rychlou kontrolu uloženou v historii modelu přidá Nástroje › Kontrola geometrie.");
+  const title = cur?.v ? validityText(cur.v, fast) : cur?.error ? cur.error : exact ? tr("Přesná kontrola platnosti proběhla sama po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.") : tr("Po stavbě proběhla rychlá kontrola platnosti (BRepCheck). Kliknutím spustíte přesnou kontrolu (odchylka hran od ploch počítaná přesně). Rychlou kontrolu uloženou v historii modelu přidá Nástroje › Kontrola geometrie.");
   return (
     <button type="button" data-tap="wide" data-validity={state} className={cls} title={title} disabled={state === "running"} onClick={() => void run()}>
       {label}

@@ -276,7 +276,7 @@ const start = async (p, url) => {
     await q.locator('[data-thread-geometry]').getByText('Šroubovice', { exact: true }).click();
     await q.waitForFunction(() => document.querySelector('[data-thread-geometry]')?.getAttribute('data-thread-geometry') === 'helix', null, { timeout: 30000 });
     ok(true, '6b: přepnuto na Šroubovice (data-thread-geometry=helix)');
-    // 6c) stavový řádek: malé těleso má přesnou kontrolu hned po stavbě (MT28-17), i po změně modelu; kliknutí ji zopakuje
+    // 6c) stavový řádek: malé těleso dostane přesnou kontrolu samo v klidu po stavbě (MT28-17), i po změně modelu; kliknutí ji zopakuje
     await q.evaluate((t) => window.mcad.run(t), 'nový díl "Deska V"\nkvádr 40 20 10');
     await q.waitForFunction(() => document.querySelector('[data-validity]')?.getAttribute('data-validity') === 'exact-ok', null, { timeout: 120000 });
     ok(/platné · přesná kontrola/.test((await q.locator('[data-validity]').textContent()) || ''), '6c: stavový řádek říká „platné · přesná kontrola“');

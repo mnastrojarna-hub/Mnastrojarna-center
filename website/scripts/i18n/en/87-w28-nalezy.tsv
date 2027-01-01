@@ -9,6 +9,6 @@ Zesílení dalo vadné těleso (objem {0} mm³, plocha × tloušťka {1} mm³).	
 Co udělat: postav vnější a vnitřní těleso ze dvou sad profilů (vnitřní posunuté o tloušťku) a vnitřní od vnějšího odečti, nebo ostrou hranu v profilech nahraď obloukem a zmenši tloušťku.	What to do: build an outer and an inner body from two sets of profiles (the inner one moved by the thickness) and subtract the inner from the outer, or replace the sharp edge in the profiles with an arc and reduce the thickness.
 první díra {0}° od osy	first hole {0}° from the axis
 NEPLATNÉ · přesná kontrola	INVALID · exact check
-Přesná kontrola platnosti proběhla hned po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	The exact validity check ran right after the build. Click to repeat it with a list of faulty faces.
+Přesná kontrola platnosti proběhla sama po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	The exact validity check ran by itself after the build. Click to repeat it with a list of faulty faces.
 vadné plochy vytvořil: {0} – změňte jeho rozměr, nebo ho nahraďte jiným prvkem	the faulty faces were made by: {0} – change its size or replace it with another feature
 díl je neplatný už v modelu, opravte ho	the part is already invalid in the model, repair it

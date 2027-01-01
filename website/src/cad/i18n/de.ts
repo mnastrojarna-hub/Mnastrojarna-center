@@ -14463,7 +14463,7 @@ export const DE: Record<string, string> = {
  "přesná kontrola platnosti (BRepCheck přesnou metodou) – platné, ploch {0} · {1} s": "genaue Gültigkeitsprüfung (BRepCheck genaue Methode) – gültig, {0} Flächen · {1} s",
  "přesná kontrola platnosti neprovedena – model nemá těleso": "genaue Gültigkeitsprüfung nicht ausgeführt – das Modell hat keinen Körper",
  "přesná kontrola platnosti neprovedena ({0} ploch > {1}) – {2}": "genaue Gültigkeitsprüfung nicht ausgeführt ({0} Flächen > {1}) – {2}",
- "Přesná kontrola platnosti proběhla hned po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.": "Die genaue Gültigkeitsprüfung lief direkt nach dem Aufbau. Ein Klick wiederholt sie mit der Liste der fehlerhaften Flächen.",
+ "Přesná kontrola platnosti proběhla sama po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.": "Die genaue Gültigkeitsprüfung lief nach dem Aufbau von selbst. Ein Klick wiederholt sie mit der Liste der fehlerhaften Flächen.",
  "Přesná kontrola platnosti…": "Genaue Gültigkeitsprüfung…",
  "přesná kontrola selhala": "genaue Prüfung fehlgeschlagen",
  "přesná kontrola souboru: věrná kopie (kontrola přesně step téže revize {0})": "exakte Dateiprüfung: originalgetreue Kopie (prüfen genau step derselben Revision {0})",

@@ -9,6 +9,6 @@ Zesílení dalo vadné těleso (objem {0} mm³, plocha × tloušťka {1} mm³).	
 Co udělat: postav vnější a vnitřní těleso ze dvou sad profilů (vnitřní posunuté o tloušťku) a vnitřní od vnějšího odečti, nebo ostrou hranu v profilech nahraď obloukem a zmenši tloušťku.	Was tun: einen äußeren und einen inneren Körper aus zwei Profilsätzen bauen (der innere um die Dicke versetzt) und den inneren vom äußeren abziehen, oder die scharfe Kante in den Profilen durch einen Bogen ersetzen und die Dicke verringern.
 první díra {0}° od osy	erste Bohrung {0}° von der Achse
 NEPLATNÉ · přesná kontrola	UNGÜLTIG · genaue Prüfung
-Přesná kontrola platnosti proběhla hned po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	Die genaue Gültigkeitsprüfung lief direkt nach dem Aufbau. Ein Klick wiederholt sie mit der Liste der fehlerhaften Flächen.
+Přesná kontrola platnosti proběhla sama po stavbě. Kliknutím ji zopakujete i s výpisem vadných ploch.	Die genaue Gültigkeitsprüfung lief nach dem Aufbau von selbst. Ein Klick wiederholt sie mit der Liste der fehlerhaften Flächen.
 vadné plochy vytvořil: {0} – změňte jeho rozměr, nebo ho nahraďte jiným prvkem	die fehlerhaften Flächen stammen von: {0} – ändern Sie dessen Maß oder ersetzen Sie es durch ein anderes Element
 díl je neplatný už v modelu, opravte ho	das Teil ist schon im Modell ungültig, reparieren Sie es
