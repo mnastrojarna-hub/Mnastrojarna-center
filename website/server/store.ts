@@ -131,6 +131,9 @@ export class Store {
         } catch {
           this.keys.delete(id);
           broken++;
+          // bez klíče nebo záznamu (pád při zakládání) už nepůjde přečíst nikdy; cizí hlavní klíč je omyl nastavení, nic nemaže
+          const dir = path.join(this.root, tag, id);
+          if (Date.now() - fs.statSync(dir).mtimeMs > 86_400_000 && !["klic", "zaznam"].every((f) => fs.existsSync(path.join(dir, f)))) fs.rmSync(dir, { recursive: true, force: true });
         }
       }
     }

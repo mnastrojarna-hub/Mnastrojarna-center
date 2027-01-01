@@ -2,7 +2,7 @@
 /**
  * Zkouška výpočetního serveru doopravdy (vlna 28, SV28): sestavený `server/dist/server.mjs` jako vlastní proces, volání po síti.
  *
- *   node scripts/cad-server-zkouska.mjs [zaklad shoda zatez restart bezpeci mcp] [--uloh 30] [--mista 4] [--json soubor]
+ *   node scripts/cad-server-zkouska.mjs [zaklad shoda zatez restart bezpeci mazani mcp] [--uloh 30] [--mista 4] [--json soubor]
  *   shoda s webem: navíc E2E_BASE=http://… (sestavený web) a playwright v NODE_PATH
  *
  * Vše jen místně: dočasné složky, hlášení chyb chodí do vlastního místního příjmu. Ukončuje jen procesy, které sama spustila.
@@ -340,6 +340,20 @@ if (on("bezpeci")) {
   ok(data.length > 5 && !open.length, `na disku nejsou názvy ani obsah (${data.length} souborů)`, open.join());
   ok(!/Tajny|firma-|jana|otevřít|passwd/.test(log), "v záznamu provozu nejsou názvy, firmy ani obsah");
   ok(!fs.readdirSync(work).some((d) => d.startsWith("S-")), "po úlohách nezůstala pracovní složka", fs.readdirSync(work).join());
+}
+
+/* ───────── mazání po lhůtě ───────── */
+if (on("mazani")) {
+  await stop();
+  await start({ MCAD_SERVER_KEEP_HOURS: "0.002" });
+  const j = await submit(B, { script: PART(5), formats: "step" });
+  await wait(B, j.id);
+  const file = () => walk(path.join(home, "s", "data", "firmy")).filter((f) => f.includes(j.id)).length;
+  const before = file();
+  await sleep(8000);
+  await stop();
+  await start();
+  ok(before > 0 && !file() && (await call(B, "GET", `/v1/jobs/${j.id}`)).status === 404, "po lhůtě úloha i její soubory zmizí z disku");
 }
 
 /* ───────── MCP ───────── */
