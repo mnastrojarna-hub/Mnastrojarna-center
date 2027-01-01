@@ -1,0 +1,4 @@
+model,variant,megabytes,store_megabytes,items,bpb,bpb_with_store,change_pct,ci95_pct,weight_of_model_by_known_context,seconds
+Qwen/Qwen2.5-0.5B,exact,988.1,94.7,600,1.0638,0.9298,-12.59,1.25,1.000 1.000 0.775 0.825 0.625,59
+Qwen/Qwen2.5-0.5B,16:compensated,261.7,94.7,600,1.1517,0.9758,-15.27,1.37,1.000 1.000 0.725 0.775 0.550,41
+Qwen/Qwen2.5-1.5B,exact,3087.4,94.7,600,0.928,0.8368,-9.83,1.09,1.000 1.000 0.825 0.900 0.725,100

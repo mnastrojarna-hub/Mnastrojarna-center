@@ -1,0 +1,3 @@
+model,stored_numbers,mb_at_16_bits,madds_per_token,questions,correct_pct,se_pct,prob_correct,pieces,bpb,seconds
+Qwen/Qwen3-0.6B,596049920,1192.1,595984384,1140,40.88,1.46,0.3957,60,1.2071,122
+Qwen/Qwen3-1.7B,1720574976,3441.1,1720451072,1140,58.51,1.46,0.5771,60,1.1094,273

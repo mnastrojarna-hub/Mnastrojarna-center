@@ -22,6 +22,13 @@ for r in line:
     qwen = "Qwen" in short
     points.append(dict(kind="line" if qwen else "other", name=NAMES[short], note="obyčejný model, bez úpravy", mb=float(r["mb_at_16_bits"]),
                        correct=float(r["correct_pct"]), label=NAMES[short], left=qwen or short == "SmolLM2-1.7B", dy=-10 if qwen or short == "SmolLM2-360M" else 18))
+for r in csv.DictReader(open(R / "line_qwen3.csv")):  # the newer generation of the same maker, measured the same way
+    label = "Qwen3 " + {"Qwen3-0.6B": "0,6 mld.", "Qwen3-1.7B": "1,7 mld."}[r["model"].split("/")[-1]]
+    points.append(dict(kind="other", name=label, note="obyčejný model novější generace, bez úpravy; měřen bez rozhovorové šablony", mb=float(r["mb_at_16_bits"]),
+                       correct=float(r["correct_pct"]), label=label, left=False, dy=18))
+for r in csv.DictReader(open(R / "line_bitnet.csv")):  # three values per weight learned from the start; its word table kept exact
+    points.append(dict(kind="other", name="BitNet 2,4 mld. (tři hodnoty vah)", note="veřejný model se třemi hodnotami vah naučenými od začátku, bez úpravy; slovník uložen přesně",
+                       mb=1070.0, correct=float(r["correct_pct"]), label="tři hodnoty vah", left=True, dy=-10))
 SHORT = {"Qwen2.5-0.5B": "0,5 mld.", "Qwen2.5-1.5B": "1,5 mld.", "Qwen2.5-3B": "3,1 mld."}
 KIND = {"compensated": "s vyrovnáváním chyb", "weighted": "vážená", "plain": "jednoduchá"}
 mult, loss = {}, {}
@@ -134,7 +141,8 @@ blocks = [
          next="Zkouška: přebije nižší vrstva vyšší? Má být nula případů."),
     dict(id="m2", x=454, y=170 + D, w=158, h=58, title="Znalosti a případy", lines=["přepisovatelné"], status="good",
          what="Zákony, normy, fakta, která mohou zastarat, a případy potvrzené člověkem. Každý záznam má zdroj a datum.",
-         measured="Případy popsané člověkem: 100 případů stačí, aby nejmenší jádro předběhlo 23× větší model bez zkušenosti. Křivka ještě roste i po 10 000 případech.",
+         measured="Případy popsané člověkem: 100 případů stačí, aby nejmenší jádro předběhlo 23× větší model bez zkušenosti. Křivka ještě roste i po 10 000 případech. "
+                  "Paměť textů oboru (5,8 mil. slov, 95 MB): malý model s ní píše text zpráv stejně dobře jako třikrát větší model bez ní.",
          next="Zkouška: změní přepsaný záznam odpověď bez učení? U paměti případů ano z principu, změřit na skutečných datech."),
     dict(id="m3", x=454, y=240 + D, w=158, h=58, title="Domněnky", lines=["mění se průběžně"], status="warn",
          what="Hypotézy, pracovní závěry a případy, které popsal velký model a člověk je ještě nepotvrdil.", measured="TAUGHT_MEASURED", next="Pravidlo povýšení: domněnka se stane znalostí po potvrzení člověkem nebo strojovou kontrolou."),
@@ -146,10 +154,11 @@ blocks = [
          measured="Mapa oborů existuje už v hotovém modelu: příbuzné obory používají podobné neurony (podobnost 0,42 proti 0,0 u nepříbuzných). "
                   "Jedna pevná skupina vah na obor ale nefunguje (29 % v testu). 68 % nejpoužívanějších neuronů je společných všem oborům.",
          next="Centra dělit podle naučené mapy, ne podle lidských názvů oborů. Vrátný učený společně."),
-    dict(id="hemi", x=14, y=452 + D, w=412, h=70, title="Dvě hemisféry (fáze B)", lines=["optimista a pesimista se dohodnou; kritici kroků"], status="none",
+    dict(id="hemi", x=14, y=452 + D, w=412, h=70, title="Dvě hemisféry (fáze B)", lines=["optimista a pesimista se dohodnou; kritici kroků"], status="warn",
          what="Stejná zpráva jde dvěma malým modelům, které se přou.",
-         measured="Nepřímo: modely jedné rodiny chybují na stejných otázkách. Druhý názor menšího modelu s dokonalým rozhodčím přidá 7 bodů, stejně jako model, který jen hádá.",
-         next="Druhý názor brát od modelu, který chybuje jinde (jinak naučeného). Měřit cenou za správnou odpověď proti jednomu modelu dvojnásobné velikosti."),
+         measured="V malém změřeno: dva modely chybují na stejných otázkách a zprávách, i když jsou z různých rodin (u třídění oba špatně u 5 % zpráv; nezávisle by to bylo 0,8 %). "
+                  "Shoda dvou je dobrý ukazatel jistoty (96,5 % správně, když se shodnou), ale druhý model přidá nanejvýš 1,6 bodu.",
+         next="Hodnotitel má mít jinou informaci než řešitel: nástroj, výpočet, simulace, Lean, člověk. Měřit cenou za správnou odpověď proti jednomu modelu dvojnásobné velikosti."),
     dict(id="teach", x=440, y=452 + D, w=186, h=70, title="Velký model", lines=["učitel a řešitel", "výjimek"], status="warn",
          what="Poslední patro pyramidy. Dostane jen to, co si nižší patra netroufnou. Jeho odpovědi se ukládají do paměti, takže příště je vyřídí vrátný. Při tréninku jádra dává zpětnou vazbu.",
          measured="Pyramida na rutině: vrátný vyřídí 91 % požadavků, zbytek velký model; známka stejná jako u velkého modelu samotného, výpočet 7× menší. "
@@ -169,17 +178,19 @@ setups = [
          rows=[["Výpočet", "21× menší s naším nejmenším jádrem, 370× s malým čtecím modelem; pyramida přesně na známku velkého modelu 7×"], ["Paměť", "23× až 130× menší"],
                ["Úspěšnost", "90 až 97 %; velký model bez zkušenosti 73 až 80 %"], ["Trénink", "žádný trénink jádra; čtenář se učí minuty na procesoru"],
                ["Platí pro", "práci, která se opakuje. Úspora celku závisí na podílu rutiny: při 90 % asi 7×, při 97 % asi 13×."]]),
-    dict(name="2: Znalosti ve větším jádru s tabulkou", status="good", blocks=["in", "core", "table", "outp"],
-         text="Změřeno na zkouškových otázkách. Místo malého přesného modelu větší model s tabulkou vah.",
+    dict(name="2: Jádro s tabulkou vah a pamětí zkušeností", status="good", blocks=["in", "core", "table", "mem", "m2", "outp"],
+         text="Změřeno na zkouškových otázkách (znalosti) a na textu zpráv (psaní v oboru). Místo malého přesného modelu větší model s tabulkou vah; vedle něj paměť textů oboru čtená adresou.",
          steps=["Vezme se hotový model o třídu větší, než by se vešel.", "Každý řádek vah dostane tabulku 16 hodnot; chyba se přitom vyrovnává na dalších vahách.",
-                "Váhy se uloží jako 4bitové adresy. Model je 3,9× menší a ztratí 3 až 4 body.", "Protože je o třídu větší, je i tak chytřejší než malý přesný model stejné velikosti."],
-         rows=[["Paměť", f"{span} menší při stejné známce"], ["Výpočet", "žádná úspora; při stejné známce asi 1,4× víc než obyčejný model"],
+                "Váhy se uloží jako 4bitové adresy. Model je 3,9× menší a ztratí 3 až 4 body.", "Protože je o třídu větší, je i tak chytřejší než malý přesný model stejné velikosti.",
+                "Při psaní se u každého slova podívá do paměti textů oboru: adresa jsou poslední slova nebo směrový vektor. Čtení nestojí průchod modelem."],
+         rows=[["Psaní textu oboru", "6× až 7× méně paměti a 2× méně výpočtu při stejné kvalitě jako obyčejný model (Qwen 1,5 mld. s tabulkou a pamětí = obyčejný Qwen 3,1 mld.)"],
+               ["Znalosti: paměť", f"{span} menší při stejné známce; na disku po zabalení adres 3,4×"], ["Znalosti: výpočet", "žádná úspora; při stejné známce asi 1,4× víc než obyčejný model"],
                ["Příklad", "Qwen 3,1 mld. s tabulkou: 1,6 GB a 67 %. Přesný Qwen 1,5 mld.: 3,1 GB a 64 %."], ["Trénink", "není potřeba"], ["Strop dnes", "SETUP2_CEILING"]]),
     dict(name="3: Cílová stavba", status="none", blocks=[],
          text="Všechny díly dohromady jako pyramida o třech patrech. Co dnešní měření říká: adresu je třeba učit, a to buď zvlášť (vrátný, čtenář), nebo společně se sítí (skupiny vah).",
          steps=["Vrátný s pamětí případů vyřídí rutinu (změřeno).", "Jádro s tabulkou vah napíše odpověď nebo vyřeší, co vrátný nezná (tabulka změřena; aktivní skupina jen se stropem).",
                 "Fakta bere jádro z paměti ve třech vrstvách; zapisuje je zvláštní agent (návrh).", "Velký model řeší výjimky a učí: jeho odpovědi jdou do paměti, jeho zpětná vazba do tréninku jádra (zčásti změřeno)."],
-         rows=[["Paměť", "jádro: dnes 2,8×, cíl 5× s tabulkou učenou uvnitř"], ["Výpočet", "rutina 20× a víc; u znalostí strop dnešní sítě 1,6×, víc jen se sítí naučenou řídkosti"],
+         rows=[["Paměť", "jádro: dnes 2,8× u znalostí a 6× až 7× u psaní textu oboru; cíl 5× u znalostí s tabulkou učenou uvnitř"], ["Výpočet", "rutina 20× a víc; u znalostí strop dnešní sítě 1,6×, víc jen se sítí naučenou řídkosti"],
                ["Znalosti", "paměť ve třech vrstvách, zapisuje zvláštní agent"], ["Trénink", "nutný pro jádro, na grafické kartě; základ Qwen, zpětná vazba od velkých modelů"]]),
 ]
 combos = [
@@ -194,18 +205,21 @@ combos = [
     ["tabulka vah × doučení učitelem", "Qwen 0,5 mld., 8 hodnot", "COMBO_TUNE", "warn"],
     ["hloubka podle potřeby × znalostní jádro", "Qwen 1,5 mld.", "odpověď vzniká až ve 22. až 24. vrstvě z 28; dřívější zastavení ušetří nanejvýš 12 % výpočtu za 0,7 bodu", "crit"],
     ["paměť z encyklopedie jako text × jádro", "Qwen 0,5 a 1,5 mld.", "škodí: −3,9 a −4,7 bodu, výpočet 2,7× větší", "crit"],
+    ["paměť čtená směrovým vektorem × jádro", "Qwen 0,5 mld., text zpráv a encyklopedie", "pomáhá: text zpráv o 5,2 % lépe za 79 MB (600 tisíc záznamů), encyklopedie o 3,0 %; roste s počtem záznamů; adresa zkrácená z 896 na 64 čísel skoro beze ztráty", "warn"],
+    ["tabulka vah × paměť zkušeností (psaní textu oboru)", "Qwen 0,5 a 1,5 mld., text zpráv", "Qwen 1,5 mld. s tabulkou a pamětí (892 MB) píše text zpráv stejně dobře jako obyčejný Qwen 3,1 mld. (6 172 MB): 6,9× méně paměti, 2× méně výpočtu; o patro níž 5,8× a 2,1×", "good"],
     ["skupina vah × obor", "Qwen 0,5 mld.", "pevná skupina na obor: 29 % v testu, skoro hádání", "crit"],
     ["směrový vektor × výstupní vrstva", "Qwen 0,5 mld.", "desetina slovníku: správné slovo uvnitř jen v 84 %", "crit"],
+    ["dva malé modely vedle sebe × paměť případů (hemisféry v malém)", "požadavky, 77 druhů", "chybují na stejných zprávách i z různých rodin (oba špatně u 4,9 %, nezávisle by to bylo 0,8 %); shoda dvou = 96,5 % správně; druhý model přidá nanejvýš 1,6 bodu", "warn"],
     ["dva modely × rozhodčí (druhý názor)", "Qwen a SmolLM2", "modely chybují na stejných otázkách; druhý názor přidá tolik co model, který hádá", "warn"],
     ["odborná centra × hemisféry × kritici", "—", "fáze B", "none"],
 ]
 patterns = [
-    "<b>Zkušenost poráží velikost.</b> Nejmenší jádro se stovkou vyřešených případů třídí líp než 23× větší model bez nich. Platí na všech třech úlohách.",
+    "<b>Zkušenost poráží velikost, a to tolik, kolik se práce opakuje.</b> Třídění (zpráva se opakuje celá): 21× až 370×. Psaní textu oboru (opakují se obraty): 6× až 7× v paměti a 2× ve výpočtu. Text encyklopedie: 3 %. Zkouškové otázky: nic. U každé nové úlohy nejdřív změřit, kolik se v ní opakuje.",
     "<b>Adresa se musí učit.</b> Hlasování sousedů stačí u 4 tříd, u 77 ne; naučený čtenář směru přidá 20 bodů. Model učený na čtení (23 mil. vah) dělá lepší adresu než jádro 3,1 mld. "
     "Uvnitř sítě totéž: levné neučené adresy skupin vah selhaly všechny.",
     "<b>Pyramida šetří jen tam, kde většina práce končí dole.</b> Rutina: 91 % zpráv vyřídí první patro. Zkouškové otázky: 7 až 9 %. Hranice je poměr ceny malého a velkého modelu.",
     "<b>Žák může předčít učitele.</b> PATTERN_TAUGHT",
-    "<b>Modely jedné rodiny chybují na stejných otázkách.</b> Druhý názor má cenu jen od modelu, který je naučený jinak.",
+    "<b>Modely chybují na stejných otázkách, i když jsou z různých rodin.</b> Dva různé malé modely se u třídění mýlí společně u 5 % zpráv; nezávisle by to bylo 0,8 %. Druhý názor má cenu jen od hodnotitele s jinou informací: nástroj, výpočet, simulace, člověk.",
     "<b>Vložený text ruší.</b> Pasáže z encyklopedie před otázkou zhoršily oba modely. Paměť pomáhá, když je přesná, krátká a čtená adresou.",
     "<b>Jak je model naučený, dělá 3,5×.</b> SmolLM2 s 1,7 mld. vah má stejnou známku jako Qwen s 0,5 mld. Trénink je páka stejně velká jako všechny úpravy znalostního jádra dohromady.",
     "<b>Větší síť s hrubou tabulkou poráží menší přesnou.</b> Platí na starých i současných modelech, při stejné paměti. Tři hodnoty naučené od začátku vycházejí na megabajty stejně jako 16 hodnot nasazených dodatečně.",
@@ -219,8 +233,8 @@ patterns = [
 best = max(float(e_news[MINI, "memory short 64", "10000"]["times_cheaper"]), float(e_requests[MINI, "reader", "10000"]["times_cheaper"]))
 data = dict(stamp="Stav k 1. 1. 2027. Měřeno na 4 procesorových jádrech bez grafické karty. Známka = podíl správných odpovědí v testu 1 140 otázek z 57 oborů. Třídění: 1 000 zkušebních zpráv na úlohu.",
             verdict="VERDICT", tiles=[["21× až 370×", "méně výpočtu při rutinním třídění než velký model, při stejné nebo lepší úspěšnosti (vrátný s pamětí případů)"],
+                                      ["6× až 7×", "méně paměti a 2× méně výpočtu při stejné kvalitě psaní textu oboru (tabulka vah + paměť zkušeností)"],
                                       [f"{num(m15)}×", "méně paměti při stejné známce ze znalostí (tabulka vah, model 1,5 mld. vah)"],
-                                      ["1,6×", "strop úspory výpočtu u znalostí (polovina neuronů s dokonalým výběrem); skutečná úspora zatím žádná"],
                                       ["7 až 9 %", "zkouškových otázek zvládne malý model jistě; na těžkých otázkách pyramida nešetří"]],
             chartNote="Číslo u oranžového bodu je počet hodnot v tabulce u modelu 0,5 mld. Šedý kroužek je běžná 4bitová mřížka pro srovnání.", points=points, routine=routine, blocks=blocks, arrows=arrows, setups=setups, combos=combos, fields=fields, cs=CS, patterns=patterns)
 text = json.dumps(data, ensure_ascii=False)

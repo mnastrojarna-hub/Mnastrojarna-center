@@ -1,0 +1,9 @@
+model,text,address,records,store_megabytes,search_madds_vs_model,items,bpb,bpb_with_store,change_pct,ci95_pct,note,seconds
+Qwen/Qwen2.5-0.5B,news,last tokens,600039,14.5,0.0,400,1.0786,1.0359,-3.96,0.65,weight of model by known context 1.00 0.98 0.90 0.90 0.80,364
+Qwen/Qwen2.5-0.5B,news,direction vector,150009,269.3,0.272,400,1.0786,1.0456,-3.06,0.46,"T factor 0.3, weight of store by nearness 0.30 0.10 0.05 0.05, right word among the neighbours 50.9 %",399
+Qwen/Qwen2.5-0.5B,news,direction vector,600039,1077.1,1.088,400,1.0786,1.0124,-6.13,0.95,"T factor 0.3, weight of store by nearness 0.50 0.20 0.10 0.05, right word among the neighbours 58.1 %",523
+Qwen/Qwen2.5-0.5B,news,short vector 64,600039,78.6,0.078,400,1.0786,1.0228,-5.18,0.87,"T factor 0.3, weight of store by nearness 0.45 0.15 0.05 0.05, right word among the neighbours 54.8 %",573
+Qwen/Qwen2.5-0.5B,encyclopedia,last tokens,600041,14.1,0.0,60,1.0427,1.0082,-3.31,0.57,weight of model by known context 1.00 1.00 0.98 0.95 0.88,428
+Qwen/Qwen2.5-0.5B,encyclopedia,direction vector,150010,269.3,0.272,60,1.0427,1.0185,-2.32,0.51,"T factor 0.3, weight of store by nearness 0.20 0.05 0.05 0.00, right word among the neighbours 47.3 %",447
+Qwen/Qwen2.5-0.5B,encyclopedia,direction vector,600041,1077.1,1.088,60,1.0427,1.0104,-3.09,0.63,"T factor 0.3, weight of store by nearness 0.20 0.10 0.00 0.05, right word among the neighbours 52.3 %",511
+Qwen/Qwen2.5-0.5B,encyclopedia,short vector 64,600041,78.6,0.078,60,1.0427,1.0112,-3.02,0.58,"T factor 0.3, weight of store by nearness 0.15 0.05 0.05 0.05, right word among the neighbours 48.8 %",538
