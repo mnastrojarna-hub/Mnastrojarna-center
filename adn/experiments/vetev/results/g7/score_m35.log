@@ -19,3 +19,7 @@ Do you wish to run the custom code? [y/N] [transformers] You are using a model o
 18:26:54 commonsense_qa train 8741 questions | right per exit [37.3, 43.1, 43.6] | words per second 15780 | e.g. ["Why does a person find a routine odd when things go astray?", "even", "habitual"]
 18:27:01 commonsense_qa dev 1000 questions | right per exit [39.0, 43.8, 43.5] | words per second 15813 | e.g. ["What can someone do to end relaxing?", "stress", "invigorating"]
 18:27:11 commonsense_qa test 1221 questions | right per exit [36.0, 43.5, 44.7] | words per second 15829 | e.g. ["A revolving door is convenient for two direction travel, but", "bank", "bank"]
+18:28:15 qasc train 7134 questions | right per exit [25.3, 29.2, 30.3] | words per second 15429 | e.g. ["what happens in response to change in environment?", "antimatter", "lifeforms change their pattern"]
+18:28:24 qasc dev 1000 questions | right per exit [26.5, 31.5, 32.5] | words per second 15522 | e.g. ["What does Lake Tahoe originate from?", "An ocean", "A mountain stream"]
+18:28:33 qasc test 926 questions | right per exit [36.7, 43.6, 47.7] | words per second 15419 | e.g. ["Climate is generally described in terms of what?", "Global warming", "local weather conditions"]
+18:28:44 running text: words {'train': 60000, 'dev': 20000, 'test': 60000} | first guess right per exit (test) [43.4, 46.3, 46.9]
