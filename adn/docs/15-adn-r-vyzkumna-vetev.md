@@ -354,6 +354,15 @@ Co z toho plyne:
 - **Jistota bez stropu brání opravě.** Po změně světa zůstává 10 % mylných záznamů mezi „nejspíš pravda“ i po
   třech kolech, protože nastřádanou jistotu pár verdiktů nepřebije. Se stropem 97 % klesne na 2,7 %.
 
+Co z toho je známé a co nové (rešerše 1. 1. 2027 odpoledne, po těchto bězích): že se jazykové modely jako
+hodnotitelé pletou na stejných otázkách a shoda pak přeceňuje jistotu, je změřeno na skutečných modelech
+([Nine Judges, Two Effective Votes](https://arxiv.org/abs/2605.29800): devět hodnotitelů dá informaci asi jako
+dva nezávislí; [Agreement Overstates Evidence](https://arxiv.org/abs/2609.22512)). Paměť, jejíž záznamy nesou
+pravděpodobnost měněnou dalšími pozorováními, také existuje ([Belief Memory](https://arxiv.org/abs/2605.05583),
+[MemGuard](https://arxiv.org/abs/2608.21867)). Obojí přebíráme jako fakt. Naše měření k tomu přidává jen to, co
+se stane uvnitř paměti s vrstvami, kterou čte síť učená s ní: kolik mylných záznamů se dostane mezi „nejspíš
+pravda“ a že paměť roste z dodaných oprav, ne z verdiktů.
+
 Další krok (zapsáno před během): místo předpokladu, že se hodnotitelé pletou nezávisle, si systém jejich
 spolehlivost **změří** na kontrolních otázkách, u kterých zná odpověď ze zamčených záznamů. Postup je známý
 z hromadného hodnocení (kontrolní otázky se známou odpovědí, [Dawid a Skene 1979](https://doi.org/10.2307/2346806));
