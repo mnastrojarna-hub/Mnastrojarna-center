@@ -33,7 +33,7 @@ export const heatWhy = (w: HeatWhy): string =>
 export const noThermText = (name: string): string => tr("teplo: pro materiál „{0}“ program nezná vodivost nebo měrné teplo – zadejte lambda= (W/mK) a c= (J/kgK), u neznámého materiálu i hustotu dílu", name);
 export const noMechText = (name: string): string => tr("teplo: pro materiál „{0}“ program nemá modul pružnosti – roztažení a napětí nejde spočítat", name);
 
-export type Judged = Verdict & { strength: Strength | null };
+export type Judged = Verdict & { strength: Strength | null; /** proč číslo neplatí najisto: `mesh` síť, `stress` napětí na síti, `warm` vlastnosti nad mezí */ doubts: string[] };
 /** kdy křivka projde mezí: směr nahoru (překročí), nebo dolů (vychladne pod ni) */
 function crossing(c: { t: number[]; max: number[] }, limit: number, up: boolean): number | null {
   for (let i = 1; i < c.t.length; i++) {
@@ -46,6 +46,7 @@ const EMPTY: StrengthCmd = { fixed: [], slide: [], force: [], pressure: [], mome
 
 export function judge(r: HeatOut, cmd: HeatCmd, th: Therm, mech: Mech | null): Judged {
   const q: { state: "ok" | "bad" | "warn"; text: string }[] = [];
+  const doubts: string[] = [];
   const top = Math.max(r.max.v, ...(r.curve?.max ?? []));
   if (cmd.limit !== undefined) {
     const L = cmd.limit;
@@ -70,12 +71,19 @@ export function judge(r: HeatOut, cmd: HeatCmd, th: Therm, mech: Mech | null): J
     else if (s === undefined) q.push({ state: "warn", text: tr("napětí {0} MPa nejde posoudit – pro {1} není známá mez kluzu ani pevnost", vm, mech.name) });
     else if (s < 1) q.push({ state: "bad", text: tr("napětí {0} MPa díl nevydrží, bezpečnost je {1} – {2}", vm, n(s, 2), at(mech.brittle ? r.stat.s1 : r.stat.vm)) });
     else q.push({ state: "ok", text: tr("napětí {0} MPa díl vydrží, bezpečnost je {1}", vm, n(s, 2)) });
-    if (strength && r.stat.vm.v >= 0.5 && unsettled(like, strength)) q.push({ state: "warn", text: tr("špička napětí není ustálená (ostrý roh nebo hrubá síť), číslo je jen orientační") });
+    if (strength && r.stat.vm.v >= 0.5 && unsettled(like, strength)) {
+      doubts.push("stress");
+      q.push({ state: "warn", text: tr("špička napětí není ustálená (ostrý roh nebo hrubá síť), číslo je jen orientační") });
+    }
   }
   const spread = (k: number) => r.runs[k].max - r.runs[k].min;
-  if (r.runs.length > 1 && Math.abs(r.runs[1].max - r.runs[0].max) > 0.03 * Math.max(1, spread(1))) q.push({ state: "warn", text: tr("nejvyšší teplota se se zjemněním sítě ještě mění o {0} °C", n3(Math.abs(r.runs[1].max - r.runs[0].max))) });
+  if (r.runs.length > 1 && Math.abs(r.runs[1].max - r.runs[0].max) > 0.03 * Math.max(1, spread(1))) {
+    doubts.push("mesh");
+    q.push({ state: "warn", text: tr("nejvyšší teplota se se zjemněním sítě ještě mění o {0} °C", n3(Math.abs(r.runs[1].max - r.runs[0].max))) });
+  }
+  if (top > th.warm) doubts.push("warm");
   if (top > th.warm) q.push({ state: "warn", text: th.soft ? tr("při {0} plast měkne a teče – hodnoty pro 20 °C neplatí, ověřte nejvyšší teplotu použití v listu materiálu", deg(top)) : tr("při {0} už se vodivost a pevnost materiálu liší od hodnot pro 20 °C, se kterými se počítá", deg(top)) });
-  return { ...verdictOf(q), strength };
+  return { ...verdictOf(q), strength, doubts };
 }
 
 export const kindText = (c: HeatCmd["bounds"][number]): string =>
@@ -109,6 +117,7 @@ export function heatKv(r: HeatOut, cmd: HeatCmd, th: Therm, v: Judged): string {
     ["mesh.h", num(last?.h, 2, "mm")],
     ["mesh.nodes", last?.nodes],
     ["trend", r.runs.length > 1 ? num(r.runs[1].max - r.runs[0].max, 3, "C") : undefined],
+    ["doubts", v.doubts.join(",")],
     ["verdict", v.state],
   ]);
 }

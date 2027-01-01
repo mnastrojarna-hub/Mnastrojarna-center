@@ -128,6 +128,7 @@ cad-w28-razitko
 cad-w28-potrubi
 cad-w28-teplo
 cad-w28-tunel
+cad-w28-soubeh
 cad-w28-kanaly
 cad-w28-hydraulika
 cad-w28-pneumatika
@@ -139,8 +140,10 @@ cad-w28-stroje
 cad-w28-tisk
 cad-w28-elektronika
 cad-w28-drak
+cad-w28-motor-v-letadle
 cad-w28-soucinitele
 cad-w28-zatizeni
 cad-soft-pick
 cad-w28-klikani
 cad-w28-pneudily
+cad-w28-protokol

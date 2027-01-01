@@ -33,6 +33,10 @@ export function judge(r: Report): Verdict {
   const c: { state: "ok" | "bad" | "warn"; text: string }[] = [];
   if (r.w.bad.length) c.push({ state: "bad", text: tr("neplatné nebo nezměřené díly: {0}", r.w.bad.join(", ")) });
   else c.push({ state: "ok", text: tr("platných a změřených dílů {0} z {0}", r.w.parts.length) });
+  if (r.w.loose?.length) {
+    const kinds = [...new Set(r.w.loose)];
+    c.push({ state: "warn", text: tr("platnost tvaru jádro nekontrolovalo u {0} kusů s velmi mnoha plochami (různých dílů {1}): {2}", r.w.loose.length, kinds.length, `${kinds.slice(0, 4).join(", ")}${kinds.length > 4 ? " …" : ""}`) });
+  }
   if (r.clash) {
     if (r.clash.real) c.push({ state: "bad", text: tr("průniků dílů: {0}", r.clash.real) });
     else if (r.clash.open) c.push({ state: "warn", text: tr("{0} dvojic dílů se nepodařilo porovnat", r.clash.open) });
@@ -53,6 +57,7 @@ export function airframeKv(r: Report): string {
   return kv([
     ["parts", w.parts.length],
     ["invalid", w.bad.length],
+    ["unchecked", w.loose?.length],
     ["clash", r.clash ? r.clash.real : undefined],
     ["mass", num(w.total, 1, "kg")],
     ["mass.model", num(w.model, 1, "kg")],
@@ -75,8 +80,12 @@ export const weightRows = (w: Weight): string[][] => w.rows.map((r) => [r.group,
 export const airframeLimits = (): string =>
   tr("Hmotnost „z modelu“ je objem skutečných dutých těles krát hustota. Stěna zastupuje potah i s výztuhami, žebry a nosníky, proto se zadává silnější než samotný plech; spoje, nátěr a vybavení v ní nejsou a zadávají se jako hmoty. Je to vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.");
 
-export const outfitLimits = (): string =>
-  tr("Motory, soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost motoru je zadaná a na díly rozdělená odhadem, hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku.");
+/** motory vložené z podrobné sestavy zjednodušené nejsou */
+const realEngines = (c: Craft | undefined): boolean => !!c && c.pods.some((p) => p.asm) && !c.pods.some((p) => p.engine > 0 && !p.asm);
+export const outfitLimits = (c?: Craft): string =>
+  realEngines(c)
+    ? tr("Soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, závěsy motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku. Tah a spotřeba v letu jsou z oběhu zadaného u motorů, ne z podrobné sestavy.")
+    : tr("Motory, soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost motoru je zadaná a na díly rozdělená odhadem, hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku.");
 
 export function airframeLines(r: Report): string[] {
   const { w } = r;
@@ -93,7 +102,7 @@ export function airframeLines(r: Report): string[] {
   out.push(tr("Momenty setrvačnosti k těžišti (x dozadu, y doprava, z nahoru): Ixx {0}, Iyy {1}, Izz {2} kg·m²; deviační Pxz {3} kg·m²", ...[w.I[0], w.I[1], w.I[2], w.I[4]].map((v) => nf(v, digits(w)))));
   if (b.nose !== undefined) out.push(tr("Na zemi nese příďový podvozek {0} % hmotnosti", nf(b.nose, 1)));
   out.push(...(r.notes ?? []));
-  if (r.craft && (r.craft.systems || r.craft.engines || r.craft.cabin)) out.push(outfitLimits());
+  if (r.craft && (r.craft.systems || r.craft.engines || r.craft.cabin)) out.push(outfitLimits(r.craft));
   out.push(airframeLimits());
   return out;
 }

@@ -115,5 +115,7 @@ export function runCockpit(c: CockpitCmd, o: { ms?: number } = {}): CockpitDone 
   ];
   return { says: [{ kv: head, lines }, ...at.map((r) => ({ kv: readingKv(r), lines: said(r) }))], verdict, log, error, at, run, picture: () => panelSvg(at.at(-1) ?? readingsAt(tape, run.t, opts), x, { title: log.plane }) };
 }
+/** řádek pro protokol ověření: celý let a první přístroje, když jsou */
+export const cockpitProof = (says: CockpitDone["says"]): string => says.slice(0, 2).map((q) => q.kv).join(" ");
 const ctxBound = (c: CockpitCmd): { vmax?: number } => ((v) => (v === undefined ? {} : { vmax: v }))(c.bounds.find((b) => b.key === "cas")?.max);
 export const limits = (): string => tr("Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motoru zná výpočet jen u motoru zadaného strojem.");

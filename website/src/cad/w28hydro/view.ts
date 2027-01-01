@@ -2,6 +2,7 @@
 import { tr, type CadLang } from "../i18n";
 import { watched } from "../w28hlaseni/quiet";
 import { stepRows } from "../w28pneu/text";
+import { proofsOf } from "../w28protokol/proof";
 import type { PneuView } from "../w28pneu/view";
 import { runApart } from "../w28tunel/request";
 import { accLimits } from "./accu";
@@ -16,7 +17,7 @@ export type HydroReq = { cmd: HydroCmd; lang: CadLang; width: number };
 
 export function viewHydro(cmd: HydroCmd, width: number): PneuView {
   const d = runHydro(cmd);
-  const base = { verdict: d.verdict, chart: d.chart?.({ width, height: cmd.k === "acc" || cmd.k === "surge" ? 230 : 170 }), head: [] as string[], facts: [] as string[] };
+  const base = { verdict: d.verdict, proof: proofsOf("hydro", d.kv), chart: d.chart?.({ width, height: cmd.k === "acc" || cmd.k === "surge" ? 230 : 170 }), head: [] as string[], facts: [] as string[] };
   if (d.ram) {
     const r = d.ram.r;
     return { ...base, head: [tr("Výsledek"), ...r.runs.map((q) => (q.way === "out" ? tr("Vysouvání") : tr("Zasouvání")))], rows: ramRows(r), facts: ramFacts(r), notes: [...r.notes, ramLimits()], time: r.runs[0].time };

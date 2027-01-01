@@ -100,3 +100,9 @@ rameno díry je „length“ nebo „height“	the hole leg is “length” or �
 díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	hole {0} runs into the bend or off the leg (the flat part starts {1} from the outer corner)
 díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	hole {0} in the vertical leg: only a through hole with positions – send anything else in the script field
 soubor ani složku přes vzdálené připojení číst nejde – pošli script (příkazy MCADu, které model postaví), nebo ať uživatel soubor otevře na webu MCADu	files and folders cannot be read over the remote connection – send script (MCAD commands that build the model), or let the user open the file on the MCAD website
+vzory zápisu: {0}	working examples: {0}
+v poli commands není příkaz, který {0} počítá	commands has no command that {0} computes
+výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)	the calculation needs a part: send script (commands that build it) or code (link of an earlier model)
+Proudění a pevnost najednou	Flow and strength together
+průhyb zpětně nemění proudění	deflection does not change the flow back
+proudění v mezích sítě a napětí ustálené na dvou sítích	flow within the mesh limits and stress settled on two meshes

@@ -25,6 +25,8 @@ Místní server `npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mc
 
 `export_manufacturing_package` celý úkol · `create_3d_cad_model` · `create_manufacturing_drawing` · `create_assembly` · `inspect_step_file` (jen místně) · `check_interferences` · `simulate_mechanism` · `repair_drawing`
 
+Výpočty a normálie přes vzdálený server (řádky příkazů v poli `commands`, místně nástroj `run`): `analyze_strength_and_heat` · `simulate_flow` · `simulate_hydraulics_pneumatics` · `simulate_circuit` · `simulate_control_system` · `analyze_rotating_machine` · `simulate_aircraft` · `check_3d_print` · `insert_standard_part`
+
 ## 3. Máš jen HTTP
 
 ```sh

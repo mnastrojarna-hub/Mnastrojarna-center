@@ -14,8 +14,9 @@ import type { V3 } from "@/cad/w28pevnost/mesh";
 import { freeSpin, hasLoads, type StrengthCmd } from "@/cad/w28pevnost/parse";
 import { BANDS, linearColors, probeOf, showScale, strengthMesh } from "@/cad/w28pevnost/picture";
 import { strengthReq } from "@/cad/w28pevnost/request";
-import { noMechText, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
+import { noMechText, strengthKv, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
 import type { CompareView } from "./compare-dialog";
+import { ProofOf } from "./sim-verdict";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { Btn, FloatPanel, Toggle } from "./ui";
@@ -189,6 +190,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
               </p>
             )}
             {v && unsettled(res.r, v) && <p className="mt-1 text-[12px] text-[#8a5300]">{tr("Špička napětí není ustálená: ostrý vnitřní roh zaoblete podle skutečného dílu.")}</p>}
+            <ProofOf kind="strength" kv={strengthKv(res.r, mech, res.cmd, v)} />
             {res.r.map && (
               <>
                 <Toggle label={tr("Barevná mapa v modelu")} checked={show} onChange={setShow} />

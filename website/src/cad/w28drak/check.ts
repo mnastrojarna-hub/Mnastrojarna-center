@@ -26,9 +26,10 @@ export function checkCraft(c: Craft): void {
     if (reach > 0 && reach + f.skin / spanOf(f) > first.s1 / spanOf(f)) bad(need < 0.9 ? tr("{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu", n, (reach * 100).toFixed(0), Math.ceil(need * 100)) : tr("{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu", n));
   }
   if (c.engines) {
-    const on = c.pods.filter((p) => p.engine > 0);
+    const on = c.pods.filter((p) => p.engine > 0 || p.asm);
     if (!on.length) bad(tr("motory nemají gondolu; přidej: gondola \"M\" v 20 m 9,6 m -3,5 m průměr 3,7 m délka 5,6 m motor 7,5 t"));
-    for (const p of on) if (podFlow(p) < c.engines.flow) bad(tr("dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m", p.id, Math.floor(podFlow(p)), c.engines.flow, (Math.ceil((p.d / 100) * Math.sqrt(c.engines.flow / podFlow(p))) / 10).toFixed(1)));
+    // sestava motoru se změří až při stavbě
+    for (const p of on) if ((!p.asm || p.real) && podFlow(p) < c.engines.flow) bad(tr("dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m", p.id, Math.floor(podFlow(p)), c.engines.flow, (Math.ceil((p.d / 100) * Math.sqrt(c.engines.flow / podFlow(p))) / 10).toFixed(1)));
   }
   for (const f of c.surfs) {
     if (!f.box) continue;

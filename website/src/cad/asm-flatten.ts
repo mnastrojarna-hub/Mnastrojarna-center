@@ -20,6 +20,8 @@ export type Leaf = {
   /** cesta názvů (pro strom) */
   path: string[];
   hidden: boolean;
+  /** skupina komponenty nejvyšší úrovně (celek, do kterého díl patří) */
+  group?: string;
   /** pružina v kroku pohybové studie: síť drátu v aktuální délce (cad/spring-coil-mesh.ts) místo sítě dílu, `key` pro zobrazení */
   coil?: { key: string; mesh: MeshData };
 };
@@ -46,7 +48,7 @@ export function flattenLeaves(doc: CadDoc, o: { springMesh?: boolean } = {}): Le
 }
 function flattenComps(top: AsmComponent[], seen: KeyMemo, o: { springMesh?: boolean } = {}): Leaf[] {
   const out: Leaf[] = [];
-  const walk = (comps: AsmComponent[], parent: number[], prefix: string, top: string | null, names: string[], hidden: boolean) => {
+  const walk = (comps: AsmComponent[], parent: number[], prefix: string, top: string | null, names: string[], hidden: boolean, group?: string) => {
     for (const c0 of comps) {
       // přehrávání studie: síť drátu v aktuální délce (stoupání se mění, drát zůstává kulatý); jen trubka / válec se protáhne po ose
       const coil = o.springMesh && c0.source.kind === "part" && c0.spring ? springCoilView(c0, sourceKey(c0.source, 0, seen)) : null;
@@ -56,8 +58,9 @@ function flattenComps(top: AsmComponent[], seen: KeyMemo, o: { springMesh?: bool
       const id = prefix ? `${prefix}/${c.id}` : c.id;
       const topId = top ?? c.id;
       const h = hidden || !!c.hidden;
-      if (c.source.kind === "asm") walk(c.source.doc.components ?? [], m, id, topId, [...names, c.name], h);
-      else out.push({ id, topId, comp: c, key: sourceKey(c.source, 0, seen), matrix: m, path: [...names, c.name], hidden: h, ...(coil ? { coil: { key: coil.key, mesh: coil.mesh } } : {}) });
+      const g = top === null ? c.group : group;
+      if (c.source.kind === "asm") walk(c.source.doc.components ?? [], m, id, topId, [...names, c.name], h, g);
+      else out.push({ id, topId, comp: c, key: sourceKey(c.source, 0, seen), matrix: m, path: [...names, c.name], hidden: h, ...(g ? { group: g } : {}), ...(coil ? { coil: { key: coil.key, mesh: coil.mesh } } : {}) });
     }
   };
   walk(top, IDENT, "", null, [], false);

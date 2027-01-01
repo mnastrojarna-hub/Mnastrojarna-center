@@ -8,7 +8,7 @@ import { fold } from "../w28potrubi/units";
 import { capAt, rootOf, sparsOf } from "../w28drak/box";
 import { aeroTable, defaults, isa } from "../w28drak/aero";
 import { nameOf, planform, spanOf, type Craft, type Surf, type V3 } from "../w28drak/craft";
-import { buildCraft, groupName } from "../w28drak/solids";
+import { groupOf } from "../w28drak/solids";
 import type { Weight } from "../w28drak/weigh";
 import { isFuel } from "../w28let/craft";
 import { fatigueOf, type SurfaceKind } from "../w28pevnost/fatigue";
@@ -31,7 +31,7 @@ export type LoadSet = {
 export const loadDefaults = (): LoadSet => ({ h: 0, clMax: 1.4, eta: 0.8, given: {}, notch: 3, surface: "machined" });
 
 /** změřený drak: celek a hmoty dílů (těžiště v m) */
-export type Weighed = Pick<Weight, "total" | "cog" | "bad"> & { parts: { id: string; name: string; kg: number; given: boolean; at: V3 }[] };
+export type Weighed = Pick<Weight, "total" | "cog" | "bad"> & { parts: { id: string; name: string; group: string; kg: number; given: boolean; at: V3 }[] };
 export type CaseId = string;
 export type Case = { id: CaseId; kind: "man" | "gust" | "land"; art: string; V: number; n: number; /** podíl hmot: 1 = plné palivo */ fuel: boolean; m: number; U?: number; stall?: boolean; gear?: { /** N na nohu */ F: number; sink: number; stroke: number; /** násobek od podvozku */ n: number } };
 export type Stress = { /** nejvyšší tah a tlak v podélném směru */ st: number; sc: number; tau: number; vm: number; /** kritické napětí zvlnění potahu a stojiny */ buckle: number; webBuckle: number; /** rezervy: kluz při početním, pevnost při 1,5násobku, zvlnění */ re: number; rm: number; rb: number };
@@ -41,20 +41,20 @@ export type WingLoads = { craft: Craft; wing: Surf; set: LoadSet; rule: Rule; en
 
 /** hmoty na pravém křídle z modelu: co má těžiště vně trupu */
 export function wingMasses(c: Craft, f: Surf, w: Weighed, fuel = true): WingMass[] {
-  const groups = new Map(buildCraft(c).components!.map((q) => [q.id, q.group]));
+  const groups = new Map([...new Set(w.parts.map((p) => p.group))].map((g) => [g, groupOf(g)]));
   const root = (f.at[1] + rootOf(c, f)) / 1000;
   const end = (f.at[1] + spanOf(f)) / 1000;
   const tank = new Set(c.masses.filter((q) => isFuel(q.id)).map((q) => fold(nameOf(q.id))));
   const out: WingMass[] = [];
   for (const p of w.parts) {
     if (!(p.at[1] > root)) continue;
-    const g = groups.get(p.id);
-    if (g === groupName("tail") || g === groupName("body")) continue;
+    const g = groups.get(p.group);
+    if (g === "tail" || g === "body") continue;
     const full = tank.has(fold(p.name.replace(/ \(\d+\)$/, "")));
     if (full && !fuel) continue;
     // palivo je v nádrži kolem svého těžiště, ne v jednom bodě
     const half = Math.min(p.at[1] - root, 0.95 * end - p.at[1]);
-    out.push({ name: p.name, kg: p.kg, at: p.at, ...(g === groupName("wing") ? { chord: true } : full && half > 0.1 ? { y: [p.at[1] - half, p.at[1] + half] as [number, number] } : {}) });
+    out.push({ name: p.name, kg: p.kg, at: p.at, ...(g === "wing" ? { chord: true } : full && half > 0.1 ? { y: [p.at[1] - half, p.at[1] + half] as [number, number] } : {}) });
   }
   return out;
 }

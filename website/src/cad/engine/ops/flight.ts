@@ -6,7 +6,7 @@ import { resolveFlight, type Drawn } from "../../w28let/craft";
 import { FlightError } from "../../w28let/plane";
 import { runFlight } from "../../w28let/run";
 import { craftJob } from "../../w28kabina/craft";
-import { runCockpit } from "../../w28kabina/run";
+import { cockpitProof, runCockpit } from "../../w28kabina/run";
 import { ensureLeaves } from "../asm-status";
 import { runOf } from "../run-doc";
 import { attach, picture, tell } from "./pneu";
@@ -43,7 +43,7 @@ export const cockpitOp: OpHandler<"cockpit"> = async (op, ctx) => {
   }
   const r = runCockpit(cmd, { ms: 300_000 });
   const [head, ...at] = r.says;
-  await tell(ctx, { ...head, verdict: r.verdict, chart: r.picture }, "flight", null);
+  await tell(ctx, { ...head, verdict: r.verdict, chart: r.picture }, "flight", null, { kind: "cockpit", kv: cockpitProof(r.says) });
   for (const q of at) sayKv(ctx, q.kv, ...q.lines);
   if (op.cmd.chart) await picture(ctx, { title: tr("Přístrojová deska"), file: tr("kabina") }, r.picture());
   if (op.cmd.record) await attach(ctx, { title: tr("Záznam letu"), file: tr("let_záznam") }, "json", "application/json", JSON.stringify(r.log));
