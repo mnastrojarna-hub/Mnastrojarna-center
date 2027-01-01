@@ -2,6 +2,7 @@
 """Controls a rented machine with a graphics card at Runpod through its public interface (REST API v2).
 
     python adn/gpu/deploy.py check                 the balance and the cards on offer with their prices
+    python adn/gpu/deploy.py fleet                            every machine on the account, of any series (reads only)
     python adn/gpu/deploy.py up [hours=20] [cap=0.95] [card=...] [cloud=...]
                                                    creates the machine and starts the series G1 in it
     python adn/gpu/deploy.py status                where the series is and what the machine costs
@@ -40,6 +41,8 @@ PLAN["g1c3t"] = PLAN["g1c3m"] = PLAN["g1c7t"] = PLAN["g1c7m"] = PLAN["g1"]
 # g1bf the world of facts (run2.sh reads which part it is from the name of its results folder)
 PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
 PLAN["g4a"] = PLAN["g4b"] = PLAN["g4"]          # the fourth series on two machines: one stream of questions each (run4.sh reads it the same way)
+# g7: the pyramid learned in one network (a nested family of public models and a small learned head); only the heads are trained
+PLAN["g7"] = (["adn/gpu/run7.sh", "adn/gpu/g7.py", "adn/gpu/g1.py"], "g7_*.json g7*.csv *.log")
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
@@ -288,7 +291,7 @@ def ready(pod, wait=1500):
         if time.time() - began > wait: return f"still {p['status']} after {int(time.time() - began)} s"
         time.sleep(1 if os.environ.get("G1_FAST") else 20)
     print(f"running after {int(time.time() - began)} s")
-    for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
+    for attempt in range(40):       # the container may still be starting (409); a machine that never takes commands is given up after about 10 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
         if status == 200 and "ready" in (r.get("stdout") or ""):
             run(pod, ASK_CARD, must=False); seen = ""
@@ -408,7 +411,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data")) and f.endswith(".json")) else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g7_")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)
@@ -423,7 +426,17 @@ def check(args):
     if [m for m in missing if m != "read the catalogue of cards"]: raise SystemExit("the key lacks rights that the series needs")
 
 
+def fleet(args):
+    """Reads only: every machine on the account that is not deleted, whatever series it belongs to, and what they cost together.
+    (The account may hold 8 cards at once; a machine that no series knows about would show here.)"""
+    live = [p for p in (call("GET", "/pods")[1] or {}).get("pods", []) if p.get("status") != "TERMINATED"]
+    for p in sorted(live, key=lambda p: str(p.get("name"))):
+        print(f"{str(p.get('name')):12s} {p.get('id')}  {p.get('status')}  {p.get('cost')} USD/h")
+    running = [p for p in live if p.get("status") == "RUNNING"]
+    print(f"machines: {len(live)}, running: {len(running)}, together {sum(p.get('cost') or 0 for p in running):.2f} USD/h; balance {balance():.2f} USD")
+
+
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
+    commands = dict(fleet=fleet, check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
