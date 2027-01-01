@@ -143,7 +143,7 @@ export default {
     when: "Will the wing carry the limit loads, where is it stressed most and how far does the tip bend?",
     steps: ["Open an airframe with spars built in the Airframe window.", "Enter design speeds and material.", "Click Compute loads, then create the spar part for the strength check."],
     cmd: 'airload VC 160 m/s VD 200 m/s material "EN AW-7075-T6"',
-    note: "Gusts are quasi-static and the fatigue life is an estimate; this is a calculation, not an approval.",
+    note: "Gusts are quasi-static and fatigue is not verified; this is a calculation, not an approval.",
   },
   aero: {
     what: "Computes lift, drag, moments and derivatives of the whole aircraft, control effectiveness and the neutral point.",

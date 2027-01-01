@@ -10,8 +10,8 @@ import { alleviation, envelope, G, gearForce, gustSpeed, manoeuvre, touchdown } 
 import { parseLoadLine } from "./parse";
 import { sparCut } from "./spar";
 import weight from "./sample-weight.json";
-import { caseRows, loadCsv, loadJudge, loadLines, loadSvg } from "./text";
-import { bentShape, lifeOf, sectionsOf, wingLoads, wingMasses, type Weighed, type WingLoads } from "./wing";
+import { caseRows, loadCsv, loadJudge, loadKv, loadLines, loadSvg } from "./text";
+import { bentShape, lifeOf, sectionsOf, TWIST, TWIST_FLIGHTS, wingLoads, wingMasses, type Weighed, type WingLoads } from "./wing";
 
 const W = weight as unknown as Weighed;
 const near = (a: number, b: number, tol: number) => expect(Math.abs(a / b - 1), `${a} × ${b}`).toBeLessThan(tol);
@@ -130,10 +130,12 @@ describe("křídlo jako nosník", { timeout: 300_000 }, () => {
     expect(loadJudge(r)).toMatchObject({ state: "ok" });
     expect(r.worst.rf).toBeGreaterThan(1);
     expect(caseRows(r)).toHaveLength(r.cases.length);
-    expect(loadLines({ r }).join("\n")).toMatch(/spektrum je zapsané po paměti/);
+    expect(loadLines({ r }).join("\n")).toMatch(/velikosti stupňů kromě největšího ověřené nejsou/);
     expect(loadCsv(r).split("\n").length).toBe(r.cases.length * r.axis.length + 3);
     expect(loadSvg(r)).not.toMatch(/NaN|Infinity|<style/);
-    const bare = await wingLoads(parseCraft("ukázka"), W, parseLoadLine("zatížení VC 160 m/s VD 200 m/s")!.set);
+    const plain = parseCraft("ukázka");
+    plain.surfs.forEach((f) => delete f.box);
+    const bare = await wingLoads(plain, W, parseLoadLine("zatížení VC 160 m/s VD 200 m/s")!.set);
     expect(loadJudge(bare)).toMatchObject({ state: expect.stringMatching(/warn|bad/) });
     expect(bare.why.join(" ")).toMatch(/nemá zadané nosníky/);
     expect(() => sparCut(bare)).toThrow(/nosníky/);
@@ -163,6 +165,14 @@ describe("křídlo jako nosník", { timeout: 300_000 }, () => {
     const a = lifeOf(r.mech, 70, -20, 3, "machined", 18)!;
     const b = lifeOf(r.mech, 90, -20, 3, "machined", 18)!;
     const k = lifeOf(r.mech, 70, -20, 4, "machined", 18)!;
+    // veřejná tabulka: cyklů v bloku a letů podle typů
+    expect(TWIST.reduce((v, [, n]) => v + n, 0)).toBe(398_665);
+    expect([1, 1, 3, 9, 24, 60, 181, 420, 1090, 2211].reduce((v, n) => v + n, 0)).toBe(TWIST_FLIGHTS);
+    // počet letů se uživateli neukazuje jako výsledek
+    const txt = loadLines({ r }).join("\n");
+    expect(txt).toMatch(/Únava NEOVĚŘENO/);
+    expect(txt).not.toMatch(/odhad [\d\s\u00a0]+letů/);
+    expect(loadKv({ r })).toMatch(/life=unverified/);
     expect(b.flights).toBeLessThan(a.flights);
     expect(k.flights).toBeLessThan(a.flights);
     expect(a.gag).toBeGreaterThan(0.3);

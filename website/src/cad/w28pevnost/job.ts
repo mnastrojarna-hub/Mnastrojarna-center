@@ -31,6 +31,8 @@ export type StrengthOut = {
     vm: Spot;
     /** největší napětí mimo prvky u vetknutých ploch (null = díl nemá vetknutou plochu nebo je vše u ní) */
     clear: Spot | null;
+    /** rozhodující špička leží u hrany, kterou síť srazila (nepatří žádné ploše) */
+    chip?: true;
     /** největší hlavní napětí (tah) */
     s1: Spot;
     /** je v místě největšího napětí převážně tah */
@@ -100,6 +102,9 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
       for (let e = 0; e < m.el.length; e += 10) if (Array.from({ length: 10 }, (_, k) => was[m.el[e + k]]).some(Boolean)) for (let k = 0; k < 10; k++) near[m.el[e + k]] = 1;
     }
   const at = r.vmMax.at;
+  const clear = any ? spot((i) => r.vm[i], near) : null;
+  const peak = (clear ?? spot((i) => r.vm[i]))!.p;
+  const chip = m.bf.some((f, i) => f < 0 && [0, 1, 2].some((k) => Math.hypot(...peak.map((v, j) => m.x[3 * m.bt[6 * i + k] + j] - v)) < m.h));
   const spin = req.loads?.spin;
   const len = spin ? Math.hypot(...spin.d) : 1;
   /** posunutí uzlu ve směru od osy otáčení */
@@ -111,7 +116,8 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
   };
   return {
     vm: spot((i) => r.vm[i])!,
-    clear: any ? spot((i) => r.vm[i], near) : null,
+    clear,
+    ...(chip ? { chip: true as const } : {}),
     s1: spot((i) => principal(r.s, 6 * i))!,
     tension: r.s[6 * at] + r.s[6 * at + 1] + r.s[6 * at + 2] >= 0,
     u: spot((i) => Math.hypot(r.u[3 * i], r.u[3 * i + 1], r.u[3 * i + 2]))!,

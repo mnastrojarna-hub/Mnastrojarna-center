@@ -6,10 +6,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tr } from "@/cad/i18n";
 import { CASE_HEAD, caseRows, lastLoad, loadJudge, loadLimits, loadLines, loadSvg, setLastLoad, SPAN_HEAD, spanRows, sparLines, type LoadReport } from "@/cad/w28zatizeni/text";
+import { parseCraft } from "@/cad/w28drak/parse";
+import { quiet } from "@/cad/w28hlaseni/quiet";
 import { Num } from "./props";
 import { VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, selectCls, Toggle } from "./ui";
+
+/** má křídlo otevřeného draku nosníky? (ukázka je má, i když je zadání nejmenuje) */
+function boned(text: string): boolean {
+  try {
+    return parseCraft(text).surfs.some((f) => f.box);
+  } catch (e) {
+    return quiet(e, "zatížení – zadání draku", true);
+  }
+}
 
 export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřeného draku; null = otevřený dokument drak není */ text: string | null; run: (line: string) => Promise<unknown> | unknown; onClose: () => void }) {
   const [rule, setRule] = useState<"" | "23" | "25">("");
@@ -67,7 +78,7 @@ export function WingLoadPanel({ text, run, onClose }: { /** zadání otevřenéh
     <FloatPanel winId="wingload" title={tr("Zatížení křídla")} tab={tr("Zatížení")} icon="wingload" tone="tool" onClose={onClose} width={width}>
       <div data-wingload-panel data-wingload-state={busy ? "busy" : fail ? "error" : res ? (old ? "old" : loadJudge(res.rep.r).state) : "ready"} data-wingload-line={line} data-wingload-moment={res?.rep.r.top.r[0].M} className={phone ? "max-h-[46vh] overflow-y-auto pr-1" : "max-h-[68vh] overflow-y-auto pr-1"}>
         {text === null && !res && <p className="mb-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug">{tr("Otevřený dokument není drak. Postavte ho v okně Drak letadla a u křídla zapněte nosníky a žebra.")}</p>}
-        {text !== null && !/nosníky|spars|holme/i.test(text) && <p className="mb-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug">{tr("Křídlo nemá nosníky; spočítá se jen s potahem. Nosníky přidáte v okně Drak letadla u křídla.")}</p>}
+        {text !== null && !boned(text) && <p className="mb-1 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug">{tr("Křídlo nemá nosníky; spočítá se jen s potahem. Nosníky přidáte v okně Drak letadla u křídla.")}</p>}
         <Field label={tr("Předpis")}>
           <select className={selectCls} value={rule} onChange={(e) => setRule(e.target.value as "" | "23" | "25")}>
             <option value="">{tr("podle hmotnosti letadla")}</option>

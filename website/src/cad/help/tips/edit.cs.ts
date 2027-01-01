@@ -143,7 +143,7 @@ export default {
     when: "Unese křídlo mezní obraty a poryvy, kde je nejvíc namáhané a o kolik se prohne?",
     steps: ["Otevřete drak s nosníky z okna Drak letadla.", "Zadejte návrhové rychlosti a materiál.", "Klikněte na Spočítat zatížení a pak vytvořte díl nosníku pro pevnost."],
     cmd: 'zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6"',
-    note: "Poryv je ustálený násobek a únava odhad; je to výpočet, ne schválení.",
+    note: "Poryv je ustálený násobek a únava není ověřená; je to výpočet, ne schválení.",
   },
   aero: {
     what: "Spočítá vztlak, odpor, momenty a derivace celého letounu, účinnost kormidel a polohu neutrálního bodu.",

@@ -5289,7 +5289,7 @@ drak hmotnost
 
 **`zatížení [rychlosti] [materiál] [volby]`** (EN `airload`, DE `lastannahme`; v aplikaci Nástroje › Analýza › Výpočty › Zatížení křídla)
 vezme otevřenou sestavu draku a spočítá obálku násobků a poryvů, vyvážené vzdušné síly, posouvající sílu, ohyb a krut po rozpětí,
-přistání, napětí ve skříni křídla, průhyb a odhad únavy. Hmoty na křídle bere z modelu.
+přistání, napětí ve skříni křídla, průhyb a neověřené posouzení únavy. Hmoty na křídle bere z modelu.
 
 Nosníky, žebra a pásnice se přidají do draku částí `nosníky` (EN `spars`, DE `holme`): poloha předního a zadního nosníku
 v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
@@ -5301,7 +5301,7 @@ v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
 | `CLmax 1,4`, `násobek 3 -1` | největší vztlak bez klapek; vlastní násobky místo předpisu |
 | `materiál "EN AW-7075-T6"` nebo `Re=460 Rm=530 E=70` | meze pro posouzení |
 | `přistání 165 t`, `klesání 3 m/s`, `zdvih 560 mm` | přistávací hmotnost, rychlost dosednutí, stlačení tlumiče |
-| `lety 40000`, `vrub 3`, `povrch válcovaný` | žádaný život a údaje pro odhad únavy |
+| `lety 40000`, `vrub 3`, `povrch válcovaný` | žádaný život a údaje pro posouzení únavy (neověřené) |
 | `tabulka`, `obrázek` | CSV průběhů všech případů, obrázek obálky a průběhů |
 | `díl`, `díl 30 %` | vyrobí pásnici s částí stojiny z nejvíc namáhaného místa (nebo v 30 % délky od trupu) a vypíše řádek `pevnost …` |
 
@@ -5313,9 +5313,9 @@ zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6" díl
 - První řádek výsledku je závěr, **předejte ho beze změny.** `ORIENTAČNĚ` a `reliable=no` znamená, že je výpočet mimo ověřený rozsah
   nebo chybí údaj, který závěr jmenuje.
 - Strojově: `n.max=`, `n.gust=`, `VA=`, `case=` rozhodující případ, `vm=`, `reserve=` (pod 1 nevyhovuje), `root.V= root.M= root.T=`,
-  `tip=` průhyb, `sum.err=` součet sil proti násobku tíhy, `life=` lety.
+  `tip=` průhyb, `sum.err=` součet sil proti násobku tíhy, `life=unverified` únava je neověřená, počet letů se neuvádí; `life.low=yes` = vychází pod žádaným počtem.
 - Po `díl` je otevřený díl nosníku: spusťte vypsaný řádek `pevnost …` a porovnejte napětí a průhyb s předpovědí podle nosníku.
-- Únava je jen odhad podle spektra, které není ověřené proti originálu. Podélníky jsou jen ve výpočtu, v modelu nejsou.
+- Únava je NEOVĚŘENÁ, k návrhu ji nepoužívejte. Podélníky jsou jen ve výpočtu, v modelu nejsou.
 
 ## Součinitele letounu (`součinitele …`)
 

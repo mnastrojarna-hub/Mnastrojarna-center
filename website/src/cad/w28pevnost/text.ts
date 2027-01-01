@@ -72,6 +72,7 @@ export function strengthKv(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdict |
     ["vm.at", vec(s?.vm.p, 2)],
     ["vm.face", s && s.vm.face >= 0 ? `F${s.vm.face + 1}` : undefined],
     ["vm.clear", num(s?.clear?.v, 2, "MPa")],
+    ["vm.chip", s?.chip ? "yes" : undefined],
     ["s1.max", num(s?.s1.v, 2, "MPa")],
     ["u.max", num(s?.u.v, 5, "mm")],
     ["u.at", vec(s?.u.p, 2)],
@@ -101,6 +102,7 @@ export function strengthLines(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdic
   if (s && v) {
     out.push(tr("Největší redukované napětí (Mises): {0} MPa – {1}", n3(s.vm.v), at(s.vm)));
     if (v.atSupport && s.clear) out.push(tr("  je u vetknuté plochy, kde výpočet špičku přehání; dál od ní {0} MPa – {1}", n3(s.clear.v), at(s.clear)));
+    if (s.chip) out.push(tr("  tento bod je u hrany, kterou síť srazila; skutečné napětí tu může být i o třetinu nižší, zkuste menší prvek (síť)"));
     if (m.brittle) out.push(tr("Největší tahové napětí (rozhoduje u křehkého materiálu): {0} MPa – {1}", n3(s.s1.v), at(s.s1)));
     out.push(tr("Největší posunutí: {0} mm – {1}", n3(s.u.v), at(s.u)));
     if (s.grow) out.push(tr("Zvětšení poloměru za otáčení: {0} mm – {1}", n3(s.grow.v), at(s.grow)));

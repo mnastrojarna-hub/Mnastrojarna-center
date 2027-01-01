@@ -138,11 +138,13 @@ export function bentShape(ax: Axis[], q: Props[], sec: Section[], r: Resultant[]
 }
 
 /**
- * Spektrum TWIST (de Jonge a kol., NLR TR 73029, 1973): dolní strana kořene křídla dopravního letounu, 40 000 letů. Amplituda jako
- * násobek středního napětí za letu a počet cyklů; jeden let má navíc cyklus země–vzduch–země.
+ * Spektrum TWIST (de Jonge a kol., NLR TR 73029, 1973): dolní strana kořene křídla dopravního letounu, blok 4 000 letů
+ * (deset typů letu 1, 1, 3, 9, 24, 60, 181, 420, 1090, 2211). Amplituda jako násobek středního napětí za letu a počet cyklů v bloku;
+ * jeden let má navíc cyklus země–vzduch–země. Četnosti (součet 398 665) a typy letu: Fibers 2022, 10(12), 105, tab. 1 (volně
+ * přístupné). Největší stupeň 1,6 uvádí víc veřejných zdrojů; ostatní velikosti jsou NEOVĚŘENÉ, proto program počet letů neukazuje.
  */
 export const TWIST: readonly [number, number][] = [[1.6, 1], [1.5, 2], [1.3, 5], [1.15, 18], [0.995, 52], [0.84, 152], [0.685, 800], [0.53, 4170], [0.375, 34_800], [0.222, 358_665]];
-const TWIST_N = 40_000;
+export const TWIST_FLIGHTS = 4_000;
 /** rozptyl únavy: výpočtový život se dělí pěti */
 export const SCATTER = 5;
 
@@ -155,10 +157,10 @@ function damage(m: Mech, lo: number, hi: number, notch: number, surface: Surface
 }
 export function lifeOf(m: Mech, mean: number, ground: number, notch: number, surface: SurfaceKind, size: number): { flights: number; gag: number } | null {
   if (!m.rm || !m.fatigue || !(mean > 0)) return null;
-  const gusts = TWIST.reduce((v, [k, n]) => v + n * damage(m, mean * (1 - k), mean * (1 + k), notch, surface, size), 0) / TWIST_N;
+  const gusts = TWIST.reduce((v, [k, n]) => v + n * damage(m, mean * (1 - k), mean * (1 + k), notch, surface, size), 0) / TWIST_FLIGHTS;
   // vrchol letu, který se vyskytne průměrně jednou za let: z kumulativní četnosti spektra
   let [n, peak] = [0, TWIST[TWIST.length - 1][0]];
-  for (const [k, c] of TWIST) if ((n += c) >= TWIST_N) { peak = k; break; }
+  for (const [k, c] of TWIST) if ((n += c) >= TWIST_FLIGHTS) { peak = k; break; }
   const gag = damage(m, Math.min(ground, mean * (1 - peak)), mean * (1 + peak), notch, surface, size);
   const d = gusts + gag;
   return { flights: d > 0 ? 1 / d : Infinity, gag: d > 0 ? gag / d : 0 };

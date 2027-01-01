@@ -143,7 +143,7 @@ export default {
     when: "Trägt der Flügel die sicheren Lasten, wo ist er am höchsten beansprucht und wie weit biegt er sich?",
     steps: ["Flugwerk mit Holmen aus dem Fenster Flugwerk öffnen.", "Bemessungsgeschwindigkeiten und Werkstoff eingeben.", "Auf Lasten berechnen klicken, dann das Holmteil für die Festigkeit erzeugen."],
     cmd: 'lastannahme VC 160 m/s VD 200 m/s werkstoff "EN AW-7075-T6"',
-    note: "Böen sind quasistatisch, die Ermüdung ist eine Schätzung; es ist eine Rechnung, keine Zulassung.",
+    note: "Böen sind quasistatisch, die Ermüdung ist nicht geprüft; es ist eine Rechnung, keine Zulassung.",
   },
   aero: {
     what: "Berechnet Auftrieb, Widerstand, Momente und Ableitungen des Flugzeugs, Ruderwirkung und Neutralpunkt.",

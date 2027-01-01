@@ -27,9 +27,9 @@ it("drak s nosníky → zatížení → díl → pevnost", { timeout: 900_000 },
   const b = await run([`${PLANE}; bez kolizí`, LOAD, line]);
   expect(b.errors).toEqual([]);
   const fea = b.r.entries.map((e) => e.text).find((t) => /vm\.clear=/.test(t))!;
-  // posun konce a krajní napětí proti teorii nosníku; v rozích vetknutí je napětí vyšší
-  expect(Math.abs(val(fea, "u.max") / val(kv, "spar.move") - 1)).toBeLessThan(0.12);
+  // posun konce a krajní napětí mimo vetknutí proti teorii nosníku
+  expect(Math.abs(val(fea, "u.max") / val(kv, "spar.move") - 1)).toBeLessThan(0.05);
   const edge = Math.max(Math.abs(val(kv, "spar.top")), Math.abs(val(kv, "spar.bottom")));
-  expect(val(fea, "vm.clear") / edge).toBeGreaterThan(0.95);
-  expect(val(fea, "vm.clear") / edge).toBeLessThan(1.4);
+  expect(val(fea, "vm.clear") / edge).toBeGreaterThan(0.97);
+  expect(val(fea, "vm.clear") / edge).toBeLessThan(1.06);
 });

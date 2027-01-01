@@ -19,6 +19,7 @@ export const SAMPLE_TEXT = [
   "křídlo v 20 m 1,8 m -1,6 m hloubka 11,2 m profil 2412 nastavení 2 stěna 9",
   "úsek 7,4 m hloubka 7,2 m šíp 34 vzepětí 6 kroucení -1 profil 2411",
   "úsek 19,3 m hloubka 2,3 m šíp 32 vzepětí 6 kroucení -4 profil 2410",
+  "nosníky",
   "vop v 50,5 m 0,6 m 1,3 m hloubka 5,6 m profil 0010 nastavení -1,5 stěna 6",
   "úsek 9,4 m hloubka 2 m šíp 36 vzepětí 6",
   "sop v 46,6 m 0 2,3 m hloubka 8,7 m profil 0010 stěna 6",

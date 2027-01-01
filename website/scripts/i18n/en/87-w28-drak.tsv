@@ -316,14 +316,12 @@ Nejvíc namáhané místo	Most loaded position
 neomezeně	unlimited
 Nosník	Spar
 Nosník do výpočtu pevnosti	Spar for the strength calculation
-Nosníky a žebra (stavba pak trvá několikrát déle)	Spars and ribs (building then takes several times longer)
 nosníky patří do křídla; zadej nejdřív křídlo	spars belong to a wing; enter the wing first
 obálka násobků a poryvů, síla, ohyb a krut po křídle, napětí, průhyb a únava; nosník jako díl pro pevnost	envelope of load factors and gusts, force, bending and torsion along the wing, stress, deflection and fatigue; spar as a part for strength
 Obálka násobků: obraty plně, poryvy čárkovaně	Load factor envelope: manoeuvres solid, gusts dashed
 obrat při {0}	manoeuvre at {0}
 Obrázek zatížení	Load picture
 Od osy m	From centreline m
-odhad únavy {0} letů je méně než žádaných {1}	the fatigue estimate of {0} flights is less than the required {1}
 Ohyb	Bending
 Ohyb {0}	Bending {0}
 Ohyb u trupu {0}	Bending at fuselage {0}
@@ -338,7 +336,6 @@ Plocha podélníku	Stringer area
 Počítám pevnost…	Calculating strength…
 Počítám zatížení…	Calculating loads…
 podle hmotnosti letadla	by aircraft weight
-Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; v rozích vetknutí výpočet ukáže víc	By beam theory expect {0} MPa at the top and {1} MPa at the bottom in the middle of the part and a tip displacement of {2} mm; in the corners of the fixed end the calculation shows more
 poryv {0} m/s při {1}	gust {0} m/s at {1}
 Poryv: zmírnění Kg {0} (Prattův vzorec, 23.341), sklon vztlaku {1} 1/rad z mříže	Gust: alleviation Kg {0} (Pratt formula, 23.341), lift slope {1} 1/rad from the lattice
 Posouvající síla	Shear force
@@ -378,12 +375,9 @@ Tlak MPa	Compression MPa
 Tloušťka žebra	Rib thickness
 u trupu {0} m	at fuselage {0} m
 Uložit i tabulku (CSV) a obrázek	Also save the table (CSV) and picture
-Únava je jen odhad: poryvové spektrum je zapsané po paměti podle TWIST (NLR TR 73029) a proti originálu ověřené není; šíření trhlin se nepočítá.	Fatigue is only an estimate: the gust spectrum was written from memory after TWIST (NLR TR 73029) and has not been checked against the original; crack growth is not calculated.
 Únava se nespočítala: chybí pevnost materiálu, údaje o únavě nebo tah ve spodním potahu.	Fatigue was not calculated: the material strength, fatigue data or tension in the lower skin is missing.
-Únava spodní strany, {0} m od osy: odhad {1} letů po dělení rozptylem {2}; cyklus země–vzduch–země dělá {3} % poškození, napětí v klidném letu {4} MPa, vrub {5}	Fatigue of the lower side, {0} m from the centreline: estimate {1} flights after dividing by scatter {2}; the ground–air–ground cycle makes {3} % of the damage, stress in level flight {4} MPa, notch {5}
 v případu {0} je místní vztlak {1} nad 1,2: proud se může odtrhávat a rozložení vztlaku se změní	in case {0} the local lift {1} is above 1.2: the flow may separate and the lift distribution will change
 v případu {0} je výškovka vychýlená o {1}°, nad 15° mříž účinek přeceňuje	in case {0} the elevator is deflected by {1}°, above 15° the lattice overestimates its effect
-víc než {0} mil.	more than {0} M
 Vrubový součinitel	Notch factor
 Výpočet z parametrů draku: vyvážený let, tuhé křídlo, poryv jako ustálený násobek (ne dynamický výpočet s pružným drakem). Skříň se počítá jako uzavřený nosník bez otvorů, spojů, nádrží a tažných sil podvozku; podélníky jsou jen ve výpočtu, v modelu nejsou. Je to vývojový a výukový výpočet, ne podklad k provozu nebo schválení letadla.	Calculated from the airframe parameters: trimmed flight, rigid wing, gust as a steady load factor (not a dynamic calculation with a flexible airframe). The box is calculated as a closed beam without cut-outs, joints, tanks and gear drag loads; stringers are only in the calculation, not in the model. This is a development and teaching calculation, not a basis for operating or approving an aircraft.
 Vyrábím díl…	Creating part…
@@ -420,6 +414,15 @@ Zvlnění při násobku	Buckling at load factor
 Žádaný počet letů	Required number of flights
 Žebra	Ribs
 Žebro {0}	Rib {0}
+  tento bod je u hrany, kterou síť srazila; skutečné napětí tu může být i o třetinu nižší, zkuste menší prvek (síť)	  this point is at an edge the mesh has chamfered; the real stress here may be up to a third lower, try a smaller element (mesh)
+Nosníky a žebra	Spars and ribs
+platí pro pevnost, únava je neověřená	applies to strength, fatigue is not verified
+Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; u vetknutí výpočet ukáže víc, porovnávej napětí dál od něj	By beam theory expect {0} MPa at the top and {1} MPa at the bottom in the middle of the part and a tip displacement of {2} mm; the calculation shows more at the fixed end, compare the stress away from it
+Poryvové spektrum: četnosti TWIST jsou ověřené podle veřejné tabulky (Fibers 2022, 10(12), 105: 398 665 cyklů na 4 000 letů), velikosti stupňů kromě největšího ověřené nejsou; rozptyl {0}, šíření trhlin se nepočítá.	Gust spectrum: the TWIST cycle counts are checked against a public table (Fibers 2022, 10(12), 105: 398,665 cycles in 4,000 flights); the level magnitudes except the largest are not verified; scatter {0}, crack growth is not calculated.
+Proti žádaným {0} letům neověřený výpočet slabé místo neukázal; únavu přesto nechte posoudit	Against the required {0} flights the unverified calculation shows no weak point; have the fatigue assessed anyway
+Proti žádaným {0} letům vychází neověřený výpočet málo; zesilte spodní pásnici a potah nebo zmenšete vrub a nechte únavu posoudit	Against the required {0} flights the unverified calculation comes out too low; strengthen the lower cap and skin or reduce the notch and have the fatigue assessed
+únava může být slabé místo: neověřený výpočet vychází pod žádanými {0} lety	fatigue may be a weak point: the unverified calculation comes out below the required {0} flights
+Únava NEOVĚŘENO – počet letů program neuvádí, k návrhu ho nepoužívejte. Spodní strana {0} m od osy: napětí v klidném letu {1} MPa, vrub {2}, cyklus země–vzduch–země dělá {3} % poškození	Fatigue NOT VERIFIED – the program gives no number of flights, do not use it for design. Lower side {0} m from the centreline: stress in level flight {1} MPa, notch {2}, the ground–air–ground cycle makes {3} % of the damage
 #!dynamic
 {0} t	{0} t
 příďový	nose

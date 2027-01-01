@@ -25,7 +25,9 @@ const what = (k: CaseOut["why"]) => (k === "re" ? tr("mez kluzu při početním 
 const peak = (q: CaseOut) => Math.max(...q.s.map((s) => s.vm));
 /** ohyb v kN·m u malého letadla, v MN·m u velkého */
 const unitOf = (r: WingLoads): { k: number; u: string; d: number; f: number } => (Math.max(...r.cases.map((q) => Math.abs(q.r[0].M))) >= 1e6 ? { k: 1e6, u: "MN·m", d: 2, f: 0 } : { k: 1000, u: "kN·m", d: 2, f: 1 });
-const cap = (v: number) => (v > 1e7 ? tr("víc než {0} mil.", 10) : big(v));
+
+/** neověřený odhad únavy vychází pod žádaným počtem letů */
+const lifeLow = (r: WingLoads): boolean => !!r.life && !!r.set.flights && r.life.safe < r.set.flights;
 
 export function loadJudge(r: WingLoads): Verdict {
   const w = r.worst;
@@ -34,10 +36,10 @@ export function loadJudge(r: WingLoads): Verdict {
   const text = !known ? tr("nejvíc namáhá {0}, n = {1}: {2} MPa ve vzdálenosti {3} m od osy letadla", caseName(w), nf(w.c.n), nf(peak(w), 0), nf(at, 1)) : tr("nejhorší je {0}, n = {1}: rezerva {2} ({3}), {4} m od osy letadla, největší napětí {5} MPa", caseName(w), nf(w.c.n), nf(w.rf), what(w.why), nf(at, 1), nf(Math.max(...w.s.map((s) => s.vm)), 0));
   const bad: string[] = [];
   if (w.rf < 1) bad.push(tr("křídlo neunese {0}", caseName(w)));
-  if (r.life && r.set.flights && r.life.safe < r.set.flights) bad.push(tr("odhad únavy {0} letů je méně než žádaných {1}", big(r.life.safe), big(r.set.flights)));
   if (bad.length) return { state: "bad", text: tr("NEVYHOVUJE: {0}", [...bad, text, ...r.why].join("; ")) };
-  if (!known || r.why.length) return { state: "warn", text: tr("ORIENTAČNĚ: {0}", [text, ...r.why].join("; ")) };
-  return { state: "ok", text: tr("VYHOVUJE: {0}", text) };
+  const why = [...r.why, ...(lifeLow(r) ? [tr("únava může být slabé místo: neověřený výpočet vychází pod žádanými {0} lety", big(r.set.flights!))] : [])];
+  if (!known || why.length) return { state: "warn", text: tr("ORIENTAČNĚ: {0}", [text, ...why].join("; ")) };
+  return { state: "ok", text: tr("VYHOVUJE: {0}", `${text}; ${tr("platí pro pevnost, únava je neověřená")}`) };
 }
 
 export function loadKv({ r, spar }: LoadReport): string {
@@ -50,7 +52,7 @@ export function loadKv({ r, spar }: LoadReport): string {
     ["case", w.c.id], ["at.y", num(r.axis[w.at].p[1] * 1000, 0, "mm")], ["vm", num(Math.max(...w.s.map((s) => s.vm)), 1, "MPa")], ["reserve", fin(w.rf, 3)], ["buckle", fin(Math.min(...r.cases.map((q) => q.rb)), 3)], ["by", w.why],
     ["root.case", t.c.id], ["root.V", num(t.r[0].V / 1000, 1, "kN")], ["root.M", num(t.r[0].M / 1000, 1, "kN.m")], ["root.T", num(t.r[0].T / 1000, 1, "kN.m")],
     ["tip", num(t.tip, 0, "mm")], ["twist", num((t.twist * 180) / Math.PI, 3, "deg")], ["sum.err", num(Math.max(...r.cases.map((q) => Math.abs(q.sum))) * 100, 4, "%")],
-    ["life", r.life ? fin(r.life.safe, 0) : "none"], ["life.by", r.life ? "estimate" : "none"],
+    ["life", r.life ? "unverified" : "none"], ["life.low", r.life && r.set.flights ? (lifeLow(r) ? "yes" : "no") : undefined],
     ...(spar ? ([["spar.y", num(spar.y * 1000, 0, "mm")], ["spar.case", spar.case], ["spar.N", num(spar.N / 1000, 1, "kN")], ["spar.M", num(spar.M / 1e6, 4, "kN.m")], ["spar.top", num(spar.top, 1, "MPa")], ["spar.bottom", num(spar.bottom, 1, "MPa")], ["spar.move", num(spar.move, 4, "mm")]] as const) : []),
     ["verdict", loadJudge(r).state],
   ]);
@@ -72,7 +74,7 @@ export const loadLimits = (): string =>
 export function sparLines(s: SparCut): string[] {
   return [
     tr("Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}", partName(s).toLowerCase(), nf(s.y, 1), nf(s.w, 0), nf(s.h, 1), nf(s.web, 1), nf(s.tall, 0), nf(s.H, 0), nf(s.L, 0), caseName(s.of)),
-    tr("Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; v rozích vetknutí výpočet ukáže víc", nf(s.top, 0), nf(s.bottom, 0), nf(s.move, 3)),
+    tr("Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; u vetknutí výpočet ukáže víc, porovnávej napětí dál od něj", nf(s.top, 0), nf(s.bottom, 0), nf(s.move, 3)),
     tr("Posouvající síla ani smykový tok stojiny v dílu nejsou; smyk je v tabulce po rozpětí."),
     tr("Zadání pro pevnost: {0}", s.line),
   ];
@@ -95,8 +97,9 @@ export function loadLines({ r, spar }: LoadReport): string[] {
     b ? tr("Skříň: nosníky v {0} a {1} % hloubky, potah {2} mm, stojina {3} mm, pásnice {4} × {5} až {6} × {7} mm, žebra po {8} mm{9}", nf(b.front, 0), nf(b.rear, 0), nf(r.wing.skin, 1), nf(b.web, 1), nf(b.cap[0], 0), nf(b.cap[1], 1), nf(b.tip[0], 0), nf(b.tip[1], 1), nf(b.rib.pitch, 0), b.str ? tr(", podélníky {0} mm² po {1} mm", nf(b.str.A, 0), nf(b.str.pitch, 0)) : "") : tr("Skříň: jen potah {0} mm mezi 15 a 60 % hloubky", nf(r.wing.skin, 1)),
     tr("Materiál {0}: Re {1}, Rm {2} MPa; početní zatížení se proti pevnosti násobí {3} (25.303, 23.303)", r.mech.name, r.mech.re ? nf(r.mech.re, 0) : "?", r.mech.rm ? nf(r.mech.rm, 0) : "?", nf(ULT, 1)),
     ...(life
-      ? [tr("Únava spodní strany, {0} m od osy: odhad {1} letů po dělení rozptylem {2}; cyklus země–vzduch–země dělá {3} % poškození, napětí v klidném letu {4} MPa, vrub {5}", nf(r.axis[life.at].p[1], 1), cap(life.safe), SCATTER, nf(100 * life.gag, 0), nf(life.mean, 0), nf(r.set.notch, 1)),
-         tr("Únava je jen odhad: poryvové spektrum je zapsané po paměti podle TWIST (NLR TR 73029) a proti originálu ověřené není; šíření trhlin se nepočítá.")]
+      ? [tr("Únava NEOVĚŘENO – počet letů program neuvádí, k návrhu ho nepoužívejte. Spodní strana {0} m od osy: napětí v klidném letu {1} MPa, vrub {2}, cyklus země–vzduch–země dělá {3} % poškození", nf(r.axis[life.at].p[1], 1), nf(life.mean, 0), nf(r.set.notch, 1), nf(100 * life.gag, 0)),
+         ...(r.set.flights ? [lifeLow(r) ? tr("Proti žádaným {0} letům vychází neověřený výpočet málo; zesilte spodní pásnici a potah nebo zmenšete vrub a nechte únavu posoudit", big(r.set.flights)) : tr("Proti žádaným {0} letům neověřený výpočet slabé místo neukázal; únavu přesto nechte posoudit", big(r.set.flights))] : []),
+         tr("Poryvové spektrum: četnosti TWIST jsou ověřené podle veřejné tabulky (Fibers 2022, 10(12), 105: 398 665 cyklů na 4 000 letů), velikosti stupňů kromě největšího ověřené nejsou; rozptyl {0}, šíření trhlin se nepočítá.", SCATTER)]
       : [tr("Únava se nespočítala: chybí pevnost materiálu, údaje o únavě nebo tah ve spodním potahu.")]),
     ...r.notes,
     ...(spar ? sparLines(spar) : []),
