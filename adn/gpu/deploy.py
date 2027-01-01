@@ -50,6 +50,10 @@ PLAN["g4ta"] = PLAN["g4tb"] = PLAN["g4t"]
 # the chessboard in the world of rules (run3a.sh); on three machines one draw of the world each
 PLAN["g3a"] = (["adn/gpu/run3a.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out big/*.json small/*.json")
 PLAN["g3aw0"] = PLAN["g3aw1"] = PLAN["g3aw2"] = PLAN["g3a"]
+# is it the facts, or the deriving? (run1c.sh: the world of rules with the right intermediate values put in, and a growing
+# load of facts in the weights); on three machines one draw of the world each
+PLAN["g1c"] = (["adn/gpu/run1c.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out")
+PLAN["g1cw0"] = PLAN["g1cw1"] = PLAN["g1cw2"] = PLAN["g1c"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"

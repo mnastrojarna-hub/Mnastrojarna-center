@@ -83,6 +83,10 @@ Pojistky proti utrácení:
   `bash adn/gpu/g3a.sh …` (stroj `adn-g3a`, všechna tři losování světa). Na třech strojích zároveň:
   `bash adn/gpu/g3a.sh part=w0 …` (stroj `adn-g3aw0`, losování 0; `w1` a `w2` stejně). Stačí karta s 24 GB;
   běhy jsou malé sítě, osm vedle sebe.
+- Série G1c (fakta, nebo odvozování? svět pravidel s rostoucím počtem faktů ve vahách a s měřením odvozování při
+  dodaných správných faktech) má skript [run1c.sh](run1c.sh) a ovládá se přes `bash adn/gpu/g1c.sh …` (stroj
+  `adn-g1c`, všechna tři losování světa) nebo po jednom losování: `bash adn/gpu/g1c.sh part=w0 …` (stroj
+  `adn-g1cw0`; `w1` a `w2` stejně). Stačí karta s 24 GB; jedno losování trvá asi 4 až 5 hodin.
 - Série G7 (pyramida učená v jedné síti: veřejná rodina tří modelů vložených do sebe a malá naučená hlavička, která
   říká, kdy stačí nejmenší část) má skripty [run7.sh](run7.sh) a [g7.py](g7.py) a ovládá se přes
   `bash adn/gpu/g7.sh …` (stroj `adn-g7`). Stačí karta s 24 GB; učí se jen malé hlavičky. Rodina si nese vlastní
@@ -114,6 +118,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 31 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošly všechny kontroly (deset scénářů). Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

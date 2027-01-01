@@ -1,0 +1,7 @@
+{"step": 0, "right": 0.3, "first_piece_right": 0.6, "loss": 2.8291}
+step 0 loss 3.3509 seconds 4
+step 50 loss 0.7606 seconds 25
+{"step": 100, "right": 34.3, "first_piece_right": 36.5, "loss": 0.7882}
+step 100 loss 0.6318 seconds 54
+step 150 loss 0.6113 seconds 75
+step 200 loss 0.5759 seconds 98

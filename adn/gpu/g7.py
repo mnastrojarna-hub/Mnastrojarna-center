@@ -424,12 +424,12 @@ def interval(values, rng, rounds=2000):
     return float(v.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
-def loosest(score, low_ok, high_ok):
+def loosest(score, low_ok, high_ok, slack=SLACK):
     """The loosest threshold at which answering from the lower exit whenever the gate's score reaches it keeps the
-    whole within SLACK of the higher exit alone.  Infinity: the lower exit takes nothing."""
+    whole within `slack` of the higher exit alone.  Infinity: the lower exit takes nothing."""
     order = np.argsort(-score, kind="stable")
     whole = (np.concatenate([[0], np.cumsum(low_ok[order])]) + high_ok.sum() - np.concatenate([[0], np.cumsum(high_ok[order])])) / len(score)
-    k = int(np.flatnonzero(whole >= high_ok.mean() - SLACK).max())
+    k = int(np.flatnonzero(whole >= high_ok.mean() - slack).max())
     return float(score[order[k - 1]]) if k else float("inf")
 
 
@@ -475,7 +475,7 @@ def judged(label, rng, take, ok, chosen, cost, alone, low=0, apart=None):
     diff = interval(whole - ok[last], rng)
     row = dict(gate=label, questions=len(take), share_small=round(100 * float((take == low).mean()), 1), share_last=round(100 * float((take == last).mean()), 1),
                right_small=round(100 * float(ok[low].mean()), 1), right_full=round(100 * float(ok[last].mean()), 1), right_whole=round(100 * whole.mean(), 1),
-               whole_minus_full=round(100 * diff[0], 2), diff_low=round(100 * diff[1], 2), diff_high=round(100 * diff[2], 2),
+               whole_minus_full=round(100 * diff[0], 2), diff_low=round(100 * diff[1], 2), diff_high=round(100 * diff[2], 2), lost=int(round(float((ok[last] - whole).sum()))),
                same_as_full=round(100 * float((picked == chosen[last]).mean()), 1), compute=round(float(np.asarray(cost)[take].mean()) / alone, 3))
     if apart is not None:  # the same hand-over between two models that share nothing
         row["compute_if_apart"] = round(float(np.asarray(apart)[take].mean()) / alone, 3)
@@ -593,6 +593,55 @@ def table(folder, csv):
     print("==== END ====")
 
 
+def equal(folder, csv):
+    """The opponent's check (1 January 2027): every way of handing over at the same allowed loss of quality.  For each
+    allowed loss (0.25, 0.5 and 1 point) a gate's threshold is the loosest that keeps the whole within it on the
+    threshold questions; it is then frozen and applied to the test questions.  Beside them, three ceilings that know
+    the answers: a hand-over that keeps every answer of the full model, one that makes the whole as right as it can be,
+    and one that only keeps the whole as right as the full model."""
+    import pandas as pd
+
+    names = sorted({f[3:].split(".json")[0] for f in os.listdir(folder) if f.startswith("g7_") and ".json" in f and not f.startswith("g7_gate_")})
+    rng, rows = np.random.default_rng(0), []
+    for name in names:
+        R = opened(found(folder, f"g7_{name}"))
+        G = opened(found(folder, f"g7_gate_{name}")) if found(folder, f"g7_gate_{name}") else None
+        sets, last = list(R["sets"]), len(R["exits"]) - 1
+        dev, test = pooled(R, G, "dev", sets), pooled(R, G, "test", sets)
+        for slack in (0.0025, 0.005, 0.01):
+            for low in range(last):
+                cost, alone = paths(R, [low, last])
+                for label, s_dev in dev[2][low].items():
+                    if label.startswith("wo_") or "@" in label:
+                        continue
+                    take = np.where(test[2][low][label] >= loosest(s_dev, dev[0][low], dev[0][last], slack), low, last)
+                    rows.append(dict(model=name, allowed=100 * slack, levels=f"{low + 1}>{last + 1}", **judged(label, rng, take, test[0], test[1], cost, alone, low)))
+            for label in [x for x in dev[2][0] if last == 2 and x in dev[2][1] and not x.startswith("wo_") and "@" not in x and x != "random"]:
+                cost, alone = paths(R, [0, 1, 2])
+                grid = lambda v: [float("inf")] + sorted(set(np.quantile(v, np.linspace(0, 1, 41)).tolist()), reverse=True)
+                best, target = None, dev[0][2].mean() - slack
+                for a in grid(dev[2][0][label]):
+                    first = dev[2][0][label] >= a
+                    for b in grid(dev[2][1][label]):
+                        take = np.where(first, 0, np.where(dev[2][1][label] >= b, 1, 2))
+                        if np.choose(take, dev[0]).mean() >= target and (best is None or float(np.asarray(cost)[take].mean()) < best[0]):
+                            best = (float(np.asarray(cost)[take].mean()), a, b)
+                take = np.where(test[2][0][label] >= best[1], 0, np.where(test[2][1][label] >= best[2], 1, 2))
+                rows.append(dict(model=name, allowed=100 * slack, levels="1>2>3", share_middle=round(100 * float((take == 1).mean()), 1), **judged(label, rng, take, test[0], test[1], cost, alone, 0)))
+        cost, alone = paths(R, [0, last])
+        ok, chosen = test[0], test[1]
+        gain = np.flatnonzero(~ok[0] & ok[last])  # where the hand-over turns a wrong answer into a right one
+        need = np.zeros(len(ok[0]), bool)
+        need[gain[: max(int(ok[last].sum() - ok[0].sum()), 0)]] = True
+        for label, take in (("ceiling: every answer of the full model kept", np.where(chosen[0] == chosen[last], 0, last)), ("ceiling: the whole as right as it can be", np.where(~ok[0] & ok[last], last, 0)),
+                            ("ceiling: the whole as right as the full model", np.where(need, last, 0))):
+            rows.append(dict(model=name, allowed=None, levels=f"1>{last + 1}", **judged(label, rng, take, ok, chosen, cost, alone, 0)))
+    frame = pd.DataFrame(rows)
+    frame.to_csv(csv, index=False)
+    pd.set_option("display.width", 250)
+    print(frame[["model", "allowed", "levels", "gate", "share_small", "share_middle", "right_whole", "right_full", "whole_minus_full", "diff_low", "diff_high", "lost", "same_as_full", "compute"]].to_string(index=False))
+
+
 def limits(folder):
     import pandas as pd
 
@@ -608,7 +657,13 @@ def limits(folder):
     def say(label, verdict, text, empty="not run"):
         print(f"{label}: {empty if verdict is None else 'met' if verdict else 'NOT met'}. {text}")
 
-    held = lambda r, slack=-1.0: r["whole_minus_full"] >= slack  # the whole is not more than a point under the full model on the test questions
+    def lost(r):
+        """right answers lost against the full model, as a whole number.  The table rounds the difference to two places and a
+        verdict must not lean on that (the opponent, 1 January 2027: 72 lost answers of 7 195 are 1.0007 points, shown as 1.0).
+        An older table without the count: up to 10 000 questions the rounded difference gives it back exactly."""
+        return int(r["lost"]) if r.get("lost") is not None else int(round(-r["whole_minus_full"] * r["questions"] / 100))
+
+    held = lambda r, slack=-1.0: lost(r) <= -slack * r["questions"] / 100  # the whole is not more than a point under the full model on the test questions
     head, margin, right, unseen = (row(HEAD, g) for g in ("head_agree", "margin", "head_right", "head_agree_unseen_set"))
     three, chance, knows = row(HEAD, "head_agree", "1>2>3"), row(HEAD, "random"), row(HEAD, "oracle")
     if head is None:
@@ -631,7 +686,7 @@ def limits(folder):
         f"computation {head['compute']} of the full model alone; between two models that share nothing the same hand-over would need {head.get('compute_if_apart')}")
     say("P5 (three levels save at least 0.05 more than two)", None if three is None else bool(held(three) and three["compute"] <= head["compute"] - 0.05),
         f"two levels {head['compute']}, three levels {three and three['compute']} (small part {three and three['share_small']} %, middle {three and three.get('share_middle')} %, "
-        f"whole {three and three['whole_minus_full']} from the full model)")
+        f"whole {three and three['whole_minus_full']} from the full model: {three and lost(three)} right answers lost of {three and three['questions']}, allowed {three and int(three['questions'] / 100)})")
     low = row(COARSE, "head_agree")
     say("P6 (with 4.5 bits a weight the small part settles as many questions, within 5 points)", None if low is None or not works else bool(held(low) and low["share_small"] >= head["share_small"] - 5),
         f"exact weights {head['share_small']} %, 4.5 bits {low and low['share_small']} % (its full model is right in {low and low['right_full']} %, the exact one in {head['right_full']} %; "
@@ -666,5 +721,7 @@ if __name__ == "__main__":
         table(rest[0], rest[1])
     elif command == "limits":
         limits(rest[0])
+    elif command == "equal":
+        equal(rest[0], rest[1])
     else:
         raise SystemExit(__doc__)

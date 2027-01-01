@@ -98,12 +98,17 @@ done; wait
 for s in $SEEDS; do (   # the three orders of training side by side, each into its own files
   names=$(cd w1 && ls n*_s$s.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
   [ -f w1/b0_s$s.json ] && python $CODE/world.py table w1 $W/facts_s$s.csv b0_s$s $names > facts_s$s.out 2>&1
-  for n in $names; do for a in "" "teach=0.5 cap=0.97"; do
+  [ -f life_s$s.csv ] || for n in $names; do for a in "" "teach=0.5 cap=0.97"; do
     python $CODE/world.py life w1 $n $W/life_s$s.csv seed=$s $a >> life_s$s.out 2>&1
+  done; done
+  # the opponent's check of 1 January 2027: the second variant changed two things at once (corrections are supplied, and
+  # the certainty of a record is capped); here each of the two alone, so that all four combinations are measured
+  [ -f life2_s$s.csv ] || for n in $names; do for a in "cap=0.97" "teach=0.5"; do
+    python $CODE/world.py life w1 $n $W/life2_s$s.csv seed=$s $a >> life2_s$s.out 2>&1
   done; done ) &
 done; wait
 touch facts.done; say "done facts"
 fi
 
-echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
+echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv life2_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
 say "series finished"

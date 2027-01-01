@@ -1,0 +1,8 @@
+card: NVIDIA A40
+processors: 96, runs side by side: 8
+steps here: all; the two public models on questions of 2 3 4 steps
+18:45 start trial
+18:45 trial passed
+18:45 start rules
+18:46 done rules
+18:46 start twins

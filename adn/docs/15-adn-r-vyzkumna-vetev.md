@@ -474,16 +474,38 @@ Meze vyšly ve všech třech pořadích stejně jako v jednom běhu z kapitoly 3
 
 Co z toho platí teď pevněji:
 
-- **Obě zjištění se opakují na třech pořadích učení s rozptylem pod 1 bod.** Síť učená s rušenou pamětí ví, kdy
-  neví (H1, H5), a s pamětí, která se sama opravuje, získá 17 bodů místo 6 (H7).
+- **Obě zjištění se opakují na třech pořadích učení.** Síť učená s rušenou pamětí ví, kdy neví (H1, H5), a s pamětí,
+  která se sama opravuje, získá 17 bodů místo 6 (H7). Rozpětí tří pořadí je u správných odpovědí do 0,4 bodu, u
+  špatných odpovědí do 1,0 bodu a u koeficientu jistoty na nových faktech 1,5 až 2,4 bodu (oprava po oponentuře:
+  dřívější „rozptyl pod 1 bod“ neplatil pro všechna čísla).
 - **H4 je vyvrácená i na třech pořadích** (konfigurace: pevný stav paměti na fakt, nebo rušení v pětině otázek):
   mylné domněnce k faktu, který síť zná, síť věří vždy. Co s tím dělají skutečné modely, je známé a přebírá se
   (kapitola 3, „Řada rušení“); ve stavbě to řeší pojistky kap. 5a plánu, ne tahle síť.
-- **Paměť roste z dodaných oprav, ne z verdiktů** (+39 až +45 bodů proti +6 až +17). H9 v základu nevychází; s
+- **Paměť roste hlavně z dodaných oprav; verdikty samy přidají méně** (+39 až +45 bodů proti +6 až +17). H9 v základu nevychází; s
   dodanými opravami a stropem jistoty jsou špatné odpovědi 3 kola po změně světa na 0,6–2,8 %, ale mez byla psaná
   pro základ, takže zůstává nesplněná.
 - **Přesná tabulka je na směsi o 9 bodů lepší než síť s pamětí** (89,7 proti 80,4–80,8 %): síť s pamětí tady
   není lepší než sklad, který si pamatuje všechno. Přínos sítě je jinde: 1,7 MB místo tabulky a koeficient.
+
+**Doplněno po oponentuře (1. 1. 2027; přepočet z tabulek tří pořadí učení, průměry):**
+
+| | učená s pamětí | učená s rušenou pamětí |
+|---|---|---|
+| správně, když musí odpovědět vždy | 80,5 % | 80,1 % |
+| na kolik otázek odpoví (jistota aspoň 75 %) | 82,2 % | 77,2 % |
+| špatné odpovědi ze všech otázek | 3,8 % | 1,9 % |
+| špatné odpovědi mezi těmi, na které odpověděla | 4,6 % | 2,5 % |
+
+- **„Ví, kdy neví“ platí s výhradou.** Síť učená s rušenou pamětí má mezi svými odpověďmi skoro o polovinu méně
+  chyb, ale zároveň odpovídá na méně otázek (77 místo 82 %). Část zisku je tedy jen z toho, že víc otázek odmítne.
+  Kolik zůstane při stejném podílu zodpovězených otázek, se musí doměřit: tabulka světa faktů to nově počítá
+  (`world.py table`, sloupce `wrong_among_answered_at_share_*`) a doměří se při opakování světa faktů.
+- **Samoopravná paměť: co dělají opravy a co strop jistoty.** V tabulce tří pořadí se zároveň změnily dvě věci
+  (dodané opravy a strop jistoty 97 %). Všechny čtyři kombinace jsou změřené výše v této kapitole, ale jen na
+  jednom pořadí učení: strop sám správné odpovědi nemění (58,1 → 58,0 %; u sítě učené s rušenou pamětí 65,4 →
+  65,2 %), opravy samy je zvednou na 91,6 % (94,2 %). Růst tedy dělají opravy; strop pomáhá až po změně světa
+  (mylných záznamů mezi „nejspíš pravda“ 10,4 → 2,7 %). Na třech pořadích se obě chybějící kombinace doměří
+  (`run2.sh`, soubory `life2_s*.csv`).
 
 ## 5. Série G1 na grafické kartě: vrstvy jistoty na skutečných otázkách
 
@@ -743,16 +765,40 @@ Meze:
 | Mez | Vyšlo | Verdikt |
 |---|---|---|
 | N1: s pamětí aspoň o 15 bodů výš u jedné velikosti, ve všech třech losováních | u všech šesti velikostí a ve všech losováních; rozdíl 28 až 93 bodů | **ano** |
-| N2: síť bez paměti potřebuje na 80 % aspoň 2× větší velikost | s pamětí stačí 0,22 MB (dvě losování) nebo 0,37 MB (jedno); bez paměti nestačí ani 1,33 MB (3,6× až 6× víc) | **ano, ale z jiné příčiny** (viz níže) |
-| N7: u dvou největších velikostí potřebuje síť bez paměti aspoň 2× víc otázek na 80 % | s pamětí 8 až 24 milionů otázek; bez paměti je po 32 milionech na 7 až 19 %. Pět případů ze šesti mez plní; u šířky 96 v losování 1 (24 milionů) by rozhodl až běh na 48 milionů. | **ano u šířky 128; u šířky 96 v jednom losování nerozhodnuto** |
+| N2: síť bez paměti potřebuje na 80 % aspoň 2× větší velikost | s pamětí stačí 0,22 MB (dvě losování) nebo 0,37 MB (jedno); bez paměti nestačí ani 1,33 MB (3,6× až 6× víc) | **ano v měřených velikostech a při 32 milionech otázek; příčina nerozhodnuta** (viz níže) |
+| N7: u dvou největších velikostí potřebuje síť bez paměti aspoň 2× víc otázek na 80 % | s pamětí 8 až 24 milionů otázek; bez paměti je po 32 milionech na 7 až 19 %. Pět případů ze šesti mez plní; u šířky 96 v losování 1 (24 milionů) by rozhodl až běh na 48 milionů. | **ano u šířky 128; u šířky 96 v jednom losování nerozhodnuto, jako celek tedy nerozhodnuto** |
 | N3: skládání dvou pravidel, aspoň 50 % na dvojicích pravidel stranou | 7 až 44 %; jen jedna síť z osmnácti mez splnila (šířka 128, losování 2: 94,0 %) | **ne** |
-| N4: s nespolehlivou pamětí zůstane aspoň polovina zisku | u šířek 24, 32, 48 a 96 ano (zůstává 51 až 84 %); u šířek 64 a 128 ne (26 až 57 %) | **nejednotně** |
+| N4: s nespolehlivou pamětí zůstane aspoň polovina zisku | u šířek 24, 32, 48 a 96 ano (zůstává 51 až 84 %); u šířek 64 a 128 ne (26 až 57 %); mez plní 13 z 18 dvojic (šířka, losování) | **nejednotně** |
 
 Co to říká:
 
-- **Síť, která fakta dostává z paměti, se pravidla naučí; stejná síť bez paměti uvízne na učení faktů.** Síť bez
-  paměti zná po 32 milionech otázek 7 až 40 % faktů a bez faktů odvozovat nejde. N2 proto formálně vychází, ale
-  nebrzdí ji místo (největší síť má místa 3,5× víc, než fakta a pravidla potřebují), brzdí ji rychlost učení.
+- **Síť, která fakta dostává z paměti, se pravidla naučí; stejná síť bez paměti ne. Proč, není rozhodnuto**
+  (opraveno po oponentuře 1. 1. 2027; dřív tu stálo, že ji brzdí jen učení faktů). Síť bez paměti zná po 32
+  milionech otázek 7 až 40 % faktů. To ale není celé vysvětlení. Z uložených odpovědí po jednotlivých otázkách
+  (`world2.py split`, tabulka [`rules_split.csv`](../experiments/vetev/results/g1b/rules/rules_split.csv)) je
+  vidět, jak často síť odvodí správně **tam, kde obě potřebné vlastnosti napsala správně**:
+
+  | síť bez paměti | obě vlastnosti správně (tři losování) | z toho výsledek správně | výsledek správně, když vlastnosti špatně |
+  |---|---|---|---|
+  | šířka 96 | 14,2 / 53,4 / 38,4 % otázek | **21,1 / 23,3 / 16,7 %** | 7,0 / 10,2 / 8,3 % |
+  | šířka 128 | 51,7 / 3,2 / 32,2 % otázek | **18,1 / 10,5 / 42,4 %** | 11,5 / 6,6 / 8,0 % |
+
+  Náhoda je 6,3 % (jedna hodnota z šestnácti). Síť s pamětí stejné šířky odvodí 99,6 až 100 %. Síť bez paměti
+  tedy chybuje i tam, kde fakta má: odvozuje zhruba jako síť s pamětí čtyřikrát až pětkrát užší (šířka 24 až 32
+  má 34 až 49 %). U dvojic, které v učení viděla, je to stejné (17,1 / 9,3 / 40,1 % u šířky 128), takže si
+  nezapamatovala ani odpovědi, které už dostala. Pozor na výběr: otázky, u kterých síť fakta zná, nejsou náhodný
+  vzorek.
+  Možné příčiny jsou čtyři a tahle série je nerozliší: fakta ve vahách berou místo pravidlům; učit se obojí
+  naráz je těžší; fakta z vah a z paměti síť vidí jinak; chyby se při psaní mezivýsledků sčítají. Rozhodne série
+  G1c (kapitola 13).
+- **Sítě bez paměti nebyly doučené.** Jejich křivky na konci ještě rostly (šířka 128: fakta 7 → 31 %, odvození 7
+  → 15 %). N2 a N7 proto platí jen pro 32 milionů otázek, ne jako konečný stav.
+- **Odhad místa není záruka.** Že má největší síť místa 3,5× víc, než svět potřebuje, stojí na převzatém čísle
+  3,6 bitu na váhu z pokusů s pamatováním u jiných sítí. Pro tuhle síť a učení dvou věcí naráz to zaručené není,
+  takže nedostatek účinného místa vyloučený není.
+- **Co přesně znamená „neviděná dvojice“.** Síť v učení viděla všech 51 200 políček všech 200 pravidel
+  (kontrolní program, který zná stavbu světa, má proto 100 %). Neviděla jen spojení konkrétní věci s konkrétním
+  pravidlem. Test tedy měří použití známého pravidla na novou věc; to je poctivé zobecnění, ale úzké.
 - **Paměť nenahradí příliš malou síť.** S pamětí je 80 % až od šířky 48 až 64; šířka 24 dá 34 až 36 %.
 - **Skládání dvou pravidel se učí pozdě a skokem.** Jediná síť, která ho zvládla (šířka 128, losování 2), měla po
   16 milionech otázek 17 %, po 24 milionech 59 % a po 32 milionech 94 %. U dvojic pravidel, které v učení viděla,
@@ -768,7 +814,9 @@ Co to říká:
   při 0,09 MB. Síť tedy není lepší než ručně napsaný program; pokus říká, jak se síť učí s pamětí a bez ní.
 
 Opatrně s výkladem: je to umělý svět, kde je faktů mnohem víc, než se síť stihne naučit. Neukazuje to ještě, že
-síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří část B na skutečném jazyce.
+síť s pamětí je „chytřejší“ při stejné znalosti faktů; to měří série G1c (kapitola 13) a část B na skutečném jazyce.
+Že se skládání objevuje až dlouho po naučení jednotlivých kroků, je známé (převzato:
+[plán stavby](16-plan-stavby.md), A17); u nás síť mezivýsledek navíc píše, a přesto na nové dvojice pravidel nestačí.
 
 **Navazující mez N3b (zapsána 1. 1. 2027 před během):** síť šířky 128 s pamětí, 96 milionů otázek (3× delší
 učení), tři losování. Vychází, když ve všech třech losováních odvodí správně aspoň 50 % dvojic pravidel stranou.
@@ -1168,7 +1216,7 @@ Meze:
 | P2: naučená hlavička je lepší než práh bez učení | hlavička 27,8 %, práh 38,4 % | **ne** |
 | P3: hlavičce stačí shoda s celkem | ze shody 27,8 %, ze správných odpovědí 12,3 % | **ano** |
 | P4: výpočet nejvýš 0,75 plného modelu | 0,78 (s prahem bez učení 0,69) | **ne** |
-| P5: tři úrovně šetří aspoň o 0,05 víc než dvě | tři úrovně 0,56 (malá část 17,2 %, střední 59,3 %, celek 23,5 % otázek); ztráta 1,0 bodu, tedy na hraně „kvality celku“ | **ano, na hraně** |
+| P5: tři úrovně šetří aspoň o 0,05 víc než dvě | tři úrovně 0,56 (malá část 17,2 %, střední 59,3 %, celek 23,5 % otázek); ztráta 72 správných odpovědí ze 7 195 (1,0007 bodu), povoleno 71 | **ne** (opraveno po oponentuře: skript rozhodoval podle čísla zaokrouhleného na 1,00) |
 | P6: se 4,5 bitu na váhu nejvýš o 5 bodů menší podíl | 32,1 % proti 27,8 %; plný model ve 4,5 bitu má 54,4 % proti 56,3 %; 1 889 MB proti 6 718 MB | **ano** |
 | P7: hlavička na sadě, kterou neviděla, aspoň polovina podílu | 29,4 % (ztráta 0,5 bodu) | **ano** |
 | P8: podíl roste s provozem aspoň o 5 bodů | po 300 otázkách 8,2 %, po 1 000 8,8 %, po 3 000 12,9 %, po 10 000 22,2 %, po všech 35 881 27,8 % | **ano** |
@@ -1185,8 +1233,9 @@ Opakování a kontroly (hlavička ze shody; v závorce práh bez učení):
 Co to říká:
 
 - **Pyramida v této podobě šetří, ale málo.** Šestina sítě vyřídí 28 až 38 % otázek s výběrem odpovědi a výpočet
-  klesne na 0,69 až 0,78 plného modelu; se třemi úrovněmi na 0,56 při ztrátě 1 bodu. To je úspora 1,3× až 1,8×,
-  ne řádová. Meze P1 a P4 nevyšly. Podle předem zapsaného pravidla je tím **zavřeno, že hotová rodina s hlavičkou
+  klesne na 0,69 až 0,78 plného modelu; se třemi úrovněmi a prahem bez učení na 0,55 při ztrátě 0,65 bodu (s
+  naučenou hlavičkou 0,56, ale ztráta je o jednu odpověď nad povolenou). To je úspora 1,3× až 1,8×, ne řádová.
+  Meze P1, P4 a P5 nevyšly. Podle předem zapsaného pravidla je tím **zavřeno, že hotová rodina s hlavičkou
   nad stavem malé části ušetří výpočet na 0,75 při 40 % vyřízených otázek**; otázka přechází na doučení celé rodiny.
 - **Úzké hrdlo je rozhodnutí o předání, ne schopnost malé části.** Kdyby předání vědělo, kde malá část chybuje,
   vyřídila by 88 % otázek, výpočet by byl 0,26 (3,9× méně) a celek by byl o 3,8 bodu lepší než plný model. Mezi
@@ -1203,6 +1252,40 @@ Co to říká:
   oddělené modely a převezme se ([plán stavby](16-plan-stavby.md), E11); nové je použít ho uvnitř vložené rodiny,
   kde malá část sdílí váhy s celkem a celek se nesmí zhoršit. Že rozhodovač nad vnitřními stavy přidá proti prahu
   jen málo, vyšlo i jinde (E12).
+- **Doplněno po oponentuře (1. 1. 2027), vše spočítáno z uložených odpovědí bez nového běhu** (`g7.py equal`,
+  tabulka [`g7_equal.csv`](../experiments/vetev/results/g7/g7_equal.csv); opravené meze
+  [`limits_opraveno.log`](../experiments/vetev/results/g7/limits_opraveno.log)). Práh se nastaví na ladicích
+  otázkách tak, aby tam celek ztratil nejvýš povolenou ztrátu, zmrazí se a použije na zkušební otázky. V poli je:
+  kolik otázek vyřídí nižší část / změřená ztráta v bodech / výpočet.
+
+  | Způsob | povoleno 0,25 bodu | povoleno 0,5 bodu | povoleno 1 bod |
+  |---|---|---|---|
+  | malá část → celek, práh bez učení | 26,1 % / 0,36 / 0,79 | 38,4 % / 0,58 / 0,69 | 45,6 % / 1,06 / 0,62 |
+  | malá část → celek, naučená hlavička | 22,9 % / 0,24 / 0,82 | 27,8 % / 0,35 / 0,78 | 39,8 % / 0,82 / 0,67 |
+  | malá část → celek, hlavička nad pěti čísly | 25,1 % / 0,38 / 0,80 | 39,4 % / 0,64 / 0,68 | 47,4 % / 0,96 / 0,61 |
+  | střední část → celek, práh bez učení | 69,9 % / 0,42 / 0,63 | 78,2 % / 0,86 / 0,58 | 100 % / 2,06 / 0,46 |
+  | tři úrovně, práh bez učení | 16,6 + 50,9 % / 0,43 / 0,61 | 35,0 + 33,0 % / 0,65 / 0,55 | 26,9 + 70,9 % / 2,17 / 0,40 |
+  | tři úrovně, naučená hlavička | 17,2 + 40,8 % / 0,56 / 0,66 | 17,2 + 59,3 % / 1,00 / 0,56 | 14,6 + 85,4 % / 2,10 / 0,43 |
+
+  Co z toho plyne: (1) při stejné povolené ztrátě vyřídí práh bez učení stejně nebo víc než naučená hlavička;
+  hlavička ztrácí o něco méně kvality, ale i když se srovnají při stejné změřené ztrátě, není lepší (P2 platí dál).
+  (2) **Práh nastavený na ladicích otázkách na zkušebních nedrží**, když je mez volnější: při povoleném 1 bodu
+  pustil střední část na všechny otázky a změřená ztráta je 2,1 bodu. Ladicích otázek je málo; práh se proto musí
+  ověřovat na provozu a hlídat průběžně, ne nastavit jednou. (3) **Nejmenší patro přidává málo:** sama střední
+  část s prahem dá výpočet 0,58, tři úrovně 0,55.
+- **Tři různé stropy** (všechny znají správné odpovědi, skutečný rozhodovač je nezná): předání, které zachová
+  každou odpověď plného modelu, nechá malé části 76,5 % otázek (výpočet 0,36, tedy 2,8× méně); předání, které
+  dělá celek co nejsprávnější, 87,9 % (0,26, tedy 3,9× méně, celek o 3,8 bodu lepší); předání, které jen udrží
+  správnost plného modelu, 91,7 % (0,22, tedy 4,5× méně). Ani dokonalé předání tu tedy nedá desetinásobek: na
+  řádovou úsporu musí být malá část mnohem menší než šestina sítě.
+- **Poznámka majitele k tomu (1. 1. 2027):** jedna odpověď sem nebo tam není podstatná; podstatná je hypotéza, že
+  pyramida pomůže nejvíc u velké sítě s velmi širokým záběrem témat, a na to je tento pokus malý (šestina sítě
+  proti celku, šest sad školních a obecných otázek). Co k tomu existuje: nezávislé srovnání výběru mezi hotovými
+  modely na širokém provozu dalo nejvýš 31,7 % úspory při kvalitě nejlepšího modelu
+  ([plán stavby](16-plan-stavby.md), C11); to jsou ale modely učené zvlášť a bez naučeného „nevím“. Změřené u nás:
+  strop je ve všech šesti sadách stejný (86 až 90 % otázek), takže šíře témat tu strop nemění. Neměřené: poměr
+  velikostí 10 a víc uvnitř jedné vložené rodiny a široký záběr oborů. První krok bez karty: spočítat stropy z
+  cizích uložených odpovědí mnoha modelů různé velikosti na širokém provozu; potom větší vložená rodina.
 - **Návrh majitele k tomu (1. 1. 2027): žebřík při nejistotě.** Než malá část řekne „nevím“ a pošle otázku výš,
   má si nejdřív dohledat (paměť, internet) a potom se zeptat „staršího bráchy“ (větší části, případně silnějšího
   cizího modelu přes API); co se dozví, uloží. „Nevím“ má dvě příčiny: chybí fakt (pomůže dohledání), nebo je úloha
@@ -1261,6 +1344,25 @@ Student Qwen3 s 1,7 mld. vah, provoz 10 000 otázek. Mez platí, když vyjde na 
 
 K pozorování bez meze: čtenář proti studentovi „do vah“, když mají oba paměť; kolik by přidaly správné odpovědi
 v záznamech; křivka učení po průchodech.
+
+**Dodatek po oponentuře (1. 1. 2027, před prvním během; meze T1 až T5 se nemění, jen se zpřesňuje výklad a přidává
+měření):**
+
+- **T2, když nevyjde:** znamená to jen, že se přínos paměti proti vahám nepodařilo prokázat. Že jsou obě cesty
+  stejně dobré, by se smělo říct až s předem danou mezí rovnosti; ta tu není, takže se to neřekne.
+- **T3 se počítá u zmrazeného čtenáře:** čtenář se doučí jednou a pak se mu jen zvětšuje paměť (1 000 → 10 000
+  otázek). Zlepšení pak jde na vrub paměti, ne dalšímu učení.
+- **T4a (přísnější, vedle T4):** celek nesmí být horší než větší model o víc než 1 bod (dolní mez intervalu); k tomu
+  se uvede křivka „kolik otázek převzal“ proti „kolik kvality to stálo“.
+- **T5a (těžší zkouška čtení):** k otázce se podají záznamy otázek velmi podobných, jejichž odpověď je věrohodná, ale
+  pro tuto otázku špatná. Čtenář, který jen opisuje nejbližší záznam, tu spadne pod odpovědi bez paměti; čtenář,
+  který čte, ne. Bez meze, k pozorování.
+- **Hlavní tabulka** má šest řádků: bez paměti a bez doučení; nenaučený čtenář s pamětí; doučení do vah bez paměti;
+  naučený čtenář s pamětí; doučení do vah a k tomu paměť; naučený čtenář s pamětí jen ověřených odpovědí.
+- **Proud s ověřenými odpověďmi:** vedle proudu s odpověďmi většího modelu (i s jeho chybami) se měří proud, kde
+  jsou v paměti správné odpovědi. Rozdíl říká, kolik bere chybující učitel.
+- **Skutečná spotřeba:** u každé podoby uložená velikost (model, přídavné matice, paměť), špičková paměť karty při
+  odpovídání a při učení, odpovědi za sekundu.
 
 Když T2 nevyjde (váhy jsou stejně dobré nebo lepší), platí pro tuto konfiguraci (10 000 otázek provozu, student
 1,7 mld. vah, přídavné matice), že provoz jde stejně dobře učit rovnou do vah, a paměť má cenu jen tím, že roste bez
@@ -1359,6 +1461,23 @@ všech třech losováních, pokud není řečeno jinak.
 K pozorování bez meze: křivky učení (učí se šachovnice pomaleji?), podoba `c1` s pamětí a bez, kolik položek
 tabulky síť opravdu používá, skládání dvou pravidel.
 
+**Dodatek po oponentuře (1. 1. 2027; první část už běžela, proto se meze K1 až K7 nemění a dodatek platí pro
+další části a pro výklad):**
+
+- **Srovnání se 4 bity je povinné, ne poznámka.** K přesné síti se dopočítá její podoba zhrubená po učení na 4 bity
+  (běžný postup, převzato B4) a K2, K3 se uvedou i proti ní. Teprve to říká, co šachovnice přidává nad to, co umí
+  každý.
+- **Tři hodnoty váhy od začátku** (`t3`) jsou hlavní soupeř se stejným počtem bitů; K4 se čte jako „šachovnice
+  proti nejlepší známé hrubé síti“, ne jen jako doplněk.
+- **K6 má vadu:** `c2s` se od `c2` liší zároveň velikostí skupiny (8 proti 4 vahám) i součtem dvou položek. Do
+  dalších částí se přidá podoba se stejnou skupinou (`group=4 codes=16 parts=2`, také 2 bity na váhu), aby se
+  změnila jen jedna věc.
+- **K7 má jedno hlavní číslo:** ztráta na odvození u neviděných dvojic při dodaných správných vlastnostech
+  (`given_one_apart`, kapitola 13). „Na faktech nebo na odvození“ by dávalo dvě šance na úspěch.
+- **Skutečná spotřeba:** megabajty na disku po zabalení, paměť při odpovídání, špičková paměť a čas učení. Nové
+  běhy to zapisují samy (`world2.py`: `seconds`, `answers_per_second`, `peak_card_megabytes`,
+  `peak_computer_megabytes`).
+
 Co se stane podle výsledku:
 
 - K1 nevyjde: šachovnice učená od prvního kroku je v této konfiguraci (tři vrstvy, do šířky 192, 32 milionů
@@ -1397,3 +1516,136 @@ Před tím na procesoru:
   kroku (0,037 MB, 6× menší) 22,6 %; šachovnice zapnutá až po čtvrtině učení 26,4 %. Při stejné šířce a krátkém
   učení se tedy síť se šachovnicí učí pomaleji; pozdější zapnutí tabulky tu nepomohlo víc než o šum. Na kartě je
   učení 50× delší a srovnává se při stejných megabajtech, ne při stejné šířce.
+
+## 12. Série G7b: žebřík při nejistotě (návrh majitele)
+
+Skript [`gpu/g7b.py`](../gpu/g7b.py). Plán: [README](../README.md), kap. 4, otázka 14. **Stav 1. 1. 2027:** skript
+je napsaný, na kartě ještě neběžel; před během se vyzkouší v malém na procesoru.
+
+### Co je převzaté a co nové
+
+- **Převzaté jako fakt, neměří se znovu** ([plán stavby](16-plan-stavby.md)): dohledávat jen při potřebě (A8);
+  nejdřív paměť, potom silnější model (D16); spočítaný začátek zadání se dá použít znovu beze změny odpovědi (C4);
+  učení čtení vlastních záznamů pomáhá (A15, InstructRAG); prostý práh na jistotě je při předání těžko překonat
+  (C15).
+- **Nové (díra E-9):** žebřík uvnitř jedné společně učené vnořené rodiny se spočítanou cenou každé příčky; pořadí
+  příček (nejdřív dohledat, nebo nejdřív předat celku); kolik předaných otázek vyřídí samo dohledání; proč malá
+  část selhává (chybí jí fakt, nebo nestačí na úvahu).
+
+### Jak je to postavené
+
+Stejná vnořená rodina jako v sérii G7 (0,5 / 1,5 / 3 mld. vah, model `m35`). Tři sady otázek s výběrem odpovědi,
+ke kterým existuje podpůrný text (SciQ, QASC, OpenBookQA). Paměť sady tvoří podpůrné texty všech jejích otázek;
+u náhodné poloviny otázek se jejich vlastní záznam z paměti vyjme (fakt v paměti není). Adresa je převzatý model
+e5-base-v2 a podává tři nejbližší záznamy.
+
+Příčky: malá část sama → malá část se záznamy → celek se záznamy. Otázka skončí na první příčce, kde je odstup
+dvou nejlepších možností nad prahem. Prahy se nastaví na ladicích otázkách (nejlevnější sada, při které žebřík
+neztratí víc než půl bodu proti poslední příčce) a beze změny se použijí na zkušební. Do výpočtu se počítá i
+adresa a porovnání se záznamy. Zapisuje se také špičková paměť karty.
+
+### Meze určené předem
+
+Rozhoduje se na celých počtech odpovědí, ne na zaokrouhlených procentech (poučení z chyby u P5).
+
+| | Tvrzení | Mez |
+|---|---|---|
+| Z1 | Malá část, která si dohledá, je aspoň tak dobrá jako celek, který nedohledává. | správných odpovědí malé části se záznamy ≥ celku bez záznamů |
+| Z2 | Žebřík nechá malé části aspoň polovinu otázek při kvalitě celku se záznamy. | první dvě příčky vyřídí aspoň 50 % otázek a ztráta proti celku se záznamy je nejvýš 1 bod |
+| Z3 | Žebřík potřebuje nejvýš 0,6 výpočtu celku se záznamy. | výpočet ≤ 0,6 při ztrátě nejvýš 1 bod |
+| Z4 | Dohledání vyřídí aspoň třetinu toho, co malá část sama nevyřídí. | podíl druhé příčky z otázek, které prošly první, ≥ 1/3 |
+| Z5 | Nejdřív dohledat a pak předat je levnější než opačné pořadí. | výpočet ≤ 0,9× opačného pořadí při stejné povolené ztrátě |
+| Z6 | Vyplatí se odpovědět bez dohledání, když si je část jistá. | žebřík ≤ 0,9× „dohledat vždy“ |
+| Z7 | Paměť, ve které fakt není, nesvede. | u otázek bez vlastního záznamu je žebřík nejvýš o 1 bod pod celkem bez záznamů |
+| Z8 | Většina chyb malé části je chybějící fakt. | vlastní záznam opraví aspoň 50 % chyb malé části |
+
+### Co série říct může a co ne
+
+- Může říct, jestli dohledání před předáním zvedne podíl otázek vyřízených malou částí nad 38 % ze série G7 a
+  kolik to stojí, když se poctivě započítá adresa.
+- Otázky mají výběr z možností a podpůrný text je krátký a šitý na míru. Na volném psaní a na velké paměti to
+  vyjít nemusí. Učení „nevím“ při výcviku se tu neměří (malá část se nedoučuje); to je další krok.
+- Hypotézu majitele o velké síti a širokém záběru témat tahle série neověří: rodina je stejná jako v G7.
+
+## 13. Série G1c: fakta, nebo odvozování? (návrh oponenta)
+
+Skripty [`gpu/run1c.sh`](../gpu/run1c.sh), [`experiments/vetev/world2.py`](../experiments/vetev/world2.py).
+Navazuje na kapitolu 6.
+
+### Proč
+
+Ve světě pravidel síť s pamětí odvozuje skoro bezchybně a stejná síť bez paměti skoro vůbec. Oponent správně
+namítl, že z toho neplyne, proč. Z uložených odpovědí už víme (kapitola 6), že síť bez paměti chybuje i tam, kde
+fakta napsala správně (10 až 42 % místo 99,6 až 100 %). Zbývá rozhodnout mezi dvěma vysvětleními:
+
+- **A. Fakta ve vahách berou pravidlům místo.** Pak má odvozování slábnout, čím víc faktů síť ve vahách drží, a
+  víc u menší sítě.
+- **B. Učit se obojí naráz je těžší** (fakta při učení přehluší pravidla). Pak má pomoci naučit fakta napřed a
+  pravidla až potom, bez ohledu na počet faktů.
+
+Důležitá okolnost: při učení síť u kroku „odvoď“ vždy vidí správné vlastnosti (učitel je podává), ať paměť má
+nebo nemá. Úloha „z vlastností odvoď výsledek“ je tedy pro obě sítě stejná; liší se jen tím, co dalšího musí váhy
+unést.
+
+### Co je převzaté a co nové
+
+- **Převzaté:** že model učený s fakty v paměti jich drží ve vahách méně (A2, LMLM); že skládání kroků se objeví
+  až dlouho po naučení jednotlivých kroků (A17). Obojí se jen používá.
+- **Nové (díra A-2):** jestli fakta držená ve vahách ubírají téže síti schopnost odvozovat. Nenašlo se změřené.
+
+### Jak je to postavené
+
+Svět pravidel jako v kapitole 6 (200 pravidel, vlastnosti 0 až 15). Mění se **počet věcí**, jejichž fakta musí
+síť bez paměti držet ve vahách: 2 000, 5 000, 10 000, 20 000, 40 000, 60 000. Šířky sítě 64 a 128.
+
+- **Síť bez paměti, dvě fáze:** nejdřív jen fakta, dokud jich neumí 99 % (nejvýš 2 000 otázek na věc); potom 48
+  milionů otázek běžné směsi (fakta se ptají dál, aby bylo vidět zapomínání).
+- **Síť s pamětí** (věcí 2 000, 20 000, 60 000): stejný postup; fáze faktů skončí hned, protože fakta čte.
+- **Síť bez paměti, všechno od prvního kroku** (2 000 věcí): jako v kapitole 6, pro srovnání s postupem na dvě fáze.
+- **Nové měření u každé sítě:** `given` = síti se místo toho, co sama napsala, podají správné vlastnosti a měří se
+  jen odvození; `step2` = u dvou kroků se podá i správný první výsledek a měří se jen druhý krok.
+- Každý běh zapisuje čas, odpovědi za sekundu a špičkovou paměť karty i počítače.
+
+Jedno losování světa je asi 1,5 miliardy otázek, na kartě A40 zhruba 4 až 5 hodin.
+
+### Meze určené předem
+
+Hlavní číslo: `given_one_apart` = správně odvozený výsledek u dvojic (věc, pravidlo), které síť v učení neviděla,
+když dostane správné vlastnosti.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| C1 | Rozdíl z kapitoly 6 je i v samotném odvozování, ne jen ve faktech. | při 60 000 věcech a šířce 128 má síť s pamětí `given_one_apart` aspoň o 10 bodů vyšší než síť bez paměti; aspoň ve dvou losováních ze tří |
+| C2 | Čím víc faktů ve vahách, tím hůř síť odvozuje (místo). | u šířky 64 klesne `given_one_apart` sítě bez paměti mezi 2 000 věcmi a největším počtem, při kterém ještě zná aspoň 90 % faktů, aspoň o 15 bodů; u sítě s pamětí se mezi 2 000 a 60 000 věcmi změní nejvýš o 5 bodů |
+| C3 | Větší síť ten pokles zmenší (je to místo, ne potíž učení). | pokles podle C2 je u šířky 128 nejvýš poloviční proti šířce 64 |
+| C4 | Platnost: síť fakta opravdu drží. | do C2 a C3 se berou jen počty věcí, při kterých síť bez paměti zná po druhé fázi aspoň 90 % faktů |
+| C5 | Platnost: učení doběhlo. | verdikt se vynese jen tam, kde se `given_one_apart` mezi posledními dvěma body křivky změnilo o méně než 2 body; jinak „nedoučeno“ |
+| C6 | Dva kroky selhávají na řetězení, ne na druhém kroku. | síť s pamětí, šířka 128, 60 000 věcí: `step2_two_apart` aspoň 80 %; aspoň ve dvou losováních ze tří |
+
+Co se stane podle výsledku:
+
+- **C1 nevyjde** (při správných vlastnostech odvozují obě sítě stejně): rozdíl z kapitoly 6 byl jen ve vybavení
+  faktů. Paměť pak šetří místo na fakta, ale „uvolněné místo zlepšuje uvažování“ v tomto světě neplatí, a zapíše
+  se to tak.
+- **C1 a C2 vyjdou, C3 vyjde:** fakta ve vahách berou pravidlům místo. To je první přímý doklad pro otázku A-2 a
+  jde do předpisu učení: fakta do paměti, jádro na odvozování.
+- **C1 vyjde, C2 ne** (odvozování je slabé i při 2 000 věcech, nebo neklesá): příčina je v učení, ne v místě. Pak
+  rozhodne srovnání postupu na dvě fáze s učením všeho naráz a do předpisu jde pořadí učení.
+- **C6 nevyjde:** druhý krok sám síť neumí ani se správným mezivýsledkem; chyba je v pravidle po pravidle, ne v
+  řetězení.
+
+### Co série říct může a co ne
+
+- Může říct, jestli fakta ve vahách ubírají síti odvozování, a odlišit místo od potíží učení. Na jednom losování
+  jen předběžně; meze C1 a C6 chtějí tři.
+- Je to umělý svět se sítěmi do 1,3 MB. O jazykovém modelu to říká jen směr; tam to měří dvojice veřejných modelů
+  (kapitola 6, část B) a později vlastní model učený od nuly.
+- Otázka „kolik přesnosti vah síť potřebuje, když fakta držet nemusí“ (oponentův návrh hlavní osy) je další série:
+  bity na váhu 16, 8, 4, 2, 1 × bez paměti, s pamětí, s nespolehlivou pamětí, s pamětí s vrstvami jistoty.
+
+### Výsledky
+
+**Stav 1. 1. 2027:** na procesoru prošla vývojová zkouška nového měření (malý svět, 2 000 věcí, šířka 48, 0,6
+milionu otázek; jen ověření, že stroj funguje): síť bez paměti po fázi faktů a fázi pravidel zná 97,8 % faktů a
+odvodí 9,7 %, se správnými vlastnostmi 9,6 %; síť s pamětí 14,8 % a 14,8 %. Na závěr je to příliš krátké.
+
