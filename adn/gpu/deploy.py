@@ -105,15 +105,20 @@ def run(pod, script, seconds=20, must=True):
 STARTER = r"""
 set -u
 mkdir -p %(work)s /workspace/code && cd /workspace/code
-for f in g1.py run.sh; do curl -fsSL --retry 5 -o $f https://raw.githubusercontent.com/%(repo)s/%(commit)s/adn/gpu/$f || exit 1; done
+get() { if command -v curl > /dev/null; then curl -fsSL --retry 5 -o "$2" "$1"; else python3 -c "import sys, urllib.request; urllib.request.urlretrieve(sys.argv[1], sys.argv[2])" "$1" "$2"; fi; }
+for f in g1.py run.sh; do get https://raw.githubusercontent.com/%(repo)s/%(commit)s/adn/gpu/$f $f || exit 1; done
 echo "code at commit %(commit)s: $(sha256sum g1.py run.sh | cut -c1-16 | tr '\n' ' ')"
 cat > /workspace/code/whole.sh <<'EOS'
 #!/bin/bash
 bash /workspace/code/run.sh %(work)s; echo "run.sh ended with $?" ; date -u +%%FT%%TZ > %(work)s/series.ended
 for i in $(seq 1 540); do [ -f %(work)s/picked_up ] && break; sleep 10; done
 echo "stopping this machine (results copied: $([ -f %(work)s/picked_up ] && echo yes || echo no))"
-curl -s -m 60 -X POST "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" -H "Authorization: Bearer $RUNPOD_API_KEY" \
-     -H "Content-Type: application/json" -d '{"action":"stop"}' | head -c 300
+if command -v curl > /dev/null; then
+  curl -s -m 60 -X POST "https://api.runpod.io/v2/pods/$RUNPOD_POD_ID/action" -H "Authorization: Bearer $RUNPOD_API_KEY" \
+       -H "Content-Type: application/json" -d '{"action":"stop"}' | head -c 300
+else
+  python3 -c "import os, urllib.request as u; print(u.urlopen(u.Request('https://api.runpod.io/v2/pods/' + os.environ['RUNPOD_POD_ID'] + '/action', data=b'{\"action\":\"stop\"}', headers={'Authorization': 'Bearer ' + os.environ['RUNPOD_API_KEY'], 'Content-Type': 'application/json'}), timeout=60).read()[:300])"
+fi
 EOS
 nohup setsid bash /workspace/code/whole.sh > /workspace/g1.out 2>&1 < /dev/null &
 echo started
@@ -121,7 +126,7 @@ echo started
 
 
 def up(args):
-    o = options(args, hours=20.0, cap=0.95, card=None, cloud=None, disk=15, volume=60, commit=None)
+    o = options(args, hours=20.0, cap=0.95, card=None, cloud=None, disk=15, volume=60, ram=30, cpus=4, commit=None)
     state = load()
     have = pods()
     if have: raise SystemExit(f"a machine named {NAME} already exists: {have[0]['id']} ({have[0]['status']}). Use status, or down yes.")
@@ -129,38 +134,48 @@ def up(args):
     if urllib.request.urlopen(f"https://raw.githubusercontent.com/{REPO}/{commit}/adn/gpu/g1.py", timeout=30).status != 200:
         raise SystemExit("the commit is not on GitHub yet - push first")
     money = balance()
-    cards = [c for c in offers() if c[1] <= o["cap"] and (o["card"] is None or o["card"] in c[3]) and (o["cloud"] is None or o["cloud"] == c[2])]
+    cards = [c for c in offers(o["ram"]) if c[1] <= o["cap"] and (o["card"] is None or o["card"] in c[3]) and (o["cloud"] is None or o["cloud"] == c[2])]
     if not cards: raise SystemExit(f"no card with 24 GB or more is on offer now under {o['cap']} USD per hour")
     print(f"balance {money:.2f} USD; cards on offer (best first):")
     for c in cards[:8]: print(f"   {c[3]:34s} {c[4]:3d} GB  {c[2]:9s} {c[1]:.2f} USD/h  availability {c[5]}")
-    created = None
+    pod = None
     for rank, price, cloud, gpu, memory, _ in cards:
         worst = price * o["hours"] + (o["disk"] + o["volume"]) * 0.10 / 30 / 24 * o["hours"]
         if worst > money:
             print(f"   skip {gpu}: {o['hours']:.0f} h would cost up to {worst:.2f} USD, the balance is {money:.2f}"); continue
-        body = {"name": NAME, "image": IMAGE, "cloud": cloud, "gpu": {"id": gpu, "count": 1}, "disk": o["disk"],
-                "mounts": {"persistent": {"size": o["volume"], "path": "/workspace"}}, "stopAt": stamp(o["hours"])}
-        key = state.get("keys", {}).get(gpu + cloud) or str(uuid.uuid4())
-        state.setdefault("keys", {})[gpu + cloud] = key; save(state)
-        status, pod = call("POST", "/pods", body, headers={"Idempotency-Key": key}, ok=None)
-        if status == 201:
-            created = pod; state.update(pod=pod["id"], card=gpu, cloud=cloud, price=pod.get("cost", price), commit=commit, created=stamp(0), stop_at=body["stopAt"], fetched={}); save(state)
-            print(f"created {pod['id']}: {gpu} ({cloud}), {state['price']} USD/h, stops by itself at {body['stopAt']}"); break
-        print(f"   {gpu} ({cloud}) was refused: {status} {json.dumps(pod)[:300]}")
-    if not created: raise SystemExit("no machine could be created")
-    pod = created["id"]
+        body = {"name": NAME, "image": IMAGE, "cloud": cloud, "gpu": {"id": gpu, "count": 1, "minRamPerGpu": o["ram"], "minVcpuCountPerGpu": o["cpus"]},
+                "disk": o["disk"], "mounts": {"persistent": {"size": o["volume"], "path": "/workspace"}}, "stopAt": stamp(o["hours"])}
+        # the key makes a repeat of this one request safe when its answer is lost; a second `up` is stopped by the name check above
+        status, made = call("POST", "/pods", body, headers={"Idempotency-Key": str(uuid.uuid4())}, ok=None)
+        if status != 201:
+            print(f"   {gpu} ({cloud}) was refused: {status} {json.dumps(made)[:300]}"); continue
+        state.update(pod=made["id"], card=gpu, cloud=cloud, price=made.get("cost", price), commit=commit, created=stamp(0), stop_at=body["stopAt"], fetched={}); save(state)
+        print(f"created {made['id']}: {gpu} ({cloud}), {state['price']} USD/h, stops by itself at {body['stopAt']}")
+        why = ready(made["id"])
+        if why is None: pod = made["id"]; break
+        print(f"   {made['id']} is not usable ({why}); deleting it and trying the next offer")
+        call("DELETE", f"/pods/{made['id']}", ok=(200, 202, 204, 404)); state.pop("pod"); save(state)
+    if not pod: raise SystemExit("no machine could be created")
+    print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
+    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
+    state["started"] = stamp(0); save(state)
+
+
+def ready(pod, wait=1500):
+    """Waits until the machine runs and takes commands.  Returns None when it does, otherwise the reason."""
     began = time.time()
     while True:
         _, p = call("GET", f"/pods/{pod}")
         if p["status"] == "RUNNING": break
-        if p["status"] in ("ERROR", "EXITED", "TERMINATED") or time.time() - began > 1500:
-            raise SystemExit(f"the machine did not start ({p['status']} after {int(time.time() - began)} s). It still exists: run `down yes` to delete it.")
-        time.sleep(20)
+        if p["status"] in ("ERROR", "EXITED", "TERMINATED"): return f"status {p['status']}"
+        if time.time() - began > wait: return f"still {p['status']} after {int(time.time() - began)} s"
+        time.sleep(1 if os.environ.get("G1_FAST") else 20)
     print(f"running after {int(time.time() - began)} s")
-    time.sleep(10)
-    print(run(pod, "nvidia-smi --query-gpu=name,memory.total --format=csv,noheader; python3 --version; df -h /workspace | tail -1", must=False).strip())
-    print(run(pod, STARTER % dict(work=WORK, repo=REPO, commit=commit), seconds=25).strip())
-    state["started"] = stamp(0); save(state)
+    for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
+        status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
+        if status == 200 and "ready" in (r.get("stdout") or ""): return None
+        time.sleep(1 if os.environ.get("G1_FAST") else 15)
+    return f"commands cannot be run in it (last answer {status}: {json.dumps(r)[:200]})"
 
 
 LOOK = rf"""

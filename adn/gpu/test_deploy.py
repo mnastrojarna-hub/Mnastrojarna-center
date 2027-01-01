@@ -17,6 +17,7 @@ box = tempfile.mkdtemp(prefix="g1_standin_")
 seen = dict(bodies=[], idempotency=[], inside_stop=0, deleted=0, bad=[])
 pod = dict(id="standin01", name="adn-g1", status="PROVISIONING", cost=0.34, stopAt=None, asked=0)
 exists = [False]
+broken = [None]      # a cloud whose machines never take commands (second scenario)
 
 
 def check(schema, body):
@@ -78,11 +79,12 @@ class Handler(http.server.BaseHTTPRequestHandler):
         body = self.body(); seen["bodies"].append((self.path, body))
         if self.path == "/v2/pods":
             check("CreatePodRequest", body); seen["idempotency"].append(self.headers.get("Idempotency-Key"))
-            exists[0] = True; pod.update(stopAt=body.get("stopAt"), status="PROVISIONING", asked=0)
+            exists[0] = True; pod.update(stopAt=body.get("stopAt"), status="PROVISIONING", asked=0, cloud=body.get("cloud"))
             return self.answer(201, pod)
         if self.path == f"/v2/pods/{pod['id']}/exec":
             check("PodExecRequest", body)
             if pod["status"] != "RUNNING": return self.answer(409, {"title": "Pod is not running"})
+            if broken[0] == pod.get("cloud"): return self.answer(503, {"title": "Command execution is not available for this pod right now"})
             script = body["command"][-1].replace("/workspace", f"{box}/workspace").replace("/tmp/out.gz", f"{box}/out.gz")
             env = dict(os.environ, PATH=f"{box}/bin:" + os.environ["PATH"], RUNPOD_POD_ID=pod["id"], RUNPOD_API_KEY="pod-scoped-standin")
             r = subprocess.run(body["command"][:-1] + [script], capture_output=True, env=env, timeout=body.get("timeoutSeconds", 20))
@@ -146,6 +148,13 @@ deploy("down", expect=1)
 must(seen["deleted"] == 0, "`down` without `yes` deletes nothing")
 deploy("down", "yes")
 must(seen["deleted"] == 1, "`down yes` deletes the machine")
+# second scenario: the cheapest machine never takes commands; it must be deleted and the next offer used
+broken[0] = "COMMUNITY"; before = seen["deleted"]; env["G1_STATE"] = f"{box}/state2"; env["G1_FAST"] = "1"
+deploy("up")
+creates = [b for p, b in seen["bodies"] if p == "/v2/pods"][1:]
+must([b["cloud"] for b in creates] == ["COMMUNITY", "SECURE"] and seen["deleted"] == before + 1 and exists[0] and pod["cloud"] == "SECURE",
+     "a machine that does not take commands is deleted and the series starts on the next offer")
+deploy("down", "yes", "force")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
 sys.exit(1 if failures else 0)

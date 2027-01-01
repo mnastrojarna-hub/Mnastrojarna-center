@@ -48,11 +48,12 @@ Pojistky proti utrácení:
 - Stroj se nezaloží, když by zůstatek nestačil na celou dobu do automatického zastavení.
 - Karta dražší než 0,95 dolaru za hodinu se nevybere (`cap=`).
 - Po skončení série stroj počká nejvýš 90 minut na zkopírování výsledků a pak požádá o své zastavení.
+- Stroj, na kterém nejdou spouštět příkazy, se hned smaže a zkusí se další nabídka.
 - Skript nikde nezapíná automatické dobíjení; utratit jde jen předem vložený kredit.
 - Kód, který na stroji běží, se bere z jednoho přesného commitu (zapisuje se do stavu i do výpisu).
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 13 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 14 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.
