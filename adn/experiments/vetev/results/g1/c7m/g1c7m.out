@@ -1,0 +1,5 @@
+torch 2.8.0+cu128 | card: NVIDIA RTX A6000
+17:10 start data   [0 min since the start]
+17:15 trial passed
+one run here: tune_7B_memory
+17:15 start tune_7B_memory   [4 min since the start]
