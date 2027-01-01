@@ -985,6 +985,8 @@ odpovědi) zavřené, že pyramida ušetří výpočet při kvalitě celku, a ot
 - Rodina není učená na rozhovor a její zkoušky jsou jen o málo nad hádáním u těžších sad; rozdíl mezi částmi je
   malý (6,8 bodu), takže půl bodu tolerance je přísná mez.
 - Výpočet je počet násobených vah, ne změřený čas na kartě.
+- Modely běží na obyčejném kódu knihovny; zrychlující díly, které si knihovna jinak při načtení stahuje, jsou
+  vypnuté (na výsledky nemají vliv, jen na čas).
 
 ### Výsledky
 

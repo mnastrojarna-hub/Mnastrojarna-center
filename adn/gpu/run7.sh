@@ -8,7 +8,8 @@
 # G7_SMALL=1: everything tiny, to try the script on a processor; then G7_MODEL (folder with a tiny nest) and G7_DATA
 # (folder with the question files) point to files already here.
 WORK=${1:-/workspace/g7}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
-export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false
+# USE_HUB_KERNELS=NO: the model library does not fetch speed-up parts for the card at load; the models run on its plain code
+export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false USE_HUB_KERNELS=NO
 command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
 NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub safetensors'
 have() { python -c "import transformers, pandas, pyarrow, huggingface_hub, safetensors; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
