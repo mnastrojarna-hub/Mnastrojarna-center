@@ -57,7 +57,7 @@ export async function verifyShareLink(text: string, o: { password?: string; stor
       if (pg && !pg.ok) return { ok: false, url, chars: url.length, kind: parsed.kind, reason: "notfound", text: pg.text };
     }
     const p = r.payload;
-    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), project: (await import("./w28projekt/whole")).projectCount(p.doc), ...(r.limit ? { limit: r.limit.rights } : { snap: shareSnap(p.doc) }), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
+    return { ok: true, url, chars: url.length, kind: parsed.kind, mode: r.mode, exp: isoDay(p.exp), view: p.view ?? "model", ...(p.from ? { from: p.from } : {}), content: shareContent(p.doc), project: { ...(await import("./w28projekt/whole")).projectCount(p.doc), ...(p.lim?.sheets ? { sheets: p.lim.sheets.length } : {}) }, ...(r.limit ? { limit: r.limit.rights } : { snap: shareSnap(p.doc) }), ...(sharedHandover(p.doc) ? { handover: sharedHandover(p.doc)! } : {}) };
   }
   const reason: VerifyReason = r.reason === "invalid" && r.damage ? r.damage : r.reason;
   const t = r.reason === "password" && !o.password ? tr("Odkaz je chráněný heslem – ověřte ho s heslem: odkaz ověřit <odkaz> heslo <heslo>.") : openErrorText(r.reason, r.exp, parsed.kind, r);

@@ -46,7 +46,7 @@ Kontrola: \`stav\` · \`skica stav\` · \`měřit těleso\` · \`měřit díry\`
 \`výkres dokótovat\` (jinak export ✗) · \`výkres razítko šablona=iso7200\` · \`výkres nepředepsané ISO 2768-mK\` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · \`výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"\` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · \`výkres list nový "Detail"\` · \`kótovat nic\` · \`výkres detail přední v 25 8 poloměr 6\` · \`výkres kóta svisle pohled detail A 25 4 25 12\` · \`výkres stav vše\` · \`výkres přepočítat\` (po změně modelu) · \`výkres export pdf vše\` · \`výkres ověřit výstup\` (HOTOVO/PRACOVNÍ + otevřené body). Jinde (výkres sestavy): \`výkres kusovník ano\`
 
 ## Výstupy a odkazy
-\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde (úložiště): \`sdílet dní 30\` · \`export step odkaz\`
+\`uložit\` · \`export step\` · \`export skript\` · \`sdílet\` · \`odkaz\` (⚠ share.stale → znovu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Jinde: \`sdílet dní 30\` · \`sdílet jen prohlížení\` · \`export step odkaz\`
 
 ## 2D výkres
 \`2d nový "P"\` · \`2d čára 0,0 100,0\` · \`2d export dwg\` (model: výkres auto)
@@ -92,7 +92,7 @@ Bolt into a hole only after the dynamics (a free part would fall under gravity):
 \`drawing autodimension\` (else export ✗) · \`drawing titleblock template=iso7200\` · \`drawing general ISO 2768-mK\` (+ Ra 3.2, edges ISO 13715 = Settings defaults, confirm) · \`drawing titleblock hardness="58 HRC" roughness="Ra 3.2"\` (data in the title block, ≤ 5 short lines above it, revision = change, face notes as leaders) · \`drawing sheet new "Detail"\` · \`dimension none\` · \`drawing detail front at 25 8 radius 6\` · \`drawing dim vertical view detail A 25 4 25 12\` · \`drawing status all\` (duplicates ⚠, overlaps) · \`drawing recompute\` (after a model change) · \`drawing export pdf all\` · \`drawing verify output\` (file read back; READY only without ✗ and open points, else WORKING + list). Elsewhere (assembly drawing): \`drawing bom yes\`
 
 ## Outputs and links
-\`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere (storage): \`share days 30\` · \`export step link\`
+\`save\` · \`export step\` · \`export script\` · \`share\` · \`link\` (address again; ⚠ share.stale → share again) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\` (join a live session). Elsewhere: \`share days 30\` · \`share view only\` · \`export step link\`
 
 ## 2D drawing
 \`2d new "P"\` · \`2d line 0,0 100,0\` · \`2d export dwg\` (from 3D: drawing auto)
@@ -138,7 +138,7 @@ Schraube erst nach der Dynamik (freies Teil fiele): \`baugruppe schraube "D1" Ø
 \`zeichnung vollbemaßen\` · \`zeichnung schriftfeld vorlage=iso7200\` · \`zeichnung allgemein ISO 2768-mK\` (+ Ra 3,2, Kanten ISO 13715 bestätigen) · \`zeichnung schriftfeld härte="58 HRC" rauheit="Ra 3,2"\` · \`zeichnung blatt neu "Detail"\` · \`bemaßen keine\` · \`zeichnung detail vorne bei 25 8 radius 6\` · \`zeichnung maß senkrecht detail A 25 4 25 12\` · \`zeichnung status alle\` · \`zeichnung aktualisieren\` · \`zeichnung export pdf alle\` · \`zeichnung prüfen ausgabe\` (FERTIG/ARBEITSSTAND). Sonst (Baugruppe): \`zeichnung stückliste ja\`
 
 ## Ausgaben und Links
-\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst (Speicher): \`freigeben tage 30\` · \`exportieren step link\`
+\`speichern\` · \`exportieren step\` · \`export skript\` · \`freigeben\` · \`link\` (⚠ share.stale → neu) · CLI \`--formats step,pdf,dxf\`, \`--share\`, \`--live\`. Sonst: \`freigeben tage 30\` · \`freigeben nur ansehen\` · \`exportieren step link\`
 
 ## 2D-Zeichnung
 \`2d neu "P"\` · \`2d linie 0,0 100,0\` · \`2d export dwg\` (Modell: zeichnung auto)

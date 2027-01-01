@@ -24,6 +24,7 @@ import type { CadDoc } from "../types";
 import type { Code, CodeEntryInit } from "./codes";
 import type { ShareInfo } from "./protocol-types";
 import { rememberQrTarget } from "../share-file-verify";
+import { demand } from "../w28omezeni/gate";
 import { foreignFallbackNote, foreignFallbackSite } from "../w25msg3/foreign-fallback";
 
 /** nejdelší adresa, kterou přijme prohlížeč agenta v cloudu (polní zpráva 959) */
@@ -125,6 +126,8 @@ const fallbackText = (r: ShareResult, why: string) =>
  * (✗ už je v `note`). Chyby, které nemají náhradu (prázdný / příliš velký dokument), vyhodí.
  */
 export async function shareWithPolicy(doc: CadDoc, q: ShareRequest, note: (n: ShareNote) => void): Promise<ShareResult | null> {
+  demand("share"); // omezený odkaz (SO28): hned, bez pokusu o úložiště a bez náhradního odkazu
+  demand("save");
   const r = await sharePolicy(doc, q, note);
   // odkaz bez komprese (prostředí bez deflate-raw) nikdy tiše – ℹ share.uncompressed (soupis 5.2 č. 34)
   if (r && /#s=1r\./.test(r.url)) note({ code: "share.uncompressed" });

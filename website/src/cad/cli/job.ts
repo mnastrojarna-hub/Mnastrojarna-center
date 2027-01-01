@@ -54,7 +54,7 @@ import { opLabel, runInto } from "../engine/run";
 import { docSummaries, pickMain, summarize, workspaceDocs, type DocItem } from "../engine/run-summary";
 import { verifyKeyOf } from "../engine/verify";
 import { hostAssets, setHostAssets } from "../host-assets";
-import { allowed, gatedHost, refreshGate, setGate } from "../w28omezeni/gate";
+import { allowed, gatedHost, refreshGate, RestrictedError, setGate } from "../w28omezeni/gate";
 import { selfStoreBase } from "../share";
 import { asmDocNotes, hasDrawings, sheetCacheScope, writeDocFormat } from "../engine/files";
 import { drawingMemoScope, sameSheetFinding } from "../engine/sheet-eval";
@@ -412,6 +412,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
         if (e instanceof OutPathError) rb.code("out.path", { doc: it.doc.name, args: [e.fileName] });
         // chybějící písma PDF / textu modelu (hostitel bez složky fonts) – ✗ host.fonts, ne obecná chyba (5.2 č. 36)
         else if (/Písmo se nenačetlo|font|fonts\//i.test(errText(e))) rb.code("host.fonts", { doc: it.doc.name });
+        else if (e instanceof RestrictedError) rb.code("share.restricted", { doc: it.doc.name, args: [e.message] });
         else rb.code("op.failed", { doc: it.doc.name, args: [`${fmt}: ${errText(e)}`] });
       }
       hooks.opEnd(null, `out:${fmt}`, Date.now() - t1);
@@ -444,7 +445,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
         rb.measure(null, "link", shareLinkKv(share, content), { doc, data: share });
       }
     } catch (e) {
-      rb.code("share.rejected", { doc: mainItem.doc.name, args: [errText(e)] });
+      rb.code(e instanceof RestrictedError ? "share.restricted" : "share.rejected", { doc: mainItem.doc.name, args: [errText(e)] });
     }
     hooks.opEnd(null, "share", Date.now() - t1);
     if (strictStop(rb, rb.entries.slice(beforeShare), strict)) {
@@ -457,6 +458,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
     hooks.opStart(null, "out:write");
     await staging.flush((e, f) => {
       if (e instanceof OutPathError) rb.code("out.path", { doc: f.doc, args: [e.fileName] });
+      else if (e instanceof RestrictedError) rb.code("share.restricted", { doc: f.doc, args: [e.message] });
       else rb.code("op.failed", { doc: f.doc, args: [`${f.format}: ${errText(e)}`] });
     });
     hooks.opEnd(null, "out:write", Date.now() - t1);

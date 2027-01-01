@@ -794,7 +794,7 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     const ready = doc.kind === "assembly" && edit ? await o.shapes?.().catch((bug0) => quiet(bug0, "share.shapes", undefined)) : undefined;
     const shapes = ready ? { app: ready.app, parts: ready.parts } : undefined;
     const lim: ShareLimit | null = owner && { v: 1, pub: owner.pub, ...(edit ? { edit: true as const } : {}), ...(frozen?.sheets ? { sheets: frozen.sheets } : {}) };
-    const plain = packContainer({ v: lim ? 2 : 1, ...(lim ? { lim } : {}), exp, from, view: frozen ? "model" : o.view, doc: frozen?.doc ?? doc, ...(origin && edit ? { origin } : {}), ...(shapes ? { shapes } : {}) });
+    const plain = packContainer({ v: lim ? 2 : 1, ...(lim ? { lim } : {}), exp, from, view: o.view, doc: frozen?.doc ?? doc, ...(origin && edit ? { origin } : {}), ...(shapes ? { shapes } : {}) });
     const z = await deflate(plain);
     const body = z ?? plain;
     const flags = (password ? F_PASSWORD : 0) | (z ? F_DEFLATE : 0) | F_CONTAINER;

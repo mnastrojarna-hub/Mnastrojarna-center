@@ -256,7 +256,7 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, limitOf, 
         <p className="rounded-md border border-[#e3e8ee] bg-[#f7f9fb] p-3 leading-relaxed">
           <strong>{tr("Sdílíte:")}</strong> {what}
           {isAsm && <span data-share-count> – {countText(count)}</span>}
-          {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat a prohlédnout výkresy.")} {limited ? tr("Smí navíc: {0}.", rightsText(rights)) : tr("Kopii si může uložit a upravovat.")} {tr("Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
+          {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat a prohlédnout výkresy.")} {limited ? (rights.length ? tr("Smí navíc: {0}.", rightsText(rights)) : tr("Uložit ani exportovat ho nemůže.")) : tr("Kopii si může uložit a upravovat.")} {tr("Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
         </p>
 
         {project && !picking && attachedText(project) && <p className="text-[12px] text-[#4b5563]" data-share-attached>{attachedText(project)}</p>}

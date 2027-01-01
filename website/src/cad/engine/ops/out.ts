@@ -692,7 +692,7 @@ async function shareWhole(ctx: OpCtx, e: Emit, d: CadDoc, url: string, password:
  * – adresa každého `sdílet` zůstane v plném i stručném protokolu a v JSON, i když skript sdílí víckrát.
  */
 function reportLink(ctx: OpCtx, l: LastLink): void {
-  const info = { ...shareInfo(l), line: ctx.line, view: l.view, password: l.password, ...(l.content ? { content: l.content } : {}) };
+  const info = { ...shareInfo(l), line: ctx.line, view: l.view, password: l.password, ...(l.rights ? { rights: l.rights } : {}), ...(l.content ? { content: l.content } : {}) };
   ctx.report.setShare(info);
   ctx.report.measure(ctx.line, "link", shareLinkKv(info, l.content), { doc: l.name, data: info });
 }
