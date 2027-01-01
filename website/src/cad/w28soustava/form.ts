@@ -1,5 +1,5 @@
 /** Vlna 28, LT28-06 – okno Soustava: řádky prvků, ukázky a složení příkazu. Okno počítá ze stejného příkazu jako text. */
-import { tr } from "../i18n";
+import { getLang, tr } from "../i18n";
 import { id } from "./model";
 import { sampleOf } from "./parse";
 import { optOf, type Word } from "./words";
@@ -37,6 +37,12 @@ function addRow(rows: readonly Row[], name: string, text: string): Row {
   return { id: 1 + Math.max(0, ...rows.map((r) => r.id)), name: free, text };
 }
 const EMPTY: Setup = { time: "2 s", goal: { s: "", to: "", tol: "", by: "", over: "" }, bound: { s: "", max: "", min: "" }, show: "" };
+/** slova příkazu v jazyce programu (ne popisky – ty mají v překladu jiný tvar) */
+const SAY = {
+  system: ["soustava", "system", "system"], goal: ["cíl", "goal", "ziel"], within: ["do", "within", "innerhalb"], over: ["přejezd", "overshoot", "überschwingen"], bound: ["mez", "bound", "grenze"], max: ["nejvýš", "max", "höchstens"],
+  min: ["nejméně", "least", "mindestens"], show: ["sleduj", "show", "zeige"], time: ["čas", "time", "zeit"], chart: ["graf", "chart", "diagramm"], scheme: ["schéma", "scheme", "schema"],
+} as const;
+export const say = (w: keyof typeof SAY): string => SAY[w][{ cs: 0, en: 1, de: 2 }[getLang()]];
 const clean = (t: string): string => t.replace(/;/g, " ").trim();
 export function formLine(rows: readonly Row[], c: Setup): string {
   const seg = rows.map((r) => `${r.name.trim().replace(/[\s;=]+/g, "") || "?"} = ${clean(r.text)}`);
@@ -45,11 +51,11 @@ export function formLine(rows: readonly Row[], c: Setup): string {
     if (got.length) seg.push([head, ...got.map(([w, v]) => `${w}${w && " "}${clean(v)}`)].join(" "));
   };
   const { goal: g, bound: b } = c;
-  if (clean(g.s)) add(tr("cíl"), [["", g.s], ["", g.to], ["±", g.tol], [tr("do"), g.by], [tr("přejezd"), g.over]]);
-  if (clean(b.s)) add(tr("mez"), [["", b.s], [tr("nejvýš"), b.max], [tr("nejméně"), b.min]]);
-  add(tr("sleduj"), [["", c.show]]);
-  seg.push(`${tr("čas")} ${clean(c.time) || "1 s"}`);
-  return `${tr("soustava")} ${seg.join("; ")}`;
+  if (clean(g.s)) add(say("goal"), [["", g.s], ["", g.to], ["±", g.tol], [say("within"), g.by], [say("over"), g.over]]);
+  if (clean(b.s)) add(say("bound"), [["", b.s], [say("max"), b.max], [say("min"), b.min]]);
+  add(say("show"), [["", c.show]]);
+  seg.push(`${say("time")} ${clean(c.time) || "1 s"}`);
+  return `${say("system")} ${seg.join("; ")}`;
 }
 export type ExampleId = "mass" | "drive" | "table" | "servo" | "relay";
 export const EXAMPLES: ExampleId[] = ["mass", "drive", "table", "servo", "relay"];

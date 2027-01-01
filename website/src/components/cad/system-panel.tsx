@@ -6,7 +6,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import { getLang, tr } from "@/cad/i18n";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
-import { EXAMPLES, exampleLine, exampleName, formLine, GROUPS, kindLabel, newRow, openLine, signalsOf, type ExampleId, type Row, type Setup } from "@/cad/w28soustava/form";
+import { EXAMPLES, exampleLine, exampleName, formLine, GROUPS, kindLabel, newRow, openLine, say, signalsOf, type ExampleId, type Row, type Setup } from "@/cad/w28soustava/form";
 import { id, SysError, type El } from "@/cad/w28soustava/model";
 import { parseSystemLine, sampleOf, type SystemCmd } from "@/cad/w28soustava/parse";
 import { schemeSvg } from "@/cad/w28soustava/picture";
@@ -134,7 +134,7 @@ export function SystemPanel({ run, fill, onClose }: { run: (line: string) => unk
             {got.fix && <span className="block text-[#26303b]">{tr("Oprava: {0}", got.fix)}</span>}
           </p>
         )}
-        <AnswerView a={a} mark="system" line={got.cmd ? `${line}${graph ? `; ${tr("graf")}; ${tr("schéma")}` : ""}` : ""} graph={graph} onGraph={setGraph} run={run} />
+        <AnswerView a={a} mark="system" line={got.cmd ? `${line}${graph ? `; ${say("chart")}; ${say("scheme")}` : ""}` : ""} graph={graph} onGraph={setGraph} run={run} />
       </div>
     </FloatPanel>
   );

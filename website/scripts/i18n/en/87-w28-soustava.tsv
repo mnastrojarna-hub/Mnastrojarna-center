@@ -1,0 +1,356 @@
+y = odmocnina u	y = sqrt u
+y = mocnina u	y = square u
+{0} je v {1}, ale {2} v {3}	{0} is in {1}, but {2} in {3}
+{0} kmitá a rozkmit roste – soustava je nestabilní, sniž zesílení nebo přidej tlumení	{0} oscillates with growing amplitude – the system is unstable, lower the gain or add damping
+{0} na konci pořád kmitá (rozkmit {1})	{0} still oscillates at the end (amplitude {1})
+{0} nejmenší {1} v čase {2}, nejméně má být {3}	{0} lowest {1} at {2}, at least {3} is required
+{0} největší {1} v čase {2}, dovoleno {3}	{0} highest {1} at {2}, allowed {3}
+{0} nemá jednotku, ale {1} je v {2}	{0} has no unit, but {1} is in {2}
+{0} se otáčí a {1} posouvá	{0} rotates and {1} moves linearly
+{0}: do {1} se neustálí v toleranci ±{2}, na konci je vedle o {3}	{0}: does not settle within ±{2} by {1}, at the end it is off by {3}
+{0}: dynamika ventilu nezadaná, počítá se 60 Hz s poměrným útlumem 0,7	{0}: valve dynamics not given, 60 Hz with a damping ratio of 0.7 is used
+{0}: filtr derivace nezadaný, počítá se {1} ms	{0}: derivative filter not given, {1} ms is used
+{0}: hmotnost {1} kg z „{2}“	{0}: mass {1} kg from "{2}"
+{0}: jednotka {1} sem nepatří	{0}: the unit {1} does not belong here
+{0}: místo „{1}“ čekám jméno prvku	{0}: expected an element name instead of "{1}"
+{0}: moment setrvačnosti {1} kg·m² z „{2}“, osa {3} těžištěm	{0}: moment of inertia {1} kg·m² from "{2}", axis {3} through the centre of mass
+{0}: odmocnina ze záporného čísla, počítá se 0	{0}: square root of a negative number, 0 is used
+{0}: páka se natočí o {1}°, přímý převod platí do 15°	{0}: the lever turns by {1}°, the linear ratio holds up to 15°
+{0}: plyn akumulátoru se počítá bez výměny tepla	{0}: the accumulator gas is calculated without heat exchange
+{0}: přejede o {1}, dovoleno je {2}	{0}: overshoots by {1}, allowed is {2}
+{0}: signál může řídit jen zdroj U, I nebo spínač S	{0}: a signal can only drive a source U, I or a switch S
+{0}: tření pístu nezadané, odhaduje se z velikosti válce	{0}: piston friction not given, it is estimated from the cylinder size
+{0}: tření pístu nezadané, počítá se 4 % síly pístu a 5 % při rozjezdu	{0}: piston friction not given, 4 % of the piston force and 5 % at breakaway are used
+{0}: ustálí se za {1} (±{2}), přejezd {3}	{0}: settles in {1} (±{2}), overshoot {3}
+{0}: ustálí se za {1}, dovoleno je {2}	{0}: settles in {1}, allowed is {2}
+{0}: v komoře vznikne podtlak {1} bar, olej se trhá	{0}: the chamber pressure drops {1} bar below atmosphere, the oil column breaks
+{0}: velmi krátký filtr derivace zesílí šum skutečného snímače	{0}: a very short derivative filter amplifies the noise of a real sensor
+{0}: vstup vyšel z rozsahu tabulky, drží se krajní hodnota	{0}: the input left the table range, the end value is held
+{0}: vypnutí jističe se v soustavě nepočítá, ověř ho příkazem obvod	{0}: breaker tripping is not calculated in the system, check it with the circuit command
++ zdroj, regulátor, hmota, pružina, válec, motor…	+ source, controller, mass, spring, cylinder, motor…
+absolutní hodnota	absolute value
+algebraická smyčka {0} vyřešena v každém kroku, zesílení {1}	algebraic loop {0} solved at every step, gain {1}
+algebraická smyčka {0}: prvky se navzájem potřebují ve stejném okamžiku	algebraic loop {0}: the elements need each other at the same instant
+algebraická smyčka: prvky se navzájem potřebují ve stejném okamžiku a řešení se nenašlo	algebraic loop: the elements need each other at the same instant and no solution was found
+amplituda	amplitude
+B = tlumič M 8 Ns/m	B = damper M 8 Ns/m
+celá soustava v jednom výpočtu v čase: řízení, mechanika, válce, motory a obvody se ovlivňují navzájem. Prvek se píše jméno = druh a údaje, oddělovač je středník; u tělesa je .x poloha, .v rychlost, .a zrychlení, u válce i .pa .pb tlaky, u motoru .i proud. Cíl se posoudí podle ustálení v toleranci, výsledek nese bilanci energie	a whole system in one calculation over time: control, mechanics, cylinders, motors and circuits act on each other. An element is written name = kind and values, separated by semicolons; for a body .x is position, .v speed, .a acceleration, for a cylinder also .pa .pb pressures, for a motor .i current. The goal is judged by settling within the tolerance, the result carries the energy balance
+cíl M.x 100 mm ±2 % do 1 s	goal M.x 100 mm ±2 % within 1 s
+Cíl: signál	Goal: signal
+cívky a kondenzátory	coils and capacitors
+čas nemůže být záporný	time cannot be negative
+časová konstanta	time constant
+časová konstanta filtru	filter time constant
+časovač	timer
+čekám aspoň dva signály	at least two signals are expected
+čekám hydraulika válec nebo hydraulika servo	expected hydraulics cylinder or hydraulics servo
+čekám pneumatika válec	expected pneumatics cylinder
+číslicový	digital
+číslicový přenos	digital transfer function
+čitatel	numerator
+čitatel má vyšší řád než jmenovatel, takový přenos nejde postavit	the numerator has a higher order than the denominator, such a transfer function cannot be built
+D = doraz M nad 100 mm tuhost 1e6 N/m	D = stop M above 100 mm stiffness 1e6 N/m
+dej každému prvku jiné jméno, velikost písmen nerozhoduje	give every element a different name, upper and lower case do not matter
+dělenec	dividend
+dělení nulou	division by zero
+dělitel	divisor
+derivace potřebuje filtr, jinak by skok dal nekonečno	a derivative needs a filter, otherwise a step would give infinity
+derivace s filtrem	derivative with filter
+doba rampy	ramp time
+dolní mez musí být menší než horní	the lower limit must be smaller than the upper one
+dopiš motoru J, třeba J 1e-4, nebo na něj připoj setrvačník	add J to the motor, for example J 1e-4, or attach a rotor to it
+doplň materiál nebo hmotnost dílu, nebo napiš číslo	add the material or mass of the part, or write a number
+dopravní zpoždění	dead time
+doraz	stop
+Dovolený přejezd	Allowed overshoot
+druh „{0}“ neznám	unknown kind "{0}"
+druhá mocnina	square
+druhé těleso	second body
+dvě cívky v sérii spoj do jedné, ke kondenzátoru na tvrdém zdroji přidej odpor, každý uzel spoj se zemí	combine two coils in series into one, add a resistor to a capacitor on a stiff source, connect every node to earth
+elektřina	electricity
+elektřina {0}	electrical {0}
+Energie: dodáno {0}{1}, ztráty {2}{3}, uloženo {4}; nesoulad {5} %	Energy: supplied {0}{1}, losses {2}{3}, stored {4}; mismatch {5} %
+F = síla M 40 N	F = force M 40 N
+filtr 1. řádu	first-order filter
+Graf soustavy	System chart
+Hmota s pružinou a tlumičem	Mass with spring and damper
+hmota se bere z dílu, ale žádný není otevřený	the mass is taken from a part, but none is open
+hmotnost „{0}“ není známá	the mass of "{0}" is not known
+hmotnost z dílu se doplní až při spuštění příkazu	the mass from the part is filled in only when the command runs
+hodnot z má být {0} (řádek po řádku pro každé y), je jich {1}	there should be {0} z values (row by row for every y), there are {1}
+hodnota na začátku	start value
+hodnota před skokem	value before the step
+hodnota v čase {0} s přestala být konečná	the value at {0} s stopped being finite
+hodnota, když neplatí	value when false
+hodnota, když platí	value when true
+hodnotě chybí jednotka, signál je v {0}	the value has no unit, the signal is in {0}
+hodnoty vlevo od dvojtečky musí růst	the values left of the colon must increase
+hrubý a přesný výpočet se liší o {0} % – výsledek je citlivý na okamžik přepnutí nebo nárazu	the coarse and the fine calculation differ by {0} % – the result is sensitive to the instant of switching or impact
+Hydraulické servo se zátěží	Hydraulic servo with load
+hydraulický a pneumatický válec v soustavě: údaje válce jsou stejné jako v příkazech hydraulika a pneumatika, řízení je signál od −1 (zasunout) do 1 (vysunout). Síla zátěže jde do tlaku a zpět. Druhý válec na stejném čerpadle nebo rozvodu: zdroj V	hydraulic and pneumatic cylinder in the system: the cylinder values are the same as in the hydraulics and pneumatics commands, the control is a signal from −1 (retract) to 1 (extend). The load force acts on the pressure and back. Second cylinder on the same pump or supply: source V
+hydraulický válec	hydraulic cylinder
+chybí body tabulky, aspoň dva	table points are missing, at least two
+chybí čas výpočtu	the calculation time is missing
+chybí čísla čitatele nebo jmenovatele, první číslo jmenovatele nesmí být nula	numerator or denominator numbers are missing, the first denominator number must not be zero
+chybí doba rampy	the ramp time is missing
+chybí hmotnost	the mass is missing
+chybí mez	the limit is missing
+chybí moment setrvačnosti	the moment of inertia is missing
+chybí perioda vzorkování	the sampling period is missing
+chybí poloměr	the radius is missing
+chybí poměrný útlum	the damping ratio is missing
+chybí přechody stavů	the state transitions are missing
+chybí rameno	the arm is missing
+chybí řada {0}	the row {0} is missing
+chybí stoupání	the lead is missing
+chybí tuhost dorazu	the stop stiffness is missing
+chybí, kde doraz začíná: nad nebo pod polohou	it is missing where the stop begins: above or below a position
+integrál	integral
+jména s mezerou, prázdné = hlavní	names separated by spaces, empty = main ones
+Jméno	Name
+jméno {0} je použité dvakrát	the name {0} is used twice
+jméno smí mít jen písmena a číslice a začíná písmenem	a name may contain only letters and digits and starts with a letter
+jmenovatel	denominator
+K = páka V rameno 80 mm setrvačnost 0.5 kgm2	K = lever V arm 80 mm inertia 0.5 kgm2
+K = pružina M 800 N/m	K = spring M 800 N/m
+k dispozici je {0}	available: {0}
+kmitavý článek 2. řádu	second-order oscillating element
+kosinus úhlu	cosine of an angle
+Logika	Logic
+M = hmota 5 kg tření 20 N dorazy 0 300 mm	M = mass 5 kg friction 20 N stops 0 300 mm
+M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u	M = motor R 0.5 L 1 mH k 0.05 J 1e-4 voltage u
+Má dosáhnout	Should reach
+má víc řešení	has more than one solution
+má zesílení 1 nebo větší	has a gain of 1 or more
+Mechanika	Mechanics
+mechanika {0}	mechanics {0}
+mechanika: posuvná a rotační hmota se třením, dorazy a sklonem, pružina, tlumič, pružný doraz, převod, šroub, pastorek a páka. Hmotnost nebo moment setrvačnosti z otevřeného dílu či součásti sestavy: M = hmota díl "Píst", R = setrvačník díl "Hřídel" osa z	mechanics: linear and rotating mass with friction, stops and slope, spring, damper, elastic stop, gear, screw, pinion and lever. Mass or moment of inertia from the open part or an assembly component: M = mass part "Piston", R = rotor part "Shaft" axis z
+menší než	less than
+mez	limit
+Mez: signál	Limit: signal
+Meze výpočtu: každé těleso má jeden směr pohybu, suché tření je proti rámu, převody jsou tuhé. Ověřeno proti přesným řešením (hmota s pružinou, pohon s motorem, servo, PID, vzorkovaný regulátor), ne měřením vašeho stroje.	Limits of the calculation: every body has one direction of motion, dry friction acts against the frame, gears are rigid. Verified against exact solutions (mass with spring, motor drive, servo, PID, sampled controller), not by measuring your machine.
+mezi čitatelem a jmenovatelem chybí lomítko	the slash between numerator and denominator is missing
+motor	motor
+Motor s regulátorem otáček a skokem zátěže	Motor with speed controller and load step
+motoru chybí napětí: signál, nebo číslo	the motor has no voltage: a signal or a number
+na konci {0}, nejméně {1}, nejvíc {2}	at the end {0}, lowest {1}, highest {2}
+na napětí signál převeď zesílením nebo regulátorem	convert the signal to a voltage with a gain or a controller
+na sílu signál převeď zesílením nebo regulátorem	convert the signal to a force with a gain or a controller
+napiš jméno jiného prvku, u tělesa s tečkou: M.x poloha, M.v rychlost	write the name of another element, for a body with a dot: M.x position, M.v speed
+napiš jméno jiného válce stejného druhu	write the name of another cylinder of the same kind
+napiš třeba 0,01 kgm2	write for example 0.01 kgm2
+napiš třeba 5 kg	write for example 5 kg
+napiš třeba: {0}	write for example: {0}
+napiš třeba: mez V.pa nejvýš 250 bar	write for example: bound V.pa max 250 bar
+nárazy na doraz	impacts on the stop
+nebo	or
+necitlivost	dead band
+nejdřív zadej hmotu, rotor, motor nebo válec	first enter a mass, a rotor, a motor or a cylinder
+nejdřív zadej válec, se kterým se zdroj sdílí	first enter the cylinder the source is shared with
+Nejméně	At least
+Nejpozději do	Not later than
+největší změna za sekundu	largest change per second
+Nejvýš	At most
+O = obvod U1 A 0 = u | R1 A B 0.5 | M1 B 0 dc R 0.5 L 1 mH k 0.05 J 1e-4	O = circuit U1 A 0 = u | R1 A B 0.5 | M1 B 0 dc R 0.5 L 1 mH k 0.05 J 1e-4
+obecný přenos	general transfer function
+obvod tu nemá jednoznačné řešení	the circuit has no unique solution here
+odmocnina	square root
+odskok	restitution
+Ohřev s dvoupolohovým regulátorem	Heating with an on-off controller
+okolní tlak na pístnici	ambient pressure on the rod
+omez dělitele mezí, která nulu neobsahuje	limit the divisor to a range without zero
+omezení strmosti	rate limit
+opak	inverse
+osa je x, y nebo z	the axis is x, y or z
+otevřený díl je „{0}“, ne „{1}“	the open part is "{0}", not "{1}"
+otevřený dokument je 2D výkres, hmotnost má jen díl nebo sestava	the open document is a 2D drawing, only a part or an assembly has a mass
+otevři díl nebo sestavu, nebo napiš číslo	open a part or an assembly, or write a number
+otevři díl nebo sestavu, ve které součást je, nebo napiš číslo	open the part or the assembly that contains the component, or write a number
+P = pastorek M poloměr 30 mm hmota 40 kg	P = pinion M radius 30 mm mass 40 kg
+P = převod M 10 setrvačnost 0.02 kgm2	P = gear M 10 inertia 0.02 kgm2
+páka	lever
+paměť	latch
+pásmo necitlivosti	dead band
+pastorek a hřeben	pinion and rack
+perioda vzorkování	sampling period
+pevný doraz patří k tělesu, které se hýbe samo	a hard stop belongs to a body that moves on its own
+pneumatický válec	pneumatic cylinder
+počáteční poloha	initial position
+počáteční poloha leží mimo zdvih	the initial position is outside the stroke
+počáteční poloha leží za dorazem	the initial position is behind the stop
+počáteční rychlost	initial speed
+počátek leží mimo meze	the initial value is outside the limits
+pod {0}	below {0}
+podíl	quotient
+podmínka	condition
+pohon čerpadla	pump drive
+Pohony	Drives
+pohybový šroub	motion screw
+poloha dorazu	stop position
+poloha v tíži	height in gravity
+poměrný útlum	damping ratio
+porovnávej a sčítej jen stejné veličiny	compare and add only the same quantities
+posuvná hmota	linear mass
+posuvnou hmotu nejde pevně spojit s otočným tělesem	a linear mass cannot be fixed to a rotating body
+použij pružný doraz: D = doraz {0} nad 100 mm tuhost 1e6 N/m	use an elastic stop: D = stop {0} above 100 mm stiffness 1e6 N/m
+použij stejnosměrný motor, nebo obvod spočítej příkazem obvod	use a DC motor, or calculate the circuit with the circuit command
+prázdné = 2 %	empty = 2 %
+prázdné = bez posouzení	empty = not judged
+průběh	profile
+průběh z bodů	profile from points
+pružiny	springs
+pružný doraz	elastic stop
+Prvek bere signál jménem jiného prvku. U tělesa je .x poloha a .v rychlost, u válce .pa tlak, u motoru .i proud. Hmotnost z modelu: hmota díl "Název".	An element uses a signal by the name of another element. For a body .x is the position and .v the speed, for a cylinder .pa the pressure, for a motor .i the current. Mass from the model: mass part "Name".
+prvek se píše jméno = druh a údaje	an element is written name = kind and values
+předpětí	preload
+přenos {0}. řádu	transfer function of order {0}
+přepínač	switch
+Přesnost výpočtu: hrubý a přesný běh se liší o {0} % rozsahu	Calculation accuracy: the coarse and the fine run differ by {0} % of the range
+převody se počítají bez vůle a bez ztrát; ztráty zadej třením	gears are calculated without backlash and losses; enter losses as friction
+připiš jednotku k hodnotě prvku {0}, třeba 100 {1}	add a unit to the value of element {0}, for example 100 {1}
+připiš třeba čas 2 s	add for example time 2 s
+R = setrvačník 0.01 kgm2	R = rotor 0.01 kgm2
+rameno	arm
+rampa	ramp
+regulátor PID	PID controller
+regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie	controller, mechanics, cylinders and motors in one calculation over time: settling, overshoot, forces, energy
+regulátoru chybí zesílení P, I nebo D	the controller has no gain P, I or D
+Regulátory	Controllers
+regulátory, vzorkování a logika: PID s mezemi (integrál se při omezení zastaví) a s periodou vzorkování, číslicový přenos, relé s hysterezí, porovnání, zároveň, nebo, ne, přepínač, paměť, časovač a stavy s přechody	controllers, sampling and logic: PID with limits (the integral stops at the limit) and with a sampling period, digital transfer function, relay with hysteresis, comparison, and, or, not, switch, latch, timer and states with transitions
+relé	relay
+relé a porovnání dej hysterezi, doraz a pružinu změkči, ke skoku přidej filtr	give relays and comparisons a hysteresis, soften stops and springs, add a filter to a step
+relé bez hystereze by kmitalo nekonečně rychle: horní mez musí být nad dolní	a relay without hysteresis would switch infinitely fast: the upper limit must be above the lower one
+relé s hysterezí	relay with hysteresis
+rotační hmota	rotating mass
+rozepne pod	switches off below
+řady x a y musí růst a mít aspoň dvě hodnoty	the rows x and y must increase and have at least two values
+řízení	control
+řízení {0}	control {0}
+S = šroub M stoupání 5 mm hmota 40 kg	S = screw M lead 5 mm mass 40 kg
+sepne nad	switches on above
+Schéma soustavy	System scheme
+signál	signal
+signál {0} neexistuje	signal {0} does not exist
+signál je v {0}, ne v {1}	the signal is in {0}, not in {1}
+signály a bloky: zdroje, součet, násobení, integrál, derivace s filtrem, přenos (čitatel / jmenovatel od nejvyšší mocniny), omezení, strmost, necitlivost, vůle, zpoždění a tabulky; krátce i e = w - M.x, y = 3 * u	signals and blocks: sources, sum, multiplication, integral, derivative with filter, transfer function (numerator / denominator from the highest power), limit, slew, dead band, backlash, delay and tables; in short also e = w - M.x, y = 3 * u
+sílu, sklon, dobu a meze válce zadej jinými prvky soustavy	enter the force, slope, time and limits of the cylinder as other elements of the system
+sinus	sine
+sinus úhlu	sine of an angle
+skok	step
+skok hodnoty	step of a value
+součet a rozdíl	sum and difference
+součin	product
+soustava	system
+Soustava	System
+soustava je nestabilní, nebo prvek dělí nulou	the system is unstable or an element divides by zero
+soustava M = hmota 2 kg; K = pružina M 200 N/m; B = tlumič M 8 Ns/m; F = síla M 20 N; čas 3 s; cíl M.x 100 mm ±5 % do 2 s	system M = mass 2 kg; K = spring M 200 N/m; B = damper M 8 Ns/m; F = force M 20 N; time 3 s; goal M.x 100 mm ±5 % within 2 s
+soustava nemá žádné prvky	the system has no elements
+soustava r = relé T 80 76 výstup 0 1000; q = zesílení r 0.12; T = přenos q 1 / 200 1; čas 600 s; mez T nejvýš 90; sleduj T r	system r = relay T 80 76 output 0 1000; q = gain r 0.12; T = transfer q 1 / 200 1; time 600 s; bound T max 90; show T r
+soustava rovnic nemá řešení	the system of equations has no solution
+Soustava v čase	System over time
+soustava w = skok 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = hmota 2 kg; K = pružina M 200 N/m; F = síla M u; čas 2 s; [cíl M.x 100 mm ±2 % do 1 s]; [graf] – každý prvek je jméno = druh a údaje, oddělují se středníkem	system w = step 100 mm; e = w - M.x; u = pid e P 400 I 1500 D 40; M = mass 2 kg; K = spring M 200 N/m; F = force M u; time 2 s; [goal M.x 100 mm ±2 % within 1 s]; [chart] – every element is name = kind and values, separated by semicolons
+soustava w = skok 1500 ot/min; e = w - M.v; u = pid e P 0.2 I 10 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; z = skok -0.1 Nm v 0.2 s; Zt = moment M z; čas 0.5 s; cíl M.v 1500 ot/min ±1 % do 0.3 s	system w = step 1500 rpm; e = w - M.v; u = pid e P 0.2 I 10 limits -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 voltage u; z = step -0.1 Nm at 0.2 s; Zt = torque M z; time 0.5 s; goal M.v 1500 rpm ±1 % within 0.3 s
+soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar hmotnost 500 řízení u počátek 100; f = skok -10 kN v 1.5 s; Z = síla V f; čas 2 s; cíl V.x 300 mm ±1 mm do 1.8 s; mez V.pa nejvýš 250 bar	system w = step 300 mm; e = w - V.x; u = gain e 20; V = hydraulics servo 63/36 stroke 400 pressure 160 bar pump 40 l/min valve 40 l/min 70 bar mass 500 control u initial 100; f = step -10 kN at 1.5 s; Z = force V f; time 2 s; goal V.x 300 mm ±1 mm within 1.8 s; bound V.pa max 250 bar
+soustava w = skok 50 mm; e = w - S.x; u = pid e P 800 D 20 meze -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u; S = šroub M stoupání 10 mm hmota 20 kg tření 30 N; čas 1 s; cíl S.x 50 mm ±1 mm do 0.6 s přejezd 5 %; mez M.i nejvýš 60 A	system w = step 50 mm; e = w - S.x; u = pid e P 800 D 20 limits -24 24; M = motor R 0.5 L 1 mH k 0.05 J 1e-4 voltage u; S = screw M lead 10 mm mass 20 kg friction 30 N; time 1 s; goal S.x 50 mm ±1 mm within 0.6 s overshoot 5 %; bound M.i max 60 A
+Soustava: {0}; čas {1}, stavů {2}	System: {0}; time {1}, states {2}
+spoj je převodem (pastorek, šroub, páka)	connect it with a transmission (pinion, screw, lever)
+stálá hodnota	constant value
+stavy	states
+stejnosměrný motor a elektrický obvod v soustavě: zátěž hřídele se vrací do proudu. Obvod se píše jako příkaz obvod s oddělovačem |, zdroj U, I nebo spínač S řídí signál zápisem = u; napětí uzlu je O.u.B, proud prvku O.i.R1, motor v obvodu O.M1	DC motor and electric circuit in the system: the shaft load acts back on the current. The circuit is written like the circuit command with the separator |, a source U, I or a switch S is driven by a signal with = u; the node voltage is O.u.B, the element current O.i.R1, a motor in the circuit O.M1
+stlačený olej	compressed oil
+stlačený vzduch ze zdroje	compressed air from the supply
+strmost	slew
+Stůl na pohybovém šroubu s regulací polohy	Table on a motion screw with position control
+škrcení ve ventilu a vedení	throttling in the valve and lines
+tabulka ze dvou veličin	table of two quantities
+těleso {0} neexistuje	body {0} does not exist
+tento prvek obvodu systémová simulace neumí	the system simulation does not support this circuit element
+teplo stěnami	heat through the walls
+teplo v obvodu	heat in the circuit
+Ti a Td platí jen se složkou P	Ti and Td apply only with the P part
+tlumič	damper
+tlumiče	dampers
+Tolerance ±	Tolerance ±
+Tolerance, přejezd, mez a sledované signály	Tolerance, overshoot, limit and watched signals
+třeba skok, pid, hmota, pružina, síla, motor, hydraulika; součet se píše e = w - M.x	for example step, pid, mass, spring, force, motor, hydraulics; a sum is written e = w - M.x
+tření	friction
+tření při rozjezdu	breakaway friction
+u = pid e P 100 I 20 D 5 meze -10 10	u = pid e P 100 I 20 D 5 limits -10 10
+V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar hmotnost 500 řízení u	V = hydraulics servo 63/36 stroke 400 pressure 160 bar pump 40 l/min valve 40 l/min 70 bar mass 500 control u
+V = pneumatika válec 32/12 zdvih 200 tlak 6 bar rozvodič C 2 b 0.3 hmotnost 5 řízení u	V = pneumatics cylinder 32/12 stroke 200 pressure 6 bar valve C 2 b 0.3 mass 5 control u
+válce {0}	cylinders {0}
+válci chybí řízení: signál od −1 (zasunout) do 1 (vysunout)	the cylinder has no control: a signal from −1 (retract) to 1 (extend)
+Veličina	Quantity
+větší než	greater than
+vlastní kmitočet	natural frequency
+vlastní model	own model
+vlastní modely {0}	own models {0}
+vlož do smyčky zpoždění, přenos 1. řádu nebo integrátor	put a delay, a first-order transfer function or an integrator into the loop
+vlož do smyčky zpoždění, přenos 1. řádu nebo integrátor, nebo zmenši její zesílení	put a delay, a first-order transfer function or an integrator into the loop, or lower its gain
+vlož mezi ně zpoždění o jeden vzorek nebo spojitý prvek	put a delay of one sample or a continuous element between them
+vnější síly	external forces
+volná poloha	free position
+vstup	input
+vstup zvenčí	external input
+vyberte soustavu, hodnoty pak upravíte…	pick a system, then edit the values…
+výpočet trvá moc dlouho a skončil v čase {0} s z {1} s	the calculation takes too long and ended at {0} s of {1} s
+výpočet uvázl: něco se přepíná nekonečně rychle, nebo je některý prvek příliš tuhý	the calculation got stuck: something switches infinitely fast, or an element is too stiff
+výstup rozepnuto	output off
+výstup sepnuto	output on
+vzduch v objemech	air in the volumes
+vzduch vypuštěný ven	air released outside
+Vzor: {0}	Pattern: {0}
+Vzoreček	Formula
+vzorek	sample
+vzorkované prvky se ve smyčce potřebují ve stejném okamžiku	sampled elements in a loop need each other at the same instant
+vzorkování	sampling
+w = konst 5 bar	w = constant 5 bar
+w = průběh 0:0 1:50 2:0 mm	w = profile 0:0 1:50 2:0 mm
+w = rampa 100 mm za 0.5 s	w = ramp 100 mm over 0.5 s
+w = sinus 10 mm 2 Hz	w = sine 10 mm 2 Hz
+w = skok 100 mm v 0.1 s	w = step 100 mm at 0.1 s
+w = vstup 0 mm	w = input 0 mm
+y = časovač a 0.5 s	y = timer a 0.5 s
+y = číslicový u 0.5 / 1 -0.5 vzorek 10 ms	y = digital u 0.5 / 1 -0.5 sample 10 ms
+y = derivace u filtr 5 ms	y = derivative u filter 5 ms
+y = filtr u 50 ms	y = filter u 50 ms
+y = integrál u	y = integral u
+y = kmitavý u 5 Hz útlum 0.7	y = second-order u 5 Hz damping 0.7
+y = mapa a b x 0 1 y 0 1 z 0 4 8 20	y = map a b x 0 1 y 0 1 z 0 4 8 20
+y = nebo a b	y = or a b
+y = necitlivost u 0.5	y = deadband u 0.5
+y = omezení u -10 10	y = limit u -10 10
+y = paměť a b	y = latch a b
+y = podíl a b	y = quotient a b
+y = přenos u 1 3 / 1 3 2	y = transfer u 1 3 / 1 3 2
+y = přepínač a 5 b	y = switch a 5 b
+y = relé e 1 -1 [výstup 24 0]	y = relay e 1 -1 [output 24 0]
+y = součin a b	y = product a b
+y = stavy 0>1 a 1>2 po 0.5 s 2>0 b	y = states 0>1 a 1>2 after 0.5 s 2>0 b
+y = strmost u 50 mm/s	y = slew u 50 mm/s
+y = tabulka u 0:0 1:10 2:15	y = table u 0:0 1:10 2:15
+y = vůle u 0.5 mm	y = backlash u 0.5 mm
+y = vzorek u 10 ms	y = sample u 10 ms
+y = zároveň a b	y = and a b
+y = zesílení u 5	y = gain u 5
+y = zpoždění u 20 ms	y = delay u 20 ms
+Z = moment M -0.1 Nm	Z = torque M -0.1 Nm
+z dílu	from part
+za rovnítkem chybí druh prvku	the kind of element is missing after the equals sign
+zadej hodnotu jako prvek s jednotkou, třeba m = konst 50 {0}	enter the value as an element with a unit, for example m = constant 50 {0}
+zapnutí	setting
+zároveň	and
+zátěž třeba: Z = síla {0} -5 kN	load for example: Z = force {0} -5 kN
+zdroj {0} neexistuje	source {0} does not exist
+Zdroje signálu	Signal sources
+zesílení	gain
+zkrať čas, zmenši tuhosti, nebo vynech prvky s velmi krátkou časovou konstantou	shorten the time, lower the stiffnesses, or leave out elements with a very short time constant
+zpoždění	delay
+ztráty čerpadla	pump losses
+zvenčí jde měnit jen vstup	only an input can be changed from outside
+#!dynamic
+soustava nevyhovuje: {0}	the system does not meet the requirement: {0}
+soustava – pozor: {0}	system – caution: {0}
+Soustava v čase (soustava …)	System over time (system …)
+uprav prvek, který závěr jmenuje: zesílení nebo tlumení regulátoru, větší pohon, menší zátěž, delší čas; průběh ukáže graf	change the element named in the conclusion: controller gain or damping, a larger drive, a smaller load, more time; the chart shows the curve
+doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační	add or change the element named in the conclusion (table range, filter, damping); outside the verified range the result is only indicative

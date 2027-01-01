@@ -87,6 +87,7 @@ describe("zápis soustavy", () => {
   it("vzory prvků pro okno jdou přečíst ve všech jazycích", async () => {
     const all: Word[] = ["const", "step", "ramp", "sine", "series", "input", "sum", "mul", "div", "gain", "abs", "sqrt", "sin", "cos", "square", "int", "der", "tf", "lag", "pt2", "limit", "slew", "dead", "play", "delay", "relay", "table", "map", "more", "less", "and", "or", "not", "switch", "latch", "timer", "states", "pid", "hold", "ztf", "mass", "rotor", "gear", "screw", "pinion", "lever", "spring", "damper", "stopper", "force", "torque", "motor", "circuit", "hydro", "pneu"];
     const first: unknown[] = [];
+    const cs: Record<string, unknown> = {};
     for (const lang of ["cs", "en", "de"] as CadLang[]) {
       await loadLang(lang);
       setLang(lang);
@@ -96,6 +97,12 @@ describe("zápis soustavy", () => {
         first[i] ??= got;
         expect(got, `${lang}: ${s}`).toEqual(first[i]);
       });
+      for (const k of EXAMPLES) {
+        const o = openLine(exampleLine(k));
+        const back = flat(parseSystemLine(formLine(o.rows, o.setup))!.sys);
+        expect(back, `${lang} ${k}`).toEqual(flat(parseSystemLine(exampleLine(k))!.sys));
+        expect(back).toEqual((cs[k] ??= back));
+      }
     }
   });
 });

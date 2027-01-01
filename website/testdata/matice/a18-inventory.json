@@ -2311,6 +2311,11 @@
    "scenarios": [],
    "rows": 3
   },
+  "soustava": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 6
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -3007,6 +3012,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "obvod U1 A 0 24 V; R1 A B 100; C1 B 0 100 uF; čas 50 ms"
+  },
+  "system": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "soustava w = skok 1; y = filtr w 50 ms; čas 1 s"
   },
   "mbd": {
    "cat": "kontrola",

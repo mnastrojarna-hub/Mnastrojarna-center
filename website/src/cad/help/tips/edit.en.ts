@@ -148,7 +148,7 @@ export default {
   system: {
     what: "Calculates a whole system over time: controller, mechanics, cylinders, motors and circuits acting on each other.",
     when: "When the interplay matters: does the drive arrive in time without overshoot, does it oscillate, what force and current occur?",
-    steps: ["Pick an example, or add a source, a controller, a mass and a drive.", "Edit the values of an element; a signal from another element is used by its name, for example M.x is the position of mass M.", "Enter the calculation time and the goal – the conclusion says how long it takes to settle and whether it passes."],
+    steps: ["Pick an example, or add a source, a controller, a mass and a drive.", "Edit the element values; a signal of another element is used by its name, M.x is the position of mass M.", "Enter the calculation time and the goal – the conclusion says how long it takes to settle and whether it passes."],
     cmd: "system w = step 1; y = filter w 50 ms; time 1 s",
     note: "Mass and moment of inertia can be taken from the open part: mass part \"Name\".",
   },

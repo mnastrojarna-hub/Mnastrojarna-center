@@ -148,7 +148,7 @@ export default {
   system: {
     what: "Spočítá v čase celou soustavu: regulátor, mechaniku, válce, motory a obvody, které se navzájem ovlivňují.",
     when: "Když záleží na souhře: dojede pohon včas a bez přejezdu, nerozkmitá se, jaká síla a proud při tom vzniknou?",
-    steps: ["Vyberte ukázku, nebo přidejte zdroj, regulátor, hmotu a pohon.", "U prvku upravte údaje; signál z jiného prvku se bere jeho jménem, třeba M.x je poloha hmoty M.", "Zadejte délku výpočtu a cíl – závěr řekne, za jak dlouho se ustálí a jestli vyhovuje."],
+    steps: ["Vyberte ukázku, nebo přidejte zdroj, regulátor, hmotu a pohon.", "U prvku upravte údaje; signál jiného prvku se bere jménem, M.x je poloha hmoty M.", "Zadejte délku výpočtu a cíl – závěr řekne, za jak dlouho se ustálí a jestli vyhovuje."],
     cmd: "soustava w = skok 1; y = filtr w 50 ms; čas 1 s",
     note: "Hmotnost i moment setrvačnosti jde vzít z otevřeného dílu: hmota díl \"Název\".",
   },

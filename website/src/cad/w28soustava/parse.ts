@@ -93,13 +93,12 @@ const pos = (v: number) => v > 0;
 const nonneg = (v: number) => v >= 0;
 const DEG = Math.PI / 180;
 const samples = (): Record<Word, string> => {
-  const two = (k: string) => tr("y = {0} u", k);
   return {
     const: tr("w = konst 5 bar"), step: tr("w = skok 100 mm v 0.1 s"), ramp: tr("w = rampa 100 mm za 0.5 s"), sine: tr("w = sinus 10 mm 2 Hz"), series: tr("w = průběh 0:0 1:50 2:0 mm"), input: tr("w = vstup 0 mm"),
-    sum: tr("e = w - M.x"), mul: tr("y = součin a b"), div: tr("y = podíl a b"), gain: tr("y = zesílení u 5"), abs: two("abs"), sqrt: two(tr("odmocnina")), sin: two("sin"), cos: two("cos"), square: two(tr("mocnina")),
+    sum: tr("e = w - M.x"), mul: tr("y = součin a b"), div: tr("y = podíl a b"), gain: tr("y = zesílení u 5"), abs: "y = abs u", sqrt: tr("y = odmocnina u"), sin: "y = sin u", cos: "y = cos u", square: tr("y = mocnina u"),
     int: tr("y = integrál u"), der: tr("y = derivace u filtr 5 ms"), tf: tr("y = přenos u 1 3 / 1 3 2"), lag: tr("y = filtr u 50 ms"), pt2: tr("y = kmitavý u 5 Hz útlum 0.7"), limit: tr("y = omezení u -10 10"), slew: tr("y = strmost u 50 mm/s"),
     dead: tr("y = necitlivost u 0.5"), play: tr("y = vůle u 0.5 mm"), delay: tr("y = zpoždění u 20 ms"), relay: tr("y = relé e 1 -1 [výstup 24 0]"), table: tr("y = tabulka u 0:0 1:10 2:15"), map: tr("y = mapa a b x 0 1 y 0 1 z 0 4 8 20"),
-    more: tr("y = M.x > 50 mm"), less: tr("y = M.x < 50 mm"), and: tr("y = zároveň a b"), or: tr("y = nebo a b"), not: tr("y = ne a"), switch: tr("y = přepínač a 5 b"), latch: tr("y = paměť zapnout vypnout"), timer: tr("y = časovač a 0.5 s"),
+    more: tr("y = M.x > 50 mm"), less: tr("y = M.x < 50 mm"), and: tr("y = zároveň a b"), or: tr("y = nebo a b"), not: tr("y = ne a"), switch: tr("y = přepínač a 5 b"), latch: tr("y = paměť a b"), timer: tr("y = časovač a 0.5 s"),
     states: tr("y = stavy 0>1 a 1>2 po 0.5 s 2>0 b"), pid: tr("u = pid e P 100 I 20 D 5 meze -10 10"), hold: tr("y = vzorek u 10 ms"), ztf: tr("y = číslicový u 0.5 / 1 -0.5 vzorek 10 ms"),
     mass: tr("M = hmota 5 kg tření 20 N dorazy 0 300 mm"), rotor: tr("R = setrvačník 0.01 kgm2"), gear: tr("P = převod M 10 setrvačnost 0.02 kgm2"), screw: tr("S = šroub M stoupání 5 mm hmota 40 kg"), pinion: tr("P = pastorek M poloměr 30 mm hmota 40 kg"),
     lever: tr("K = páka V rameno 80 mm setrvačnost 0.5 kgm2"), spring: tr("K = pružina M 800 N/m"), damper: tr("B = tlumič M 8 Ns/m"), stopper: tr("D = doraz M nad 100 mm tuhost 1e6 N/m"), force: tr("F = síla M 40 N"), torque: tr("Z = moment M -0.1 Nm"),

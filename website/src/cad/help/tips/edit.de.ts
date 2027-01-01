@@ -148,7 +148,7 @@ export default {
   system: {
     what: "Berechnet ein ganzes System über der Zeit: Regler, Mechanik, Zylinder, Motoren und Schaltungen mit Rückwirkung aufeinander.",
     when: "Wenn das Zusammenspiel zählt: Kommt der Antrieb rechtzeitig und ohne Überschwingen an, schwingt er, welche Kraft und welcher Strom entstehen?",
-    steps: ["Beispiel wählen oder Quelle, Regler, Masse und Antrieb hinzufügen.", "Werte des Elements ändern; ein Signal eines anderen Elements wird mit dessen Namen verwendet, z. B. ist M.x die Lage der Masse M.", "Rechenzeit und Ziel eingeben – das Ergebnis sagt, wie lange das Einschwingen dauert und ob es genügt."],
+    steps: ["Beispiel wählen oder Quelle, Regler, Masse und Antrieb hinzufügen.", "Werte des Elements ändern; ein Signal nimmt man über den Namen des Elements, M.x ist die Lage der Masse M.", "Rechenzeit und Ziel eingeben – das Ergebnis sagt, wie lange das Einschwingen dauert und ob es genügt."],
     cmd: "system w = sprung 1; y = pt1 w 50 ms; zeit 1 s",
     note: "Masse und Trägheitsmoment können aus dem offenen Teil kommen: masse teil \"Name\".",
   },
