@@ -1722,3 +1722,68 @@ cenil každou možnost; z toho je odpověď i jistota (odstup dvou nejlepších 
   „nevím“ může vyjít líp (účtování „vložená rodina“ ukazuje, kolik by to bylo při stejných prazích).
 - Obory MMLU jsou školní a odborné znalosti; kódování, řemesla ani běžný rozhovor v nich nejsou.
 
+### Výsledky (1. 1. 2027 večer; závěr platí až po kontrole oponenta)
+
+Tabulka [`pyramid_records.csv`](../experiments/vetev/results/pyramid_records/pyramid_records.csv), meze tak, jak
+je vypsal skript: [`limits.log`](../experiments/vetev/results/pyramid_records/limits.log). Všechny modely jsou
+**neupravené veřejné**; nic se neučilo.
+
+Kolik otázek ze 14 042 zodpoví který model správně (hádání dá 25 %): 0,5 mld. vah 38,3 %; 1,8 mld. 45,4 %;
+14 mld. 67,9 %; 32 mld. 73,6 %; 72 mld. 77,1 %; 110 mld. 81,0 %.
+
+**1. Strop: kolik by se ušetřilo, kdyby pyramida dokonale věděla, kdy stačí menší model.** Úspora = kolikrát
+méně výpočtu než největší model sám.
+
+| největší model v pyramidě | otázek, kde stejnou odpověď dá už menší model | strop „zachovat každou odpověď“ | strop „být stejně správný“ | totéž bez dvou nejmenších modelů (ty hodně hádají) |
+|---|---|---|---|---|
+| 1,8 mld. | 55 % | 1,7× | 2,5× | |
+| 14 mld. | 62 % | 2,4× | 3,7× | |
+| 32 mld. | 85 % | 3,5× | 5,6× | 1,7× a 2,0× |
+| 72 mld. | 92 % | 6,0× | 9,5× | 3,0× a 3,8× |
+| 110 mld. | 95 % | **7,6×** | **11,1×** | 4,0× a 5,1× |
+
+**2. Skutečnost s prostým prahem na jistotě** (prahy z jedné poloviny otázek, měřeno na druhé; povolená ztráta
+1 bod):
+
+| největší model | všech šest pater povinně, modely zvlášť (hlavní účtování, podle mezí) | vybraná patra, modely zvlášť | vybraná patra, vložená rodina (platí se jen největší použité patro) |
+|---|---|---|---|
+| 14 mld. | 0,93× (ztráta 0,66) | 1,03× (0,63) | 1,13× (0,88) |
+| 32 mld. | 0,88× (0,73) | 1,06× (0,73) | 1,38× (0,73) |
+| 72 mld. | 1,29× (1,60) | 1,58× (1,45) | 2,11× (1,42) |
+| 110 mld. | 0,92× (1,31) | 1,46× (1,11) | 2,00× (1,45) |
+
+Při povolené ztrátě půl bodu s vrcholem 110 mld.: vybraná patra zvlášť 1,32× (změřená ztráta 0,40), vložená
+rodina 1,78× (0,95). Sloupce „vybraná patra“ jsou **doplněné po prvních výsledcích** a do mezí se nepočítají:
+původní pyramida měla všechna patra povinná a patro, které skoro nic nevyřídí, u modelů učených zvlášť jen stojí
+výpočet. V doplnění se na polovině otázek vybere i to, která patra pod vrcholem použít.
+
+**Meze:**
+
+| | Mez | Vyšlo |
+|---|---|---|
+| W1 | úspora s vrcholem 110 mld. aspoň 2× větší než s vrcholem 14 mld., u stropu i u skutečných prahů | **napůl.** Strop ano: 11,1× proti 3,7× (3,0× víc). Skutečné prahy ne: 0,92× proti 0,93× (s vybranými patry 1,46× proti 1,03×, tedy 1,4× víc) |
+| W2 | strop „zachovat každou odpověď“ aspoň 10×; skutečné prahy aspoň 3× při ztrátě do 1 bodu | **ne.** Strop 7,6×; skutečné prahy 0,92× (nejlepší doplněná podoba 2,0× při ztrátě 1,45 bodu) |
+| W3 | podíl vyřízený dvěma nejmenšími modely se mezi nejlehčí a nejtěžší pětinou oborů liší aspoň o 20 bodů | **ne, těsně:** 19,8 % proti 0,1 %, rozdíl 19,7 bodu (marketing 33 %, zahraniční politika 28 %; algebra, vysokoškolská matematika, fyzika a logika 0 %) |
+| W4 | prahy zvlášť pro čtyři skupiny oborů dají aspoň o 10 % větší úsporu | **ne:** 0,94× proti 0,92× (o 2 % víc) a s větší ztrátou |
+
+**Co z toho plyne:**
+
+- **Směr hypotézy majitele se potvrzuje ve stropu.** Čím větší je největší model, tím větší část jeho odpovědí
+  dá stejně už menší model: 62 % u vrcholu 14 mld., 95 % u vrcholu 110 mld. Možná úspora roste z 2,4× na 7,6×
+  (při zachování každé odpovědi) a z 3,7× na 11,1× (při stejné správnosti). I opatrnější strop bez dvou
+  nejmenších modelů roste (1,7× → 3,0× → 4,0×).
+- **Skutečná úspora roste také, ale je malá:** 1,0× → 1,1× → 1,6× → 1,5× u modelů zvlášť, 1,1× → 1,4× → 2,1× →
+  2,0× u vložené rodiny. Prostý práh na jistotě neupraveného modelu vytěží zhruba pětinu stropu.
+- **Brzdou není pyramida, ale to, že malý model neví, kdy neví.** Nejmenší model odpoví správně 38 % otázek a
+  jeho jistota o tom říká málo, takže mu práh smí nechat jen 3,6 % otázek. To je stejná vlastnost, kterou v našem
+  světě faktů dává učení s rušenou pamětí (U2). **Nová hypotéza k ověření:** pyramida, jejíž patra se „vím / nevím“
+  učila, se ke stropu přiblíží výrazně víc než pyramida z neupravených modelů. Měří ji série G7b a větší vložená
+  rodina.
+- **Prahy z jedné poloviny otázek na druhé polovině u velkých vrcholů nedrží** (povoleno 1 bod, změřeno 1,1 až
+  1,6). Stejně to vyšlo v G7; předpis U18 (práh se přeměřuje za provozu) platí dál.
+- **Šíře témat:** rozdíly mezi obory jsou velké (v marketingu vyřídí dva nejmenší modely třetinu otázek,
+  v matematice a logice žádnou), ale dělení prahů podle čtyř hrubých skupin oborů skoro nic nepřidá. Zkouška má
+  jen školní a odborné obory, takže „od zedničení po vesmír“ neověřuje celé.
+- **Vložená rodina je výhodnější než modely zvlášť** (2,0× proti 1,5×), protože neplatí za patra, která otázku
+  jen poslala dál. To podporuje převzatý díl E1 až E5 v plánu stavby.
+

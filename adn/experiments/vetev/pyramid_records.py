@@ -87,16 +87,17 @@ def price(levels, take, cost):
     return float(paid[take].mean()), float(np.array([cost[m] for m in levels])[take].mean())
 
 
-def fit(levels, sure, ok, cost, pick, allowed):
+def fit(levels, sure, ok, cost, pick, allowed, which=0):
     """thresholds with the least price on the questions `pick` at which the pyramid loses at most `allowed` points
-    against its last level; a search level by level over 41 candidate thresholds each, three sweeps"""
+    against its last level; a search level by level over 41 candidate thresholds each, three sweeps.
+    which: the price that is made small (0 separate models, 1 a nested family).  Returns the thresholds and that price."""
     grid = [np.concatenate([np.quantile(sure[m][pick], np.linspace(0, 1, 40)), [np.inf]]) for m in levels[:-1]]
     limits, top = [np.inf] * (len(levels) - 1), ok[levels[-1]][pick].mean()
     rights = np.stack([ok[m][pick] for m in levels])
 
     def judge(lim):
         take = run(levels, lim, sure[:, pick])
-        return rights[take, np.arange(pick.sum())].mean(), price(levels, take, cost)[0]
+        return rights[take, np.arange(pick.sum())].mean(), price(levels, take, cost)[which]
 
     for _ in range(3):
         for k in range(len(limits)):
@@ -107,7 +108,7 @@ def fit(levels, sure, ok, cost, pick, allowed):
                 if right >= top - allowed / 100 and spent < best[0]:
                     best = (spent, g)
             limits[k] = best[1]
-    return limits
+    return limits, judge(limits)[1]
 
 
 def table(folder, csv):
@@ -139,11 +140,19 @@ def table(folder, csv):
             rows.append(dict(kind=label, top=names[t], levels=len(levels), saving=round(full / spent, 2), share_lowest=round(100 * float((pick == 0).mean()), 1),
                              share_below_top=round(100 * float((pick < t).mean()), 1), right=round(100 * float(right[pick, np.arange(n)].mean()), 2), right_top=round(100 * float(ok[t].mean()), 2)))
             keep[label, names[t]] = full / spent
+        if t >= 3:  # added after the first results: the same ceilings without the two smallest models, whose right answers
+            # to a question with four choices are in a large part lucky guesses (they answer 38 and 45 %; chance is 25 %)
+            lv = list(range(2, t + 1)); part = np.array(cost)[lv]
+            same2 = np.stack([answer[m] == answer[t] for m in lv]).argmax(0)
+            right2 = np.stack([ok[m] for m in lv]); as_right2 = np.where(ok[t], right2.argmax(0), 0)
+            for label, pick in (("ceiling_same_answers_from_14B", same2), ("ceiling_as_right_from_14B", as_right2)):
+                rows.append(dict(kind=label, top=names[t], levels=len(lv), saving=round(full / float(part[pick].mean()), 2), share_lowest=round(100 * float((pick == 0).mean()), 1),
+                                 share_below_top=round(100 * float((pick < len(lv) - 1).mean()), 1), right=round(100 * float(right2[pick, np.arange(n)].mean()), 2), right_top=round(100 * float(ok[t].mean()), 2)))
         for allowed in ALLOWED:
             for label, lv in (("pyramid", levels), ("two_levels", [0, t])):
                 if label == "two_levels" and t == 1:
                     continue
-                limits = fit(lv, sure, ok, cost, dev, allowed)
+                limits, _ = fit(lv, sure, ok, cost, dev, allowed)
                 take = run(lv, limits, sure[:, test])
                 rt = np.stack([ok[m][test] for m in lv])[take, np.arange(test.sum())]
                 separate, nested = price(lv, take, cost)
@@ -152,10 +161,32 @@ def table(folder, csv):
                                  saving=round(full / separate, 2), saving_nested=round(full / nested, 2), share_lowest=round(100 * float((take == 0).mean()), 1),
                                  share_below_top=round(100 * float((take < len(lv) - 1).mean()), 1), right=round(100 * float(rt.mean()), 2), right_top=round(100 * float(ok[t][test].mean()), 2)))
                 keep[label, names[t], allowed] = (full / separate, lost, take, lv)
+        # added after the first results (not part of the limits): the levels of the first pyramid are all compulsory, and
+        # with separate models a level that settles little only costs.  Here the set of levels under the top is chosen
+        # too, on the threshold half, for each of the two accountings; measured on the other half.
+        import itertools
+
+        for which, label in ((0, "best_levels_separate"), (1, "best_levels_nested")):
+            for allowed in ALLOWED:
+                best = None
+                for r in range(1, t + 1):
+                    for under in itertools.combinations(range(t), r):
+                        lv = list(under) + [t]
+                        limits, spent = fit(lv, sure, ok, cost, dev, allowed, which)
+                        if best is None or spent < best[0]:
+                            best = (spent, lv, limits)
+                _, lv, limits = best
+                take = run(lv, limits, sure[:, test])
+                rt = np.stack([ok[m][test] for m in lv])[take, np.arange(test.sum())]
+                lost = float(ok[t][test].mean() - rt.mean()) * 100
+                rows.append(dict(kind=label, top=names[t], levels=len(lv), chosen=" ".join(names[m] for m in lv), allowed=allowed, lost_points=round(lost, 2),
+                                 lost_answers=int(round(lost * test.sum() / 100)), saving=round(full / price(lv, take, cost)[which], 2),
+                                 share_lowest=round(100 * float((take == 0).mean()), 1), share_below_top=round(100 * float((take < len(lv) - 1).mean()), 1),
+                                 right=round(100 * float(rt.mean()), 2), right_top=round(100 * float(ok[t][test].mean()), 2)))
         # thresholds of their own for each of the four groups of subjects, the same allowed loss in every group
         spent, rt = np.zeros(int(test.sum())), np.zeros(int(test.sum()), bool)
         for g in GROUPS:
-            limits = fit(levels, sure, ok, cost, dev & (group == g), ALLOWED[0])
+            limits, _ = fit(levels, sure, ok, cost, dev & (group == g), ALLOWED[0])
             here = group[test] == g
             take = run(levels, limits, sure[:, test][:, here])
             spent[here] = np.cumsum(cost[: t + 1])[take]; rt[here] = np.stack([ok[m][test][here] for m in levels])[take, np.arange(here.sum())]

@@ -417,13 +417,13 @@ verdiktů; dvě stejné sítě vedle sebe.
 | Šachovnice učená se sítí | majitelova podoba hrubých vah | série G3a (běží) |
 | Provoz do paměti, nebo do vah? | jak se má systém učit z provozu | série G4t |
 | Žebřík: dohledat, zeptat se, až pak „nevím“ | kolik otázek vyřídí malá část | série G7b |
-| Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | deník 15, kap. 14; potom větší vložená rodina |
+| Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | zadarmo prověřeno na cizích záznamech (deník 15, kap. 14): strop roste s velikostí (2,4× u 14 mld., 7,6× až 11× u 110 mld.), prostý práh z něj vytěží jen 1,5 až 2×. Rozhodne pyramida s patry učenými „vím / nevím“: série G7b, potom větší vložená rodina |
 | Skládání kroků za sebou | bez něj jádro neodvozuje do hloubky | delší běh (N3b), dvojčata |
 | Násobí se zisky vrstev? | součet celé stavby | série G6 |
 
 **E. Poctivý součet.** Ověřený je převzatý základ: model třídy 27 až 35 mld. vah na jedné kartě s 24 GB při asi
 99 % kvality, a u směsi odborníků se na každé slovo počítá asi desetina. Naše příspěvky navíc jsou zatím v
-jednotkách (pyramida 1,8×; hrubé váhy s pamětí beze ztráty znalostí). Řádová úspora nad převzatý základ prokázaná
+jednotkách (pyramida 1,8× u nás a 1,5 až 2× na cizích záznamech velké rodiny, kde strop je 7,6 až 11×; hrubé váhy s pamětí beze ztráty znalostí). Řádová úspora nad převzatý základ prokázaná
 není; nejblíž k ní vedou otázky G1c a G12.
 
 ## 7. Ověřené slepé cesty (zavřeno)
