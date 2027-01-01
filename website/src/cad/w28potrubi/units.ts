@@ -35,6 +35,9 @@ export const UNITS = {
   /** řízení: frekvence, zesílení smyčky */
   freq: { hz: 1 },
   gain: { "1/s": 1 },
+  /** točivé stroje: otáčky v rad/s, hmotnostní průtok */
+  turn: { "ot/min": Math.PI / 30, rpm: Math.PI / 30, "u/min": Math.PI / 30, "1/min": Math.PI / 30, "/min": Math.PI / 30, "rad/s": 1 },
+  massflow: { "kg/s": 1, "g/s": 1e-3, "kg/h": 1 / 3600, "kg/min": 1 / 60 },
   none: {} as Record<string, number>,
 } satisfies Record<string, Record<string, number>>;
 

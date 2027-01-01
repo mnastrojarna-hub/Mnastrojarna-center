@@ -47,7 +47,7 @@ export function readingKv(r: Readings): string {
     ["ias", say(r.ias, 3, "m/s")], ["mach", say(r.mach, 4)], ["alt", say(r.alt, 1, "m")], ["qnh", say(r.qnh / 100, 2, "hPa")], ["alt.std", say(r.std, 1, "m")], ["agl", say(r.agl, 1, "m")], ["vs", say(r.vs, 2, "m/s")],
     ["hdg", deg(north(r.hdg))], ["pitch", deg(r.pitch)], ["roll", deg(r.roll)], ["turn", deg(r.turn, "deg/s")], ["slip", deg(r.ball)],
     ["alpha", deg(r.alpha)], ["alpha.max", deg(r.amax)], ["nz", say(r.nz, 3, "g")],
-    ...r.engines.flatMap((e, i): [string, string][] => [[`eng${i + 1}.power`, say(e.n === undefined ? undefined : 100 * e.n, 2, "%")], [`eng${i + 1}.thrust`, say(e.thrust === undefined ? undefined : e.thrust / 1000, 3, "kN")], [`eng${i + 1}.rpm`, "?"]]),
+    ...r.engines.flatMap((e, i): [string, string][] => [[`eng${i + 1}.power`, say(e.n === undefined ? undefined : 100 * e.n, 2, "%")], [`eng${i + 1}.thrust`, say(e.thrust === undefined ? undefined : e.thrust / 1000, 3, "kN")], ...(e.fan === undefined ? [[`eng${i + 1}.rpm`, "?"] as [string, string]] : ([[`eng${i + 1}.n1`, say(100 * e.fan, 2, "%")], [`eng${i + 1}.n2`, say(e.core === undefined ? undefined : 100 * e.core, 2, "%")]] as [string, string][]))]),
     ["fuel", say(r.fuel?.kg, 1, "kg")], ["fuel.flow", say(r.fuel?.flow, 5, "kg/s")], ["fuel.last", say(r.fuel?.last, 0, "s")],
     ...(r.circuits.length ? r.circuits.map((c, i): [string, string] => [`press.${"ABC"[i]}`, say(c.p === undefined ? undefined : c.p / 1e5, 2, "bar")]) : [["press", "?"] as [string, string]]),
     ["elevator", deg(r.surf.e.v)], ["aileron", deg(r.surf.a.v)], ["rudder", deg(r.surf.rud.v)], ["flaps", deg(r.surf.f.v)], ["spoilers", deg(r.surf.s.v)],
@@ -116,4 +116,4 @@ export function runCockpit(c: CockpitCmd, o: { ms?: number } = {}): CockpitDone 
   return { says: [{ kv: head, lines }, ...at.map((r) => ({ kv: readingKv(r), lines: said(r) }))], verdict, log, error, at, run, picture: () => panelSvg(at.at(-1) ?? readingsAt(tape, run.t, opts), x, { title: log.plane }) };
 }
 const ctxBound = (c: CockpitCmd): { vmax?: number } => ((v) => (v === undefined ? {} : { vmax: v }))(c.bounds.find((b) => b.key === "cas")?.max);
-export const limits = (): string => tr("Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motorů výpočet nezná.");
+export const limits = (): string => tr("Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motoru zná výpočet jen u motoru zadaného strojem.");

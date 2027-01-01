@@ -3,14 +3,11 @@
  * Panel Let letadla (vlna 28, LT28-09 a 10): letadlo, let nebo vzlet a přistání, vítr, řízení s hydraulikou a autopilotem, zásahy, výsledek s grafy. Z polí se složí
  * příkaz `let …` a počítá se z něj ve vlákně (w28let/) – okno i text proto dají vždy totéž.
  */
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { cadLocale, getLang, tr } from "@/cad/i18n";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
-import { modelRev } from "@/cad/engine/result-key";
 import type { CadDoc } from "@/cad/types";
-import { lastReport, setLastReport } from "@/cad/w28drak/text";
-import type { Drawn } from "@/cad/w28let/craft";
-import { channelText, example, exampleName, EXAMPLES, formLine, inPercent, say, SHOWN, shownRig, START, type ExampleId, type MoveRow, type PlaneForm, type Setup } from "@/cad/w28let/form";
+import { channelText, CYCLE, example, exampleName, EXAMPLES, formLine, inPercent, say, SHOWN, shownRig, START, type ExampleId, type MoveRow, type PlaneForm, type Setup } from "@/cad/w28let/form";
 import { FlightError } from "@/cad/w28let/plane";
 import { parseFlightLine, type FlightCmd } from "@/cad/w28let/parse";
 import { signalName } from "@/cad/w28let/result";
@@ -18,6 +15,7 @@ import { askFlight } from "@/cad/w28let/view";
 import { AnswerView, More, useAnswer } from "./motion-answer";
 import { VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
+import { useDrawn } from "./use-drawn";
 import { Btn, Field, FloatPanel, inputCls, Segmented, selectCls, Toggle } from "./ui";
 
 /** vzor zápisu v jazyce programu */
@@ -39,35 +37,14 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
       return { cmd: null, err: e instanceof FlightError ? e.what : (e as Error).message, fix: e instanceof FlightError ? e.fix : undefined };
     }
   }, [line]);
-  const craft = useMemo(() => open && { text: String(open.generator?.params.text ?? ""), rev: modelRev(open) }, [open]);
-  // letadlo z draku: model se jednou zváží a znovu, když se změní
-  const [drawn, setDrawn] = useState<(Drawn & { rev: string }) | null>(null);
-  const [fail, setFail] = useState<string | null>(null);
-  const runNow = useRef(run);
-  runNow.current = run;
-  const wants = !!set.craft && !!craft && drawn?.rev !== craft.rev;
-  useEffect(() => {
-    if (!wants || !craft) return;
-    let live = true;
-    setFail(null);
-    setLastReport(null);
-    void Promise.resolve(runNow.current("drak hmotnost; bez kolizí")).then((t) => {
-      if (!live) return;
-      const w = lastReport()?.w;
-      if (w) setDrawn({ text: craft.text, rev: craft.rev, w: { total: w.total, model: w.model, given: w.given, cog: w.cog, I: w.I, bad: w.bad } });
-      else setFail(String(t).split("\n").find((l) => /^✗/.test(l.trim()))?.replace(/^\s*✗\s*/, "") ?? tr("Drak se nepodařilo zvážit; důvod je v protokolu."));
-    });
-    return () => void (live = false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wants, craft?.rev]);
+  const { craft, plane, fail } = useDrawn(open, !!set.craft, run);
   // stavba a vážení draku otevře i okno Kolize; na mobilu by zakrylo výsledek letu, na který uživatel čeká
-  const weighed = drawn?.rev;
+  const weighed = plane?.rev;
   useEffect(() => {
     if (!weighed) return;
     const t = window.setTimeout(() => raiseSheet(tr("Let")), 300);
     return () => window.clearTimeout(t);
   }, [weighed]);
-  const plane = set.craft && craft && drawn?.rev === craft.rev ? drawn : null;
   const cmd = set.craft && !plane ? null : got.cmd;
   const ask = useCallback((cmd: FlightCmd, signal: AbortSignal) => askFlight({ cmd, ...(plane && cmd.craft ? { drawn: { text: plane.text, w: plane.w } } : {}), lang: getLang(), width: width - 24 }, signal), [width, plane]);
   const a = useAnswer(cmd, plane ? `${line} #${plane.rev}` : line, ask, "flight-panel.solve");
@@ -106,7 +83,7 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
             <p className="pt-1.5 text-[11.5px] leading-snug text-[#5b6776]">
               {fail ?? (!craft ? tr("Otevřený dokument není drak. Postavte letoun v okně Drak letadla, pak se sem načte.") : !plane ? tr("Vážím model draku…") : tr("Hmotnost, těžiště, setrvačnost a součinitele jsou z otevřeného draku, {0} t.", (plane.w.total / 1000).toLocaleString(cadLocale(), { maximumFractionDigits: 2 })))}
             </p>
-            {input(tr("Tah jednoho motoru"), set.thrust ?? "", (thrust) => patch({ thrust }), tr("kN, prázdné = odhad z hmotnosti motoru"))}
+            {set.cycle === undefined && input(tr("Tah jednoho motoru"), set.thrust ?? "", (thrust) => patch({ thrust }), tr("kN, prázdné = odhad z hmotnosti motoru"))}
           </div>
         )}
         {set.own && (
@@ -123,6 +100,12 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
             <More title={tr("Palivo, rozsah kormidel, podvozek")}>
               <div className="col-span-2">{area(tr("Nádrže"), "fuel")}{area(tr("Rozsah kormidel"), "controls", "°")}{area(tr("Nohy podvozku"), "legs")}</div>
             </More>
+          </div>
+        )}
+        {!set.own && (
+          <div data-flight-cycle>
+            <Toggle label={tr("Motory počítat z oběhu (Točivé stroje)")} checked={set.cycle !== undefined} onChange={(on) => patch({ cycle: on ? CYCLE() : undefined })} />
+            {set.cycle !== undefined && <Field label={tr("Jeden motor: průtok, obtok, stlačení, teplota")}><textarea className={`${inputCls} !h-auto resize-y`} rows={2} maxLength={600} spellCheck={false} autoCapitalize="off" value={set.cycle} onChange={(e) => patch({ cycle: e.target.value.replace(/\n/g, " ") })} /></Field>}
           </div>
         )}
         <div className="py-1.5"><Segmented value={set.kind} options={[{ v: "fly", l: tr("Let ve výšce") }, { v: "takeoff", l: tr("Vzlet") }, { v: "landing", l: tr("Přistání") }]} onChange={(kind) => patch({ kind, ...(kind === "landing" ? { speed: "" } : kind === "fly" && !set.speed ? { speed: "150" } : {}) })} /></div>

@@ -1,0 +1,518 @@
+{0} (difuze {1}, zpomalení {2}, náběh {3})	{0} (Diffusion {1}, Verzögerung {2}, Anstellung {3})
+{0} {1}, požadavek {2}	{0} {1}, gefordert {2}
+{0} % otáček	{0} % Drehzahl
+{0} a {1} jsou na jednom hřídeli, ale mají jiné otáčky	{0} und {1} sitzen auf einer Welle, haben aber verschiedene Drehzahlen
+{0} dává {1}, hřídel potřebuje {2}	{0} liefert {1}, die Welle braucht {2}
+{0} je mimo dovolený rozsah	{0} liegt außerhalb des zulässigen Bereichs
+{0} m (rozmezí {1} až {2})	{0} m (Bereich {1} bis {2})
+{0} při {1} m/s	{0} bei {1} m/s
+{0} z rozměrů: stlačení {1}, účinnost stupňů {2}, příkon {3}, otáčky {4} ot/min.	{0} aus Maßen: Druckverhältnis {1}, Stufenwirkungsgrad {2}, Leistung {3}, Drehzahl {4} 1/min.
+{0} z rozměrů: účinnost stupňů {1}, tlakový spád {2}.	{0} aus Maßen: Stufenwirkungsgrad {1}, Entspannungsverhältnis {2}.
+{0}, na vstupu {1} K a {2} (celkový stav)	{0}, am Eintritt {1} K und {2} (Totalzustand)
+{0}: body musí jít od náboje ke špičce	{0}: Punkte müssen von der Nabe zur Spitze gehen
+{0}: čekám celé číslo	{0}: ganze Zahl erwartet
+{0}: lopatky proudu práci nepředávají, odebírají ji	{0}: die Schaufeln geben der Strömung keine Arbeit ab, sie entziehen sie
+{0}: mříží projde nejvýš {1} kg/s, zadáno je {2} kg/s – proud by byl nadzvukový	{0}: durch das Gitter passen höchstens {1} kg/s, angegeben sind {2} kg/s – die Strömung wäre überschallschnell
+{0}: po poloměru jsou potřeba aspoň dva body	{0}: entlang des Radius sind mindestens zwei Punkte nötig
+{0}: průřezem projde nejvýš {1} kg/s, zadáno je {2} kg/s	{0}: durch den Querschnitt passen höchstens {1} kg/s, angegeben sind {2} kg/s
+{0}: vstupní průřez je ucpaný, průtok {1} kg/s neprojde	{0}: der Eintrittsquerschnitt ist gesperrt, {1} kg/s passen nicht durch
+{0}: výstupní průřez je ucpaný, průtok {1} kg/s neprojde	{0}: der Austrittsquerschnitt ist gesperrt, {1} kg/s passen nicht durch
++ další řez	+ weiterer Schnitt
++ další stupeň	+ weitere Stufe
+absolutní tlak na hladině	absoluter Druck auf dem Spiegel
+argon	Argon
+bez kavitace: k dispozici {0} m, potřeba nejvýš {1} m	keine Kavitation: {0} m vorhanden, höchstens {1} m nötig
+bez kavitace: z hladiny ve výšce kola je k dispozici {0} m, potřeba {1} m	keine Kavitation: vom Spiegel auf Laufradhöhe sind {0} m vorhanden, {1} m nötig
+bez odtržení: {0}	kein Strömungsabriss: {0}
+bez odtržení: difuzní součinitel nejvýš {0} (mez 0,6), zpomalení nejméně {1} (mez 0,72)	kein Strömungsabriss: Diffusionszahl höchstens {0} (Grenze 0,6), Verzögerung mindestens {1} (Grenze 0,72)
+bez odtržení: zatížení lopatek podle Zweifela nejvýš {0} (mez 1,05)	kein Strömungsabriss: Schaufelbelastung nach Zweifel höchstens {0} (Grenze 1,05)
+bez požadavku	keine Forderung
+bezlopatkový difuzor	unbeschaufelter Diffusor
+Běžné čerpadlo této velikosti a rychloběžnosti má podle Gülicha účinnost kolem {0}.	Eine übliche Pumpe dieser Größe und spezifischen Drehzahl hat nach Gülich einen Wirkungsgrad um {0}.
+bod leží mimo rozsah metody	der Punkt liegt außerhalb des Bereichs der Methode
+c absolutní rychlost	c Absolutgeschwindigkeit
+celková teplota	Totaltemperatur
+celková teplota na vstupu	Totaltemperatur am Eintritt
+celkové stlačení	Gesamtdruckverhältnis
+Celkové stlačení	Gesamtdruckverhältnis
+celkové stlačení musí být větší než nízkotlaké a nejvýš 60	das Gesamtdruckverhältnis muss größer als das Niederdruckverhältnis und höchstens 60 sein
+celkový tlak na vstupu	Totaldruck am Eintritt
+část motoru je dmychadlo, nízkotlaký nebo vysokotlaký kompresor, nebo turbína	eine Triebwerksbaugruppe ist das Gebläse, der Nieder- oder Hochdruckverdichter oder eine Turbine
+čekám číslo: {0}	Zahl erwartet: {0}
+čekám dvojici čísel s lomítkem: {0}	Zahlenpaar mit Schrägstrich erwartet: {0}
+čerpadlo má mít 3 až 40 lopatek	eine Pumpe soll 3 bis 40 Schaufeln haben
+čerpadlo menší než 5 l/s, účinnost se odhaduje mimo rozsah podkladů	Pumpe kleiner als 5 l/s, der Wirkungsgrad wird außerhalb des Datenbereichs geschätzt
+Další údaje	Weitere Angaben
+difuze rotor/stator	Diffusion Rotor/Stator
+difuzní součinitel	Diffusionszahl
+difuzor a výstup	Diffusor und Austritt
+difuzor musí končit za kolem	der Diffusor muss außerhalb des Laufrads enden
+Difuzor s lopatkami	Beschaufelter Diffusor
+dmychadlo	Gebläse
+do této části patří kompresor	in diese Baugruppe gehört ein Verdichter
+do této části patří turbína	in diese Baugruppe gehört eine Turbine
+dopravní výška	Förderhöhe
+Dopravní výška	Förderhöhe
+dopravní výška [m]	Förderhöhe [m]
+dopravní výška nejméně	Förderhöhe mindestens
+dopravní výška směrem k zavřenému výtlaku klesá, chod může být nestabilní	die Förderhöhe sinkt zum geschlossenen Schieber hin, der Betrieb kann instabil sein
+Dostupné NPSH	Vorhandener NPSH
+Dvouproudový motor	Mantelstromtriebwerk
+dvouproudový motor jako oběh: tah a spotřeba podle výšky, podzvukové rychlosti a páky, teploty ve stanicích a hotový řádek motoru pro příkaz let. Kompresory a turbíny lze zadat rozměry: část vysokotlaký [kompresor osový …]	Mantelstromtriebwerk als Kreisprozess: Schub und Verbrauch nach Höhe, Unterschallgeschwindigkeit und Schubhebel, Temperaturen in den Ebenen und eine fertige Triebwerkszeile für den Flugbefehl. Verdichter und Turbinen lassen sich durch Maße angeben: baugruppe hochdruck [kompressor axial …]
+Graf stroje	Diagramm der Maschine
+hladina nad čerpadlem	Spiegel über der Pumpe
+Hladina nad čerpadlem	Spiegel über der Pumpe
+hmotnostní průtok	Massenstrom
+hustota mříže {0} je mimo rozsah korelací 0,5 až 2,2	Gitterdichte {0} liegt außerhalb des Korrelationsbereichs 0,5 bis 2,2
+chybí celkové stlačení	das Gesamtdruckverhältnis fehlt
+chybí druh stroje	die Art der Maschine fehlt
+chybí obtokový poměr	das Nebenstromverhältnis fehlt
+chybí otáčky	die Drehzahl fehlt
+chybí počet lopatek	die Schaufelzahl fehlt
+chybí průměr	der Durchmesser fehlt
+chybí průměr kola	der Raddurchmesser fehlt
+chybí průměr sání kola	der Saugmunddurchmesser fehlt
+chybí průměry v sání	die Saugmunddurchmesser fehlen
+chybí průřez kanálu	der Kanalquerschnitt fehlt
+chybí průtok	der Durchfluss fehlt
+chybí průtok nebo odpor sítě	Durchfluss oder Netzwiderstand fehlt
+chybí průtok vzduchu motorem	der Luftmassenstrom des Triebwerks fehlt
+chybí stav na vstupu turbíny	der Zustand am Turbineneintritt fehlt
+chybí stlačení dmychadla	das Gebläsedruckverhältnis fehlt
+chybí šířka kola na výstupu	die Austrittsbreite des Rads fehlt
+chybí teplota před turbínou	die Turbineneintrittstemperatur fehlt
+chybí tětiva lopatky	die Schaufelsehne fehlt
+chybí úhel nastavení lopatky	der Einstellwinkel der Schaufel fehlt
+chybí úhly lopatky	die Schaufelwinkel fehlen
+chybí uzavírací hranatá závorka	die schließende eckige Klammer fehlt
+jádro {0} kN, obtok {1} kN	Kern {0} kN, Nebenstrom {1} kN
+kavitace neposouzena, chybí poměry v sání (npsh, nebo hladina, tlak a ztráta)	Kavitation nicht beurteilt, Saugverhältnisse fehlen (npsh, oder Spiegel, Druck und Verlust)
+kavitace: k dispozici {0} m, potřeba {1} až {2} m	Kavitation: {0} m vorhanden, {1} bis {2} m nötig
+kavitace: potřeba {0} m, z hladiny ve výšce kola je k dispozici {1} m	Kavitation: {0} m nötig, vom Spiegel auf Laufradhöhe sind {1} m vorhanden
+Kolikrát za sebou	Wiederholt
+kolo při tomto průtoku tlak nezvyšuje	das Rad erhöht den Druck bei diesem Durchfluss nicht
+komora	Brennkammer
+kompresor	Verdichter
+kompresor je osový, nebo odstředivý	ein Kompressor ist axial oder radial
+kompresor nemá žádný stupeň	der Kompressor hat keine Stufe
+Konec difuzoru	Diffusorende
+konec řádku	Zeilenende
+Krouticí moment	Drehmoment
+let ve výšce {0} m, Mach {1}, páka {2}	Flug in {0} m, Mach {1}, Schubhebel {2}
+Lopatek	Schaufeln
+Lopatka od náboje ke špičce	Schaufel von der Nabe zur Spitze
+lopatky jsou k ose {0} skloněné o {1}°, čeká se zhruba pravý úhel	die Schaufeln sind zur Senkrechten der Achse {0} um {1}° geneigt, erwartet wird etwa ein rechter Winkel
+lopatky jsou u náboje blíž než jedna tětiva (hustota mříže {0}), vliv sousedů se nepočítá	an der Nabe stehen die Schaufeln enger als eine Sehne (Gitterdichte {0}), der Einfluss der Nachbarn wird nicht berechnet
+lopatky končí na poloměru {0} mm, ale díl má {1} mm (obruč nebo jiná část na obvodu)	die Schaufeln enden bei Radius {0} mm, das Teil hat aber {1} mm (Deckband oder anderes Teil am Umfang)
+lopatky na výstupu zaplní většinu obvodu	die Schaufeln füllen am Austritt den größten Teil des Umfangs
+lopatky proudu práci nepředávají, odebírají ji	die Schaufeln geben der Strömung keine Arbeit ab, sie entziehen sie
+lopatky vycházejí kolem více os ({0}); připiš k příkazu, která platí, třeba osa z	Schaufeln ergeben sich um mehrere Achsen ({0}); die richtige im Befehl angeben, zum Beispiel achse z
+lopatky z dílu nejde spolehlivě změřit: {0}	die Schaufeln lassen sich am Teil nicht zuverlässig messen: {0}
+má 0012, 4412 a clark-y; pro jiný napiš změřenou poláru: polára -4:0:0.01 0:0.4:0.008 …	vorhanden sind 0012, 4412 und clark-y; für ein anderes eine gemessene Polare angeben: polare -4:0:0.01 0:0.4:0.008 …
+má vzduch, spaliny a argon; jiný napiš jako plyn κ R, třeba plyn 1.4 287	vorhanden sind luft, abgas und argon; ein anderes als gas κ R angeben, zum Beispiel gas 1.4 287
+Mach {0} je nad 0,9, rázové vlny na vstupu výpočet nemá	Mach {0} liegt über 0,9, Stoßwellen am Einlauf werden nicht berechnet
+Mach letu	Flug-Machzahl
+Mach v lopatkách {0}, nad 0,8 rostou ztráty rázovými vlnami, které výpočet nemá	Mach {0} in den Schaufeln, über 0,8 wachsen die Verluste durch nicht berechnete Stoßwellen
+Mach za mříží	Mach hinter dem Gitter
+malá rezerva do kavitace: k dispozici {0} m, potřeba {1} až {2} m	kleine Reserve zur Kavitation: {0} m vorhanden, {1} bis {2} m nötig
+malá rezerva do odtržení: {0}	kleine Reserve zum Strömungsabriss: {0}
+měrná spotřeba	spezifischer Verbrauch
+Měrná spotřeba	Spezifischer Verbrauch
+mez „{0}“ se u tohoto stroje neposuzuje	die Grenze „{0}“ wird bei dieser Maschine nicht beurteilt
+mez patří k tahu, příkonu, účinnosti, stlačení, tlaku, dopravní výšce nebo spotřebě	eine Grenze gehört zu Schub, Leistung, Wirkungsgrad, Verdichtung, Druck, Förderhöhe oder Verbrauch
+Meze výpočtu: lopatkové elementy s hybností, ztráta na špičce a u náboje podle Prandtla, osové přitékání, tuhý list, bez vlivu trupu a bez zúžení proudu za vrtulí. Proti změřeným vrtulím 229 mm se tah liší na místě o −3 až +10 %, za letu do 20 %, příkon do 15 %; u jednoho rotoru s širokým listem na místě výpočet tah nadhodnotil až o 43 %.	Grenzen der Berechnung: Blattelemente mit Impuls, Spitzen- und Nabenverlust nach Prandtl, axiale Anströmung, starres Blatt, ohne Rumpfeinfluss und ohne Strahleinschnürung. Gegen gemessene Propeller mit 229 mm weicht der Schub im Stand um −3 bis +10 % und im Flug bis 20 % ab, die Leistung bis 15 %; bei einem Rotor mit breitem Blatt im Stand wurde der Schub um bis zu 43 % überschätzt.
+Meze výpočtu: lopatkové elementy v plášti bez spáry, osová rychlost po poloměru stejná, bez ztrát na vstupu, v kanálu a v motoru. Skutečný ventilátor má tlak i účinnost nižší.	Grenzen der Berechnung: Schaufelelemente im Gehäuse ohne Spalt, gleiche Axialgeschwindigkeit über dem Radius, ohne Verluste am Einlauf, im Kanal und im Motor. Ein echter Lüfter hat weniger Druck und Wirkungsgrad.
+Meze výpočtu: oběh se stálými vlastnostmi vzduchu a spalin, bez odběru vzduchu a chlazení lopatek; mimo návrh turbíny drží spád a stupně účinnost, zrychlování motoru se nepočítá. Jen podzvukový let.	Grenzen der Berechnung: Kreisprozess mit konstanten Stoffwerten für Luft und Abgas, ohne Zapfluft und Schaufelkühlung; außerhalb der Auslegung behalten die Turbinen ihr Entspannungsverhältnis und die Stufen ihren Wirkungsgrad, das Hochlaufen wird nicht berechnet. Nur Unterschallflug.
+Meze výpočtu: střední proudnice, skluz podle Wiesnera, ztráty podle korelací Gülicha pro čerpadla se spirálou, voda a řídké kapaliny. Potřebné NPSH platí pro pokles výšky o 3 %, první bubliny vznikají dřív. Konkrétní čerpadlo se od výpočtu liší o jednotky procent výšky a musí se změřit.	Grenzen der Berechnung: mittlere Stromlinie, Minderleistung nach Wiesner, Verluste nach Gülich für Spiralgehäusepumpen, Wasser und dünne Flüssigkeiten. Der nötige NPSH gilt für 3 % Förderhöhenabfall, erste Blasen entstehen früher. Eine konkrete Pumpe weicht um einige Prozent der Förderhöhe ab und muss gemessen werden.
+Meze výpočtu: střední průměr, soubor ztrát Oh, Yoon a Chung, difuzor zjednodušeně. Proti třem změřeným kolům 108 až 164 mm výpočet nadhodnotil stlačení o 4 až 7 % a účinnost o 3 až 5 bodů; mez pumpování se musí změřit.	Grenzen der Berechnung: mittlerer Durchmesser, Verlustsatz nach Oh, Yoon und Chung, vereinfachter Diffusor. Gegen drei gemessene Räder von 108 bis 164 mm wurde das Druckverhältnis um 4 bis 7 % und der Wirkungsgrad um 3 bis 5 Punkte überschätzt; die Pumpgrenze muss gemessen werden.
+Meze výpočtu: střední průměr, ztráty podle Soderberga, spára podle Kackera a Okapuua, bez chlazení lopatek a bez ucpaných mříží. Proti změřené dvoustupňové turbíně vyšla účinnost o 2 až 3 body nižší.	Grenzen der Berechnung: mittlerer Durchmesser, Verluste nach Soderberg, Spalt nach Kacker und Okapuu, ohne Schaufelkühlung und ohne gesperrte Gitter. Gegen eine gemessene zweistufige Turbine lag der Wirkungsgrad 2 bis 3 Punkte niedriger.
+Meze výpočtu: střední průměr, ztráty profilu podle Lieblena, stěn a druhotného proudění podle Howella, spáry podle Vavry, pootočení podle Cartera; bez rázových vln. Sledované meze odtržení jsou návrhové, skutečná mez pumpování se musí změřit. S měřením celého kompresoru se výpočet zatím neporovnal.	Grenzen der Berechnung: mittlerer Durchmesser, Profilverlust nach Lieblein, Wand- und Sekundärverlust nach Howell, Spalt nach Vavra, Deviation nach Carter; ohne Stoßwellen. Die Abrissgrenzen sind Auslegungswerte, die echte Pumpgrenze muss gemessen werden. Ein Vergleich mit einem gemessenen ganzen Kompressor fehlt noch.
+Mezilopatek	Zwischenschaufeln
+motor v návrhovém bodě netáhne	das Triebwerk hat im Auslegungspunkt keinen Schub
+motor v tomto bodě netáhne, brzdí {0} N	in diesem Punkt schiebt das Triebwerk nicht, es bremst mit {0} N
+Na místě	Im Stand
+na místě se neurčuje	im Stand nicht bestimmt
+na souosých řezech nejsou aspoň dvě stejné lopatky rovnoměrně po obvodu	koaxiale Schnitte zeigen keine zwei gleichen, gleichmäßig verteilten Schaufeln
+Na výstupu	Am Austritt
+náběh	Anstellung
+náběh na vstupu lopatek {0}	Anstellung am Schaufeleintritt {0}
+náboj nezadán, počítá se s průměrem {0} mm (15 % průměru)	Nabe nicht angegeben, gerechnet wird mit {0} mm (15 % des Durchmessers)
+náboj nezadán, počítá se s průměrem {0} mm (40 % průměru)	Nabe nicht angegeben, gerechnet wird mit {0} mm (40 % des Durchmessers)
+Náboj v sání	Nabe am Saugmund
+napiš celkovou teplotu a tlak: vstup 1100 K 4 bar	Totaltemperatur und -druck angeben: eintritt 1100 K 4 bar
+napiš průměr patky a špičky: průřez 300/450 na 330/450	Naben- und Spitzendurchmesser angeben: querschnitt 300/450 auf 330/450
+napiš rozměry ručně: průměr, náboj, lopatek, tětiva, úhel	Maße von Hand angeben: durchmesser, nabe, schaufeln, sehne, winkel
+napiš třeba průtok 120 kg/s	zum Beispiel durchfluss 120 kg/s angeben
+napiš třeba: část vysokotlaký [kompresor osový …]	zum Beispiel: baugruppe hochdruck [kompressor axial …]
+napiš třeba: kapalina hustota 870 viskozita 30 cP	zum Beispiel: flüssigkeit dichte 870 viskosität 30 cP
+napiš třeba: lopatek 3	zum Beispiel: schaufeln 3
+napiš třeba: mez tah nejméně 900 N	zum Beispiel: grenze schub mindestens 900 N
+napiš třeba: otáčky 12000 ot/min	zum Beispiel: drehzahl 12000 u/min
+napiš třeba: otáčky 2400 ot/min	zum Beispiel: drehzahl 2400 u/min
+napiš třeba: polára -4:0:0.01 0:0.4:0.008 6:1:0.012 12:1.4:0.03	zum Beispiel: polare -4:0:0.01 0:0.4:0.008 6:1:0.012 12:1.4:0.03
+napiš třeba: průměr 1800	zum Beispiel: durchmesser 1800
+napiš třeba: průtok 1.5 m3/s, nebo síť 200 Pa při 1.5 m3/s	zum Beispiel: durchfluss 1.5 m3/s, oder netz 200 Pa bei 1.5 m3/s
+napiš třeba: průtok 15 kg/s	zum Beispiel: durchfluss 15 kg/s
+napiš třeba: Re 500000	zum Beispiel: Re 500000
+napiš třeba: rotor 31 tětiva 40 úhly 55/35	zum Beispiel: rotor 31 sehne 40 winkeln 55/35
+napiš třeba: síť 200 Pa při 1 m3/s	zum Beispiel: netz 200 Pa bei 1 m3/s
+napiš třeba: stroj kompresor osový …	zum Beispiel: turbomaschine kompressor axial …
+napiš třeba: stupeň rotor 31 tětiva 40 úhly 55/35 stator 37 tětiva 40 úhly 40/10	zum Beispiel: stufe rotor 31 sehne 40 winkeln 55/35 stator 37 sehne 40 winkeln 40/10
+napiš třeba: tětiva 0.3:120 0.6:140 1:80, nebo slovem díl se změří z nakresleného dílu	zum Beispiel: sehne 0.3:120 0.6:140 1:80, oder mit dem Wort teil am gezeichneten Teil messen
+napiš třeba: účinnost kompresor 89 %, turbína, dmychadlo, komora nebo ložiska	zum Beispiel: wirkungsgrad kompressor 89 %, turbine, gebläse, brennkammer oder lager
+napiš třeba: úhel 0.3:35 0.75:18 1:13 (od roviny otáčení), nebo stoupání 1200	zum Beispiel: winkel 0.3:35 0.75:18 1:13 (von der Drehebene), oder steigung 1200
+napiš třeba: ztráta komora 5 %, vstup nebo tryska	zum Beispiel: verlust brennkammer 5 %, eintritt oder düse
+náraz na vstupu	Eintrittsstoß
+Natočení celé lopatky	Verdrehung der ganzen Schaufel
+Natočení celého listu	Verdrehung des ganzen Blatts
+návrhový bod: výška {0} m, Mach {1}	Auslegungspunkt: Höhe {0} m, Mach {1}
+nech jen jedno	nur eines lassen
+nech jen jedno; ze sítě se průtok spočítá	nur eines lassen; aus dem Netz wird der Durchfluss berechnet
+Nejlepší účinnost	Bester Wirkungsgrad
+nejméně {0}	mindestens {0}
+Nejmenší možný příkon pro tento tah	Kleinste mögliche Leistung für diesen Schub
+nejvýš {0}	höchstens {0}
+nejvyšší otáčky dmychadla	höchste Gebläsedrehzahl
+nejvyšší teplota před turbínou	höchste Turbineneintrittstemperatur
+některá část motoru je zadaná dvakrát	eine Triebwerksbaugruppe ist doppelt angegeben
+netáhne	kein Schub
+neznám stroj „{0}“	unbekannte Maschine „{0}“
+neznámá jednotka „{0}“: {1}	unbekannte Einheit „{0}“: {1}
+nízkotlaká turbína	Niederdruckturbine
+nízkotlaké stlačení	Niederdruckverhältnis
+nízkotlaký kompresor	Niederdruckverdichter
+NPSH i poměry v sání najednou	NPSH und Saugverhältnisse zugleich
+obtokový poměr	Nebenstromverhältnis
+Obtokový poměr	Nebenstromverhältnis
+obtokový poměr má být od 0 do 15	das Nebenstromverhältnis soll 0 bis 15 sein
+Obvodová rychlost kola	Umfangsgeschwindigkeit des Rads
+Odebrat řez {0}	Schnitt {0} entfernen
+Odebrat stupeň {0}	Stufe {0} entfernen
+odchylka teploty	Temperaturabweichung
+Odpor sítě	Netzwiderstand
+Odstředivé čerpadlo	Kreiselpumpe
+odstředivé čerpadlo: dopravní výška, příkon, účinnost, charakteristika a kavitace (NPSH). Úhly lopatek jsou od obvodu na vstupu / výstupu; sání se zadá hladinou, tlakem a ztrátou, nebo rovnou npsh 5 m	Kreiselpumpe: Förderhöhe, Leistung, Wirkungsgrad, Kennlinie und Kavitation (NPSH). Schaufelwinkel vom Umfang am Eintritt / Austritt; die Saugseite wird mit Spiegel, Druck und Verlust angegeben, oder direkt npsh 5 m
+Odstředivý kompresor	Radialkompressor
+odstředivý kompresor: stlačení, příkon, účinnost, rozpis ztrát a odtržení. Sklon je zahnutí lopatek dozadu na výstupu, úhel je lopatka na špičce vstupu od osy; jiný plyn: plyn argon, nebo plyn 1.4 287	Radialkompressor: Druckverhältnis, Leistung, Wirkungsgrad, Verlustaufteilung und Strömungsabriss. Die Rückwärtsneigung ist die Neigung der Schaufeln am Austritt, der Winkel die Schaufel an der Eintrittsspitze zur Achse; anderes Gas: gas argon, oder gas 1.4 287
+odtržený proud	abgerissene Strömung
+Osová rychlost	Axialgeschwindigkeit
+Osová turbína	Axialturbine
+osová turbína po stupních: výkon, tlakový spád, účinnost, reakce a zatížení lopatek; úhly na výstupu mříží jsou úhly proudu	Axialturbine nach Stufen: Leistung, Entspannungsverhältnis, Wirkungsgrad, Reaktion und Schaufelbelastung; die Austrittswinkel der Gitter sind Strömungswinkel
+Osový kompresor	Axialkompressor
+osový kompresor po stupních: rychlostní trojúhelníky, stlačení, příkon, účinnost a odtržení. Průřez je průměr patky / špičky, úhly lopatek od osy stroje na vstupu / výstupu; více stejných stupňů: stupeň 4x rotor …	Axialkompressor nach Stufen: Geschwindigkeitsdreiecke, Druckverhältnis, Leistung, Wirkungsgrad und Strömungsabriss. Der Querschnitt ist der Naben- / Spitzendurchmesser, Schaufelwinkel von der Maschinenachse am Eintritt / Austritt; mehrere gleiche Stufen: stufe 4x rotor …
+Otáčky a průtok	Drehzahl und Durchfluss
+otáčky dmychadla {0} %, pod 60 % turbíny nedrží stálý spád	Gebläsedrehzahl {0} %, unter 60 % halten die Turbinen kein konstantes Entspannungsverhältnis
+Otáčky dmychadla a jádra	Gebläse- und Kerndrehzahl
+otáčky volnoběhu	Leerlaufdrehzahl
+otevři díl, nebo napiš průměr, tětivy a úhly	ein Teil öffnen, oder Durchmesser, Sehnen und Winkel angeben
+Páka	Schubhebel
+páka motoru	Schubhebel
+Palivo	Kraftstoff
+palivo [kg/s]	Kraftstoff [kg/s]
+Patka na vstupu	Nabe am Eintritt
+Patka na výstupu	Nabe am Austritt
+Plný tah	Voller Schub
+plný tah [kN]	voller Schub [kN]
+Plný tah omezuje teplota před turbínou {0} K.	Der volle Schub wird durch die Turbineneintrittstemperatur {0} K begrenzt.
+Plný tah omezují otáčky dmychadla {0} %.	Der volle Schub wird durch die Gebläsedrehzahl {0} % begrenzt.
+Plyn	Gas
+plyn „{0}“ program nezná	das Programm kennt das Gas „{0}“ nicht
+plynová konstanta	Gaskonstante
+Po listu	Entlang des Blatts
+Po stupních	Nach Stufen
+Počet listů	Anzahl der Blätter
+počet lopatek	Schaufelzahl
+počet lopatek musí být celé číslo od 1 do 60	die Schaufelzahl muss eine ganze Zahl von 1 bis 60 sein
+počet mezilopatek	Anzahl der Zwischenschaufeln
+počet stupňů	Stufenzahl
+podíl vrácené rotace	Anteil des zurückgewonnenen Dralls
+Pohonná a celková účinnost	Vortriebs- und Gesamtwirkungsgrad
+poloměr {0} mm	Radius {0} mm
+poměr měrných tepel	Isentropenexponent
+Poměrný postup V/(n·D)	Fortschrittsgrad V/(n·D)
+postupná rychlost	Vorwärtsgeschwindigkeit
+Postupná rychlost	Vorwärtsgeschwindigkeit
+postupná rychlost [m/s]	Vorwärtsgeschwindigkeit [m/s]
+Potřebné NPSH	Nötiger NPSH
+potřebné NPSH [m]	nötiger NPSH [m]
+povrch je na měření příliš podrobný	die Oberfläche ist zum Messen zu fein
+Pro příkaz let	Für den Flugbefehl
+Pro příkaz soustava (moment čerpadla podle otáček)	Für den Befehl system (Pumpenmoment über der Drehzahl)
+Pro příkaz soustava (moment turbíny)	Für den Befehl system (Turbinenmoment)
+Pro příkaz soustava (moment ventilátoru podle otáček)	Für den Befehl system (Lüftermoment über der Drehzahl)
+Pro příkaz soustava (moment vrtule podle otáček)	Für den Befehl system (Propellermoment über der Drehzahl)
+profil „{0}“ program nemá	das Profil „{0}“ hat das Programm nicht
+Profil {0}, změřená data: {1}.	Profil {0}, Messdaten: {1}.
+Profil lopatky	Schaufelprofil
+profil nezadán, počítá se s profilem {0}	Profil nicht angegeben, gerechnet wird mit {0}
+program počítá jen podzvukový let, Mach pod 1	das Programm berechnet nur Unterschallflug, Mach unter 1
+proud je odtržený na {0} tahu listu, zmenši úhel nastavení nebo zvětši postupnou rychlost či průtok	die Strömung ist auf {0} des Blattschubs abgerissen, Einstellwinkel verkleinern oder Vorwärtsgeschwindigkeit bzw. Durchfluss vergrößern
+proud na listu drží, k odtržení zbývá {0}°	die Strömung liegt an, bis zum Abriss bleiben {0}°
+proud přes lopatku nemá ustálené řešení ({0})	die Strömung um die Schaufel hat keine stationäre Lösung ({0})
+proud se na vstupu lopatek odtrhne, náběh {0}	die Strömung reißt am Schaufeleintritt ab, Anstellung {0}
+proud se odtrhává na {0} tahu listu	die Strömung reißt auf {0} des Blattschubs ab
+proud se odtrhne: {0}	die Strömung reißt ab: {0}
+proud se v mřížích odtrhne: {0}	die Strömung reißt in den Gittern ab: {0}
+proud v lopatkách je nadzvukový (Mach {0}), program počítá jen podzvukové proudění	die Strömung in den Schaufeln ist überschallschnell (Mach {0}), das Programm berechnet nur Unterschall
+proud α2	Strömung α2
+proud β1/β2	Strömung β1/β2
+proud β2/β3	Strömung β2/β3
+průměr kola	Raddurchmesser
+Průměr kola	Raddurchmesser
+průměr konce difuzoru	Durchmesser am Diffusorende
+průměr náboje	Nabendurchmesser
+Průměr náboje	Nabendurchmesser
+průměr náboje a sání	Naben- und Saugmunddurchmesser
+průměr náboje a špičky v sání	Naben- und Spitzendurchmesser am Saugmund
+průměr náboje musí být kladný a menší než průměr kola	der Nabendurchmesser muss positiv und kleiner als der Raddurchmesser sein
+průměr patky a špičky	Naben- und Spitzendurchmesser
+průměr patky a špičky na výstupu	Naben- und Spitzendurchmesser am Austritt
+průměr sání kola	Saugmunddurchmesser
+Průměr sání kola	Saugmunddurchmesser
+průměr sání kola musí být větší než průměr náboje	der Saugmunddurchmesser muss größer als der Nabendurchmesser sein
+průměr špičky musí být větší než průměr patky	der Spitzendurchmesser muss größer als der Nabendurchmesser sein
+průtok [kg/s]	Durchfluss [kg/s]
+průtok [m³/s]	Durchfluss [m³/s]
+Průtok bez nárazu na vstupu	Stoßfreier Durchfluss
+průtok i síť najednou	Durchfluss und Netz zugleich
+průtok je {0} % bezrázového průtoku kola, výpočet platí od 50 do 125 %	der Durchfluss ist {0} % des stoßfreien Durchflusses, die Berechnung gilt von 50 bis 125 %
+Průtok najít podle odporu sítě	Durchfluss aus dem Netzwiderstand bestimmen
+průtok vzduchu	Luftmassenstrom
+Průtok vzduchu	Luftmassenstrom
+Průtok vzduchu, obtokový poměr	Luftmassenstrom, Nebenstromverhältnis
+před turbínou [K]	vor der Turbine [K]
+Před turbínou a za ní	Vor und nach den Turbinen
+předrotace	Vordrall
+Předrotace	Vordrall
+při průtoku {0} l/min už kolo nedává žádnou výšku	bei {0} l/min liefert das Rad keine Förderhöhe mehr
+přidej třeba: stupeň rotor 31 tětiva 40 úhly 55/35 stator 37 tětiva 40 úhly 40/10	zum Beispiel ergänzen: stufe rotor 31 sehne 40 winkeln 55/35 stator 37 sehne 40 winkeln 40/10
+přidej třeba: stupeň stator 44 tětiva 30 úhly 0/65 rotor 50 tětiva 25 úhly 20/60	zum Beispiel ergänzen: stufe stator 44 sehne 30 winkeln 0/65 rotor 50 sehne 25 winkeln 20/60
+Příkon na hřídeli	Wellenleistung
+příkon nejvýš	Leistung höchstens
+Re [tis.]	Re [Tsd.]
+reakce	Reaktion
+Reynoldsovo číslo {0} až {1} tisíc, profil {2} je změřený od {3} do {4} tisíc	Reynoldszahl {0} bis {1} Tausend, Profil {2} wurde von {3} bis {4} Tausend gemessen
+Reynoldsovo číslo mříží {0} tisíc je pod rozsahem korelace	die Reynoldszahl der Gitter, {0} Tausend, liegt unter dem Korrelationsbereich
+Rotace za kolem	Drall hinter dem Rad
+Rotace za kolem se počítá jako ztracená; rozváděcí lopatky ji zčásti vrátí (slovo rozváděč).	Der Drall hinter dem Rad gilt als verloren; Leitschaufeln gewinnen ihn teilweise zurück (Wort leitrad).
+rovnováha motoru se při teplotě {0} K nenašla	bei {0} K wurde kein Gleichgewicht des Triebwerks gefunden
+rozměry části patří do hranatých závorek	die Maße einer Baugruppe gehören in eckige Klammern
+rozměry lopatek se měří z dílu, ale žádný není otevřený	die Schaufelmaße werden am Teil gemessen, aber keines ist geöffnet
+Rozměry lopatek z otevřeného dílu	Schaufelmaße aus dem offenen Teil
+rozměry vrtule nebo ventilátoru z otevřeného dílu: průměr, náboj, počet, tětivy a úhly se změří na řezech souosými válci. Když řezy nejsou uzavřené, stejné a rovnoměrné, program to řekne a nic neodhaduje	Maße eines Propellers oder Lüfters aus dem offenen Teil: Durchmesser, Nabe, Anzahl, Sehnen und Winkel werden an Schnitten mit koaxialen Zylindern gemessen. Sind die Schnitte nicht geschlossen, gleich und gleichmäßig verteilt, meldet es das Programm und schätzt nichts
+Rozváděcí lopatky za kolem	Leitschaufeln hinter dem Rad
+Rozváděč vrací {0} rotace do tlaku.	Das Leitrad wandelt {0} des Dralls in Druck um.
+Rychloběžnost nq	Spezifische Drehzahl nq
+rychloběžnost nq {0} je mimo rozsah 10 až 100	spezifische Drehzahl nq {0} liegt außerhalb von 10 bis 100
+rychlost letu	Fluggeschwindigkeit
+Řádek pro další výpočty	Zeile für weitere Berechnungen
+řez lopatky je moc tlustý na profil (tloušťka {0} % tětivy)	der Schaufelschnitt ist für ein Profil zu dick ({0} % der Sehne)
+Samotné kolo	Laufrad allein
+síť	Netz
+Sklon dozadu na výstupu	Rückwärtsneigung am Austritt
+sklon lopatky na výstupu	Schaufelneigung am Austritt
+Skluz (Wiesner)	Minderleistung (Wiesner)
+Smysl otáčení se bere takový, aby vrtule táhla; prohnutí a tvar profilu se z dílu neodečítá, platí zvolený profil.	Die Drehrichtung wird so angenommen, dass der Propeller zieht; Wölbung und Profilform werden nicht aus dem Teil gelesen, es gilt das gewählte Profil.
+součinitel odporu v poláře musí být kladný	der Widerstandsbeiwert in der Polare muss positiv sein
+součinitel práce	Arbeitsfaktor
+Součinitele tahu a příkonu	Schub- und Leistungsbeiwert
+souvislé řezy lopatek jsou jen na {0} poloměrech, potřeba je aspoň 8	zusammenhängende Schaufelschnitte gibt es nur auf {0} Radien, nötig sind mindestens 8
+spád	Entspannung
+spaliny	Abgas
+spára	Spalt
+spára nad lopatkami	Spalt über den Schaufeln
+Spára nad lopatkami	Spalt über den Schaufeln
+Spočítat bod letu, ne jen návrh	Flugpunkt berechnen, nicht nur die Auslegung
+spotřeba	Verbrauch
+spotřeba nejvýš	Verbrauch höchstens
+stlačení	Druckverhältnis
+Stlačení	Druckverhältnis
+stlačení dmychadla	Gebläsedruckverhältnis
+Stlačení dmychadla	Gebläsedruckverhältnis
+Stlačení dmychadla a celkové	Gebläse- und Gesamtdruckverhältnis
+stlačení dmychadla má být od 1 do 4	das Gebläsedruckverhältnis soll 1 bis 4 sein
+stlačení nejméně	Druckverhältnis mindestens
+stroj	Maschine
+Stroj	Maschine
+stroj: {0}	Turbomaschine: {0}
+Stroje	Maschinen
+stupeň {0}	Stufe {0}
+Stupeň {0}	Stufe {0}
+stupeň {0} (zatížení {1}, náběh {2}, reakce {3})	Stufe {0} (Belastung {1}, Anstellung {2}, Reaktion {3})
+stupeň {0}, oběžná mříž	Stufe {0}, Laufgitter
+stupeň {0}, před rotorem	Stufe {0}, vor dem Rotor
+stupeň {0}, rozváděcí mříž	Stufe {0}, Leitgitter
+stupeň {0}, za rotorem	Stufe {0}, hinter dem Rotor
+stupeň {0}: plyn kolu práci nepředává	Stufe {0}: das Gas gibt dem Rad keine Arbeit ab
+stupeň {0}: vstupní průřez je ucpaný, průtok {1} kg/s neprojde	Stufe {0}: der Eintrittsquerschnitt ist gesperrt, {1} kg/s passen nicht durch
+stupeň potřebuje rotor i stator	eine Stufe braucht Rotor und Stator
+Stupňů za sebou	Stufen hintereinander
+šířka kola na výstupu	Austrittsbreite des Rads
+Šířka kola na výstupu	Austrittsbreite des Rads
+špička lopatky se pohybuje nadzvukově (Mach {0}), program počítá jen podzvukové proudění	die Schaufelspitze bewegt sich mit Überschall (Mach {0}), das Programm berechnet nur Unterschall
+špička má Mach {0}, nad 0,75 roste odpor rázovými vlnami a výpočet je jen orientační	die Spitze hat Mach {0}, über 0,75 steigt der Widerstand durch Stoßwellen und das Ergebnis ist nur ein Richtwert
+Špička na vstupu	Spitze am Eintritt
+Špička na výstupu	Spitze am Austritt
+Špička v sání	Spitze am Saugmund
+tah	Schub
+Tah	Schub
+tah [kN]	Schub [kN]
+tah [N]	Schub [N]
+tah [N/m]	Schub [N/m]
+tah na délku listu [N/m]	Schub je Blattlänge [N/m]
+tah nejméně	Schub mindestens
+Teoretická výška kola {0} m, skluz {1}, hydraulická účinnost {2}, objemová {3}, tření kotoučů {4}.	Theoretische Förderhöhe des Rads {0} m, Minderleistung {1}, hydraulischer Wirkungsgrad {2}, volumetrischer {3}, Radseitenreibung {4}.
+Tepelná účinnost	Thermischer Wirkungsgrad
+Teplota na vstupu	Eintrittstemperatur
+teplota před turbínou	Turbineneintrittstemperatur
+Teplota před turbínou	Turbineneintrittstemperatur
+teplota před turbínou má být od 900 do 2000 K	die Turbineneintrittstemperatur soll 900 bis 2000 K sein
+teplota vody	Wassertemperatur
+Teplota vody	Wassertemperatur
+teplota vzduchu	Lufttemperatur
+teplota za kompresorem {0} K je skoro tak velká jako před turbínou	die Temperatur hinter dem Verdichter, {0} K, ist fast so hoch wie vor der Turbine
+tětiva	Sehne
+Tětiva	Sehne
+tětiva [mm]	Sehne [mm]
+tětiva lopatky musí být kladná	die Schaufelsehne muss positiv sein
+tlak	Druck
+tlak [Pa]	Druck [Pa]
+Tlak na vstupu (absolutní)	Eintrittsdruck (absolut)
+tlak nasycených par	Dampfdruck
+tlak nejméně	Druck mindestens
+tlaková ztráta sítě	Druckverlust des Netzes
+Tlakový spád (celkový tlak)	Entspannungsverhältnis (Totaldruck)
+tloušťka lopatky	Schaufeldicke
+Tloušťka lopatky	Schaufeldicke
+Točivé stroje	Turbomaschinen
+Trysky: jádro a obtok	Düsen: Kern und Nebenstrom
+tření kotouče	Radseitenreibung
+tření v kole	Reibung im Rad
+turbína nemá dost energie na pohon dmychadla a kompresoru	die Turbine hat nicht genug Energie für Gebläse und Verdichter
+turbína nemá žádný stupeň	die Turbine hat keine Stufe
+turbíny	Turbinen
+u mříže chybí tětiva	beim Gitter fehlt die Sehne
+u mříže chybí úhly lopatky	beim Gitter fehlen die Schaufelwinkel
+U obvodová	U Umfang
+u sítě chybí průtok, pro který ztráta platí	beim Netz fehlt der Durchfluss, für den der Verlust gilt
+u vlastní poláry chybí Reynoldsovo číslo měření	bei der eigenen Polare fehlt die Reynoldszahl der Messung
+ucpaná	gesperrt
+účinnost	Wirkungsgrad
+Účinnost	Wirkungsgrad
+Účinnost (izoentropická)	Wirkungsgrad (isentrop)
+účinnost [%]	Wirkungsgrad [%]
+účinnost čeho?	Wirkungsgrad wovon?
+účinnost dmychadla	Gebläsewirkungsgrad
+Účinnost dmychadla	Gebläsewirkungsgrad
+účinnost hoření	Ausbrandgrad
+Účinnost kola	Wirkungsgrad des Rads
+účinnost kompresoru	Verdichterwirkungsgrad
+Účinnost kompresoru	Verdichterwirkungsgrad
+účinnost ložisek	Lagerwirkungsgrad
+Účinnost mezi celkovými stavy	Wirkungsgrad zwischen Totalzuständen
+účinnost nejméně	Wirkungsgrad mindestens
+Účinnost stupňů (polytropická)	Stufenwirkungsgrad (polytrop)
+účinnost turbíny	Turbinenwirkungsgrad
+Účinnost turbíny	Turbinenwirkungsgrad
+Účinnost, když se výstupní rychlost ztratí	Wirkungsgrad, wenn die Austrittsgeschwindigkeit verloren geht
+úhel i stoupání najednou	Winkel und Steigung zugleich
+úhel lopatky na vstupu	Schaufelwinkel am Eintritt
+Úhel lopatky na vstupu	Schaufelwinkel am Eintritt
+úhel lopatky na vstupu nezadán, náraz na vstupu se neposoudil	Schaufelwinkel am Eintritt nicht angegeben, der Eintrittsstoß wurde nicht beurteilt
+Úhel lopatky na výstupu	Schaufelwinkel am Austritt
+úhel lopatky se mezi sousedními poloměry mění skokem	der Schaufelwinkel springt zwischen benachbarten Radien
+Úhel lopatky v sání od osy	Schaufelwinkel am Saugmund zur Achse
+Úhel na vstupu	Eintrittswinkel
+Úhel na výstupu	Austrittswinkel
+úhel náběhu	Anstellwinkel
+úhel náběhu pod změřeným rozsahem profilu na {0} listu	Anstellwinkel unter dem gemessenen Profilbereich auf {0} des Blatts
+úhel nastavení	Einstellwinkel
+Úhly jsou brané jako úhly proudu, bez opravy pootočení.	Die Winkel gelten als Strömungswinkel, ohne Deviationskorrektur.
+úhly lopatek čerpadla se píšou od obvodu, od 3 do 90°	Schaufelwinkel der Pumpe werden vom Umfang angegeben, 3 bis 90°
+úhly lopatek se píšou od osy stroje, nejvýš 80°	Schaufelwinkel werden von der Maschinenachse angegeben, höchstens 80°
+úhly lopatky na vstupu a výstupu	Schaufelwinkel am Ein- und Austritt
+úhly lopatky od obvodu na vstupu a výstupu	Schaufelwinkel vom Umfang am Ein- und Austritt
+umí vrtule, ventilátor, kompresor osový nebo odstředivý, turbína, čerpadlo a motor	bekannt sind propeller, lüfter, kompressor axial oder radial, turbine, pumpe und triebwerk
+úplav za kolem	Nachlauf hinter dem Rad
+v bezrázovém průtoku kolo nedává žádnou výšku	beim stoßfreien Durchfluss liefert das Rad keine Förderhöhe
+velký náběh na vstupu lopatek {0}	große Anstellung am Schaufeleintritt {0}
+Ventilátor	Lüfter
+ventilátor tlak sítě nepřekoná při žádném průtoku	der Lüfter überwindet den Netzdruck bei keinem Durchfluss
+Ventilátor v plášti	Lüfter im Gehäuse
+ventilátor v plášti: tlak, průtok, příkon a účinnost; pracovní bod se najde na průsečíku se sítí, nebo se zadá průtok 1.5 m3/s. Slovo voda počítá osové čerpadlo i s kavitací	Lüfter im Gehäuse: Druck, Durchfluss, Leistung und Wirkungsgrad; der Betriebspunkt liegt im Schnitt mit dem Netz, oder der Durchfluss 1.5 m3/s wird angegeben. Das Wort wasser berechnet eine Axialpumpe samt Kavitation
+viskozita	Viskosität
+vlastní kapalina potřebuje hustotu a viskozitu	eine eigene Flüssigkeit braucht Dichte und Viskosität
+vlastní polára	eigene Polare
+vlastní polára má dva body pro stejný úhel	die eigene Polare hat zwei Punkte für denselben Winkel
+vlastní polára potřebuje aspoň čtyři body	die eigene Polare braucht mindestens vier Punkte
+voda {0} °C	Wasser {0} °C
+vodu v plášti počítá ventilátor, čerpání čerpadlo	Wasser im Gehäuse berechnet lüfter, das Pumpen pumpe
+volný lodní šroub ve vodě program nepočítá, chybí v něm kavitace na listu	ein freier Schiffspropeller im Wasser wird nicht berechnet, es fehlt die Kavitation am Blatt
+Vrtule	Propeller
+vrtule podle lopatkových elementů: tah, příkon, účinnost podle postupné rychlosti, průběh po listu, odtržení a Mach na špičce. Tětiva a úhel se píšou po poloměru (podíl poloměru : hodnota) nebo jedním číslem, místo úhlů smí být stoupání. Profily 0012, 4412, clark-y nebo vlastní polára	Propeller nach Blattelementen: Schub, Leistung, Wirkungsgrad über der Vorwärtsgeschwindigkeit, Verlauf am Blatt, Strömungsabriss und Mach an der Spitze. Sehne und Winkel werden über dem Radius (Anteil des Radius : Wert) oder als eine Zahl angegeben, statt der Winkel geht auch eine Steigung. Profile 0012, 4412, clark-y oder eigene Polare
+vrtule při této rychlosti netáhne, brzdí {0} N	bei dieser Geschwindigkeit zieht der Propeller nicht, er bremst mit {0} N
+vrtule, ventilátor, kompresor, turbína, čerpadlo a dvouproudový motor: tah, tlak, příkon, účinnost, odtržení a kavitace	Propeller, Lüfter, Kompressor, Turbine, Pumpe und Mantelstromtriebwerk: Schub, Druck, Leistung, Wirkungsgrad, Strömungsabriss und Kavitation
+vstup lopatek	Schaufeleintritt
+vstup, špička	Eintritt, Spitze
+vstupní průřez je ucpaný, průtok {0} kg/s neprojde	der Eintrittsquerschnitt ist gesperrt, {0} kg/s passen nicht durch
+výhřevnost v MJ/kg	Heizwert in MJ/kg
+výkon [kW]	Leistung [kW]
+výkon nejméně	Leistung mindestens
+vysokotlaká turbína	Hochdruckturbine
+vysokotlaký kompresor	Hochdruckverdichter
+výstup kola	Radaustritt
+výstup kola nemá ustálené řešení, průtok {0} kg/s neprojde	der Radaustritt hat keine stationäre Lösung, {0} kg/s passen nicht durch
+výstupní průměr kola musí být větší než vstupní	der Austrittsdurchmesser des Rads muss größer als der Eintritt sein
+Výstupní úhly mříží jsou úhly proudu, zhruba arccos(hrdlo / rozteč).	Die Austrittswinkel der Gitter sind Strömungswinkel, etwa arccos(Engstelle / Teilung).
+výška [m]	Höhe [m]
+výška {0} m je mimo standardní atmosféru	Höhe {0} m liegt außerhalb der Standardatmosphäre
+Výška letu	Flughöhe
+Výška nad mořem	Höhe über dem Meer
+vzduch ve výšce {0} m, hustota {1} kg/m³	Luft in {0} m, Dichte {1} kg/m³
+vzor je v seznamu příkazů u slova stroj	das Muster steht in der Befehlsliste beim Wort turbomaschine
+vzorec letu: spotřeba	Flugformel: Verbrauch
+vzorec letu: tah	Flugformel: Schub
+Vzorec, kterým let letadla počítá dvouproudový motor, se od tohoto oběhu liší v tahu nejvýš o {0} a ve spotřebě o {1}.	Die Formel, mit der der Flugbefehl ein Mantelstromtriebwerk rechnet, weicht von diesem Kreisprozess beim Schub höchstens um {0} und beim Verbrauch um {1} ab.
+w vůči lopatce	w relativ
+Za kompresorem	Hinter dem Verdichter
+zadej jeho průměr větší než průměr kola	seinen Durchmesser größer als den Raddurchmesser angeben
+zadej výšku od −1000 do 20 000 m	Höhe von −1000 bis 20 000 m angeben
+záporná = saje	negativ = saugt an
+zatížení lopatek	Schaufelbelastung
+zatížení lopatek {0}, zpomalení v kole {1}, náběh {2}, proud do difuzoru {3}° od poloměru	Schaufelbelastung {0}, Verzögerung im Rad {1}, Anstellung {2}, Strömung in den Diffusor {3}° zum Radius
+zkontroluj číslo a jednotku	Zahl und Einheit prüfen
+zkontroluj úhly nastavení a postupnou rychlost	Einstellwinkel und Vorwärtsgeschwindigkeit prüfen
+zmenši otáčky, průměr nebo postupnou rychlost	Drehzahl, Durchmesser oder Vorwärtsgeschwindigkeit verkleinern
+zmenši otáčky, průtok nebo zvětši průřez	Drehzahl oder Durchfluss verkleinern oder den Querschnitt vergrößern
+zmenši otáčky, zvětši průtok nebo uprav úhly lopatek	Drehzahl verkleinern, Durchfluss vergrößern oder Schaufelwinkel ändern
+zmenši průtok nebo zvětši kolo	Durchfluss verkleinern oder das Rad vergrößern
+zmenši stlačení nebo zvětši teplotu před turbínou	Druckverhältnis verkleinern oder Turbineneintrittstemperatur erhöhen
+zmenši tloušťku nebo počet lopatek	Dicke oder Anzahl der Schaufeln verkleinern
+Změřeno z dílu „{0}“, osa {1}: průměr {2} mm, lopatky od průměru {3} mm, počet {4}, tětiva a úhel ve 2/3 poloměru {5} mm a {6}°, tloušťka {7} %.	Am Teil „{0}“ gemessen, Achse {1}: Durchmesser {2} mm, Schaufeln ab Durchmesser {3} mm, Anzahl {4}, Sehne und Winkel bei 2/3 des Radius {5} mm und {6}°, Dicke {7} %.
+zpětné proudění	Rückströmung
+zpomalení rotor/stator	Verzögerung Rotor/Stator
+ztráta tlaku	Druckverlust
+ztráta tlaku kde?	Druckverlust wo?
+Ztráta tlaku v komoře	Druckverlust in der Brennkammer
+ztráta v sání	Verlust in der Saugleitung
+Ztráta v sání	Verlust in der Saugleitung
+Ztráty z práce kola	Verluste als Anteil der Radarbeit
+zvětši otáčky nebo úhly lopatek, nebo zmenši odpor sítě	Drehzahl oder Schaufelwinkel vergrößern oder den Netzwiderstand verkleinern
+zvětši otáčky nebo zmenši průtok	Drehzahl vergrößern oder Durchfluss verkleinern
+zvětši otáčky, zmenši průtok nebo uprav úhly lopatek	Drehzahl vergrößern, Durchfluss verkleinern oder Schaufelwinkel ändern
+zvětši průřez nebo zmenši průtok	Querschnitt vergrößern oder Durchfluss verkleinern
+zvětši průřez, zmenši úhel lopatek nebo průtok	Querschnitt vergrößern, Schaufelwinkel oder Durchfluss verkleinern
+zvětši stlačení nebo teplotu před turbínou	Druckverhältnis oder Turbineneintrittstemperatur erhöhen
+zvětši šířku na výstupu nebo zmenši průtok	Austrittsbreite vergrößern oder Durchfluss verkleinern
+zvětši šířku nebo úhel lopatky na výstupu	Breite oder Schaufelwinkel am Austritt vergrößern
+zvětši teplotu před turbínou nebo zmenši obtokový poměr a stlačení dmychadla	Turbineneintrittstemperatur erhöhen oder Nebenstrom- und Gebläsedruckverhältnis verkleinern
+Zvýšení tlaku	Druckerhöhung
+lopatka má tloušťku {0} %, profil {1} se měřil s {2} %	die Schaufel ist {0} % dick, das Profil {1} wurde mit {2} % gemessen
+řez lopatky je rovný plech s tupými konci, zvolený profil ho jen přibližuje	der Schaufelschnitt ist ein ebenes Blech mit stumpfen Enden, das gewählte Profil nähert es nur an
+plochy kolem osy {0} stojí podél osy, jako lopatky nepracují	die Flächen um die Achse {0} stehen längs der Achse und wirken nicht als Schaufeln
+#!dynamic
+stroj nevyhovuje: {0}	Maschine genügt nicht: {0}
+stroj – pozor: {0}	Turbomaschine – Achtung: {0}
+Točivé stroje (stroj …)	Turbomaschinen (turbomaschine …)
+uprav rozměr, otáčky nebo průtok podle závěru; kde se proud odtrhává, ukáže obrázek a tabulka po listu nebo po stupních	Maß, Drehzahl oder Durchfluss nach dem Ergebnis ändern; wo die Strömung abreißt, zeigen das Bild und die Tabelle entlang des Blatts oder nach Stufen
+závěr jmenuje, co je na hraně nebo mimo ověřený rozsah; mimo něj je výsledek jen orientační	das Ergebnis nennt, was an der Grenze oder außerhalb des geprüften Bereichs liegt; außerhalb ist es nur ein Richtwert

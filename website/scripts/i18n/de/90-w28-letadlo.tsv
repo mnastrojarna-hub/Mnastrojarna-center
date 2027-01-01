@@ -1,0 +1,17 @@
+čekám dvouproudový motor	ein Mantelstromtriebwerk wird erwartet
+Jeden motor: průtok, obtok, stlačení, teplota	Ein Triebwerk: Durchfluss, Nebenstrom, Verdichtung, Temperatur
+Letadlo z otevřeného draku, {0} t. Tah motorů je odhad z jejich hmotnosti, pokud ho nezadáte oběhem.	Flugzeug aus dem geöffneten Flugwerk, {0} t. Der Schub ist aus der Triebwerksmasse geschätzt, solange Sie keinen Kreisprozess angeben.
+motor z oběhu: na místě {0} kN a {1} g/(kN·s), ve výšce a za letu podle stroje, ne podle vzorce	Triebwerk aus dem Kreisprozess: im Stand {0} kN und {1} g/(kN·s), in der Höhe und im Flug nach der Maschine, nicht nach der Formel
+motor ze stroje: {0}	Triebwerk aus der Maschine: {0}
+Motory počítat z oběhu (Točivé stroje)	Triebwerke aus dem Kreisprozess rechnen (Turbomaschinen)
+napiš motor z oběhu: motor stroj [průtok … obtok … dmychadlo … stlačení … teplota …]	schreibe das Triebwerk als Kreisprozess: triebwerk turbomaschine [durchfluss … nebenstrom … gebläse … verdichtung … temperatur …]
+napiš třeba: motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]	schreibe zum Beispiel: triebwerk turbomaschine [durchfluss 1100 kg/s nebenstrom 5 gebläse 1.6 verdichtung 25 temperatur 1500 K]
+otáčky dmychadla motoru {0}	Gebläsedrehzahl von Triebwerk {0}
+otáčky jádra motoru {0}	Kerndrehzahl von Triebwerk {0}
+otáčky motoru {0} nejsou známé, je zadaný jen tahem	die Drehzahl von Triebwerk {0} ist unbekannt, nur der Schub ist angegeben
+postavte letoun v okně Drak letadla nebo příkazem drak ukázka	bauen Sie das Flugzeug im Fenster Flugwerk oder mit dem Befehl flugwerk beispiel
+Pro let a kabinu: tah, spotřeba a otáčky přímo z oběhu	Für Flug und Cockpit: Schub, Verbrauch und Drehzahlen direkt aus dem Kreisprozess
+Pro let jen vzorcem: tah na místě a spotřeba	Für den Flug nur nach der Formel: Standschub und Verbrauch
+výšku, rychlost a meze určuje let, do závorek patří jen motor	Höhe, Geschwindigkeit und Grenzen gibt der Flug vor, in die Klammern gehört nur das Triebwerk
+Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motoru zná výpočet jen u motoru zadaného strojem.	Simulation für Entwicklung und Unterricht, keine Grundlage für Betrieb, Ausbildung oder Zulassung eines Flugzeugs. Die Instrumente haben keine eigenen Fehler und Verzögerungen, der Kurs ist geografisch, die Drehzahl ist nur bei einem durch den Kreisprozess angegebenen Triebwerk bekannt.
+zadání motoru patří do hranatých závorek	die Triebwerksangaben gehören in eckige Klammern

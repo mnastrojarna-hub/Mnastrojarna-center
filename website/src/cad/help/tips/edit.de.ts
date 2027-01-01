@@ -173,6 +173,13 @@ export default {
     cmd: "cockpit beispiel; höhe 3km; schub 90 % bei 1 s; ablesung 5 s",
     note: "Entwicklungs- und Lehrsimulation, kein Flugtrainer. Wenn der Rechner nicht mitkommt, läuft der Flug langsamer und das Programm sagt es.",
   },
+  turbo: {
+    what: "Berechnet Propeller, Lüfter, Kompressor, Turbine, Pumpe und Mantelstromtriebwerk aus Schaufelmaßen und Drehzahl.",
+    when: "Wenn Schub, Druck, Leistung und Wirkungsgrad gefragt sind und ob die Strömung abreißt oder die Pumpe kavitiert.",
+    steps: ["Maschine wählen und Durchmesser, Schaufeln, Drehzahl und Durchfluss oder Geschwindigkeit eingeben.", "Propeller und Lüfter lassen sich am offenen Teil messen; geht es nicht, nennt das Fenster den Grund.", "Das Ergebnis nennt, was an der Grenze liegt; das Bild zeigt die Stelle, die Tabelle die Werte je Radius oder Stufe."],
+    cmd: "turbomaschine propeller teil drehzahl 2400",
+    note: "Nur Unterschall und stationärer Betrieb. Die Zeile für die Befehle Flug und System steht beim Ergebnis.",
+  },
   system: {
     what: "Berechnet ein ganzes System über der Zeit: Regler, Mechanik, Zylinder, Motoren und Schaltungen mit Rückwirkung aufeinander.",
     when: "Wenn das Zusammenspiel zählt: Kommt der Antrieb rechtzeitig und ohne Überschwingen an, schwingt er, welche Kraft und welcher Strom entstehen?",

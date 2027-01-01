@@ -5337,6 +5337,38 @@ obvod PID1 Y X pid žádaná 3 V Kp 2 Ti 10 ms mez 0 24 V vzorek 1 ms; R1 X Y 10
 - Modely platí při 27 °C, bez vlastního ohřevu a s typickými hodnotami; skutečná součástka má velký rozptyl. Tyristory a průběh
   asynchronního motoru v čase zatím neumí.
 
+## Točivé stroje (\`stroj …\`)
+
+**\`stroj vrtule | ventilátor | kompresor osový | kompresor odstředivý | turbína | čerpadlo | motor údaje…\`** (EN \`turbomachine\`, DE \`turbomaschine\`;
+v aplikaci Nástroje › Analýza › Výpočty › Točivé stroje) počítá ustálený chod z rozměrů lopatek a otáček: tah nebo tlak, příkon, účinnost,
+odtržení proudu a u čerpadla kavitaci. Délky jsou v mm, úhly ve stupních, středník jen odděluje části a na pořadí údajů nezáleží.
+
+- **Vrtule a ventilátor:** úhel je od roviny otáčení. Tětiva a úhel se píšou po poloměru, \`0.75:19\` je 19° na 75 % poloměru, nad 1 se číslo bere
+  jako průměr v mm. Místo úhlů smí být \`stoupání 1400\`. Profil: \`0012\`, \`4412\`, \`clark-y\` (změřená data, zdroj vypíše výsledek) nebo vlastní
+  \`polára -4:0:0.011 0:0.4:0.009 8:1.2:0.014 Re 500000\` (úhel : vztlak : odpor).
+- **Rozměry z dílu:** \`stroj vrtule díl otáčky 2400 rychlost 30 m/s\` změří otevřený díl; co je napsané, má přednost, osu lze určit \`osa z\`. Jde to jen
+  u vrtule a ventilátoru bez obruče. Když lopatky nejsou stejné, uzavřené a rovnoměrné, příkaz to řekne a nehádá. Profil se z dílu neodečítá.
+- **Kompresor a turbína:** \`průřez 300/450\` je průměr patky / špičky, úhly lopatek jsou od osy stroje na vstupu / výstupu. Stupeň kompresoru je rotor
+  a stator, stupeň turbíny stator a rotor. U odstředivého kola je \`sklon\` zahnutí dozadu na výstupu.
+- **Čerpadlo:** úhly jsou od obvodu. Sání: \`hladina -2 m ztráta 0.1 bar\` (záporná = saje), \`tlak\` absolutně, nebo rovnou \`npsh 5 m\`.
+- **Dvouproudový motor:** návrhový bod a za slovem \`let\` výška, Mach a páka. Části jdou zadat rozměry: \`část vysokotlaký [kompresor osový průřez … ; stupeň …]\`,
+  \`část vysokotlaký turbína [turbína …]\`, \`část dmychadlo [kompresor osový …]\`; stav na vstupu a průtok si vezmou z motoru.
+- **Návaznost:** výsledek vypíše hotové prvky pro \`soustava\` (moment podle otáček pro setrvačník R) a řádek \`motor …\` pro let letadla.
+- **Mez:** \`mez tah nejméně 900 N\`, \`příkon nejvýš 65 kW\`, \`účinnost\`, \`stlačení\`, \`tlak\`, \`dopravní výška\`, \`spotřeba nejvýš 20\` (g/(kN·s)).
+
+\`\`\`mcad
+stroj vrtule průměr 1800 náboj 260 lopatek 2 tětiva 0.2:130 0.6:150 1:70 úhel 0.2:48 0.5:27 0.75:19 1:14 profil 4412 otáčky 2400 rychlost 50 m/s výška 1000 m; mez tah nejméně 900 N
+stroj ventilátor průměr 500 náboj 250 lopatek 8 tětiva 80 úhel 250:38 500:20 otáčky 1450 síť 120 Pa při 1.5 m3/s; rozváděč
+stroj kompresor osový průřez 300/450 na 320/450 otáčky 10500 průtok 15 kg/s; stupeň rotor 31 tětiva 40 úhly 52/40 stator 37 tětiva 40 úhly 30/5
+stroj turbína průřez 180/250 na 176/254 otáčky 14000 průtok 3.5 kg/s vstup 1100 K 4 bar; stupeň stator 44 tětiva 30 úhly 0/65 rotor 50 tětiva 25 úhly 30/62
+stroj čerpadlo kolo 250 šířka 20 sání 130 lopatek 7 úhly 18/25 otáčky 1450 průtok 30 l/s; hladina -2 m ztráta 0.1 bar
+stroj motor průtok 120 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K; let výška 11000 m Mach 0.8 páka 90 %
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`turbo.fail\`, výhrada \`turbo.warn\`; strojově \`thrust\`, \`power\`, \`eta\`, \`pr\`,
+  \`head\`, \`npsh.r\`, \`sfc\`, \`verdict\`, \`reliable\`. Při \`reliable=no\` je výsledek jen orientační a řekněte proč.
+- Nadzvukový proud v lopatkách i nadzvukový let příkaz odmítne. Nepočítá rozběh, pevnost lopatek, hluk ani skutečnou mez pumpování.
+
 ## Soustava v čase (\`soustava …\`)
 
 **\`soustava jméno = druh údaje; …; čas 2 s\`** (EN \`system\`, DE \`system\`; v aplikaci Nástroje › Analýza › Výpočty › Soustava v čase)
@@ -5384,6 +5416,8 @@ v šesti stupních volnosti ve standardní atmosféře: vyvážený let, vlastn�
   palivo z hmot s názvem palivo, součinitele z vírové mříže pro tři Machova čísla kolem letu. Tah motorů, pérování a odpor klapek jsou odhad;
   přepište je, např. \`motor 300 kN\`, \`součinitele CDdf 0.06\`. Oddíl „Odkud jsou údaje o letadle“ (strojově \`src.mass=model\`,
   \`src.engine=estimate|given\`) **předejte s výsledkem.** Mimo úhly náběhu a Machovo číslo tabulky a u výchylky nad 15° platí \`reliable=no\`.
+- **Motor:** \`motor 360 kN v 20.3 9.6 -3.3 m\` počítá tah a spotřebu zjednodušeným vzorcem. \`motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]\`
+  je vezme z oběhu motoru (zápis jako \`stroj motor\`) podle výšky a rychlosti a přidá otáčky \`fan1 core1\` pro \`sleduj\`. Bez polohy nahradí motory ukázky nebo draku.
 - **Osy poloh:** X dozadu od přídě, Y doprava, Z nahoru (stejné jako model draku). \`souměrně\` přidá zrcadlovou dvojici.
 - **Součinitele** jsou na radián a bezrozměrnou rychlost (\`q·c/2V\`, \`p·b/2V\`): \`CL0 CLa CD0 CDk Cm0 Cma Cmq Cmad Cmde CYb Clb Clp Clr Clda Cnb Cnp Cnr Cndr\` a další;
   \`CL\` je vztlak, \`Cl\` klonění. \`M 0.8\` uvede sadu pro Machovo číslo, \`náběh -6 12\` rozsah platnosti ve stupních.
@@ -5401,6 +5435,7 @@ let drak; výška 3 km; rychlost 150 m/s; motor 300 kN
 let ukázka; výška 3 km; rychlost 150 m/s; náklon 25°; čas 60 s; graf
 let ukázka; poryv svislý 10 m/s délka 100 m v 2 s; čas 20 s; mez nz nejvýš 2.5
 let ukázka; vzlet; klapky 15°; dráha 2500 m; graf; záznam
+let ukázka; motor stroj [průtok 1100 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K]; výška 11 km; rychlost M 0.8
 let hmotnost 1200 kg těžiště 2.1 0 0 m; setrvačnost 1400 4000 4800; křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m; součinitele CL0 0.3 CLa 5.5 CD0 0.025 CDk 0.05 Cma -0.9 Cmq -12 Cmde -1.2 CYb -0.5 Clb -0.08 Clp -0.45 Cnb 0.07 Cnr -0.12; motor 3 kN v 0.3 0 0 m vrtule 120 kW; rychlost 55 m/s; výška 1000 m
 \`\`\`
 
@@ -5445,11 +5480,13 @@ s brzdami a volnoběhem, \`přistání 300 m\` ustáleným klesáním z této v�
 
 \`\`\`mcad
 kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; autopilot výška 3200 m kurz 90° v 10 s; odečet 5 30 60 s
+kabina drak; výška 3 km; rychlost 150 m/s; plyn 80 % v 1 s; odečet 10 s
 kabina ukázka; vzlet; klapky 15°; plyn 100 % v 0 s; brzda 0 % v 1 s; knipl průběh 35=30 39=8; podvozek zasunutý v 50 s; odečet 30 45 60 s; obraz; záznam
 \`\`\`
 
 - Strojový řádek: \`case=instruments t= ias= mach= alt= alt.std= agl= vs= hdg= pitch= roll= turn= slip= alpha= alpha.max= nz= eng1.power= eng1.thrust= fuel= fuel.last=
-  press.A= elevator= flaps= gear= autopilot= warn= reliable=\`. **\`?\` znamená bez údaje** (otáčky motorů výpočet nezná), nic se nedomýšlí.
+  press.A= elevator= flaps= gear= autopilot= warn= reliable=\`. **\`?\` znamená bez údaje** (otáčky motoru zadaného jen tahem), nic se nedomýšlí; motor \`stroj […]\` dává \`eng1.n1= eng1.n2=\` v procentech návrhových otáček.
+- \`kabina drak\` letí s otevřenou sestavou draku, stejně jako \`let drak\`; okno ji umí i řídit (volba Z draku).
 - V CLI jde na obrazovku první řádek, všechny časy jsou v \`protocol-full.txt\`. \`reliable=no\` = v tom čase je let mimo platnost součinitelů (odtržení, okolozvuk, velké vybočení).
 - Výstrahy \`warn\`: \`stall\`, \`stall.near\`, \`bound.…\`, \`pressure.A\`, \`fuel\`, \`fuel.low\`, \`engine.1\`, \`gear\`. Souhrn \`case=cockpit\` nese \`ended\` (\`time\`, \`crash\`), \`num.error\` a závěr.
 - Stejné povely dají stejný let jako živé řízení v okně; okno umí příkaz ze svého letu zkopírovat. Povely platí po taktech 0,05 s, nejdelší let je 30 minut.

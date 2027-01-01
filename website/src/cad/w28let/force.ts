@@ -1,8 +1,10 @@
 /**
  * Vlna 28, LT28-09 – vnější síly na letadlo: vzduch (součinitele), motory a podvozek. Osy letadla X dopředu, Y doprava, Z dolů, SI.
- * Tah a spotřeba dvouproudového motoru podle Mattinglyho (Aircraft Engine Design, 2. vyd., rov. 2.45 a 3.55).
+ * Tah a spotřeba dvouproudového motoru podle Mattinglyho (Aircraft Engine Design, 2. vyd., rov. 2.45 a 3.55); motor zadaný strojem
+ * jde z vlastního oběhu (cycle.ts).
  */
 import { RGAS, type Air } from "./atmos";
+import { deckOf } from "./cycle";
 import { COEFS, type Aero, type Coef, type Engine, type Leg } from "./plane";
 
 const IX = Object.fromEntries(COEFS.map((k, i) => [k, i])) as Record<Coef, number>;
@@ -137,6 +139,7 @@ const T00 = 288.15;
 /** největší tah v dané výšce a rychlosti, N */
 export function thrustMax(e: Engine, air: Air, V: number): number {
   if (e.kind === "plain") return e.T0;
+  if (e.cycle) return deckOf(e.cycle).thrust(air, V);
   const sigma = air.p / (RGAS * air.T) / 1.225;
   if (e.kind === "prop") {
     // na místě omezuje tah vrtule, v letu výkon; přechod je hladký
@@ -151,12 +154,15 @@ export function thrustMax(e: Engine, air: Air, V: number): number {
   const f = 1 - 0.49 * (M * M + 1e-6) ** 0.25 - (th > TR ? (3 * (th - TR)) / (1.5 + M) : 0);
   return e.T0 * (air.p / P0) * q ** 3.5 * Math.max(0.05, f);
 }
-/** spotřeba kg/s při tahu T */
-export function burn(e: Engine, air: Air, V: number, T: number): number {
+/** spotřeba kg/s při tahu T, který je `share` největšího */
+export function burn(e: Engine, air: Air, V: number, T: number, share = T / thrustMax(e, air, V)): number {
+  if (e.cycle) return deckOf(e.cycle).burn(air, V, share);
   if (e.kind === "plain") return e.sfc * T;
   if (e.kind === "prop") return (e.sfc * T * Math.max(V, 1)) / (e.eta ?? 0.8);
   return e.sfc * (1 + 1.2 * (V / air.a)) * Math.sqrt(air.T / T00) * T;
 }
+/** otáčky dmychadla a jádra proti návrhovému bodu; u motoru zadaného jen tahem nejsou známé */
+export const spin = (e: Engine, air: Air, V: number, share: number): [number, number] | null => (e.cycle ? deckOf(e.cycle).spin(air, V, share) : null);
 
 /** pneumatika na dráze: valivý odpor, brzda, boční přilnavost */
 const ROLL = 0.02;

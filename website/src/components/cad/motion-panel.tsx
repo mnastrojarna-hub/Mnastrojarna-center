@@ -188,6 +188,7 @@ export function MotionPanel({
   const recRef = useRef<string | null>(null);
   /** otisk dokumentu, který se právě počítá (změní-li se dokument, výpočet zastaralého vstupu se zruší) */
   const computing = useRef<string | null>(null);
+  // změny se skládají na poslední stav (d), ne na vykreslený: dopsané číslo a hned klik by si jinak na pomalém počítači navzájem přepsaly změnu
   const [draft, setDraft] = useState<Draft>(() => newDraft("rotary"));
   /**
    * formulář motoru (vlna 22, bod 10): zavřený, „Nový motor“, nebo „Upravit vybraný motor N“ (předvyplněný, Uložit / Zrušit).
@@ -573,7 +574,7 @@ export function MotionPanel({
   /** úseky z jednoduchého zadání: první úsek = nynější rozsah, druhý návrat na začátek */
   const toLegs = () => {
     const first = { to: dTo, by: draft.mode === "ranged" ? ("speed" as const) : ("time" as const), value: draft.mode === "ranged" ? dSpeed : Math.max(0.1, study.duration / 2) };
-    setDraft({ ...draft, mode: "range", back: undefined, legs: [first, { to: dFrom, by: "time", value: Math.max(0.1, study.duration / 2) }] });
+    setDraft((d) => ({ ...d, mode: "range", back: undefined, legs: [first, { to: dFrom, by: "time", value: Math.max(0.1, study.duration / 2) }] }));
   };
   /* ───────── co motor pohání, konflikt s jiným motorem (zkušební posun řešičem – cad/motion-reach.ts) a zvýraznění ve 3D ───────── */
   const [check, setCheck] = useState<{ key: string; reach: MotorReach | null; conflicts: MotorConflict[] } | null>(null);
@@ -774,7 +775,7 @@ export function MotionPanel({
             {!draft.legs?.length && (
             <div className="flex rounded-md bg-[#eef2f6] p-0.5" role="group" aria-label={tr("Průběh motoru")}>
               {(["range", "ranged", "open"] as const).map((k) => (
-                <button key={k} type="button" data-motor-mode={k} aria-pressed={draft.mode === k} onClick={() => setDraft({ ...draft, mode: k })} className={cn("flex-1 rounded px-1 py-0.5 text-[10.5px] leading-tight", draft.mode === k ? "bg-white shadow-sm" : "text-[#5b6776]")}>
+                <button key={k} type="button" data-motor-mode={k} aria-pressed={draft.mode === k} onClick={() => setDraft((d) => ({ ...d, mode: k }))} className={cn("flex-1 rounded px-1 py-0.5 text-[10.5px] leading-tight", draft.mode === k ? "bg-white shadow-sm" : "text-[#5b6776]")}>
                   {k === "range" ? tr("Rozsah za dobu studie") : k === "ranged" ? tr("Rozsah rychlostí") : tr("Rychlost bez konce")}
                 </button>
               ))}
@@ -782,29 +783,29 @@ export function MotionPanel({
             )}
             {draft.mode === "range" && !draft.legs?.length && (
               <label className="flex items-center gap-2 text-[11.5px]">
-                <input type="checkbox" data-motor-back className="accent-[#E03930]" checked={!!draft.back} onChange={(e) => setDraft({ ...draft, back: e.target.checked })} />
+                <input type="checkbox" data-motor-back className="accent-[#E03930]" checked={!!draft.back} onChange={(e) => { const v = e.target.checked; setDraft((d) => ({ ...d, back: v })); }} />
                 {tr("Tam a zpět (sinusově, jako lis)")}
               </label>
             )}
             <div className="grid grid-cols-2 gap-2">
               <div data-motor-field="from">
-                <Num label={fromLabel} value={dFrom} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft({ ...draft, from: v })} />
+                <Num label={fromLabel} value={dFrom} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft((d) => ({ ...d, from: v }))} />
               </div>
               {draft.mode !== "open" && !draft.legs?.length &&
                 (draft.end === "stroke" ? (
                   // key: pole zdvihu a konce jsou různá pole – bez klíče React znovu použije číselné pole konce i s jeho
                   // rozepsaným textem (po přepnutí ukázalo −5 místo zdvihu −25; kolo 6, nestabilní e2e bodu 11)
                   <div key="stroke" data-motor-field="stroke">
-                    <Num label={rot ? tr("Otočení (od začátku, ±)") : tr("Zdvih (od začátku, ±)")} value={dStroke} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft({ ...draft, stroke: v })} />
+                    <Num label={rot ? tr("Otočení (od začátku, ±)") : tr("Zdvih (od začátku, ±)")} value={dStroke} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft((d) => ({ ...d, stroke: v }))} />
                   </div>
                 ) : (
                   <div key="to" data-motor-field="to">
-                    <Num label={toLabel} value={dTo} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft({ ...draft, to: v })} />
+                    <Num label={toLabel} value={dTo} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft((d) => ({ ...d, to: v }))} />
                   </div>
                 ))}
               {draft.mode !== "range" && !draft.legs?.length && (
                 <div data-motor-field="speed">
-                  <Num label={draft.mode === "open" ? tr("Rychlost (± = směr)") : tr("Rychlost")} value={dSpeed} step={rot ? 10 : 1} suffix={rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, speed: v })} />
+                  <Num label={draft.mode === "open" ? tr("Rychlost (± = směr)") : tr("Rychlost")} value={dSpeed} step={rot ? 10 : 1} suffix={rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft((d) => ({ ...d, speed: v }))} />
                 </div>
               )}
             </div>
@@ -814,7 +815,7 @@ export function MotionPanel({
                 axisDir={chk?.reach?.axis && !chk.reach.axis.rotary && preview?.mo ? (chk.reach.axis.dir.map((v) => v * (Math.sign((preview.mo!.legs?.[0]?.to ?? preview.mo!.keys?.[1]?.v ?? preview.mo!.to) - preview.mo!.from) || 1)) as Vec3) : null}
                 current={dCur}
                 mover={chk?.reach?.comps[0] ?? null}
-                onValue={(v) => setDraft({ ...draft, end: "to", to: v })}
+                onValue={(v) => setDraft((d) => ({ ...d, end: "to", to: v }))}
               />
             )}
             {/* navazující úseky / klíčové polohy (vlna 22, bod 3): kam + čas nebo rychlost; prodleva = stejná hodnota s časem */}
@@ -823,22 +824,22 @@ export function MotionPanel({
                 <p className="text-[10.5px] font-semibold uppercase tracking-wider text-[#4a5664]">{tr("Úseky (klíčové polohy)")}</p>
                 {draft.legs.map((g, k) => (
                   <div key={k} data-motor-leg={k + 1} className="grid grid-cols-[1fr_74px_1fr_20px] items-end gap-1">
-                    <Num label={tr("{0}. do", k + 1)} value={g.to} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, to: v } : x)) })} />
-                    <select aria-label={tr("Úsek {0}: čas nebo rychlost", k + 1)} value={g.by} onChange={(e) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, by: e.target.value as "time" | "speed" } : x)) })} className="rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
+                    <Num label={tr("{0}. do", k + 1)} value={g.to} step={rot ? 15 : 1} suffix={unit} onChange={(v) => setDraft((d) => ({ ...d, legs: d.legs?.map((x, j) => (j === k ? { ...x, to: v } : x)) }))} />
+                    <select aria-label={tr("Úsek {0}: čas nebo rychlost", k + 1)} value={g.by} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, legs: d.legs?.map((x, j) => (j === k ? { ...x, by: v as "time" | "speed" } : x)) })); }} className="rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
                       <option value="time">{tr("za čas")}</option>
                       <option value="speed">{tr("rychlostí")}</option>
                     </select>
-                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft({ ...draft, legs: draft.legs!.map((x, j) => (j === k ? { ...x, value: v } : x)) })} />
-                    <button type="button" data-motor-leg-remove={k + 1} title={tr("Odebrat úsek")} onClick={() => setDraft({ ...draft, legs: draft.legs!.filter((_, j) => j !== k) })} className="pb-1 text-[#6b7785] hover:text-brand">
+                    <Num label={g.by === "time" ? tr("čas") : tr("rychlost")} value={g.value} step={g.by === "time" ? 0.1 : rot ? 10 : 1} suffix={g.by === "time" ? "s" : rot ? tr("ot/min") : "mm/s"} onChange={(v) => setDraft((d) => ({ ...d, legs: d.legs?.map((x, j) => (j === k ? { ...x, value: v } : x)) }))} />
+                    <button type="button" data-motor-leg-remove={k + 1} title={tr("Odebrat úsek")} onClick={() => setDraft((d) => ({ ...d, legs: d.legs?.filter((_, j) => j !== k) }))} className="pb-1 text-[#6b7785] hover:text-brand">
                       <CadIcon name="x" className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 ))}
                 <div className="flex gap-1.5">
-                  <button type="button" data-motor-leg-add onClick={() => setDraft({ ...draft, legs: [...draft.legs!, { to: draft.legs![draft.legs!.length - 1].to, by: "time", value: 0.2 }] })} className="flex-1 rounded border border-[#cfd6de] bg-white py-0.5 text-[11px] hover:bg-[#f3f6f9]">
+                  <button type="button" data-motor-leg-add onClick={() => setDraft((d) => ({ ...d, legs: [...d.legs!, { to: d.legs![d.legs!.length - 1].to, by: "time", value: 0.2 }] }))} className="flex-1 rounded border border-[#cfd6de] bg-white py-0.5 text-[11px] hover:bg-[#f3f6f9]">
                     {tr("+ úsek")}
                   </button>
-                  <button type="button" data-motor-leg-return onClick={() => setDraft({ ...draft, legs: [...draft.legs!, { to: dFrom, by: "time", value: 0.3 }] })} className="flex-1 rounded border border-[#cfd6de] bg-white py-0.5 text-[11px] hover:bg-[#f3f6f9]">
+                  <button type="button" data-motor-leg-return onClick={() => setDraft((d) => ({ ...d, legs: [...d.legs!, { to: dFrom, by: "time", value: 0.3 }] }))} className="flex-1 rounded border border-[#cfd6de] bg-white py-0.5 text-[11px] hover:bg-[#f3f6f9]">
                     {tr("+ návrat na začátek")}
                   </button>
                 </div>
@@ -851,11 +852,11 @@ export function MotionPanel({
             {/* časové okno a fáze: od kdy motor jede (vlna 22, bod 3) */}
             <div className="grid grid-cols-3 gap-1.5" data-motor-window>
               {/* záporné hodnoty a konec před začátkem odmítne buildMotor s hláškou pod formulářem (Uložit zakázáno) – QA3-B103, U129 */}
-              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t0: v !== 0 ? v : undefined })} />
-              <Num label={tr("Konec okna [s]")} hint={tr("0 = do konce studie")} value={draft.t1 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft({ ...draft, t1: v !== 0 ? v : undefined })} />
+              <Num label={tr("Začátek [s]")} value={draft.t0 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft((d) => ({ ...d, t0: v !== 0 ? v : undefined }))} />
+              <Num label={tr("Konec okna [s]")} hint={tr("0 = do konce studie")} value={draft.t1 ?? 0} step={0.1} suffix="s" onChange={(v) => setDraft((d) => ({ ...d, t1: v !== 0 ? v : undefined }))} />
               <label className="block text-[10.5px] text-[#4a5664]">
                 {tr("Začne s fází")}
-                <select data-motor-phase value={draft.phase ?? ""} onChange={(e) => setDraft({ ...draft, phase: e.target.value || undefined })} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
+                <select data-motor-phase value={draft.phase ?? ""} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, phase: v || undefined })); }} className="mt-0.5 w-full rounded border border-[#cfd6de] bg-white px-1 py-1 text-[11px]">
                   <option value="">{tr("(od začátku)")}</option>
                   {(study.phases ?? []).map((p) => (
                     <option key={p.id} value={p.id}>
@@ -875,7 +876,7 @@ export function MotionPanel({
                     data-motor-end={k}
                     aria-pressed={draft.end === k}
                     // přepnutí zachová průběh: konec ↔ zdvih se přepočtou z právě zobrazených hodnot
-                    onClick={() => setDraft({ ...draft, end: k, from: dFrom, ...(k === "stroke" ? { stroke: dStroke } : { to: dTo }) })}
+                    onClick={() => setDraft((d) => ({ ...d, end: k, from: dFrom, ...(k === "stroke" ? { stroke: dStroke } : { to: dTo }) }))}
                     className={cn("rounded border px-1.5 py-0.5", draft.end === k ? "border-[#E03930] bg-white font-medium" : "border-[#cfd6de] text-[#5b6776]")}
                   >
                     {k === "to" ? tr("konec (hodnotu)") : tr("zdvih (relativní posun)")}
@@ -899,7 +900,7 @@ export function MotionPanel({
               <p key={i} data-motor-warning={x.code} data-vystraha="pozor" className="rounded bg-[#fff4e5] px-2 py-1 text-[11px] leading-snug text-[#8a5300]">
                 ⚠ {guiAdvice(x.text)}
                 {x.code === "motion.start-jump" && (
-                  <button type="button" data-motor-use-current onClick={() => setDraft({ ...draft, from: undefined, ...(draft.end === "to" ? { to: dCur + dStroke } : {}) })} className="ml-1 underline">
+                  <button type="button" data-motor-use-current onClick={() => setDraft((d) => ({ ...d, from: undefined, ...(d.end === "to" ? { to: dCur + dStroke } : {}) }))} className="ml-1 underline">
                     {tr("Začít od aktuální hodnoty {0} {1}", f(dCur, 4), unit)}
                   </button>
                 )}
