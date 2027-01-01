@@ -175,6 +175,9 @@ běžný nástroj, a může být slabší soupeř, než má být.
   [`world3.py`](../experiments/vetev/world3.py) je rozpracovaný.
 - **G15** (kap. 17): pyramida paměti v naučené podobě. Stará zkouška (kola R12 až R16) byla bez učené sítě; slepá
   cesta je proto opravená jen na tu podobu.
+- **G17** (kap. 18): váha s více hodnotami podle dotazu a koeficient směru, původní myšlenka majitele. Kdysi
+  zkoušená jen na sítích do 5 milionů vah učených minuty (kola R01 až R09); slepá cesta je opravená na tu
+  konfiguraci. Nové proti světu: koeficient vybíraný dotazem u sítě učené od začátku; sady jako adresy do tabulky.
 - **G16** (kap. 17): šachovnice uvnitř dílů pyramidy. Majitel: i když šachovnice sama megabajty nešetří, může mít
   přínos až v pyramidě (víc dílů při stejných megabajtech, společná tabulka, zaplnění jako měřidlo růstu).
 

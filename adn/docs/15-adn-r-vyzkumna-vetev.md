@@ -2436,3 +2436,69 @@ dá lepší odpovědi než méně přesných dílů.
 
 Když šachovnice v G3b vyjde zřetelně hůř, dostanou díly převzaté hrubé váhy (tři hodnoty nebo 4 bity), zaplnění
 se měří provozem a chybou dílu a kombinace s pyramidou se měří i tak.
+
+## 18. Váha s více hodnotami podle dotazu a koeficient směru (původní myšlenka majitele; návrh série G17)
+
+Majitel (1. 1. 2027, 23:00 UTC) připomněl jednu ze svých prvních myšlenek, ze které celý projekt vyšel (ADN =
+„Adaptive Directional Network“). Vše naučené, nic přidaného na hotovou síť:
+
+1. **Sady.** Každá váha má víc hodnot (3, 5, 8 i víc). Podle druhu dotazu, zjištěného třeba z první vrstvy, se
+   určí, která sada hodnot platí (sada 1, sada 2, sada 3).
+2. **Koeficient směru.** Váha má jednu hodnotu, ale podle dotazu se k ní přidá koeficient, který ji upraví. Vah
+   je stejně, a přesto má každá víc účinných hodnot.
+
+### Jak se to kdysi zkoušelo (dohledáno v historii, commit `e863fdf3`, kola R01 až R09 s Codexem)
+
+- **Učené to bylo, ale v maličkém a krátce.** Kolo R01: síť s 22 320 vahami, osm směrů, dva aktivní, 674 krátkých
+  tréninků na procesoru, umělá úloha s permutacemi. Kolo R09 (text): sítě s 5 miliony vah viděly za celý trénink
+  196 608 znaků, tedy asi minutu učení. Dvakrát větší běžná síť tam vyšla *hůř* než menší a prostá tabulka četností
+  porazila všechny sítě. Z tak krátkého učení se o žádné podobě sítě nedá nic říct.
+- **Podoba:** ke společnému bloku čtyři malé přídavné matice (hodnost nejvýš 4), koeficienty podle vybraných
+  směrů. Počítaly se vždy všechny, takže úspora výpočtu se neměřila.
+- **Výsledek tehdy:** rozdíl −0,19 % (v šumu). V plánu to bylo vedené jako slepá cesta „směrování (R01–R09)“.
+- **Oprava:** slepá cesta platí jen pro tuto konfiguraci (sítě do 5 milionů vah, minuty učení na procesoru, čtyři
+  malé přídavné matice). Podoba učená do hloubky na větší síti zavřená není. Tabulka slepých cest je opravená.
+- Starý rozbor (tehdejší dokument 03) měl jednu věcnou pravdu, která platí dál: N uložených čísel neunese 2N
+  nezávislých čísel. Víc úplných sad vah stojí stejně megabajtů jako víc neuronů. Úspora tedy vzniká jen tam,
+  kde sady něco sdílejí, a ve výpočtu (počítá se jen jedna sada).
+
+### Co je převzaté (rešerše 1. 1. 2027; z výsledků hledání, práce nečteny celé, čísla nepřevzata)
+
+- **Víc úplných sad vah, jedna vybraná podle vstupu** je směs odborníků: dnes běžný díl velkých modelů a vrstva 2
+  naší stavby. Majitelova myšlenka v této podobě tedy ve světě funguje; u nás ji ve velkém měří G13 a G14.
+- Sady smíchané do jedné podle vstupu, pak jeden výpočet: [CondConv](https://arxiv.org/abs/1904.04971),
+  [SMEAR](https://arxiv.org/abs/2306.03745); míchání pro každý kousek textu zvlášť je drahé
+  ([IntBMoE](https://arxiv.org/abs/2609.21346)).
+- **Jedna společná váha krát malý koeficient pro řádek a sloupec** (přesně „koeficient směru“):
+  [BatchEnsemble](https://arxiv.org/abs/2002.06715). Koeficienty tam ale patří pevně členu souboru sítí, nevybírá
+  je dotaz. [Kritika z roku 2026](https://arxiv.org/abs/2601.16936): takové sady jsou jen úzká podmnožina toho,
+  co umí nezávislé sítě.
+- Odborníci jako malé přídavné matice s výběrem podle vstupu, u doladění hotových modelů:
+  [T-REX](https://arxiv.org/abs/2404.08985). Odborníci se společným základem a malým zbytkem:
+  [skupiny odborníků](https://arxiv.org/abs/2510.02345), [DeRS](https://arxiv.org/abs/2503.01359). Odborníci
+  vybíraní z jedné společné zásoby řádků: [Wonderful Matrices](https://arxiv.org/abs/2412.11834).
+
+### Co rešerše nenašla (díra E-18)
+
+1. Síť učená od začátku, kde koeficient směru vybírá **dotaz** (z první vrstvy nebo pro každý kousek textu) z K
+   naučených sad, srovnaná s běžnou sítí při stejných megabajtech a stejném výpočtu.
+2. Sady hodnot jako **sady adres do jedné společné tabulky** (šachovnice): další sada stojí jen adresy.
+
+### Návrh série G17
+
+Svět pravidel s obory (stejný jako G14, aby se čísla dala srovnat); všechno učené od prvního kroku; stejné
+megabajty a počítaný výpočet na otázku. Podoby:
+
+| Podoba | Co má každá váha | Co stojí navíc |
+|---|---|---|
+| běžná síť | jednu hodnotu | nic |
+| koeficient směru, K = 4 / 16 / 64 sad | jednu hodnotu × koeficient řádku × koeficient sloupce ze sady, kterou vybere dotaz | K × (řádky + sloupce) čísel, pod 1 % souboru |
+| totéž, sadu vybírá jen první vrstva jednou za otázku | jako výše (majitelova podoba „podle druhu dotazu“) | jako výše |
+| sady adres do jedné tabulky, K = 2 / 4 / 8 | K hodnot, každá je adresa do společné tabulky | K × bity adresy |
+| úplné sady (díly pyramidy ze série G14) | K nezávislých hodnot | K× megabajty |
+| malé přídavné matice (podoba z R01, známá) | jednu hodnotu + směs K malých matic | K malých matic |
+
+Hlavní otázky: o kolik koeficient směru zvedne odvozování proti běžné síti stejné velikosti; kolik z náskoku
+úplných sad dá koeficient směru skoro zadarmo; jestli stačí výběr sady jednou za otázku. Meze se zapíšou před
+prvním během. Pořadí: po G3b (podoba tabulky) a G14 (díly), protože z nich bere svět, kód a srovnávací sítě.
+

@@ -61,6 +61,11 @@ PLAN["g1cw0"] = PLAN["g1cw1"] = PLAN["g1cw2"] = PLAN["g1c"]
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")
 PLAN["g13a"] = PLAN["g13b"] = PLAN["g13"]
+# g14: a pyramid of parts by area that grows by fill (run14.sh: the world of rules with areas; the number of parts by certainty,
+# growth by the owner's rule against random growth, doubling, no growth and the final size from the start)
+PLAN["g14"] = (["adn/gpu/run14.sh", "adn/experiments/vetev/world3.py", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py",
+                "adn/experiments/vetev/pyramid_records.py"], "*.json *.csv *.log *.out")
+PLAN["g14w0"] = PLAN["g14w1"] = PLAN["g14w2"] = PLAN["g14"]
 FILES, COPY = PLAN[SERIES]
 IMAGE = "runpod/pytorch:1.0.2-cu1281-torch280-ubuntu2404"      # the image of the provider's own example: torch 2.8, CUDA 12.8
 REPO = "mnastrojarna-hub/Mnastrojarna-center"
