@@ -3,12 +3,12 @@
  * nebo zadanou; duté díly nesou i hmotnost téhož tvaru bez dutin, aby bylo vidět, kolik dělá skořepina.
  */
 import type { Leaf } from "../asm-flatten";
-import { pieceMass } from "../mass-model";
+import { massSource, pieceMass } from "../mass-model";
 import { HOLLOW } from "./solids";
 import type { BuildResult, CadDoc, Vec3 } from "../types";
 
 export type Row = { group: string; n: number; /** kg z modelu a kg zadané */ model: number; given: number; /** kg týchž dílů bez dutin; null = nezměřeno */ full: number | null };
-export type Weight = { rows: Row[]; model: number; given: number; full: number | null; total: number; cog: Vec3; /** kg·m² k těžišti: xx, yy, zz, xy, xz, yz (deviační členy ∫xy) */ I: [number, number, number, number, number, number]; bad: string[]; parts: { name: string; kg: number; given: boolean }[] };
+export type Weight = { rows: Row[]; model: number; given: number; full: number | null; total: number; cog: Vec3; /** kg·m² k těžišti: xx, yy, zz, xy, xz, yz (deviační členy ∫xy) */ I: [number, number, number, number, number, number]; bad: string[]; /** změřené díly, u kterých jádro platnost tvaru nekontrolovalo (velmi mnoho ploch) */ loose?: string[]; parts: { id: string; name: string; /** celek */ group: string; kg: number; given: boolean; /** těžiště [m] */ at: Vec3 }[] };
 
 type Get = (key: string) => BuildResult | undefined;
 /** objem dílu bez dutin [mm³]: skutečný objem + co dutiny podle měření jádra odebraly; null = nezměřeno */
@@ -26,19 +26,22 @@ function fullVolume(r: BuildResult, d: CadDoc | undefined): number | null {
 export function weigh(leaves: readonly Leaf[], get: Get): Weight {
   const rows = new Map<string, Row>();
   const bad: string[] = [];
+  const loose: string[] = [];
   const parts: Weight["parts"] = [];
   const pt: { m: number; c: Vec3; I: number[] }[] = [];
   for (const l of leaves) {
     const m = get(l.key)?.metrics;
     const d = l.comp.source.kind === "file" ? undefined : l.comp.source.doc;
-    const src = { material: d?.material, density: d?.density, massEach: l.comp.massEach ?? d?.massEach };
+    const own = massSource(l.comp); // i s označením slitiny (MO28-84), stejně jako v kusovníku
+    const src = { ...own, massEach: l.comp.massEach ?? own.massEach };
     const kg = m ? pieceMass(src, m.volume) : undefined;
-    if (!m || !m.valid || !m.inertia || kg === undefined) {
+    if (!m || m.valid === false || !m.inertia || kg === undefined) {
       bad.push(l.comp.name);
       continue;
     }
+    if (!m.valid) loose.push(l.comp.name);
     const given = !!src.massEach;
-    const g = l.comp.group ?? "";
+    const g = l.group ?? l.comp.group ?? "";
     const r = rows.get(g) ?? { group: g, n: 0, model: 0, given: 0, full: 0 };
     rows.set(g, r);
     r.n++;
@@ -59,7 +62,7 @@ export function weigh(leaves: readonly Leaf[], get: Get): Weight {
       return (v * kg) / 1e6;
     });
     pt.push({ m: kg, c, I: J });
-    parts.push({ name: l.comp.name, kg, given });
+    parts.push({ id: l.comp.id, name: l.comp.name, group: g, kg, given, at: c });
   }
   const total = pt.reduce((v, p) => v + p.m, 0);
   const cog = [0, 1, 2].map((k) => pt.reduce((v, p) => v + p.m * p.c[k], 0) / (total || 1)) as Vec3;
@@ -71,7 +74,7 @@ export function weigh(leaves: readonly Leaf[], get: Get): Weight {
   }
   const list = [...rows.values()];
   return {
-    rows: list, bad, parts, total,
+    rows: list, bad, ...(loose.length ? { loose } : {}), parts, total,
     model: list.reduce((v, r) => v + r.model, 0),
     given: list.reduce((v, r) => v + r.given, 0),
     full: list.some((r) => r.full === null) ? null : list.reduce((v, r) => v + (r.full ?? 0), 0),

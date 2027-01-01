@@ -19,14 +19,15 @@ import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
 import { getResult, inlineLink, jobLink, loadScriptJob, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
 import { TX, RLANGS, type RLang } from "./texts";
+import { calcPlan, calcSchema, calcText, isRemoteCalc, REMOTE_CALC, type RemoteCalc } from "../w28agenti/calc"; // AG28-10: výpočty jako samostatné nástroje
 import { isRemoteOutcome, REMOTE_OUTCOME, remoteOutcomeSchema, remoteOutcomeText, remotePlan, type RemoteOutcome } from "../w28agenti/remote"; // vlna 28 (AG28-03): názvy podle výsledku
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 export type Json = Record<string, unknown>;
-export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
+export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** přepočet čeká nebo běží od [ms] – není to chyba, do hlášení jde až zaseknutý */ pending?: { running: boolean; at: number }; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
 type Head = { cmd: "ok" | "fail"; open: number; link?: boolean; next: string };
 
-export const REMOTE_TOOLS = [...REMOTE_OUTCOME, "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
+export const REMOTE_TOOLS = [...REMOTE_OUTCOME, ...REMOTE_CALC, "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
 export type RemoteTool = (typeof REMOTE_TOOLS)[number];
 /** nástroje místního serveru, které vzdálený nemá – volání dostane vysvětlení, ne holé „neznámý nástroj“ */
 export const LOCAL_ONLY = ["inspect_step_file", "run", "export", "vykres", "kontrola", "vyrobitelnost", "predat", "sdilet", "odpoved", "live"] as const;
@@ -57,10 +58,10 @@ const SCRIPT = str("textové příkazy MCADu, jeden na řádek / MCAD text comma
 /** pořadí je stálé (klienti seznam ukládají do mezipaměti) */
 export function remoteToolDefs(): Json[] {
   return [
-    ...REMOTE_OUTCOME.map((name) => ({
+    ...[...REMOTE_OUTCOME, ...REMOTE_CALC].map((name) => ({
       name,
-      ...remoteOutcomeText(name),
-      inputSchema: remoteOutcomeSchema(name, LANG),
+      ...(isRemoteCalc(name) ? calcText(name) : remoteOutcomeText(name)),
+      inputSchema: isRemoteCalc(name) ? calcSchema(name, LANG) : remoteOutcomeSchema(name, LANG),
       outputSchema: out({ status: { type: "string", enum: ["link_ready", "needs_input"] }, url: { type: "string" }, code: { type: "string" }, expires: { type: "string" }, returns_result: { type: "boolean" }, script: { type: "string" }, assumed: { type: "array", items: { type: "string" } }, repaired: { type: "array", items: { type: "string" } }, missing: { type: "array", items: { type: "string" } }, part: { type: ["object", "null"] }, issues: ISSUES }, ["status"]),
       annotations: { title: `MCAD: ${name.replace(/_/g, " ")}`, readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     })),
@@ -68,7 +69,7 @@ export function remoteToolDefs(): Json[] {
       name: "start",
       title: "zakázka začít / job start",
       description:
-        "Use this when you are going to write an MCAD script yourself, because the shape does not fit the part fields of the create tools above, or the user wants an engineering calculation (strength, heat, fluid and air flow, hydraulics, pneumatics, circuits, flight of an aircraft; find the command with hledat). Returns the binding rules, the mandatory guide chapters and a script template. Not needed for the create tools. | Jen když píšeš skript sám: pravidla, povinné kapitoly návodu a vzor skriptu.",
+        "Use this when you are going to write an MCAD script yourself, because the shape or the job does not fit the tools above. Returns the binding rules, the mandatory guide chapters and a script template. Not needed for the create tools. | Jen když píšeš skript sám: pravidla, povinné kapitoly návodu a vzor skriptu.",
       inputSchema: obj({ kind: { type: "string", enum: ["model", "výkres", "sestava", "překreslení", "drawing", "assembly", "redraw"], description: "druh úlohy / kind of job (default model)" }, title: str("název dílu / part name, without customer data", { maxLength: 120 }), lang: LANG }),
       outputSchema: out({ kind: { type: "string" }, rules: { type: "string" }, rules_url: { type: "string" }, template: { type: "string" } }, ["rules", "template"]),
       annotations: { title: "MCAD: job start", ...RO },
@@ -225,7 +226,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
   const lang = langOf(args, fallback);
   const t = TX[lang];
   setLang(lang);
-  if (isRemoteOutcome(name)) return outcomeCall(name, args, lang, d);
+  if (isRemoteOutcome(name) || isRemoteCalc(name)) return outcomeCall(name, args, lang, d);
   const def = remoteToolDefs().find((x) => x.name === name)!;
   const bad = badArg(def.inputSchema as Json, args);
   if (bad) return fail(t.param(bad[0], bad[1]), lang);
@@ -331,7 +332,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
 }
 
 /** nástroj podle výsledku: skript → kontrola zápisu → odkaz; chybějící údaje se vrátí, nic se nedomýšlí */
-async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: ToolDeps): Promise<ToolOut> {
+async function outcomeCall(name: RemoteOutcome | RemoteCalc, args: Json, lang: RLang, d: ToolDeps): Promise<ToolOut> {
   const t = TX[lang];
   let title = "";
   let again = false;
@@ -347,7 +348,7 @@ async function outcomeCall(name: RemoteOutcome, args: Json, lang: RLang, d: Tool
     title = job.title;
     again = true;
   }
-  const p = remotePlan(name, args);
+  const p = isRemoteCalc(name) ? calcPlan(name, args) : remotePlan(name, args);
   if ("missing" in p) {
     const part = p.part ? [`part: ${JSON.stringify(p.part)}`] : [];
     return { text: [`✗ ${t.needsInput}`, ...p.missing.map((m) => `- ${m}`), ...part].join("\n"), structured: { ok: false, verified: false, next: t.next.needs, status: "needs_input", missing: p.missing, ...(p.part ? { part: p.part } : {}) }, isError: true, head: { cmd: "fail", open: p.missing.length, next: t.next.needs } };
@@ -375,6 +376,7 @@ function statusOut(r: JobResult, lang: RLang): ToolOut {
   return {
     text: lines.join("\n"),
     structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.at } } : {}),
     head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
   };
 }

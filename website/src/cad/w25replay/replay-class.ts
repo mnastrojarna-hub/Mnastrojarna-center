@@ -41,6 +41,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   pop: "model",
   edit: "model",
   asm: "model",
+  pneuPart: (op) => (op.cmd.k === "ports" ? "output" : "model"),
   surf: "model",
   draft: "model",
   functional: "model",
@@ -70,6 +71,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   flow: "output",
   heat: "output",
   tunnel: "output",
+  couple: "output",
   channel: "output",
   pneu: "output",
   system: "output",
@@ -80,6 +82,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   circuit: "output",
   airframe: "model",
   aero: "output",
+  wingload: "output",
   hydro: "output",
   develop: "output",
   // vlna 27: překreslit / vymodelovat podle jen skládá příkazy předlohy (připojení, soupis, kontrolní list, protokol) – do

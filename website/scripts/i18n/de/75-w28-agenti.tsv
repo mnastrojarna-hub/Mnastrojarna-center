@@ -100,3 +100,9 @@ rameno díry je „length“ nebo „height“	der Schenkel der Bohrung ist „l
 díra {0} zasahuje do ohybu nebo mimo rameno (rovná část začíná {1} od vnějšího rohu)	Bohrung {0} reicht in die Biegung oder über den Schenkel hinaus (der ebene Teil beginnt {1} von der Außenecke)
 díra {0} na svislém rameni: jen průchozí s polohami (positions) – ostatní pošli v poli script	Bohrung {0} im senkrechten Schenkel: nur durchgehend mit Positionen (positions) – anderes im Feld script senden
 soubor ani složku přes vzdálené připojení číst nejde – pošli script (příkazy MCADu, které model postaví), nebo ať uživatel soubor otevře na webu MCADu	Dateien und Ordner sind über die Fernverbindung nicht lesbar – sende script (MCAD-Befehle, die das Modell aufbauen), oder der Benutzer öffnet die Datei auf der MCAD-Website
+vzory zápisu: {0}	Schreibmuster: {0}
+v poli commands není příkaz, který {0} počítá	commands enthält keinen Befehl, den {0} berechnet
+výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)	die Berechnung braucht ein Teil: script (Befehle, die es bauen) oder code (Link eines früheren Modells) senden
+Proudění a pevnost najednou	Strömung und Festigkeit gemeinsam
+průhyb zpětně nemění proudění	die Durchbiegung wirkt nicht auf die Strömung zurück
+proudění v mezích sítě a napětí ustálené na dvou sítích	Strömung in den Netzgrenzen und Spannung auf zwei Netzen eingeschwungen

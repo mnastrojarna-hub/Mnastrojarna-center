@@ -13,10 +13,10 @@ import { LOCAL, ROUGH, solvePipe, type Fitting, type LocalId, type PipeIn, type 
 import { VG, type FluidSpec } from "@/cad/w28potrubi/fluid";
 import { flowLine } from "@/cad/w28potrubi/line";
 import type { FlowCmd } from "@/cad/w28potrubi/parse";
-import { bar, cylLimits, cylRows, lpm, n3, pipeLimits, SECTION_HEAD, sectionRows, verdictOf, watt } from "@/cad/w28potrubi/text";
+import { bar, cylKv, cylLimits, cylRows, lpm, n3, pipeKv, pipeLimits, SECTION_HEAD, sectionRows, verdictOf, watt } from "@/cad/w28potrubi/text";
 import { hasTube, withTube } from "@/cad/w28potrubi/tube";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, Segmented, selectCls, Toggle } from "./ui";
 
 /** délky v mm a m, tlaky v bar, 0 = nezadáno */
@@ -93,7 +93,7 @@ export function FlowPanel({ doc, run, onClose }: { doc?: CadDoc; run: (line: str
     try {
       if (tab === "cylinder") {
         const c = cylIn(cyl);
-        return { cmd: { k: "cylinder", in: c } as FlowCmd, cyl: solveCylinder(c) };
+        return { cmd: { k: "cylinder", in: c } as FlowCmd, cyl: solveCylinder(c), ram: c };
       }
       const raw = pipeIn(f, secs);
       const t = withTube(raw, doc);
@@ -220,6 +220,8 @@ export function FlowPanel({ doc, run, onClose }: { doc?: CadDoc; run: (line: str
         )}
         {out.err && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{out.err}</p>}
         {v && <VerdictBox v={v} mark={{ "data-flow-verdict": "" }} />}
+        {out.pipe && <ProofOf kind="flow" kv={pipeKv(out.pipe)} />}
+        {out.cyl && <ProofOf kind="flow" kv={cylKv(out.cyl, out.ram)} />}
         {out.pipe && (
           <div data-flow-result>
             <Table head={[tr("Výsledek"), ...rows.map((r) => tr("Úsek {0}", r[0]))]} rows={head.slice(1).map((h, k) => [h, ...rows.map((r) => r[k + 1])])} />

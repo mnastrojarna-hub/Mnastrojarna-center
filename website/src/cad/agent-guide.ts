@@ -321,7 +321,7 @@ předat pdf step
 | \`upravit\` · \`potlačit\` / \`zapnout\` · \`smazat <prvek>\` · \`přejmenovat\` · \`přesunout\` · \`duplikovat\` · \`zpět\` / \`znovu\` · \`proměnná\` · \`konfigurace\` · \`skica "Skica 1"\` · \`entita\` · \`kóta k1\` · \`odsadit\` · \`promítnout hrany\` | úpravy hotového modelu a skici na místě – viz „Úpravy existujícího modelu“ |
 | \`zobraz stínovaný|hrany|drátový|skryté|průhledný|přizpůsobit\` · \`řez X|Y|Z [poloha] [obráceně]\` · \`řez vyp\` | styl 3D okna a řez modelem (viz „Soubory, obraz, výstupy a analýzy“) |
 | \`barva plochy F3 [F5 …]|<pravidlo> #rrggbb|výchozí\` · \`akce <id|popisek>\` | barva ploch; akce rozšíření bez prvku (rozvin DXF / SVG, tabulka ohybů, kusovník řezů, tabulka svarů, tloušťka stěn, skica DXF) |
-| \`ukázka [nástroj|převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–8]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
+| \`ukázka [převodovka|svařenec|kryt|drážkovaná|přechod|čep|trubka|1–7]\` · \`program dokumentace|příručka|asistenti|paleta [hledat …]|úvodní obrazovka\` (EN \`example …\`, \`program docs|manual|assistants|palette|start\`; DE \`beispiel …\`, \`programm dokumentation|handbuch|palette|start\`) | karta Data textem (vlna 24, kolo 4): ukázkový model = nová záložka se stejným obsahem jako Data › Ukázky (bez názvu výpis, opakovaný běh = ℹ \`doc.reused\`). \`nástroj\` = postupový nástroj se 16 kroky, vazbami a pohybem zdvihu, \`převodovka\` = dvoustupňová se skříní, \`svařenec\`, \`kryt\` (plech s rozvinem) a \`drážkovaná\` (hřídel s výkresem) se stáhnou až při otevření (CLI: soubor z webu); jednoduché starší díly \`příruba | hřídel | úhelník | madlo\` fungují dál, jen nejsou v nabídce; \`program dokumentace\` / \`příručka\` vypíšou adresu (jazyk rozhraní; Markdown pro agenty) a v aplikaci ji otevřou v novém okně; \`paleta\` otevře paletu příkazů (Ctrl+K) s hledaným textem, \`úvodní obrazovka\` úvodní obrazovku. V CLI adresy ano, okna ℹ \`ui.no-view\` |
 | \`analýza úkosů|tloušťky|křivosti|zebra|vyp\` · \`dělicí rovina\` · \`vyhazovače …\` · \`chlazení …\` · \`smrštění 0,5\` | formařské nástroje a analýzy jako text |
 
 Booleovský režim: první tvarový prvek vytvoří těleso, další se **přidávají**; \`odebrat\` odečte, \`průnik\` ponechá
@@ -5053,6 +5053,28 @@ potíže, ne kárat běžný díl. Upravte je podle svých strojů:
 Tolerance se berou z funkčních prvků (\`funkční … H7\`) a z kót výkresů dílu; stupeň IT se počítá z velikosti rozměru. Nad 3000 ploch
 se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
+## Protokol ověřeného výsledku (\`= proof …\`)
+
+Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí\`, \`hydraulika\`, \`pneumatika\`, \`obvod\`, \`soustava\`, \`let\`, \`kabina\`, \`stroj\`,
+\`drak\`, \`součinitele\`, \`tisk\`) přidá za výsledek řádek \`proof\`. Má vždy stejný tvar, stejný je i v okně výpočtu.
+
+\`\`\`
+= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings ref=moody,poiseuille,textbook
+\`\`\`
+
+| klíč | význam |
+|---|---|
+| \`state\` | \`verified\` výsledek je v ověřeném rozsahu, \`outside\` mimo něj (\`why=\` říká proč), \`unverified\` výpočet nemá nezávislé srovnání |
+| \`of\`, \`value\`, \`unit\` | hlavní hodnota, její klíč ve výsledku a jednotka |
+| \`err\` | nejistota hlavní hodnoty, kterou výpočet sám odhadl (podíl, hodnota nebo rozptyl od–do); \`unknown\` = nezná ji |
+| \`dev\` | největší odchylka od vzorce, měření nebo jiného programu v ověřovacích úlohách |
+| \`covers\` | hodnoty výsledku, kterých se stav týká; ostatní ověřené nejsou |
+| \`range\`, \`assume\`, \`ref\` | ověřený rozsah, předpoklady a s čím se srovnávalo |
+
+- **Číslo se stavem \`outside\` nebo \`unverified\` předejte vždy s tímto stavem, nikdy jako jisté.**
+- \`verified\` potvrzuje výpočet, ne zadání: platí pro předpoklady v \`assume=\` a nenahrazuje zkoušku. Jeden příkaz může mít protokolů víc
+  (napětí ověřené, únava ne).
+
 ## Pevnost dílu (\`pevnost …\`)
 
 **\`pevnost podpora <plochy> [posuvná <plochy>] <zatížení> [volby]\`** (EN \`strength\`, DE \`festigkeit\`; v aplikaci Nástroje › Analýza
@@ -5100,6 +5122,38 @@ pevnost kmity 3 podpora -X
   EN AW-6082…) má mez kluzu a pevnost sama; u neznámé se mez **nevymýšlí** (\`strength.no-limit\`) – doplňte \`Re=\` a \`Rm=\`.
 - Výpočet je pružný, při 20 °C, pro jeden stejnorodý díl bez vůlí a předpětí. Kmity nepočítají ztužení otáčkami. **Neříkejte z něj
   „díl vydrží“ bez výhrady** – je to podklad pro návrh, nenahrazuje posudek podle normy ani zkoušku.
+
+## Souběh proudění a pevnosti (\`souběh …\`)
+
+**\`souběh [kontrola] tunel …|proudění … [teplo …] pevnost podpora … [bezpečnost …] [průhyb …]\`** (EN \`coupled\`, DE \`kopplung\`; v aplikaci
+Nástroje › Analýza › Výpočty › Průvodce výpočtem) spočítá proudění kolem dílu (\`tunel\`) nebo v jeho kanálech (\`proudění\`), tlak a teplotu z něj
+rovnou přenese na díl a posoudí pevnost, průhyb a teplotu. Model nemění. Části se píšou stejně jako samostatné příkazy \`tunel\`, \`proudění\`,
+\`teplo\` a \`pevnost\`.
+
+| zápis | význam |
+|---|---|
+| \`kontrola\` | nepočítá, jen řekne, co v zadání chybí a co je mimo meze – udělejte ji před dlouhým výpočtem |
+| \`tunel vzduch 20 rychlost 40 m/s směr +X\` | tekutina kolem dílu |
+| \`výška 3000 m\` | vzduch podle standardní atmosféry (jen u \`tunel vzduch\`) |
+| \`proudění voda 80 vstup 1 průtok 20 l/min výstup 2 tlak 6 bar\` | tekutina v kanálech dílu; čísla otvorů vypíše \`proudění otvory\` |
+| \`teplo zdroj 50 výchozí 20 dovoleno 80\` | teplo navíc, teplota dílu bez napětí a nejvyšší dovolená teplota; přestup na smáčených plochách se dopočítá |
+| \`pevnost podpora -Z\` | držení dílu, podle potřeby další zatížení, \`Re=\` a \`síť\` |
+| \`bezpečnost 1.5\`, \`průhyb 0.2 mm\` | žádaná bezpečnost k mezi kluzu (bez zadání 1,5) a dovolené posunutí |
+| \`obrázek\` | barevné obrázky tlaku, napětí a teploty (PNG) |
+
+\`\`\`
+souběh kontrola tunel voda 15 rychlost 2 m/s pevnost podpora -Z
+souběh tunel vzduch výška 3000 m rychlost 60 m/s směr +X pevnost podpora -Z průhyb 0.2 mm
+souběh proudění voda 80 vstup 1 průtok 20 l/min výstup 2 tlak 6 bar pevnost podpora F1
+\`\`\`
+
+- První řádek je závěr: \`VYHOVUJE\`, \`VYHOVUJE S VÝHRADOU\`, \`NEROZHODNUTO\`, \`NEOVĚŘENO\` nebo \`NEVYHOVUJE\`, s místem a důvodem. **Předejte ho beze
+  změny.** Nevyhovující hlásí \`couple.fail\`, výhrada \`couple.warn\`, neúplné zadání při kontrole \`couple.input\`. Strojově \`verdict=\`, \`safety=\`, \`vm.max=\`,
+  \`vm.at=\`, \`u.max=\`, \`err=\`, \`reliable=\`, \`check.stress=\`, \`check.move=\`, \`check.heat=\`, \`check.flow=\`.
+- Nejistota proudění, sítě a přestupu tepla se sčítá do \`err\` a závěr s ní počítá. \`reliable=no\` = proudění je mimo ověřený rozsah, tlak i napětí
+  jsou jen orientační.
+- \`force.err\` je rozdíl mezi silou z proudění a součtem sil v podporách (kontrola přenosu).
+- Vazba je jednosměrná: proud se počítá kolem dílu bez průhybu. Ustálený stav, bez kmitání od vírů, rázů v potrubí a tlaku hloubky vody.
 
 ## Aerodynamický tunel (\`tunel …\`)
 
@@ -5218,6 +5272,7 @@ Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá
 | \`klapka "K" od 10 do 60 hloubka 25 meze 0 35 výchylka 20\` | od–do v % délky plochy, hloubka v % tětivy, + = dolů |
 | \`křidélko\`, \`výškovka\`, \`směrovka\` | totéž; křidélko + = pravé nahoru, směrovka + = odtoková hrana doleva |
 | \`gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t\` | gondola se stojinou pod křídlem a motorem jako hmotou |
+| \`gondola "M" v X Y Z sestava "Motor"\` | místo gondoly a motoru se vloží celá otevřená sestava, i s tisíci díly |
 | \`podvozek "P" v X Y Z kola 2 kolo 1050 400 110 noha 220 [zasunutý]\` | kolo = průměr, šířka, hmotnost jednoho |
 | \`hmota "Palivo" 60 t v X Y Z [souměrně]\` | zadaná hmota jako bod; 0 kg ji odebere |
 | \`motory [průtok 1000 kg/s obtok 6 dmychadlo 1.6 stlačení 30 teplota 1600 K]\` | motory gondol rozkreslené podle oběhu (zápis jako \`stroj motor\`); do gondoly se musí vejít dmychadlo |
@@ -5235,12 +5290,45 @@ drak hmotnost
   \`mass=\` celkem, \`mass.model=\` z objemu dílů, \`mass.given=\` zadané, \`mass.solid=\` kdyby díly byly plné, \`cog=\`, \`cog.mac=\`,
   \`Ixx=\` až \`Pyz=\` (k těžišti; \`P\` jsou součty m·x·y), \`S=\`, \`b=\`, \`mac=\`, \`clash=\`.
 - Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
-- **Celé letadlo:** \`drak celé\` je ukázka i s motory, soustavami a kabinou (134 dílů). \`let drak\` a \`kabina drak\` s ním pak počítají tah, spotřebu a otáčky
+- **Celé letadlo:** \`drak celé\` je ukázka i s motory, soustavami a kabinou (140 dílů). \`let drak\` a \`kabina drak\` s ním pak počítají tah, spotřebu a otáčky
   z oběhu motoru. Motory, soustavy a kabina jsou zjednodušené tvary; co se nevešlo nebo nenakreslilo, výpis řekne. Kontrola průniků trvá minuty, \`bez kolizí\` ji přeskočí.
+- **Podrobný motor:** otevřete sestavu motoru (osa X, vstup vpředu) a v části gondola napište \`sestava "název"\`; \`v\` je střed vstupu. Program motor změří (průměr, délka, hmotnost), nezmenšuje ho a stojinu posadí na jeho skutečný obrys. Obě strany sdílejí jednu podsestavu.
 - \`drak hmotnost\` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
 - Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
 - **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
+
+## Zatížení křídla z letu (\`zatížení …\`)
+
+**\`zatížení [rychlosti] [materiál] [volby]\`** (EN \`airload\`, DE \`lastannahme\`; v aplikaci Nástroje › Analýza › Výpočty › Zatížení křídla)
+vezme otevřenou sestavu draku a spočítá obálku násobků a poryvů, vyvážené vzdušné síly, posouvající sílu, ohyb a krut po rozpětí,
+přistání, napětí ve skříni křídla, průhyb a neověřené posouzení únavy. Hmoty na křídle bere z modelu.
+
+Nosníky, žebra a pásnice se přidají do draku částí \`nosníky\` (EN \`spars\`, DE \`holme\`): poloha předního a zadního nosníku
+v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
+
+| zápis | význam |
+|---|---|
+| \`předpis 25\` nebo \`23\` | velká (14 CFR 25) nebo malá letadla (14 CFR 23 z roku 2011); bez zadání podle hmotnosti |
+| \`VC 160 m/s\`, \`VD 200 m/s\`, \`výška 0 m\` | návrhové rychlosti (ekvivalentní); bez nich odhad z plošného zatížení |
+| \`CLmax 1,4\`, \`násobek 3 -1\` | největší vztlak bez klapek; vlastní násobky místo předpisu |
+| \`materiál "EN AW-7075-T6"\` nebo \`Re=460 Rm=530 E=70\` | meze pro posouzení |
+| \`přistání 165 t\`, \`klesání 3 m/s\`, \`zdvih 560 mm\` | přistávací hmotnost, rychlost dosednutí, stlačení tlumiče |
+| \`lety 40000\`, \`vrub 3\`, \`povrch válcovaný\` | žádaný život a údaje pro posouzení únavy (neověřené) |
+| \`tabulka\`, \`obrázek\` | CSV průběhů všech případů, obrázek obálky a průběhů |
+| \`díl\`, \`díl 30 %\` | vyrobí pásnici s částí stojiny z nejvíc namáhaného místa (nebo v 30 % délky od trupu) a vypíše řádek \`pevnost …\` |
+
+\`\`\`
+drak ukázka; nosníky 15 60 stojina 14 pásnice 420 50 konec 110 12 žebra 900 9 podélníky 220 1900
+zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6" díl
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** \`ORIENTAČNĚ\` a \`reliable=no\` znamená, že je výpočet mimo ověřený rozsah
+  nebo chybí údaj, který závěr jmenuje.
+- Strojově: \`n.max=\`, \`n.gust=\`, \`VA=\`, \`case=\` rozhodující případ, \`vm=\`, \`reserve=\` (pod 1 nevyhovuje), \`root.V= root.M= root.T=\`,
+  \`tip=\` průhyb, \`sum.err=\` součet sil proti násobku tíhy, \`life=unverified\` únava je neověřená, počet letů se neuvádí; \`life.low=yes\` = vychází pod žádaným počtem.
+- Po \`díl\` je otevřený díl nosníku: spusťte vypsaný řádek \`pevnost …\` a porovnejte napětí a průhyb s předpovědí podle nosníku.
+- Únava je NEOVĚŘENÁ, k návrhu ji nepoužívejte. Podélníky jsou jen ve výpočtu, v modelu nejsou.
 
 ## Součinitele letounu (\`součinitele …\`)
 
@@ -5646,6 +5734,43 @@ pneumatika kroky A+ B+ B- A- tlak 6 bar rozvodič C 5 škrcení 1 válec A 50/20
   pohyb, dlouhá hadice) a závěr to říká slovy.
 - Když válec nedojede, závěr řekne, kde stojí a proč. Co program doplnil sám, vypíše řádkem \`ℹ\`.
 - Výpočet nahrazuje odhad, ne katalog: dovolenou energii dopadu, boční síly a životnost ověřte u výrobce válce.
+
+## Díly pneumatiky v sestavě (\`normálie\`, \`pneumatika spojit | hadice | přípojky\`)
+
+Díly jsou v knihovně Normálie, skupina **Pneumatika a hydraulika**, a vkládají se příkazem \`normálie <označení>\`. Každý nese **přípojky**
+(závit, hadice, styčná plocha) a řádek kusovníku. Spojuje je okno Pneumatika, karta Díly, nebo příkazy níže.
+
+| co | zápis za \`normálie\` |
+|---|---|
+| válce | \`válec ISO 15552 50x100\`, \`válec ISO 21287 32x25 [vnější závit]\`, \`válec ISO 6432 20x50\`, na konci \`vysunutý\` |
+| upevnění a konce pístnic | \`příruba válce 50 MF1\`, \`patka válce 50\`, \`vidlice válce 50 MP2\`, \`oko válce 50\`, \`ISO 8140 M16x1,5\`, \`ISO 8139 M16x1,5\` |
+| jiné pohony | \`válec s vedením 32x100\`, \`bezpístnicový válec 25x500\`, \`kyvný pohon 25\`, \`paralelní chapadlo 20x10\`, \`úhlové chapadlo 20x30\`, \`snímač polohy pístu\` |
+| rozvodiče | \`rozvodič 5/2 G1/4 24V DC\`, \`ruční ventil 3/2 G1/8\`, \`rozvodič ISO 5599-1 velikost 2 5/3\`, \`rozvodič ISO 15407-1 18 5/2\`, \`rozvodič NAMUR 5/2\`, \`cívka ventilu 24V DC\` |
+| desky a lišty | \`základová deska ISO 5599-1 velikost 1\`, \`ventilová lišta ISO 15407-1 26 6 míst\` |
+| úprava vzduchu | \`filtr s regulátorem G1/4\`, \`maznice G1/4\`, \`uzavírací ventil G1/4\`, \`náběhový ventil G1/4\`, \`manometr 50 G1/8\`, \`tlakový spínač G1/4\`, \`vzdušník 10 l\`, \`odvaděč kondenzátu G1/4\` |
+| drobné | \`nástrčné šroubení 8 G1/4\`, \`úhlové šroubení 8 G1/4\`, \`T šroubení 8 G1/4\`, \`spojka hadic 8\`, \`škrticí ventil 8 G1/8\`, \`zpětný ventil G1/4\`, \`rychloodvětrávací ventil G1/4\`, \`tlumič hluku G1/4\`, \`rychlospojka G1/4\`, \`vakuový ejektor G1/4\`, \`přísavka 40 G1/8\` |
+
+\`\`\`
+nová sestava "Jednotka"
+normálie válec ISO 15552 50x100
+normálie rozvodič 5/2 G1/4 na 0 250 20
+normálie vidlice na pístnici M16x1,5
+pneumatika přípojky
+pneumatika spojit "#4" závit "#2" pístnice
+pneumatika hadice 8 "#1" 1 "#3" 4
+pneumatika hadice 8 "#1" 2 "#3" 2
+kolize
+\`\`\`
+
+- **Válec v sestavě jsou dvě komponenty**: těleso (#1) a pístnice (#2) s vazbou Zdvih válce, takže se pístnice vysouvá nejvýš o zdvih. V kusovníku
+  je to jeden řádek s celou hmotností. Těleso ukotvěte (\`sestava komponenta "#1" ukotvit\`), jinak se při posunu může hnout ono. V dílu se válec vloží vcelku, \`vysunutý\` ho nakreslí vysunutý.
+- \`pneumatika spojit "A" přípojka "B" přípojka [natočení 90] [mezera 2]\` (EN \`join\`, DE \`verbinden\`): spojí jen přípojky stejného rozměru. Označení
+  přípojek vypíše \`pneumatika přípojky\` – je to slovo nebo číslo před tečkou. Pístnici s delším závitem nechá venku, co se do vidlice nevejde.
+- \`pneumatika hadice 8 "A" 1 "B" 4 [poloměr 30] [přes x y z …]\` (EN \`hose\`, DE \`schlauch\`): průměry 4, 6, 8, 10, 12 a 16 mm. Šroubení do závitu
+  vloží sama. Nejmenší poloměr ohybu je obvyklá hodnota, skutečný ověřte u hadice. **Ostatní díly neobchází** – spusťte \`kolize\` a cestu veďte \`přes\`.
+- Po posunu dílů hlásí \`pneu.hose\`, že hadice nesedí; \`pneumatika hadice obnovit\` je povede znovu.
+- **Co je podle normy a co jen obrys**, říká poznámka dílu. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
+  úprava vzduchu, šroubení a pohony bez normy jsou obecný obrys. **Do výroby je nahraďte modelem skutečného dílu.**
 
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (\`kontrola\`, \`porovnat\`, \`kolize\`)
 

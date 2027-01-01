@@ -8,7 +8,7 @@ import { strengthPicture } from "../../w28pevnost/picture";
 import { strengthReq } from "../../w28pevnost/request";
 import { noMechText, strengthKv, strengthLines, unsettled, verdictOf, whyText } from "../../w28pevnost/text";
 import { runOf } from "../run-doc";
-import { coded, sayKv, type OpHandler } from "./util";
+import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
 export const strengthOp: OpHandler<"strength"> = async (op, ctx) => {
   const { cmd } = op;
@@ -29,6 +29,7 @@ export const strengthOp: OpHandler<"strength"> = async (op, ctx) => {
   if (r.why) throw new Error(whyText(r.why));
   const v = verdictOf(r, m, cmd);
   sayKv(ctx, strengthKv(r, m, cmd, v), ...strengthLines(r, m, cmd, v, d.name));
+  sayProof(ctx, "strength", strengthKv(r, m, cmd, v));
   if (v) {
     if (v.safety === undefined) coded(ctx, "strength.no-limit", { args: [m.name] });
     else if (v.safety < 1) coded(ctx, "strength.overload", { args: [v.safety.toFixed(2)] });

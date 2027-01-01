@@ -1,6 +1,6 @@
 # Mnástrojárna CAD – kompletní dokumentace a návod k obsluze
 
-> Kompletní návod k online 3D/2D CADu Mnástrojárna CAD: ovládání, skicování s vazbami, tvorba dílů (vysunutí, rotace, díry, zaoblení, pole), plochy, plech, svařence a svary, sestavy a vazby, výkresy do PDF/DXF/DWG, 2D CAD s příkazovým řádkem, hladinami, kótami, bloky a rozvrženími (editor DWG a DXF v prohlížeči), knihovna 103 rodin normálií, import a export STEP, IGES, STL, 3MF, DXF, DWG, sdílení krátkým odkazem. Zdarma v prohlížeči, bez instalace, česky.
+> Kompletní návod k online 3D/2D CADu Mnástrojárna CAD: ovládání, skicování s vazbami, tvorba dílů (vysunutí, rotace, díry, zaoblení, pole), plochy, plech, svařence a svary, sestavy a vazby, výkresy do PDF/DXF/DWG, 2D CAD s příkazovým řádkem, hladinami, kótami, bloky a rozvrženími (editor DWG a DXF v prohlížeči), knihovna 124 rodin normálií, import a export STEP, IGES, STL, 3MF, DXF, DWG, sdílení krátkým odkazem. Zdarma v prohlížeči, bez instalace, česky.
 
 - Aplikace: https://www.mnastrojarna.cz/cad
 - Webová dokumentace: https://www.mnastrojarna.cz/cad/dokumentace
@@ -18,7 +18,7 @@
 - Výkresy: pohledy, řez, detail, chytré kóty s funkčními rozměry, drsnosti, geometrické tolerance, tabulka děr a souřadnicové kóty, kusovník, razítko ve třech šablonách s nepředepsanými tolerancemi ISO 2768; export PDF, DXF, DWG R2000–R2018, SVG
 - Kontrola modelu podle výkresu zákazníka: předloha DWG / DXF / PDF, výtah kót a děr, porovnání pohledů s pokrytím v %, kontrola kót
 - 2D CAD (2D výkres): příkazový řádek se zkratkami AutoCADu, hladiny, typy čar, uchopení, kóty a kótovací styly, šrafy, bloky s atributy, rozvržení s výřezy v měřítku, tisk PDF; editor DWG R2000–R2018 a DXF R12–R2018
-- Knihovna 103 rodin normálií ve 13 skupinách zadávaných textem
+- Knihovna 124 rodin normálií ve 13 skupinách zadávaných textem
 - Import STEP, IGES, BREP, STL, OBJ, 3MF, glTF, PLY, OFF, DXF, DWG; export STEP, BREP, STL, 3MF, OBJ, GLB, VRML, DXF, DWG
 - Formařské nástroje: analýza úkosů, zebra, křivost, tloušťka stěn, smrštění, vyhazovače, chlazení
 - Proměnné, rovnice a stavy (konfigurace), paleta příkazů, nastavitelné klávesové zkratky, dotykové ovládání, mikronávody u každé ikony (česky, anglicky, německy)
@@ -74,7 +74,7 @@ Jádrem je geometrický modelář OpenCascade (OCCT) přeložený do WebAssembly
 - Sestavy: komponenty, podsestavy, vazby, kontrola kolizí, kusovník, rozložený pohled, průvodce rámem vstřikovací formy.
 - Výkresy: pohledy, řezy, detaily, kóty, drsnosti, geometrické tolerance, tabulky děr, kusovník s pozicemi, razítko; export PDF, DXF, DWG (R2000–R2018) a SVG.
 - 2D výkresy (2D CAD): samostatný 2D výkres jako v AutoCADu – příkazový řádek, hladiny, typy čar, uchopení, kóty a kótovací styly, šrafy, bloky s atributy, rozvržení s výřezy v měřítku a tisk do PDF; otevře, upraví a uloží DWG (R2000–R2018) i DXF (R12–R2018) – kapitola 14.
-- Knihovna normálií: 103 rodin ve 13 skupinách (šrouby, matice, podložky, kolíky, pera, ložiska, ozubená a řetězová kola, řemenice, ocelové a hliníkové profily, pružiny, O-kroužky, normálie forem, lineární technika, pneumatika, potrubí) – stačí napsat „ISO 4762 M8x30“ nebo „IPE 200 1500“.
+- Knihovna normálií: 124 rodin ve 13 skupinách (šrouby, matice, podložky, kolíky, pera, ložiska, ozubená a řetězová kola, řemenice, ocelové a hliníkové profily, pružiny, O-kroužky, normálie forem, lineární technika, pneumatika, potrubí) – stačí napsat „ISO 4762 M8x30“ nebo „IPE 200 1500“.
 - Import a export: STEP, IGES, BREP (přesná geometrie), STL, OBJ, 3MF, glTF/GLB, PLY, OFF (sítě), DXF a DWG (2D výkresy; DXF i jako skica); u nativních formátů (SolidWorks, Inventor, ZW3D, CATIA, Creo, Fusion…) poradí, jak je převést.
 - Formařské nástroje: analýza úkosů, zebra pruhy, mapa křivosti, tloušťka stěn, smrštění podle materiálu, návrh vyhazovačů a chladicích kanálů, dělicí rovina, rám formy s normáliemi.
 - Sdílení a automatizace: krátký odkaz mnastrojarna.cz/s#KÓD s dokumentem zašifrovaným už v prohlížeči (kapitola 18); textové příkazy, API a příkazová řádka pro AI agenty a skripty (kapitola 22).
@@ -104,7 +104,6 @@ Postup, který vás provede od prázdného dílu k výkresu v PDF a souboru STEP
 
 Na úvodní obrazovce a v kartě Data → Ukázky jsou hotové modely, na kterých je vidět, co program umí. Dají se rozebrat, měřit i upravovat; složité se stáhnou až po kliknutí.
 
-- Postupový nástroj, 16 kroků – střih, dva tahy, kalibrace, lemy, tvářené závity M4, ražení, ohyby, boční střih klínem a ustřižení. Karta Sestava → Pohyb přehraje celý zdvih.
 - Převodovka se šikmými zuby – dva stupně, ložiska, dělená skříň, vazby ozubení a pohyb.
 - Svařovaný ložiskový stojan – housenky svarů jako tělesa, obrábění po svaření, výkres se značkami svarů.
 - Plechový kryt s rozvinem – ohyby, lemy, žaluzie, prolisy, průchodky a rozvin s čarami ohybů.
@@ -705,7 +704,7 @@ Každý modelovaný svar vytvoří svarový kov jako samostatné těleso („Sva
 
 ## 10. Knihovna normálií
 
-103 rodin normalizovaných dílů ve 13 skupinách. Díl vznikne napsáním označení – rozměry se doplní z tabulek norem.
+124 rodin normalizovaných dílů ve 13 skupinách. Díl vznikne napsáním označení – rozměry se doplní z tabulek norem.
 
 ![Knihovna normálií: rozpoznané čelní ozubené kolo m2 z24 s parametry a náhledem](https://www.mnastrojarna.cz/cad/docs/knihovna-ozubene-kolo.webp)
 
@@ -725,7 +724,7 @@ Otevření: Ctrl+L, pás Tvorba → Normálie, nebo paleta. Do pole napište ozn
 | Pružiny a těsnění | tlačné, tažné, zkrutné a talířové pružiny, plynová vzpěra, O-kroužky |
 | Normálie forem | vodicí sloupky a pouzdra (s límcem i bez), vyhazovače válcové, ploché a trubkové, vratné kolíky, středicí kroužek, vtoková vložka, kanál, sedlo trysky, opěrný sloupek, dosedka, šikmý čep, temperační spojka, datumovka |
 | Lineární technika | kolejnice HGR, kuličkový šroub SFU s maticí, vodicí tyče W, domečky SHF, lineární pouzdra LM a SC |
-| Pneumatika a hydraulika | válce ISO 15552 a ISO 6432, nástrčná šroubení |
+| Pneumatika a hydraulika | válce ISO 15552, ISO 21287 a ISO 6432 s pístnicí, která se v sestavě vysouvá, jejich upevnění, rozvodiče, úprava vzduchu, šroubení, hadice, přísavky |
 | Hliníkové profily | konstrukční profily s T-drážkou, T-matice, úhelníky |
 | Potrubí a příruby | závitové trubky, příruby PN16 EN 1092-1, hadicové nátrubky |
 
@@ -1626,7 +1625,7 @@ Cílem je plnohodnotný CAD pro díly, sestavy a výkresy v prohlížeči. Zde j
 | Výkresy | 7 pohledů, pomocný pohled, řez celý / poloviční / zalomený / natočený / částečný, detail, přerušený pohled, kóty, chytré kóty, drsnosti, GD&T, uložení ISO 286 s tabulkou, tabulka revizí s trojúhelníky a zónami, tabulka děr a souřadnicové kóty pro desky s mnoha dírami, funkční rozměry, tolerance podle hodnoty, razítko ve třech šablonách s logem a nepředepsanými tolerancemi ISO 2768 nebo podle desetinných míst, kusovník, více výkresů jednoho dílu, export všech listů najednou, PDF / DXF / DWG / SVG | natočený řez s více zalomeními, uložení nad 500 mm, chytré kóty i v pomocných pohledech |
 | 2D kreslení (2D CAD) | samostatný 2D výkres: příkazový řádek s názvy a zkratkami AutoCADu, zadání souřadnic, 10 režimů uchopení, hladiny, typy čar, úchopy, kóty a kótovací styly, šrafy, tolerance, bloky s atributy, rozvržení s výřezy v měřítku, tisk PDF; čtení i zápis DWG R2000–R2018 a DXF R12–R2018 | navíc uživatelské souřadné systémy (UCS), trasování uchopení, externí reference (XREF), dynamické bloky, tabulky, písma SHX, makra a LISP |
 | Formáty | STEP, IGES, BREP, STL, 3MF, OBJ, glTF, PLY, OFF; DXF (R12–R2018) a DWG (R2000–R2018) pro čtení i zápis | navíc nativní formáty konkurence (přes překladače) |
-| Knihovna | 103 rodin normálií textem | větší katalogy (Toolbox, Content Center), výrobci |
+| Knihovna | 124 rodin normálií textem | větší katalogy (Toolbox, Content Center), výrobci |
 | Kontrola podle výkresu zákazníka | předloha DWG / DXF / vektorové PDF: výtah kót, děr, kusovníku a razítka, rozpory v předloze, porovnání pohledů s pokrytím v %, kontrola kót předlohy proti modelu – zatím textovými příkazy | obvykle ruční překrytí podkladu nebo samostatný kontrolní software |
 | Sdílení | krátký odkaz s desetimístným kódem, šifrování už v prohlížeči, platnost 1–90 dní nebo bez omezení, heslo, zneplatnění; příjemce bez instalace a účtu | správa dat s účty, verzemi a právy (PDM, cloudové projekty), společné úpravy v reálném čase |
 | Automatizace | textové příkazy česky / anglicky / německy pro celý CAD, JSON dokumentu, API window.mcad, výstupy bez dialogů, převod dokumentu na textový skript a zpět, režim pro automatizovaný prohlížeč; příkazová řádka mcad pro textové modelování, kontroly a exporty bez prohlížeče | makra a API s plným modelováním bez grafického rozhraní, dávkové úlohy na serveru |
@@ -1698,7 +1697,7 @@ Známá omezení: setback zaoblení je přesné jen u rohů z rovinných ploch a
 | Vlna | Obsah |
 | --- | --- |
 | 1.–2. (2026) | jádro OCCT v prohlížeči, skica s řešičem vazeb, základní prvky, výkresy PDF/DXF, sestavy, rám formy, proměnné a stavy, import/export |
-| 3. | plochy (19), plech (12), svařence (10), pokročilé modelování, knihovna 103 rodin, výkresy s anotacemi a DWG, vazby sestav, formařské analýzy, nastavení a zkratky |
+| 3. | plochy (19), plech (12), svařence (10), pokročilé modelování, knihovna 124 rodin, výkresy s anotacemi a DWG, vazby sestav, formařské analýzy, nastavení a zkratky |
 | 4. | výběr entit a inspektor, měření mezi entitami, kontextové nabídky, gizmo, barvy ploch, podsestavy, SEO a výkon webu |
 | 5. (listopad 2026) | referenční systém zadání (ukončení, směry, roviny, osy, odkazy s otiskem), 6 + 5 variant zaoblení a sražení, 5 druhů pole, tažení a šablonování s vodicími křivkami, pomocná osa / bod / souřadný systém, výběr ze seznamu, číselné zadání a automatické vazby ve skice, mini lišta, dotykové ovládání, tato dokumentace |
 | 5. – zpětná vazba z testu 3. 11. 2026 (III) | náběh závitu jako u závitového kalibru (vybroušený hřbet prvního závitu, plynule do plného profilu); pás karet: větší písmo tlačítek a výrazné názvy skupin (Skica, Tvar, Primitiva, Kreslení, Vazby, Kóty…) |
@@ -1750,7 +1749,7 @@ Tvorba → Pružina: vyberete druh (tlačná, tažná, zkrutná, talířová), v
 
 **Jak vložím šroub M8×30 nebo profil IPE 200?**
 
-Stiskněte Ctrl+L a napište „ISO 4762 M8x30“ nebo „IPE 200 1500“. Knihovna má 103 rodin normálií (šrouby, matice, podložky, kolíky, ložiska, ozubená a řetězová kola, řemenice, profily, pružiny, normálie forem, lineární technika, pneumatika, potrubí).
+Stiskněte Ctrl+L a napište „ISO 4762 M8x30“ nebo „IPE 200 1500“. Knihovna má 124 rodin normálií (šrouby, matice, podložky, kolíky, ložiska, ozubená a řetězová kola, řemenice, profily, pružiny, normálie forem, lineární technika, pneumatika, potrubí).
 
 **Je rozhraní i v angličtině nebo němčině?**
 

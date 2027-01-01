@@ -5,6 +5,7 @@
  * Osy: X dozadu od přídě, Y doprava (po směru letu), Z nahoru; počátek na přídi ve výšce osy trupu.
  */
 import { tr } from "../i18n";
+import type { CadDoc } from "../types";
 import { at, cosSpace, naca4, type Foil } from "./foil";
 
 export type V3 = [number, number, number];
@@ -12,14 +13,22 @@ export type V2 = [number, number];
 export type SurfKind = "wing" | "htail" | "vtail";
 /** úsek od předchozího řezu: délka po rozpětí, tětiva na konci, šíp náběžné hrany, vzepětí, kroucení na konci (+ = náběžná hrana nahoru) */
 export type Seg = { len: number; chord: number; sweep: number; dihedral: number; twist: number; foil: string };
-export type Surf = { kind: SurfKind; at: V3; chord: number; foil: string; twist: number; skin: number; segs: Seg[] };
+/**
+ * Nosná kostra plochy: přední a zadní nosník v % hloubky, stojina, pásnice u kořene a na konci (šířka × tloušťka, kolmo k nosníku),
+ * žebra po rozteči. Podélníky se do modelu nekreslí, jen se s nimi počítá (rozteč a plocha jednoho).
+ */
+export type Box = { front: number; rear: number; web: number; cap: [number, number]; tip: [number, number]; rib: { pitch: number; t: number }; str?: { pitch: number; A: number } };
+export type Surf = { box?: Box; kind: SurfKind; at: V3; chord: number; foil: string; twist: number; skin: number; segs: Seg[] };
 export type CtrlKind = "flap" | "aileron" | "elevator" | "rudder";
 /** od–do v procentech délky plochy, hloubka v procentech tětivy, výchylka + = odtoková hrana dolů (směrovka doleva) */
 export type Ctrl = { id: string; kind: CtrlKind; on: SurfKind; from: number; to: number; depth: number; defl: number; min: number; max: number; /** stěna; 0 = poloviční proti ploše, na které je */ skin: number };
 export type Ring = { x: number; w: number; h: number; z: number };
 /** `shape` = trup zadaný rozměry (jinak vlastní řezy) */
 export type Body = { rings: Ring[]; skin: number; shape?: { len: number; w: number; h: number; nose: number; tail: number } };
-export type Pod = { id: string; at: V3; d: number; len: number; skin: number; engine: number };
+/** změřená sestava motoru: obrys shora (poloměr po délce od začátku gondoly) a posun začátku vůči počátku sestavy */
+export type RealEngine = { doc: CadDoc; x0: number; len: number; d: number; kg: number; n: number; top: [x: number, r: number][] };
+/** `asm` = místo gondoly a náhradního motoru se vloží otevřená sestava toho jména; rozměry a hmotnost se z ní změří (`real`) */
+export type Pod = { id: string; at: V3; d: number; len: number; skin: number; engine: number; asm?: string; real?: RealEngine };
 export type Gear = { id: string; at: V3; n: number; d: number; w: number; wheelKg: number; leg: number; up: boolean; legKg: number };
 export type Mass = { id: string; kg: number; at: V3; pair: boolean };
 export type Craft = { name: string; foils: Record<string, Foil>; body?: Body; surfs: Surf[]; ctrls: Ctrl[]; pods: Pod[]; gears: Gear[]; masses: Mass[]; material: string; text: string; /** motory z oběhu: zadání jako za `stroj motor` a návrhový průtok kg/s */ engines?: { text: string; flow: number }; /** nakreslit hydrauliku a elektřinu */ systems?: boolean; /** nakreslit pilotní kabinu */ cabin?: boolean };

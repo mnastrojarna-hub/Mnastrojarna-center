@@ -1,7 +1,7 @@
 /**
  * Vlna 24, kolo 4 (stopa b – mapa rozhraní DA-020 až DA-031): tlačítka karty Data › Soubor / Program bez textové cesty.
  *
- *   ukázka [nástroj | převodovka | svařenec | kryt | drážkovaná | přechod | čep | trubka | 1–8]   ukázka jako nový dokument v nové záložce
+ *   ukázka [převodovka | svařenec | kryt | drážkovaná | přechod | čep | trubka | 1–7]   ukázka jako nový dokument v nové záložce
  *                                                                        (dřívější příruba, hřídel, úhelník, madlo dál fungují)
  *                                                                        (Data › Ukázky › Ukázkové díly); bez názvu = výpis
  *   program dokumentace | příručka | asistenti | paleta [hledat …] | úvodní obrazovka   Data › Program / Nápověda (bez slova = výpis)
@@ -24,7 +24,6 @@ const set = (...w: string[]) => new Set(w.map(fold));
 
 /** slova ukázek (cs / en / de); první slovo jazyka je název ve výpisu */
 export const EXAMPLE_WORDS: Record<string, { cs: string[]; en: string[]; de: string[] }> = {
-  tool: { cs: ["nástroj", "postupový", "postupový nástroj", "střižný nástroj"], en: ["tool", "die", "progressive die"], de: ["werkzeug", "folgeverbundwerkzeug"] },
   gearbox: { cs: ["převodovka", "převodovku"], en: ["gearbox", "reducer"], de: ["getriebe"] },
   weldment: { cs: ["svařenec", "stojan"], en: ["weldment"], de: ["schweißteil", "schweissbaugruppe"] },
   cover: { cs: ["kryt", "plech", "plechový kryt"], en: ["cover", "sheet"], de: ["haube", "blech", "abdeckung"] },

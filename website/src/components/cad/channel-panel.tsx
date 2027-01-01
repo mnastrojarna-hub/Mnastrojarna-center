@@ -13,7 +13,7 @@ import type { ChannelOut, Port } from "@/cad/w28kanaly/job";
 import type { Opening } from "@/cad/w28kanaly/openings";
 import { channelLine, type ChannelRunCmd } from "@/cad/w28kanaly/parse";
 import { cavityOf, channelReq, mediumFor, runChannel, type Cavity } from "@/cad/w28kanaly/request";
-import { channelLimits, channelNotes, channelRows, channelWhy, judge, openingText, paIn } from "@/cad/w28kanaly/text";
+import { channelKv, channelLimits, channelNotes, channelRows, channelWhy, judge, openingText, paIn } from "@/cad/w28kanaly/text";
 import type { Fluid } from "@/cad/w28potrubi/fluid";
 import { NORMAL, slice, sliceRange, streamsFrom, valueAt, type SliceWay } from "@/cad/w28tunel/field";
 import type { Quality, V3 } from "@/cad/w28tunel/job";
@@ -22,7 +22,7 @@ import { n3, pascal } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { Btn, FloatPanel, Segmented, Toggle } from "./ui";
 import { both, calm, flowLayer, tagLayer } from "./w28tunel/flow-layer";
 
@@ -245,6 +245,7 @@ export function ChannelPanel({ doc, faces, run: say, onSelect, onView, onClose }
         {res && v && drawn && !stale && !busy && (
           <div ref={result} data-channel-result className="mt-2 border-t border-[#edf1f5] pt-0.5">
             <VerdictBox v={v} mark={{ "data-channel-verdict": "" }} />
+            <ProofOf kind="channel" kv={channelKv(res.r, res.ports, res.f, v)} />
             <table className="mt-1.5 w-full text-[12px]">
               <tbody>
                 {channelRows(res.r, res.ports).map(([a, b]) => (

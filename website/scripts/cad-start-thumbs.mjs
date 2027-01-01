@@ -624,7 +624,8 @@ function scenes(B) {
 const K = await load("start-examples.ts");
 await K.initKernel(WEB);
 const only = process.argv.slice(2); // jen vybrané obrázky
-if (!only.length) fs.rmSync(OUT, { recursive: true, force: true });
+// motor a motorka (w28motor/start-samples.ts) jsou snímky z 3D prohlížečky, tenhle skript je neumí vyrobit → nechat
+if (!only.length) for (const f of fs.existsSync(OUT) ? fs.readdirSync(OUT) : []) if (!/^ex-motor/.test(f)) fs.rmSync(path.join(OUT, f));
 fs.mkdirSync(OUT, { recursive: true });
 const all = scenes(K.sceneMeshes());
 const small = Object.fromEntries((await K.exampleMeshes()).map((m) => [m.id, m]));

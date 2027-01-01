@@ -36,6 +36,7 @@ import { isMainThread, parentPort, workerData } from "node:worker_threads";
 import { parseAgentText, AGENT_COMMANDS, type AgentOp } from "../agent";
 import type { PdfFonts } from "../pdf";
 import { AGENT_GUIDE } from "../agent-guide";
+import { calcOnly } from "../w28agenti/calc-ops";
 import { docHasContent } from "../draft/doc";
 import { exportDrawing } from "../drawing-export";
 import type { DrawingCompute } from "../drawing-agent";
@@ -271,7 +272,7 @@ export function formatsFor(d: CadDoc, f: Formats): OutFormat[] {
 const b64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
 
 
-export type OutputPolicy = { formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[]; /** vlna 25 kolo 8: platné výstupy dřívějších běhů (jednotný název) */ prior?: () => readonly { name: string; doc: string; format: string }[] };
+export type OutputPolicy = { /** skript jen počítá (obvod, let…) – prázdný dokument pak není chyba */ calcOnly?: () => boolean; formats: Formats; allDocs: boolean; doc?: string; noOutputOnError: boolean; share: JobRequest["share"]; strict?: StrictOpt; /** soubory zapsané skriptem tohoto běhu (out-dedupe.ts) */ written?: () => readonly OutFile[]; /** vlna 25 kolo 8: platné výstupy dřívějších běhů (jednotný název) */ prior?: () => readonly { name: string; doc: string; format: string }[] };
 
 /**
  * Zápis výstupů přísného běhu nanečisto (kap. 3.1, 5.3): soubory se drží v paměti, dokud všechny výstupy nevzniknou bez
@@ -355,6 +356,7 @@ export async function finishRun(ws: Workspace, host: EngineHost, rb: ReportBuild
   if (!rb.stopped)
     for (const it of wanted) {
       if (docHasContent(it.doc)) continue;
+      if (p.calcOnly?.() && !Array.isArray(p.formats) && !p.share) continue; // samotný výpočet (obvod, let…) díl nemá a mít nemá (AG28-10)
       const isMain = it.id === mainItem?.id;
       const w = emptyWanted(it.doc, p, isMain);
       if (!w.what.length) continue;
@@ -681,7 +683,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
     // kolo 11 (msg3, bod 6): i CLI `--resume` / `--open` do téže složky – závěr běhu převezme jediný platný název DŘÍVĚJŠÍHO
     // běhu („Lista_vykres.pdf“ z `výkres export pdf`), místo aby vedle něj zapsal „Lista výkres.pdf“ (snímek před během)
     const prior = jf && req.aliasPrior && req.out.kind === "dir" ? ((d: string) => () => jf.priorOutputs(d))(req.out.dir) : priorSnap ? () => priorSnap : undefined;
-    const fin = await finishRun(ws, host, rb, { formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, written: writtenList, ...(prior ? { prior } : {}) }, hooks);
+    const fin = await finishRun(ws, host, rb, { formats, allDocs: req.allDocs, doc: req.doc, noOutputOnError: req.noOutputOnError, share: req.share, strict: req.strict, calcOnly: () => calcOnly(req.script), written: writtenList, ...(prior ? { prior } : {}) }, hooks);
     if (sink instanceof CliFileSink) {
       for (const rn of sink.renamed) rb.code("out.renamed", { args: [rn.from, rn.to] });
       // soubory dřívějších běhů: táž revize = přepsáno, jiná = „(stará revize …)“ (cli/out-revisions.ts)

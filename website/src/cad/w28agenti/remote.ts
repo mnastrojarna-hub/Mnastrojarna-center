@@ -16,7 +16,7 @@ export type RemoteOutcome = (typeof REMOTE_OUTCOME)[number];
 export const isRemoteOutcome = (n: string): n is RemoteOutcome => (REMOTE_OUTCOME as readonly string[]).includes(n);
 
 /** co se s odkazem stane, musí vědět i ten, kdo nástroj jen vybírá (uložení, platnost, kdo obsah vidí) */
-const HOW = "Stores an encrypted copy and returns a link (valid 10 days, anyone with it can see the content); opening it builds the result in the user's browser, then read it with stav.";
+export const LINK_HOW = "Stores an encrypted copy and returns a link (valid 10 days, anyone with it can see the content); opening it builds the result in the user's browser, then read it with stav.";
 const DO: Record<"check_interferences" | "simulate_mechanism" | "repair_drawing", Record<L, string>> = {
   check_interferences: {
     en: "interferences between parts, e.g. “check for collisions”, “do these two parts overlap”. Give parts (dimensions in mm and placement at), or code = the link of an assembly made earlier, or script.",
@@ -45,7 +45,9 @@ export function remoteOutcomeSchema(n: RemoteOutcome, lang: Json): Json {
     p.code = str("odkaz nebo kód, který dřív vrátil některý nástroj / link or code returned earlier by any of these tools", 8_000);
     p.script = str("místo code: textové příkazy MCADu, jeden na řádek / instead of code: MCAD text commands, one per line", 40_000);
   }
-  if (n === "check_interferences") p.parts = (outcomeSchema("create_assembly").properties as Json).parts;
+  // úplný popis dílu je v `part` a v create_assembly; tady stačí odkaz na něj – seznam nástrojů musí zůstat malý
+  if (n === "check_interferences" || n === "export_manufacturing_package")
+    p.parts = { type: "array", minItems: 2, description: "two or more parts; each item = the fields of part in create_3d_cad_model (name, shape, length, width, thickness, diameter, holes… in mm) plus at = [[x, y, z, rx, ry, rz]]", items: { type: "object", properties: { name: { type: "string" }, shape: { type: "string" }, at: { type: "array" } }, required: ["name", "shape"] } };
   return { ...s, properties: { ...p, lang } };
 }
 
@@ -53,7 +55,7 @@ export function remoteOutcomeSchema(n: RemoteOutcome, lang: Json): Json {
 export function remoteOutcomeText(n: RemoteOutcome): { title: string; description: string } {
   const t = OUTCOME_TEXT[n];
   const text = (l: L) => (n in DO ? DO[n as keyof typeof DO][l] : { cs: SHORT.cs[n as keyof typeof SHORT.cs], en: SHORT.en[n as keyof typeof SHORT.en], de: SHORT.de[n as keyof typeof SHORT.de] }[l]);
-  return { title: `${t.title.cs} / ${t.title.en}`, description: `Use this when the user asks for: ${text("en")} ${HOW} | ${text("cs")} | ${text("de")}` };
+  return { title: `${t.title.cs} / ${t.title.en}`, description: `Use this when the user asks for: ${text("en")} ${LINK_HOW} | ${text("cs")} | ${text("de")}` };
 }
 const SHORT = {
   en: {

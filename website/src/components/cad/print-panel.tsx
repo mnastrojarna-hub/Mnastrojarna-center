@@ -19,7 +19,7 @@ import { noteBug } from "@/cad/w28hlaseni/quiet";
 import type { CompareView } from "./compare-dialog";
 import { AnswerView, More, useAnswer } from "./motion-answer";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofBox, VerdictBox } from "./sim-verdict";
 import { Btn, Field, FloatPanel, selectCls } from "./ui";
 
 const KEEP = "mcad.print3d";
@@ -134,6 +134,7 @@ export function PrintPanel({ doc, faces, run, onView, onFit, onPick, onClose }: 
         {view && (
           <div className={`mt-2 ${a.busy ? "opacity-50" : ""}`}>
             <VerdictBox v={view.verdict} mark={{ "data-print-verdict": "" }} />
+            <ProofBox proof={view.proof} />
             <div className="mt-1.5 flex gap-1" role="group" aria-label={tr("Zobrazení")}>
               {([["model", tr("Podpory na dílu")], ["plate", tr("Na podložce")], ["off", tr("Skrýt")]] as const).map(([k, t]) => (
                 <button key={k} type="button" data-print-show={k} aria-pressed={show === k} disabled={k === "plate" && !view.at.length} onClick={() => look(k)} className={`min-h-8 flex-1 rounded border px-1 text-[12px] disabled:opacity-40 max-sm:min-h-[44px] ${show === k ? "border-brand bg-brand/10 font-medium" : "border-[#cfd6de]"}`}>{t}</button>

@@ -4,6 +4,8 @@ Podklady jsou připravené, žádost podáváte vy ze svých účtů. Ověřeno 
 
 Adresa serveru pro oba: `https://www.mnastrojarna.cz/mcp` (bez přihlášení).
 
+Server má 24 nástrojů. Kdo nechal seznam nástrojů načíst před 2. 1. 2027, dá ho ve formuláři načíst znovu.
+
 ## 1. Nejdřív vyzkoušet na svém účtu
 
 **Claude:** Nastavení → Konektory → + Přidat → vlastní konektor. Název `MCAD`, adresa výše, bez přihlášení.
@@ -14,11 +16,11 @@ V nové konverzaci konektor zapněte a pošlete postupně těchto pět vět. Jso
 
 1. Use MCAD. Make a steel plate 100 × 60 × 12 mm with a 20 mm through hole in the centre and its manufacturing drawing.
 2. Otevřete odkaz, počkejte na model a napište: I have opened the MCAD link, what is the result?
-3. Use MCAD. Model a tube with outer diameter 40 mm, inner diameter 30 mm and length 80 mm, no drawing.
+3. Use MCAD. What is the pressure drop in 12 m of pipe with inner diameter 25 mm, three elbows, water at 20 °C, 50 l/min?
 4. What is the exact MCAD command for an M8 threaded hole?
 5. Check this MCAD script: box 100 60 12, then hol 9 through
 
-Očekávané objemy: deska 68 230 mm³, trubka 43 982 mm³.
+Očekávané výsledky: deska má 68 230 mm³, tlaková ztráta v potrubí je asi 0,2 bar.
 
 Při té zkoušce natočte obrazovku (věta 1 a 2, asi minuta). Video je pro ChatGPT povinné, stačí neveřejné na YouTube.
 
@@ -39,6 +41,7 @@ Chce-li formulář zdůvodnit vlastnosti nástrojů:
 | `start`, `hledat`, `navod`, `kontrola_zapisu`, `odkaz` | jen čte, nic nemaže, bez okolního světa | Reads built-in help or checks the submitted text in memory. Nothing is stored or changed. |
 | `stav` | jen čte, nic nemaže, okolní svět | Reads the result that the user's browser saved for this link. Changes nothing. |
 | `otevrit`, `export_manufacturing_package`, `create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `check_interferences`, `simulate_mechanism`, `repair_drawing` | zapisuje, nic nemaže, okolní svět | Stores a new encrypted copy of the script and returns a link that opens in the user's browser. Never overwrites or deletes anything. |
+| `insert_standard_part`, `analyze_strength_and_heat`, `simulate_flow`, `simulate_hydraulics_pneumatics`, `simulate_circuit`, `simulate_control_system`, `analyze_rotating_machine`, `simulate_aircraft`, `check_3d_print` | zapisuje, nic nemaže, okolní svět | Stores a new encrypted copy of the calculation script and returns a link; the calculation runs in the user's browser. Never overwrites or deletes anything. |
 | `nahlasit` | zapisuje, nic nemaže, okolní svět | Sends a problem report to the MCAD developers. Never overwrites or deletes anything. |
 
 ## 3. Claude

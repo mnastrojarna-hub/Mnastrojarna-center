@@ -10,17 +10,18 @@
  *  - šnek: závit jako kruhový profil (prvek spring), ne lichoběžník ZA/ZN; kuželové kolo: přímé zuby, loft hlava→pata
  *  - kuželíková a axiální ložiska: skutečné rozměry d/D/T, valivá tělesa zjednodušená; UPN bez úkosu pásnic
  *  - hliníkové profily: T-drážky jako lomená čára (bez zaoblení a vnitřních žeber), středová díra pro závit čela
- *  - pneumatické válce: profil těla jako válec + čtvercová víka s táhly; příruby bez těsnicí lišty typu C
+ *  - pneumatika: připojovací rozměry podle norem (pneu-tables.ts), vnitřek a tvar těles jen obrys; co je zjednodušené, říká `simple`
  *
  * TODO (navazující práce, nic z toho neblokuje použití):
  *  - válečková ložiska NU/N, dvouřadá naklápěcí 22xx, ložiskové domky UCF/UCFL, samomazná pouzdra s límcem
  *  - řetěz jako sestava článků; řemenice Poly-V a plochá; hřídelové spojky (pružné, vlnovcové), svěrné pouzdra
  *  - normálie forem: tahače jader, zámky desek, horké trysky; Meusburger E 1300 šikmé vedení
  *  - lineární technika: vozíky MGN (miniaturní), lineární moduly, podpěrné lišty SK/SBR
- *  - pneumatika/hydraulika: kompaktní válce ISO 21287, ventily, hydraulické válce ISO 6020; elektro: motory IEC (B5/B14)
+ *  - hydraulické válce ISO 6020; elektro: motory IEC (B5/B14)
  *  - profily HEM, IPN, T; nerovnoramenné L v obou orientacích
  *  - import vlastních tabulek (CSV/JSON) a oblíbené sestavy („šroub + podložka + matice“ jedním klikem)
  */
+import { tr } from "../i18n";
 import type { CadDoc, SupplyKind } from "../types";
 import { isStandardDesignation } from "../bom-model";
 import { ALU_PROFILES } from "./alu-profiles";
@@ -38,6 +39,8 @@ import { PINS } from "./pins";
 import { PINS2 } from "./pins2";
 import { PIPING } from "./piping";
 import { PNEUMATICS } from "./pneumatics";
+import { PNEU_AIR } from "./pneu-air";
+import { PNEU_VALVES } from "./pneu-valves";
 import { PROFILES } from "./profiles";
 import { SPRINGS2 } from "./springs2";
 import { GROUPS, defaults, withDefaults, type Family, type Group, type SearchResult, type Values } from "./types";
@@ -48,7 +51,7 @@ export { norm } from "./parse-util";
 import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PIPING, ...MOLD_PARTS, ...MOLD2];
+export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
 export const familyById = (id: string) => LIBRARY.find((f) => f.id === id);
 
@@ -119,7 +122,7 @@ export function librarySupply(f: Family): SupplyKind {
  * (`ISO 8734 – 8×30 – m6` – tolerance kolíku se neztratí) a druh; nakupované i katalogové číslo. Vyráběné díly jen druh.
  */
 export function makeStandard(f: Family, v: Values): CadDoc {
-  const doc = f.make(v);
+  const doc = withNote(f.make(v), f);
   const kind = librarySupply(f);
   if (kind === "make") return { ...doc, supply: { kind } }; // výslovně – skupina „Normálie“ při vložení z ní normálii neudělá
   let designation = "";
@@ -135,10 +138,31 @@ export function makeStandard(f: Family, v: Values): CadDoc {
   return { ...doc, ...(number ? { props: { ...(doc.props ?? {}), number } } : {}), supply: { kind, ...(kind === "buy" && number ? { catalog: number } : {}) } };
 }
 
+/** text poznámky o zjednodušení */
+export const libraryNote = (simple: string): string => tr("Model z knihovny: {0}. Do výroby ho nahraďte modelem skutečného dílu.", tr(simple));
+/** poznámka dílu řekne, co je na něm zjednodušené – je vidět ve vlastnostech i na výkresu */
+function withNote(doc: CadDoc, f: Family): CadDoc {
+  return f.simple ? { ...doc, props: { ...(doc.props ?? {}), note: libraryNote(f.simple) } } : doc;
+}
+
+const numbers = (s: string) => (s.replace(/(\d),(?=\d)/g, "$1.").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * LT28-19: číslo z dotazu, které vybraný kus nikde nemá („KM 28“ → matice M8, „kuželíkové ložisko 140“ → 30206).
+ * Srovnává se s označením, hodnotami, normami a řádkem tabulky velikostí; null = všechna čísla sedí.
+ */
+export function strayNumber(query: string, r: SearchResult): number | null {
+  const size = r.family.sizes;
+  const row = size?.rows.find((x) => String(x[size.key]) === String(r.values[size.key]));
+  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards, ...Object.values(r.values).map(String), row ? JSON.stringify(row) : ""].join(" ")));
+  // pevnostní třída a druh oceli rozměr nejsou (M8x30 8.8, A2-70)
+  const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
+  return numbers(sizes).find((n) => !known.has(n)) ?? null;
+}
+
 /** Nejlepší shoda → hotový díl (nebo null). */
 export function makeFromText(query: string): { doc: CadDoc; result: SearchResult } | null {
   const r = search(query, 1)[0];
-  if (!r || r.score < 0.3 || r.missing) return null; // jiný rozměr místo hledaného se potichu nevloží
+  if (!r || r.score < 0.3 || r.missing || strayNumber(query, r) !== null) return null; // jiný rozměr místo hledaného se potichu nevloží
   return { doc: makeStandard(r.family, r.values), result: r };
 }
 

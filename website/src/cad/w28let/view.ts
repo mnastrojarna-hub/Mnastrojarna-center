@@ -2,6 +2,7 @@
 import { tr, type CadLang } from "../i18n";
 import { watched } from "../w28hlaseni/quiet";
 import type { PneuView } from "../w28pneu/view";
+import { proofsOf } from "../w28protokol/proof";
 import { runApart } from "../w28tunel/request";
 import { resolveFlight, type Drawn } from "./craft";
 import type { FlightCmd } from "./parse";
@@ -23,7 +24,7 @@ export function viewFlight(q: FlightReq): PneuView {
   if (d.r.rig) add(tr("Řízení a hydraulika"), [], rigRows(cmd.job.rig!, d.r.rig));
   add(tr("Průběh v čase"), TRACE_HEAD(), traceRows(d.r));
   add(tr("Odkud jsou údaje"), SOURCE_HEAD(), sourceRows(d.r));
-  return { verdict: d.verdict, head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 170 }) };
+  return { verdict: d.verdict, proof: proofsOf("flight", d.kv), head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 170 }) };
 }
 /** výpočet v pracovním vlákně, ať psaní do okna neváží na výpočtu */
 export const askFlight = (q: FlightReq, signal: AbortSignal): Promise<PneuView> =>

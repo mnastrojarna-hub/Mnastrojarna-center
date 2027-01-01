@@ -59,7 +59,7 @@ export function munk(fineness: number): number {
   return b / (2 - b) - a / (2 - a);
 }
 
-const bodyOf = (c: Craft): { vol: number; wet: number; len: number; d: number } | null => {
+export const bodyOf = (c: Craft): { vol: number; wet: number; len: number; d: number } | null => {
   const r = c.body?.rings;
   if (!r) return null;
   let vol = 0;

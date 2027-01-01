@@ -11,9 +11,9 @@ import { CYCLE } from "@/cad/w28let/form";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
 import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
 import { parseCraft } from "@/cad/w28drak/parse";
-import { airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
+import { airframeKv, airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
 import { Num } from "./props";
-import { VerdictBox } from "./sim-verdict";
+import { ProofOf, VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
 import { Btn, Field, FloatPanel, inputCls, selectCls, Toggle } from "./ui";
 
@@ -36,7 +36,7 @@ const ADD: [string, () => string, string][] = [
 /** jedna položka seznamu: popis, pole a jak se změna zapíše zpět */
 type Item = { id: string; label: string; sub: string; off: () => Craft; body: React.ReactNode };
 
-export function AirframePanel({ text, run, onClose }: { /** zadání otevřeného draku */ text: string | null; run: (line: string) => Promise<unknown> | unknown; onClose: () => void }) {
+export function AirframePanel({ text, assemblies, run, onClose }: { /** zadání otevřeného draku */ text: string | null; /** názvy otevřených sestav: motor z vlastní sestavy */ assemblies: string[]; run: (line: string) => Promise<unknown> | unknown; onClose: () => void }) {
   const [c, setC] = useState<Craft>(() => parseCraft(text || "ukázka"));
   const [open, setOpen] = useState<string | null>(null);
   const [clash, setClash] = useState(true);
@@ -81,10 +81,10 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
     );
   };
   const swap = <T,>(list: T[], i: number, v: T | null): T[] => list.flatMap((x, j) => (j === i ? (v === null ? [] : [v]) : [x]));
-  const named = <K extends "ctrls" | "pods" | "gears" | "masses">(k: K, kind: string, defs: FieldDef[], sub: (x: Craft[K][number]) => string, extra?: (x: Craft[K][number], put: (v: Craft[K][number]) => void) => React.ReactNode): Item[] =>
+  const named = <K extends "ctrls" | "pods" | "gears" | "masses">(k: K, kind: string, defs: FieldDef[] | ((x: Craft[K][number]) => FieldDef[]), sub: (x: Craft[K][number]) => string, extra?: (x: Craft[K][number], put: (v: Craft[K][number]) => void) => React.ReactNode): Item[] =>
     (c[k] as Craft[K][number][]).map((x, i) => {
       const put = (v: Craft[K][number] | null) => setC({ ...c, [k]: swap(c[k] as Craft[K][number][], i, v) });
-      return { id: `${k}:${x.id}`, label: kind ? `${kind} ${nameOf(x.id)}` : nameOf(x.id), sub: sub(x), off: () => ({ ...c, [k]: swap(c[k] as Craft[K][number][], i, null) }), body: <>{fields(x, defs, put)}{extra?.(x, put)}</> };
+      return { id: `${k}:${x.id}`, label: kind ? `${kind} ${nameOf(x.id)}` : nameOf(x.id), sub: sub(x), off: () => ({ ...c, [k]: swap(c[k] as Craft[K][number][], i, null) }), body: <>{fields(x, typeof defs === "function" ? defs(x) : defs, put)}{extra?.(x, put)}</> };
     });
   const m = (mm: number) => `${(mm / 1000).toLocaleString(undefined, { maximumFractionDigits: 2 })} m`;
   const surfItem = (f: Surf, i: number): Item => {
@@ -104,6 +104,8 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
               {f.segs.length > 1 && <Btn onClick={() => put({ ...f, segs: swap(f.segs, j, null) })}>{tr("Odebrat úsek {0}", j + 1)}</Btn>}
             </fieldset>
           ))}
+          {f.kind === "wing" && <Toggle label={tr("Nosníky a žebra")} checked={!!f.box} onChange={(on) => put({ ...f, box: on ? parseCraft(`${craftText({ ...c, surfs: [{ ...f, box: undefined }], ctrls: [] })}; nosníky`).surfs[0].box : undefined })} />}
+          {f.box && <div data-airframe-box>{fields(f.box, FIELDS.box().filter((d) => f.box!.str || !d.k.startsWith("str.")), (box) => put({ ...f, box }))}</div>}
           <Btn className="mt-1 w-full" onClick={() => put({ ...f, segs: [...f.segs, { ...f.segs[f.segs.length - 1], chord: f.segs[f.segs.length - 1].chord * 0.8 }] })}>{tr("Přidat úsek")}</Btn>
         </>
       ),
@@ -126,7 +128,17 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
     }] : []),
     ...c.surfs.map(surfItem),
     ...named("ctrls", "", FIELDS.ctrl(), (x) => tr("{0} až {1} %, výchylka {2}°", x.from.toLocaleString(), x.to.toLocaleString(), x.defl.toLocaleString())),
-    ...named("pods", tr("Gondola"), FIELDS.pod(), (x) => `⌀ ${m(x.d)}`),
+    ...named("pods", tr("Gondola"), (x) => FIELDS.pod().filter((d) => !x.asm || d.k.startsWith("at.")), (x) => (x.asm ? `„${x.asm}“` : `⌀ ${m(x.d)}`), (x, put) => (
+      <div data-airframe-engine>
+        <Field label={tr("Gondola a motor")}>
+          <select className={selectCls} value={x.asm ?? ""} onChange={(e) => put({ ...x, asm: e.target.value || undefined, ...(!x.asm || e.target.value ? {} : { d: 3700, len: 5600, engine: 7500 }) })}>
+            <option value="">{tr("zjednodušené, podle rozměrů")}</option>
+            {[...new Set([...(x.asm ? [x.asm] : []), ...assemblies.filter((n) => n !== c.name)])].map((n) => <option key={n} value={n}>{tr("sestava „{0}“", n)}</option>)}
+          </select>
+        </Field>
+        <p className="mt-0.5 text-[11px] leading-snug text-[#5b6776]">{x.asm ? tr("Sestava se vloží celá i se svou gondolou, motor se nezmenšuje. Osa motoru musí být osa X a vstup vpředu; poloha výš je střed vstupu. Průměr, délka a hmotnost se změří.") : tr("Podrobný motor vložíte z vlastní sestavy: otevřete ji v další záložce a vyberte ji tady.")}</p>
+      </div>
+    )),
     ...named("gears", tr("Podvozek"), FIELDS.gear(), (x) => tr("{0} kola ⌀ {1} mm", x.n, x.d), (x, put) => <Toggle label={tr("Zasunutý (v modelu jen jako hmota)")} checked={x.up} onChange={(up) => put({ ...x, up })} />),
     ...named("masses", "", FIELDS.mass(), (x) => tr(x.pair ? "{0} t na obě strany" : "{0} t", (x.kg / 1000).toLocaleString(undefined, { maximumFractionDigits: 3 })), (x, put) => <Toggle label={tr("Rozdělit půl na půl vpravo a vlevo")} checked={x.pair} onChange={(pair) => put({ ...x, pair })} />),
     ...Object.values(c.foils).filter((f) => !/^\d{4}$/.test(f.id)).map((f): Item => ({
@@ -229,16 +241,17 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
           <div data-airframe-result>
             {rep.line !== line && <p className="mt-2 text-[11.5px] text-amber-900">{tr("Zadání se od stavby změnilo; výsledek platí pro předchozí.")}</p>}
             <VerdictBox v={judge(rep.r)} mark={{ "data-airframe-verdict": "" }} />
+            <ProofOf kind="airframe" kv={airframeKv(rep.r)} />
             <div className="mt-2 overflow-x-auto" data-airframe-table>
               <table className="w-full text-[11.5px] tabular-nums">
                 <thead><tr>{WEIGHT_HEAD().map((h, i) => <th key={i} className={`border-b border-[#dde3ea] px-1.5 py-1 font-semibold ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
                 <tbody>{weightRows(rep.r.w).map((r) => <tr key={r[0]} className="border-b border-[#edf1f5]">{r.map((v, k) => <td key={k} className={`whitespace-nowrap px-1.5 py-1 ${k ? "text-right" : "text-left text-[#5b6776]"}`}>{v}</td>)}</tr>)}</tbody>
               </table>
             </div>
-            <ul className="mt-1.5 space-y-0.5 text-[12px]">{airframeLines(rep.r).filter((l, i) => i && !l.includes(" | ") && l !== airframeLimits() && l !== outfitLimits()).map((l, i) => <li key={i}>{l}</li>)}</ul>
+            <ul className="mt-1.5 space-y-0.5 text-[12px]">{airframeLines(rep.r).filter((l, i) => i && !l.includes(" | ") && l !== airframeLimits() && l !== outfitLimits(rep.r.craft)).map((l, i) => <li key={i}>{l}</li>)}</ul>
           </div>
         )}
-        <p data-airframe-warning className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-amber-900">{airframeLimits()}{(c.systems || c.cabin || c.engines) && ` ${outfitLimits()}`}</p>
+        <p data-airframe-warning className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-amber-900">{airframeLimits()}{(c.systems || c.cabin || c.engines) && ` ${outfitLimits(c)}`}</p>
       </div>
     </FloatPanel>
   );

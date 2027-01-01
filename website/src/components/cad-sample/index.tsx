@@ -17,7 +17,7 @@ const HALF = 50;
 type State = "poster" | "loading" | "ready" | "failed";
 
 /** Ukázková sestava: obrázek, po kliknutí 3D prohlížeč (three.js i model se stahují až tehdy). */
-export function CadSample({ locale, sample = "motorka" }: { locale: Locale; sample?: keyof typeof DEFS }) {
+export function CadSample({ locale, sample = "motorka", auto = false, cutAt = HALF, onClose }: { locale: Locale; sample?: keyof typeof DEFS; /** otevřít 3D hned */ auto?: boolean; /** počáteční poloha řezu v % */ cutAt?: number; onClose?: () => void }) {
   const def = DEFS[sample];
   const own = sample === "motor" ? MOTOR_COPY[locale] : null;
   const t = { ...CAD_SAMPLE[locale], ...own, groups: (own?.groups ?? CAD_SAMPLE[locale].groups) as Record<string, string> };
@@ -29,7 +29,7 @@ export function CadSample({ locale, sample = "motorka" }: { locale: Locale; samp
   const [state, setState] = useState<State>("poster");
   const [selected, setSelected] = useState<string | null>(null);
   const [explode, setExplode] = useState(0);
-  const [cut, setCut] = useState(HALF);
+  const [cut, setCut] = useState(cutAt);
   const [spin, setSpin] = useState(false);
 
   const shut = () => {
@@ -53,9 +53,9 @@ export function CadSample({ locale, sample = "motorka" }: { locale: Locale; samp
       scene.current = s;
       if (def.section) {
         const turn = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        setCut(HALF);
+        setCut(cutAt);
         setSpin(turn);
-        s.cut(HALF / 100);
+        s.cut(cutAt / 100);
         s.spin(turn);
       }
       setState("ready");
@@ -63,8 +63,13 @@ export function CadSample({ locale, sample = "motorka" }: { locale: Locale; samp
       if (!ctl.signal.aborted) setState("failed");
     }
   };
+  useEffect(() => {
+    if (auto) void open();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- jen jednou po otevření okna
+  }, []);
   const close = () => {
     shut();
+    if (onClose) return onClose();
     setState("poster");
     requestAnimationFrame(() => start.current?.focus());
   };

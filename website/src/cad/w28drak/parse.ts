@@ -6,12 +6,12 @@ import { fold } from "../agent-asm";
 import { tr } from "../i18n";
 import { readCycle } from "../w28let/cycle";
 import { FlightError } from "../w28let/plane";
-import { nameOf, rings, type Craft, type Ctrl, type CtrlKind, type Gear, type Mass, type Pod, type Ring, type Seg, type SurfKind, type V3 } from "./craft";
+import { nameOf, rings, type Box, type Craft, type Ctrl, type CtrlKind, type Gear, type Mass, type Pod, type Ring, type Seg, type SurfKind, type V3 } from "./craft";
 import { foilFromPoints, naca4 } from "./foil";
 
 const HEAD = ["drak", "airframe", "flugwerk"];
 export const AIRFRAME_COMMANDS = [
-  { cmd: 'drak ["Název"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka "K" od 10 do 40]', en: 'airframe ["Name"] [sample] [; fuselage …] [; wing …; segment …] [; flap …]', de: 'flugwerk ["Name"] [beispiel] [; rumpf …] [; flügel …; abschnitt …] [; klappe …]', desc: tr("Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.") },
+  { cmd: 'drak ["Název"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; nosníky] [; klapka "K" od 10 do 40]', en: 'airframe ["Name"] [sample] [; fuselage …] [; wing …; segment …] [; spars] [; flap …]', de: 'flugwerk ["Name"] [beispiel] [; rumpf …] [; flügel …; abschnitt …] [; holme] [; klappe …]', desc: tr("Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.") },
   { cmd: "drak celé", en: "airframe complete", de: "flugwerk komplett", desc: tr("Celé letadlo jako sestava: drak, dva motory rozkreslené podle oběhu, hydraulika s válci kormidel, elektřina, podvozek a pilotní kabina.") },
   { cmd: "drak hmotnost", en: "airframe weight", de: "flugwerk gewicht", desc: tr("Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů.") },
 ];
@@ -22,6 +22,7 @@ export const SAMPLE_TEXT = [
   "křídlo v 20 m 1,8 m -1,6 m hloubka 11,2 m profil 2412 nastavení 2 stěna 9",
   "úsek 7,4 m hloubka 7,2 m šíp 34 vzepětí 6 kroucení -1 profil 2411",
   "úsek 19,3 m hloubka 2,3 m šíp 32 vzepětí 6 kroucení -4 profil 2410",
+  "nosníky",
   "vop v 50,5 m 0,6 m 1,3 m hloubka 5,6 m profil 0010 nastavení -1,5 stěna 6",
   "úsek 9,4 m hloubka 2 m šíp 36 vzepětí 6",
   "sop v 46,6 m 0 2,3 m hloubka 8,7 m profil 0010 stěna 6",
@@ -58,6 +59,7 @@ const KEYS: [string, string[]][] = [
   ["wing", ["kridlo", "wing", "flugel", "tragflugel"]],
   ["htail", ["vop", "htail", "tailplane", "hohenleitwerk"]],
   ["vtail", ["sop", "vtail", "fin", "seitenleitwerk"]],
+  ["box", ["nosniky", "spars", "holme"]],
   ["seg", ["usek", "segment", "abschnitt"]],
   ["flap", ["klapka", "flap", "klappe"]],
   ["aileron", ["kridelko", "aileron", "querruder"]],
@@ -75,7 +77,8 @@ const WORDS: Record<string, string[]> = {
   chord: ["hloubka", "chord", "tiefe"], foil: ["profil", "profile", "airfoil"], inc: ["nastaveni", "incidence", "einstellwinkel"], sweep: ["sip", "sweep", "pfeilung"],
   dihedral: ["vzepeti", "dihedral", "v-stellung", "vstellung"], twist: ["krouceni", "twist", "schrankung"], from: ["od", "from", "von"], to: ["do", "to", "bis"],
   defl: ["vychylka", "deflection", "ausschlag"], lim: ["meze", "limits", "grenzen"], engine: ["motor", "engine", "triebwerk"], n: ["kola", "wheels", "rader"], wheel: ["kolo", "wheel", "rad"],
-  leg: ["noha", "leg", "bein"], legkg: ["hmotnost", "mass", "masse"], up: ["zasunuty", "zasunuto", "retracted", "eingefahren"], pair: ["soumerne", "pair", "symmetrisch"], rings: ["rezy", "sections", "schnitte"], pts: ["body", "points", "punkte"], rm: ["bez", "without", "ohne"],
+  web: ["stojina", "web", "steg"], cap: ["pasnice", "cap", "gurt"], tip: ["konec", "tip", "ende"], rib: ["zebra", "ribs", "rippen"], str: ["podelniky", "stringers", "stringer"],
+  leg: ["noha", "leg", "bein"], legkg: ["hmotnost", "mass", "masse"], up: ["zasunuty", "zasunuto", "retracted", "eingefahren"], pair: ["soumerne", "pair", "symmetrisch"], rings: ["rezy", "sections", "schnitte"], pts: ["body", "points", "punkte"], asm: ["sestava", "assembly", "baugruppe"], rm: ["bez", "without", "ohne"],
 };
 
 type Tok = { raw: string; f: string; q?: boolean };
@@ -146,7 +149,7 @@ export function parseCraft(text: string, bare = false): Craft {
       return;
     }
     const key = KEYS.find(([, w]) => w.includes(q.t[0].f))?.[0];
-    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé"));
+    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé"));
     q.i = 1;
     if (key === "sample") {
       for (const s of SAMPLE_TEXT) clause(s, true);
@@ -256,6 +259,27 @@ export function parseCraft(text: string, bare = false): Craft {
         s.segs.push(g);
         return;
       }
+      case "box": {
+        const s = surf("wing");
+        if (!s) return q.bad(tr("nosníky patří do křídla; zadej nejdřív křídlo"));
+        // bez rozměrů rozumné první hodnoty podle hloubky u kořene a stěny
+        const R = (v: number, to: number) => Math.max(to, Math.round(v / to) * to);
+        const str = R(0.02 * s.chord, 20);
+        const b: Box = { ...(s.box ?? { front: 15, rear: 60, web: R(1.5 * s.skin, 0.5), cap: [R(0.0375 * s.chord, 5), R(0.0045 * s.chord, 0.5)], tip: [R(0.01 * s.chord, 5), R(0.0011 * s.chord, 0.5)], rib: { pitch: R(0.08 * s.chord, 50), t: s.skin }, str: { pitch: str, A: R(str * s.skin, 5) } }) };
+        if (q.isNum()) [b.front, b.rear] = [q.num("pc", 5, 50), q.num("pc", 20, 85)];
+        while (!q.done) {
+          const w = q.word();
+          if (w === "web") b.web = q.num("len", 0.3, 200);
+          else if (w === "cap") b.tip = b.cap = [q.num("len", 3, 2000), q.num("len", 0.5, 300)];
+          else if (w === "tip") b.tip = [q.num("len", 3, 2000), q.num("len", 0.5, 300)];
+          else if (w === "rib") b.rib = { pitch: q.num("len", 50, 20_000), t: q.num("len", 0.3, 100) };
+          else if (w === "str") b.str = { pitch: q.num("len", 20, 5000), A: q.num("n", 1, 50_000) };
+          else unknown();
+        }
+        if (b.rear - b.front < 10) q.bad(tr("zadní nosník musí být aspoň o 10 % hloubky za předním"));
+        s.box = b;
+        return;
+      }
       case "flap":
       case "aileron":
       case "elevator":
@@ -289,6 +313,7 @@ export function parseCraft(text: string, bare = false): Craft {
           else if (w === "len") p.len = q.num("len", 150, 30_000);
           else if (w === "skin") p.skin = q.num("len", 0.5, 50);
           else if (w === "engine") p.engine = q.num("kg", 0, 50_000);
+          else if (w === "asm") p.asm = q.name() || q.bad(tr("za slovo sestava patří název otevřené sestavy motoru v uvozovkách, třeba: sestava \"Motor\""));
           else unknown();
         }
         put(c.pods, p);

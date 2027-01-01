@@ -124,6 +124,13 @@ export default {
     cmd: "wärme temperatur F1 100 konvektion rest 10 20",
     note: "Flächen ohne Bedingung gelten als isoliert. Strahlung wird nicht berechnet.",
   },
+  couple: {
+    what: "Führt durch Strömung, Lagerung und Wärme. Druck und Temperatur belasten das Teil, das Urteil sagt, ob es hält.",
+    when: "Wenn Wind, Wasser oder Flüssigkeit in Kanälen auf das Teil wirkt und Sie wissen wollen, ob es hält.",
+    steps: ["Wählen Sie, ob das Medium um das Teil oder im Teil strömt, und geben Sie Geschwindigkeit oder Durchfluss ein.", "Wählen Sie die Fläche, an der das Teil gehalten wird, und fügen Sie sie als Einspannung hinzu.", "Im Schritt Urteil beheben Sie Rotes und klicken auf Berechnen und beurteilen."],
+    cmd: "kopplung windkanal luft tempo 20 festigkeit lager -Z",
+    note: "Stationär, Form ohne Durchbiegung. Das Ergebnis ist eine Entwurfshilfe, keine Freigabe.",
+  },
   tunnel: {
     what: "Bläst Luft oder Wasser auf Teil oder Baugruppe: berechnet Widerstand, Auftrieb und Druck, zeigt Stromlinien und einen Schnitt.",
     when: "Wenn Sie wissen wollen, welche Kraft die Strömung ausübt, wo Wirbel entstehen oder welche Variante weniger Widerstand hat.",
@@ -137,6 +144,13 @@ export default {
     steps: ["Die Zahlen im Modell zeigen die Öffnungen; jeweils Einlass, Auslass oder Stopfen wählen.", "Am Einlass den Durchfluss eingeben und auf Strömung berechnen klicken.", "Mit der Maus über Kanal oder Schnitt fahren – Druck oder Tempo erscheint."],
     cmd: "strömung öl 46 40 einlass 1 durchfluss 20 l/min auslass 2",
     note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
+  },
+  wingload: {
+    what: "Berechnet Flug- und Landelasten des Flügels: Lastvielfache, Böen, Querkraft, Biegung, Torsion, Spannung und Ermüdung.",
+    when: "Trägt der Flügel die sicheren Lasten, wo ist er am höchsten beansprucht und wie weit biegt er sich?",
+    steps: ["Flugwerk mit Holmen aus dem Fenster Flugwerk öffnen.", "Bemessungsgeschwindigkeiten und Werkstoff eingeben.", "Auf Lasten berechnen klicken, dann das Holmteil für die Festigkeit erzeugen."],
+    cmd: 'lastannahme VC 160 m/s VD 200 m/s werkstoff "EN AW-7075-T6"',
+    note: "Böen sind quasistatisch, die Ermüdung ist nicht geprüft; es ist eine Rechnung, keine Zulassung.",
   },
   aero: {
     what: "Berechnet Auftrieb, Widerstand, Momente und Ableitungen des Flugzeugs, Ruderwirkung und Neutralpunkt.",
@@ -211,7 +225,7 @@ export default {
   pneu: {
     what: "Berechnet einen Pneumatikzylinder über der Zeit: Aus- und Einfahrzeit, Tempo, Aufprall, Drücke und Luftverbrauch.",
     when: "Beim Entwurf von Vorrichtung oder Automat: Welcher Zylinder, welches Ventil, reicht der Takt, halten die Anschläge?",
-    steps: ["Zylinder, Auslegung, Behälter oder Schritte wählen.", "Maße, Druck, Masse und den Ventilleitwert C aus dem Katalog eingeben.", "Die zulässige Zeit eingeben – das Urteil sagt, ob der Zylinder sie schafft, das Diagramm zeigt den Verlauf."],
+    steps: ["Zylinder, Auslegung, Behälter oder Schritte wählen; die Karte Teile verbindet Teile in der Baugruppe.", "Maße, Druck, Masse und den Ventilleitwert C aus dem Katalog eingeben.", "Die zulässige Zeit eingeben – das Urteil sagt, ob der Zylinder sie schafft, das Diagramm zeigt den Verlauf."],
     cmd: "pneumatik zylinder 50/20 hub 200 druck 6 ventil C 5",
     note: "Ein Teil ist nicht nötig. Die Reibung weicht an der Maschine ab, daher steht auch die Streuung der Zeit dabei.",
   },

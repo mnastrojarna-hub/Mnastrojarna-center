@@ -5,7 +5,15 @@
 >
 > **Vydání 15** = `claude/w28-vydani-15`, PR #210, `ca0fc753`: systémová simulace (LT28-06), opravy motorky (MT28), přesná kontrola platnosti v klidu po stavbě, zkrutná pružina, rada pro vzdálené připojení. Kontrola 53113746534 prošla celá (21/21), nasazení 53117627942. `mcad-mcp` nahraný (`0.1.0-646d2e43`, 3,84 MB). **Živé od 1. 1. 2027**, ukázky, hydraulika, soustava i odkaz na motor vyzkoušené na webu, `main` dorovnaná (PR #211).
 >
-> **Další větve (1. 1. 2027):** `claude/w28-vydani-16` = 15 + let a řízení (LT28-09/10) + úpravy pluginu a dohled vzdáleného připojení, kontrola 53128233642, po ní nasadit; `claude/w28-vydani-18` = 16 + drak a součinitele (LT28-07/08, bývalé vydání 17) + kabina (LT28-11), samostatně se 17 nenasazuje; `claude/w28-vydani-19` = 18 + točivé stroje (SI28-08) napojené na let; `claude/w28-zatizeni` = zatížení z letu (LT28-13); `claude/w28-server` = výpočetní server (SV28). Návod k podání pluginů: `PLUGINY-ODESLANI.md` (žádosti odesílá majitel až po nasazení 16).
+> **Vydání 18** = PR #214, `88d567e4`, CLI `0.1.0-29f66114` (let, drak, součinitele, kabina). **Živé od 1. 1. 2027**, na webu prošly drak, součinitele, kabina (48) a let (86); `main` má 16–18 (PR #213).
+>
+> **Vydání 19** = `claude/w28-vydani-19b`, `4c6ebb05`, CLI `0.1.0-2d614aac`: točivé stroje (SI28-08), oběh motoru, oprava formuláře motoru pohybu. Kontrola 53142411707 21/21. **Na webu od 1. 1. 2027**, `main` přes PR #216.
+>
+> **Vydání 20** = `claude/w28-vydani-20`: celé letadlo jako sestava (LT28-12), prostředí 3D tisku, sledování CL a CD v letu, plugin 3. Kontrola 53147565084: spadl jen seznam cest příkazů (`drak celé`), opraveno v `8b74c512`. Po nasazení uzavřít dvě hlášení o CL/CD ve frontě.
+>
+> **Vydání 21** = `claude/w28-vydani-21`: 20 + zatížení z letu (LT28-13), nosníky a žebra křídla, síť tenkých stěn bez falešného vrubu (pásnice 3 % od ručního výpočtu), rychlé průniky draku. Vedení hydrauliky si vrtá otvory i do žeber (`holes.runs`); `drak celé` = 140 dílů, 210 t, 0 průniků, asi 5 minut. Únava křídla je NEOVĚŘENO. Kontrola 53151504663.
+>
+> **Další větve:** `claude/w28-protokol` = jednotný protokol výsledků (LT28-01) a rychlost stavby letadla; `claude/w28-soubeh` = SI28-10 a 14; pneumatické díly PN28; `claude/w28-server` = výpočetní server (SV28, migrace nespuštěná). Návod k podání pluginů: `PLUGINY-ODESLANI.md` – majitel už žádosti podat může.
 > Brána `vetev-testy.yml` nově pouští i přejímku CLI. Po zelené: PR do výchozí větve, nasazení, kontrola naživo; PR #208 (výchozí → `main`) sloučit až potom. Hlášení `2fc0991c` a `4cbbb7f9` jsou `triaged`, po nasazení `2fc0991c` uzavřít; u `4cbbb7f9` (STEP neprošel kontrolou) příčina neznámá, čeká na další výskyt s důvodem.
 > Běží větve: `claude/w28-soustava` (LT28-06), `claude/w28-nalezy` (MT28), `claude/w28-drak` (LT28-07, 08). Dál LT28-09 až 13, pak MF28.
 
@@ -80,6 +88,14 @@ Tento soubor je **závazný plán pro pokračování**. Pracuj přesně podle n�
 Po dokončení každého úkolu ho zde odškrtni (`[x]`) a commitni. Až bude vše hotové, soubor smaž a odstraň odkaz v `CLAUDE.md`.
 
 **Od 5. 12. 2026 platí pro další práci plán `CAD-PLAN-VLNA-25.md`** (přísný režim agentů, fronta hlášení, chyby A01–A17); začni jeho kapitolou 6.
+
+## Stav 1. 1. 2027 večer
+- Na webu: vydání 21 (živě ověřeno: drak 34/34, let 86/86), vydání 22 se nasazuje (úvodní stránka s motorem, motorem v řezu a motorkou; bez postupového nástroje).
+- Vydání 23 (`claude/w28-vydani-23`) v kontrole: plugin má 24 nástrojů (AG28-10), knihovna nezamění zadaný rozměr za jiný.
+- Vydání 24 (`claude/w28-vydani-24`): souběh proudění a pevnosti (SI28-10, 14), doklad ověření u každého výpočtu (LT28-01), letadlo s podrobnými motory 7 200 kusů (LT28-14), `drak celé` 179 → 85 s (LT28-12).
+- Větve v práci: `claude/w28-konstrukce` (trup po dílech, LT28-15/20), `claude/w28-material` (materiály, normy, převodníky, NM28).
+- Známé drobnosti: znovu otevřené okno Drak letadla nepřevezme název letadla; malé křídlo se stěnou 3 mm a výchozími žebry dá neplatná žebra (program to ohlásí).
+- Plugin: podklady v `PLUGINY-ODESLANI.md`, změna nástrojů po schválení se u ChatGPT hlásí znovu.
 
 ## Stav 31. 12. 2026 v noci
 - **Vydání 11 (PR 205) je na webu** od 31. 12. 22:17 UTC, `c8a0d01d`, CLI 0.1.0-15e4cbd3. Velký motor (3 558 kusů) se ze sdíleného odkazu otevřel v napodobeném iPhonu asi za 13 s, hmotnost sedí, minutu běžel bez pádu; skutečný iPhone zatím neověřen. Odkaz musí být nový (starší nenese hotové tvary dílů).

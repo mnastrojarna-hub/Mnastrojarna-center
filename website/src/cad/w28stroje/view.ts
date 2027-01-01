@@ -2,6 +2,7 @@
 import type { CadLang } from "../i18n";
 import { watched } from "../w28hlaseni/quiet";
 import type { PneuView } from "../w28pneu/view";
+import { proofsOf } from "../w28protokol/proof";
 import { runApart } from "../w28tunel/request";
 import { fillBlades, type Part } from "./measure";
 import { parseTurboLine } from "./parse";
@@ -16,7 +17,7 @@ export function viewTurbo(q: TurboReq): TurboView {
   const { cmd, notes } = q.part ? fillBlades(told, q.part) : { cmd: told, notes: [] };
   const r = runTurbo(cmd);
   const picture = r.picture?.({ width: q.width });
-  return { verdict: r.verdict, head: [], rows: r.rows, facts: r.facts, notes: [...notes, ...r.notes], tables: r.tables, hand: r.hand, ...(picture ? { picture } : {}), ...(r.chart ? { chart: r.chart({ width: q.width, height: 200 }) } : {}) };
+  return { verdict: r.verdict, proof: proofsOf("turbo", r.kv), head: [], rows: r.rows, facts: r.facts, notes: [...notes, ...r.notes], tables: r.tables, hand: r.hand, ...(picture ? { picture } : {}), ...(r.chart ? { chart: r.chart({ width: q.width, height: 200 }) } : {}) };
 }
 /** obrázek a grafy do jednoho souboru */
 export const bothSvg = (r: Report): string | null => {

@@ -124,6 +124,13 @@ export default {
     cmd: "teplo teplota F1 100 proudění ostatní 10 20",
     note: "Plochy bez podmínky se berou jako izolované. Sálání se nepočítá.",
   },
+  couple: {
+    what: "Provede zadáním po krocích: proud, držení, teplo. Tlak a teplota z proudění zatíží díl a závěr řekne, jestli vyhovuje.",
+    when: "Když na díl působí vítr, voda nebo kapalina v kanálech a chcete vědět, jestli to vydrží.",
+    steps: ["Zvolte, jestli tekutina teče kolem dílu, nebo uvnitř, a zadejte rychlost či průtok.", "Vyberte plochu, za kterou je díl držený, a přidejte ji jako vetknutí.", "V kroku Závěr opravte, co je červeně, a klikněte na Spočítat a posoudit."],
+    cmd: "souběh tunel voda 15 rychlost 2 pevnost podpora -Z",
+    note: "Počítá se ustálený stav a tvar bez průhybu. Výsledek je podklad pro návrh, ne posudek.",
+  },
   tunnel: {
     what: "Pustí na díl nebo sestavu proud vzduchu či vody: spočítá odpor, vztlak a tlak na povrchu, ukáže proudnice a řez.",
     when: "Když chcete vědět, jakou silou proud na díl působí, kde se tvoří víry nebo která varianta klade menší odpor.",
@@ -137,6 +144,13 @@ export default {
     steps: ["Čísla v modelu ukazují otvory; u každého zvolte Vstup, Výstup nebo Zátka.", "U vstupu zadejte průtok a klikněte na Spočítat proudění.", "Přejeďte myší po kanálu nebo po řezu – ukáže se tlak nebo rychlost."],
     cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
+  },
+  wingload: {
+    what: "Spočítá zatížení křídla z letu a přistání: násobky, poryvy, sílu, ohyb, krut, napětí a únavu.",
+    when: "Unese křídlo mezní obraty a poryvy, kde je nejvíc namáhané a o kolik se prohne?",
+    steps: ["Otevřete drak s nosníky z okna Drak letadla.", "Zadejte návrhové rychlosti a materiál.", "Klikněte na Spočítat zatížení a pak vytvořte díl nosníku pro pevnost."],
+    cmd: 'zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6"',
+    note: "Poryv je ustálený násobek a únava není ověřená; je to výpočet, ne schválení.",
   },
   aero: {
     what: "Spočítá vztlak, odpor, momenty a derivace celého letounu, účinnost kormidel a polohu neutrálního bodu.",
@@ -211,9 +225,9 @@ export default {
   pneu: {
     what: "Spočítá pneumatický válec v čase: doba vysunutí a zasunutí, rychlost, dopad na doraz, tlaky a spotřeba vzduchu.",
     when: "Při návrhu přípravku nebo automatu: jaký válec a rozvodič zvolit, stihne to takt, vydrží dorazy?",
-    steps: ["Zvolte Válec, Návrh, Nádobu nebo Kroky.", "Zadejte rozměry, tlak, hmotnost a průtok rozvodiče C z katalogu.", "Zadejte dovolenou dobu – závěr řekne, jestli ji válec stihne, a graf ukáže průběh."],
+    steps: ["Zvolte Válec, Návrh, Nádobu nebo Kroky; karta Díly spojuje díly v sestavě hadicemi.", "Zadejte rozměry, tlak, hmotnost a průtok rozvodiče C z katalogu.", "Zadejte dovolenou dobu – závěr řekne, jestli ji válec stihne, a graf ukáže průběh."],
     cmd: "pneumatika válec 50/20 zdvih 200 tlak 6 rozvodič C 5",
-    note: "Díl k výpočtu není potřeba. Tření se na stroji liší, proto výsledek uvádí i rozptyl doby.",
+    note: "K výpočtu díl není potřeba. Tření se na stroji liší, proto výsledek uvádí i rozptyl doby.",
   },
   dfm: {
     what: "Najde místa, která půjdou těžko vyrobit: hluboké díry, ostré rohy, tenké stěny, díry u ohybu, tolerance.",

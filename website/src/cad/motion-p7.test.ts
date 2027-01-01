@@ -169,7 +169,7 @@ function p7Lines(): string[] {
   const L: string[] = [];
   L.push("nový díl Spodní deska", "kvádr 300 200 40", `díra 24 skrz ${at(PIL, 40)}`, `díra 8,5 hloubka 25 ${at(MSCR, 40)} závit M10`, `díra 8 hloubka 20 ${at(PINB, 40)}`, "srazit 1");
   L.push("nový díl Matrice", "kvádr 200 120 30", `díra 11 skrz ${at(MSCR.map(([x, y]) => [x - 50, y - 40]), 30)}`, `díra 20,4 skrz ${at(PUN.map(([x, y]) => [x - 50, y - 40]), 30)}`, "srazit 0,5");
-  L.push("normálie M10x50", "normálie kolík 8x40", "normálie sloupek 25x160", "nový díl Doraz", "válec 30 60", "srazit 1");
+  L.push("normálie M10x50", "normálie kolík 8x40", "normálie sloupek 24x160", "nový díl Doraz", "válec 30 60", "srazit 1");
   L.push("nový díl Horní deska", "kvádr 300 200 35", `díra 24,2 skrz ${at(PIL, 35)}`, `díra 11 skrz ${at(USCR, 35)}`, "srazit 1");
   L.push("nový díl Kotevní deska", "kvádr 300 200 25", `díra 24,2 skrz ${at(PIL, 25)}`, `díra 8,5 skrz ${at(USCR, 25)} závit M10`, `díra 20 skrz ${at(PUN, 25)}`, `díra 8 skrz ${at(PINB, 25)}`, "srazit 1");
   L.push("nový díl Stírací deska", "kvádr 300 200 20", `díra 24,4 skrz ${at(PIL, 20)}`, `díra 20,5 skrz ${at(PUN, 20)}`, `díra 21 skrz ${at(SPR, 20)}`, "srazit 1");

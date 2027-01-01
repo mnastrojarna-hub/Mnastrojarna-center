@@ -20,7 +20,6 @@ body jsou dvojice x z, zadáno {0} čísel	points are x z pairs, {0} numbers giv
 Body x z (tětiva = 1): od odtokové hrany horem k náběžné a spodem zpět	Points x z (chord = 1): from the trailing edge over the top to the leading edge and back along the bottom
 Celkem {0}: z modelu {1}, zadáno {2}	Total {0}: from the model {1}, entered {2}
 čekám číslo, je tu „{0}“	a number is expected, found "{0}"
-čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	one of these words is expected: fuselage, wing, htail, vtail, segment, flap, aileron, elevator, rudder, nacelle, gear, mass, airfoil, material, sample
 Délka přídě	Nose length
 Délka zádě	Tail length
 díly do sebe nezasahují	the parts do not overlap
@@ -283,6 +282,147 @@ změny náběhu α̇c/2V	rate of angle of attack α̇c/2V
 {0} bez paliva: {1} zvážené z modelu, {2} zadané hmoty	{0} without fuel: {1} weighed from the model, {2} given masses
 {0} z hmot draku s názvem palivo	{0} from airframe masses named fuel
 Údaj	Item
+, podélníky {0} mm² po {1} mm	, stringers {0} mm² every {1} mm
+{0} mil.	{0} M
+{0}, bez paliva	{0}, without fuel
+✓ díl „{0}“ pro výpočet pevnosti je otevřený; zadání pevnosti je o pár řádků výš	✓ part “{0}” for the strength calculation is open; the strength input is a few lines above
+23 – malá letadla (znění 2011)	23 – small aircraft (2011 issue)
+25 – velká letadla	25 – large aircraft
+Cestovní VC	Cruise VC
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, nosníky, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka	one of these words is expected: fuselage, wing, htail, vtail, segment, spars, flap, aileron, elevator, rudder, nacelle, gear, mass, airfoil, material, sample
+Článek	Article
+Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}	Part for strength: {0}, {1} m from the aircraft centreline, cap {2} × {3} mm, web {4} mm, part height {5} mm of a {6} mm spar, length {7} mm; governed by case {8}
+Drak nemá hlavní podvozek na křídle ani na trupu mimo osu; přistání se nepočítalo.	The airframe has no main gear on the wing or on the fuselage off the centreline; landing was not calculated.
+drak: mezi nosníky nezbývá místo na žebra; zúži pásnice	airframe: there is no room for ribs between the spars; make the caps narrower
+drak: pásnice nosníku {0} mm se do profilu na {1} % délky křídla nevejdou; zmenši jejich tloušťku na konci	airframe: the {0} mm spar caps do not fit into the airfoil at {1} % of the wing length; reduce their thickness at the tip
+konec křídla {0} m	wing tip {0} m
+Konec křídla se prohne o {0} mm ({1} % délky) a zkroutí o {2}°	The wing tip bends by {0} mm ({1} % of the length) and twists by {2}°
+Krut	Torsion
+Krut kN·m	Torsion kN·m
+Křídlo nemá nosníky; spočítá se jen s potahem. Nosníky přidáte v okně Drak letadla u křídla.	The wing has no spars; only the skin will be calculated. Add spars at the wing in the Airframe window.
+křídlo nemá zadané nosníky; za skříň se bere potah mezi 15 a 60 % hloubky se stojinami z potahu	the wing has no spars defined; the skin between 15 and 60 % chord with webs of skin thickness is taken as the box
+křídlo neunese {0}	the wing will not carry {0}
+letoun nemá výškovku, síly nejsou vyvážené v klopení	the aircraft has no elevator, the forces are not balanced in pitch
+Materiál {0}: Re {1}, Rm {2} MPa; početní zatížení se proti pevnosti násobí {3} (25.303, 23.303)	Material {0}: Re {1}, Rm {2} MPa; for the strength check the limit load is multiplied by {3} (25.303, 23.303)
+Materiál křídla	Wing material
+mez kluzu při početním zatížení	yield strength at limit load
+Místo od trupu ke konci	Position from fuselage to tip
+modře rozhodující případ ({0}), šedě ostatní	blue is the governing case ({0}), grey the others
+Napětí MPa	Stress MPa
+nejhorší je {0}, n = {1}: rezerva {2} ({3}), {4} m od osy letadla, největší napětí {5} MPa	the worst is {0}, n = {1}: margin {2} ({3}), {4} m from the aircraft centreline, highest stress {5} MPa
+Největší vztlak CLmax	Maximum lift CLmax
+nejvíc namáhá {0}, n = {1}: {2} MPa ve vzdálenosti {3} m od osy letadla	the highest load comes from {0}, n = {1}: {2} MPa at {3} m from the aircraft centreline
+Nejvíc namáhané místo	Most loaded position
+neomezeně	unlimited
+Nosník	Spar
+Nosník do výpočtu pevnosti	Spar for the strength calculation
+nosníky patří do křídla; zadej nejdřív křídlo	spars belong to a wing; enter the wing first
+obálka násobků a poryvů, síla, ohyb a krut po křídle, napětí, průhyb a únava; nosník jako díl pro pevnost	envelope of load factors and gusts, force, bending and torsion along the wing, stress, deflection and fatigue; spar as a part for strength
+Obálka násobků: obraty plně, poryvy čárkovaně	Load factor envelope: manoeuvres solid, gusts dashed
+obrat při {0}	manoeuvre at {0}
+Obrázek zatížení	Load picture
+Od osy m	From centreline m
+Ohyb	Bending
+Ohyb {0}	Bending {0}
+Ohyb u trupu {0}	Bending at fuselage {0}
+Otevřený dokument není drak. Postavte ho v okně Drak letadla a u křídla zapněte nosníky a žebra.	The open document is not an airframe. Build one in the Airframe window and turn on spars and ribs at the wing.
+Pásnice na konci: šířka	Cap at tip: width
+Pásnice na konci: tloušťka	Cap at tip: thickness
+Pásnice u trupu: šířka	Cap at fuselage: width
+Pásnice u trupu: tloušťka	Cap at fuselage: thickness
+pevnost při 1,5násobku	strength at 1.5 times the load
+Pevnost se nespočítala; důvod je v protokolu.	Strength was not calculated; the reason is in the log.
+Plocha podélníku	Stringer area
+Počítám pevnost…	Calculating strength…
+Počítám zatížení…	Calculating loads…
+podle hmotnosti letadla	by aircraft weight
+poryv {0} m/s při {1}	gust {0} m/s at {1}
+Poryv: zmírnění Kg {0} (Prattův vzorec, 23.341), sklon vztlaku {1} 1/rad z mříže	Gust: alleviation Kg {0} (Pratt formula, 23.341), lift slope {1} 1/rad from the lattice
+Posouvající síla	Shear force
+Posouvající síla ani smykový tok stojiny v dílu nejsou; smyk je v tabulce po rozpětí.	The part contains neither the shear force nor the shear flow of the web; shear is in the spanwise table.
+potah nebo stojina se začne vlnit už při {0} % zatížení; pevnost po zvlnění výpočet nemá, pomohou hustší žebra, podélníky nebo silnější plech	the skin or web starts to buckle already at {0} % of the load; the calculation has no post-buckling strength; closer ribs, stringers or thicker sheet will help
+pro materiál „{0}“ program nezná mez kluzu a pevnosti; bez nich vypíše jen napětí, zadej materiál nebo Re= a Rm=	for material “{0}” the program does not know the yield and tensile strength; without them it lists only stresses, enter material or Re= and Rm=
+Profil nosníku	Spar section
+Průběh po rozpětí, {0}, n = {1}:	Along the span, {0}, n = {1}:
+Průhyb mm	Deflection mm
+Přední dolní pásnice	Front lower cap
+Přední horní pásnice	Front upper cap
+Přední nosník	Front spar
+Přední nosník (podíl hloubky)	Front spar (share of chord)
+Předpis	Regulation
+Předpis {0}: hmotnost {1}, násobky {2} až {3}, pádová rychlost {4}, VA {5}, VC {6}, VD {7} m/s (ekvivalentní), výška {8} m	Regulation {0}: mass {1}, load factors {2} to {3}, stall speed {4}, VA {5}, VC {6}, VD {7} m/s (equivalent), altitude {8} m
+Případ	Case
+přistání	landing
+přistání se vzletovou hmotností	landing at take-off mass
+Přistávací hmotnost {0} t = vzletová bez 70 % paliva; jinou zadejte slovem přistání.	Landing mass {0} t = take-off mass without 70 % of the fuel; enter another with the word landing.
+Rezerva	Margin
+Rozteč podélníků	Stringer spacing
+Rozteč žeber	Rib spacing
+Rychlost VC {0} m/s je odhad z plošného zatížení (33·√(W/S) uzlů, 23.335), VD = VC/0,8; pro posouzení zadejte vlastní.	The speed VC {0} m/s is an estimate from wing loading (33·√(W/S) knots, 23.335), VD = VC/0.8; enter your own for an assessment.
+rychlost VD je Mach {0}, nad odhadem kritického {1}: rázové vlny a změnu rozložení vztlaku výpočet nemá	the speed VD is Mach {0}, above the estimated critical {1}: the calculation has no shock waves and no change of lift distribution
+Síla kN	Force kN
+Síla u trupu kN	Force at fuselage kN
+Skříň: jen potah {0} mm mezi 15 a 60 % hloubky	Box: only the {0} mm skin between 15 and 60 % chord
+Skříň: nosníky v {0} a {1} % hloubky, potah {2} mm, stojina {3} mm, pásnice {4} × {5} až {6} × {7} mm, žebra po {8} mm{9}	Box: spars at {0} and {1} % chord, skin {2} mm, web {3} mm, caps {4} × {5} to {6} × {7} mm, ribs every {8} mm{9}
+Smyk MPa	Shear MPa
+Spočítat pevnost dílu	Calculate strength of the part
+Spočítat zatížení	Calculate loads
+Stlačení tlumiče s pneumatikou {0} mm je odhad z průměru kola.	The shock absorber and tyre stroke of {0} mm is an estimate from the wheel diameter.
+Střemhlavá VD	Dive VD
+Tabulka zatížení	Load table
+Tah MPa	Tension MPa
+Tlak MPa	Compression MPa
+Tloušťka žebra	Rib thickness
+u trupu {0} m	at fuselage {0} m
+Uložit i tabulku (CSV) a obrázek	Also save the table (CSV) and picture
+Únava se nespočítala: chybí pevnost materiálu, údaje o únavě nebo tah ve spodním potahu.	Fatigue was not calculated: the material strength, fatigue data or tension in the lower skin is missing.
+v případu {0} je místní vztlak {1} nad 1,2: proud se může odtrhávat a rozložení vztlaku se změní	in case {0} the local lift {1} is above 1.2: the flow may separate and the lift distribution will change
+v případu {0} je výškovka vychýlená o {1}°, nad 15° mříž účinek přeceňuje	in case {0} the elevator is deflected by {1}°, above 15° the lattice overestimates its effect
+Vrubový součinitel	Notch factor
+Výpočet z parametrů draku: vyvážený let, tuhé křídlo, poryv jako ustálený násobek (ne dynamický výpočet s pružným drakem). Skříň se počítá jako uzavřený nosník bez otvorů, spojů, nádrží a tažných sil podvozku; podélníky jsou jen ve výpočtu, v modelu nejsou. Je to vývojový a výukový výpočet, ne podklad k provozu nebo schválení letadla.	Calculated from the airframe parameters: trimmed flight, rigid wing, gust as a steady load factor (not a dynamic calculation with a flexible airframe). The box is calculated as a closed beam without cut-outs, joints, tanks and gear drag loads; stringers are only in the calculation, not in the model. This is a development and teaching calculation, not a basis for operating or approving an aircraft.
+Vyrábím díl…	Creating part…
+Vytvořit díl pro pevnost	Create part for strength
+Vzdušné síly celého letounu dávají násobek × tíha s odchylkou do {0} %; na pravém křídle je {1} hmot, které ho odlehčují	The air forces of the whole aircraft equal load factor × weight within {0} %; the right wing carries {1} of mass that relieves it
+Zadání pro pevnost: {0}	Input for strength: {0}
+Zadat návrhové rychlosti (jinak odhad)	Enter design speeds (otherwise estimated)
+Zadní dolní pásnice	Rear lower cap
+Zadní horní pásnice	Rear upper cap
+Zadní nosník	Rear spar
+Zadní nosník (podíl hloubky)	Rear spar (share of chord)
+zadní nosník musí být aspoň o 10 % hloubky za předním	the rear spar must be at least 10 % of the chord behind the front one
+zadní nosník s pásnicí zasahuje na {0} % délky křídla do místa pro klapku; posuň ho nejvýš na {1} % hloubky	the rear spar with its cap reaches into the space for the flap at {0} % of the wing length; move it to at most {1} % chord
+Zatížení křídla	Wing loads
+Zatížení křídla otevřeného draku: obálka násobků a poryvů podle předpisu, posouvající síla, ohyb a krut po rozpětí, přistání, napětí ve skříni, průhyb a únava po letech; z nosníku vyrobí díl pro výpočet pevnosti.	Wing loads of the open airframe: envelope of load factors and gusts by regulation, shear force, bending and torsion along the span, landing, stresses in the box, deflection and fatigue in flights; makes a part for the strength calculation from the spar.
+Zatížení se nespočítalo; důvod je v protokolu.	Loads were not calculated; the reason is in the log.
+zatížení: {0} {1} je mimo rozsah {2} až {3}	airload: {0} {1} is outside the range {2} to {3}
+zatížení: díl jde vyrobit jen z nosníku; přidej do draku část nosníky	airload: a part can only be made from a spar; add spars to the airframe
+zatížení: drak má neplatné díly ({0}); oprav je v zadání draku	airload: the airframe has invalid parts ({0}); correct them in the airframe input
+zatížení: drak nemá křídlo	airload: the airframe has no wing
+zatížení: jednotka „{0}“ sem nepatří	airload: the unit “{0}” does not belong here
+zatížení: neplatná hodnota „{0}“	airload: invalid value “{0}”
+zatížení: otevřený dokument není drak; nejdřív ho postav, třeba: drak ukázka; nosníky	airload: the open document is not an airframe; build one first, for example: airframe sample; spars
+zatížení: povrch je leštěný, broušený, obráběný, válcovaný nebo kovaný	airload: the surface is polished, ground, machined, rolled or forged
+zatížení: pro materiál „{0}“ nejsou údaje; zadej E=, Re= a Rm=	airload: there are no data for material “{0}”; enter E=, Re= and Rm=
+zatížení: předpis je 25 (velká letadla) nebo 23 (malá letadla)	airload: the rule is 25 (large aircraft) or 23 (small aircraft)
+zatížení: rychlost {0} m/s dává Machovo číslo {1}; počítá se jen podzvuk do 0,95	airload: the speed {0} m/s gives Mach number {1}; only subsonic up to 0.95 is calculated
+zatížení: rychlost VD {0} m/s musí být větší než VC {1} m/s	airload: the speed VD {0} m/s must be greater than VC {1} m/s
+zatížení: slovu „{0}“ nerozumím; použij předpis, VC, VD, výška, CLmax, násobek, materiál, přistání, klesání, zdvih, lety, vrub, tabulka, obrázek, díl	airload: the word “{0}” is not understood; use rule, VC, VD, altitude, CLmax, factor, material, landing, sink, stroke, flights, notch, table, picture, part
+zatížení: vztlaku CL {0} letoun v rozsahu do 30° nedosáhne; zvětši rychlost	airload: the aircraft does not reach lift CL {0} within 30°; increase the speed
+zatížení: za slovem „{0}“ čekám číslo	airload: a number is expected after “{0}”
+zatížení: za slovem „{0}“ čekám označení materiálu	airload: a material designation is expected after “{0}”
+Zvlnění při násobku	Buckling at load factor
+Žádaný počet letů	Required number of flights
+Žebra	Ribs
+Žebro {0}	Rib {0}
+  tento bod je u hrany, kterou síť srazila; skutečné napětí tu může být i o třetinu nižší, zkuste menší prvek (síť)	  this point is at an edge the mesh has chamfered; the real stress here may be up to a third lower, try a smaller element (mesh)
+Nosníky a žebra	Spars and ribs
+platí pro pevnost, únava je neověřená	applies to strength, fatigue is not verified
+Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; u vetknutí výpočet ukáže víc, porovnávej napětí dál od něj	By beam theory expect {0} MPa at the top and {1} MPa at the bottom in the middle of the part and a tip displacement of {2} mm; the calculation shows more at the fixed end, compare the stress away from it
+Poryvové spektrum: četnosti TWIST jsou ověřené podle veřejné tabulky (Fibers 2022, 10(12), 105: 398 665 cyklů na 4 000 letů), velikosti stupňů kromě největšího ověřené nejsou; rozptyl {0}, šíření trhlin se nepočítá.	Gust spectrum: the TWIST cycle counts are checked against a public table (Fibers 2022, 10(12), 105: 398,665 cycles in 4,000 flights); the level magnitudes except the largest are not verified; scatter {0}, crack growth is not calculated.
+Proti žádaným {0} letům neověřený výpočet slabé místo neukázal; únavu přesto nechte posoudit	Against the required {0} flights the unverified calculation shows no weak point; have the fatigue assessed anyway
+Proti žádaným {0} letům vychází neověřený výpočet málo; zesilte spodní pásnici a potah nebo zmenšete vrub a nechte únavu posoudit	Against the required {0} flights the unverified calculation comes out too low; strengthen the lower cap and skin or reduce the notch and have the fatigue assessed
+únava může být slabé místo: neověřený výpočet vychází pod žádanými {0} lety	fatigue may be a weak point: the unverified calculation comes out below the required {0} flights
+Únava NEOVĚŘENO – počet letů program neuvádí, k návrhu ho nepoužívejte. Spodní strana {0} m od osy: napětí v klidném letu {1} MPa, vrub {2}, cyklus země–vzduch–země dělá {3} % poškození	Fatigue NOT VERIFIED – the program gives no number of flights, do not use it for design. Lower side {0} m from the centreline: stress in level flight {1} MPa, notch {2}, the ground–air–ground cycle makes {3} % of the damage
 #!dynamic
 {0} t	{0} t
 příďový	nose
@@ -300,3 +440,8 @@ součinitele – pozor: {0}	aerocoef – caution: {0}
 zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu	reduce the angle of attack, speed or deflection named in the conclusion; for instability move masses forward or enlarge the tail and compute the coefficients again
 Součinitele letounu (součinitele …)	Aircraft coefficients (aerocoef …)
 Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad.	Flight of the drawn airframe: mass, centre of gravity and inertia from the measured model, coefficients from a vortex lattice; the report says which data come from the model and which are estimates.
+zatížení nevyhovuje: {0}	the loads do not meet the requirement: {0}
+zatížení – pozor: {0}	airload – caution: {0}
+v zadání draku zesil část, kterou závěr jmenuje (pásnice, stojina, stěna křídla, hustší žebra nebo podélníky), nebo zvol pevnější materiál a spočítej zatížení znovu	in the airframe input strengthen the part named in the conclusion (caps, web, wing skin, closer ribs or stringers) or choose a stronger material and calculate the loads again
+doplň údaj, který závěr jmenuje (materiál, Re=, Rm=, nosníky), nebo sniž rychlost VD do ověřeného rozsahu a spočítej zatížení znovu	add the value named in the conclusion (material, Re=, Rm=, spars) or reduce the speed VD to the verified range and calculate the loads again
+Zatížení křídla z letu (zatížení …)	Wing loads from flight (airload …)

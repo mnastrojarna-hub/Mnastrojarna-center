@@ -57,15 +57,15 @@ const p = (s: string) => parseAppCommand(s.split(/\s+/));
 describe("rozbor: ukázka … a program … (CS / EN / DE), chybný zápis = chyba s nabídkou", () => {
   it("ukázka podle slova, čísla, id i celého popisku; bez názvu = výpis", () => {
     expect(p("ukázka")).toEqual({ kind: "example", id: null });
-    const ids = ["nástroj", "převodovka", "svařenec", "kryt", "drážkovaná", "přechod", "čep", "trubkový rám"].map((w) => (p(`ukázka ${w}`) as { id: string }).id);
+    const ids = ["převodovka", "svařenec", "kryt", "drážkovaná", "přechod", "čep", "trubkový rám"].map((w) => (p(`ukázka ${w}`) as { id: string }).id);
     expect(ids).toEqual(EXAMPLES.map((e) => e.id));
     // UK27-06: starší názvy dál otevřou svůj model, jen nejsou v nabídce
     expect(["příruba", "hřídel", "úhelník", "madlo"].map((w) => (p(`ukázka ${w}`) as { id: string }).id)).toEqual(OLD_EXAMPLES.map((e) => e.id));
     expect(p("example flange")).toEqual({ kind: "example", id: "flange" });
     expect(p("beispiel welle")).toEqual({ kind: "example", id: "shaft" });
-    expect(p("ukazka 7")).toEqual({ kind: "example", id: "bolt" });
+    expect(p("ukazka 6")).toEqual({ kind: "example", id: "bolt" });
     expect(p("ukázka Příruba DN50")).toEqual({ kind: "example", id: "flange" });
-    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka nástroj \| převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \| trubka \(nebo číslo 1–8\)/);
+    expect(() => p("ukázka kolo")).toThrow(/neznámá ukázka „kolo“ – ukázka převodovka \| svařenec \| kryt \| drážkovaná \| přechod \| čep \| trubka \(nebo číslo 1–7\)/);
     expect(() => p("ukázka 9")).toThrow(/neznámá ukázka/);
     expect(() => p("ukázka madlo navíc")).toThrow(/bez dalších voleb/);
   });
@@ -161,7 +161,7 @@ describe("DA-028 až DA-031 – Data › Program textem", () => {
 
 describe("návod pro AI, nápověda CLI a hledání: každá nová textová cesta kola 4 (stopa b) je popsaná", () => {
   const PATHS = [
-    "ukázka [nástroj",
+    "ukázka [převodovka",
     "program dokumentace",
     "sestava rozložit [N %]",
     "pohyb panel ukotvit",

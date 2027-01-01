@@ -6,7 +6,7 @@ import { CadCancelled } from "@/cad/kernel-client";
 import { noteBug } from "@/cad/w28hlaseni/quiet";
 import { stepText, type Step } from "@/cad/w28pneu/steps";
 import type { PneuView } from "@/cad/w28pneu/view";
-import { VerdictBox } from "./sim-verdict";
+import { ProofBox, VerdictBox } from "./sim-verdict";
 import { Btn, Toggle } from "./ui";
 
 export type Answer = { view: PneuView | null; err: string | null; busy: boolean };
@@ -47,6 +47,7 @@ export function AnswerView({ a, mark, line, graph, onGraph, run, top }: { a: Ans
       {line && view && (
         <div {...d("result")} className={busy ? "opacity-50" : ""}>
           {!top && <VerdictBox v={view.verdict} mark={d("verdict")} />}
+          {!top && <ProofBox proof={view.proof} />}
           <Grid head={view.head} rows={view.rows} />
           {view.more?.map((t) => <section key={t.title} className="mt-2"><h4 className="text-[12px] font-semibold">{t.title}</h4><Grid head={t.head} rows={t.rows} /></section>)}
           {view.facts.length > 0 && <ul className="mt-1.5 space-y-0.5 text-[12px]">{view.facts.map((t, i) => <li key={i}>{t}</li>)}</ul>}

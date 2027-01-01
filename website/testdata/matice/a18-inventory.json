@@ -2256,6 +2256,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "souběh tunel": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh proudění": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "souběh kontrola": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "proudění otvory": {
    "cat": "kontrola",
    "scenarios": [],
@@ -2306,6 +2321,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "pneumatika spojit": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika hadice": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "pneumatika přípojky": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "obvod": {
    "cat": "kontrola",
    "scenarios": [],
@@ -2342,6 +2372,11 @@
    "rows": 1
   },
   "součinitele": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "zatížení": {
    "cat": "kontrola",
    "scenarios": [],
    "rows": 1
@@ -3058,6 +3093,11 @@
    "where": "Nástroje › Analýza",
    "cmd": "teplo teplota F1 100 proudění ostatní 10 20"
   },
+  "couple": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "souběh tunel voda 15 rychlost 2 pevnost podpora -Z"
+  },
   "tunnel": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
@@ -3092,6 +3132,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "součinitele náběh 3 mach 0,4 výška 3000 m; ukázka"
+  },
+  "wingload": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "zatížení VC 160 m/s VD 200 m/s materiál \"EN AW-7075-T6\""
   },
   "circuit": {
    "cat": "kontrola",

@@ -101,7 +101,7 @@ async function craft(b, name, opts, tap) {
   await p.waitForTimeout(500);
   ok(/není drak/.test(await p.locator(`${P} [role=alert]`).first().innerText()), `${name}: bez draku okno řekne, co udělat`);
   await p.evaluate(() => window.mcad.run('drak ukázka'));
-  await p.waitForFunction(() => /draku, 200,\d+ t/.test(document.querySelector('[data-cockpit-craft]')?.textContent ?? ''), null, { timeout: 180000 });
+  await p.waitForFunction(() => /draku, 210,\d+ t/.test(document.querySelector('[data-cockpit-craft]')?.textContent ?? ''), null, { timeout: 180000 });
   ok(true, `${name}: drak se zvážil`);
   await hit(p, `${P} [data-cockpit-cycle] label`, tap);
   await p.waitForTimeout(500);
