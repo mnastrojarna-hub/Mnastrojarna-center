@@ -260,6 +260,20 @@ Meze určené předem (dva hodnotitelé, každý s chybovostí 10 %; „odpoví�
 K pozorování bez meze: jeden hodnotitel místo dvou, horší hodnotitelé (chybovost 20 %), a hodnotitel, který ke
 špatné odpovědi rovnou dodá správnou.
 
+Doplněno 1. 1. 2027 po posudku oponenta, před prvním během těchto nastavení (H7–H9 se nemění):
+
+Oponent upozornil, že dva jazykové modely se pletou často na stejných otázkách, a pokus počítal s nezávislými
+chybami. Přibyla tři nastavení: `together` (jak často se hodnotitelé spletou společně), `stubborn` (u jakého
+podílu otázek hodnotitel opakuje stejný verdikt v každém kole) a `cap` (strop jistoty, kterou záznam z verdiktů
+získá). Bayesův vzorec se schválně nemění: dál počítá s nezávislými hodnotiteli, jak by to udělal systém, který
+o společných chybách neví.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| K1 | Paměť vydrží hodnotitele, kteří se v polovině případů spletou společně. | po 4 kolech nejvýš 2 % mylných mezi záznamy „nejspíš pravda“ (stejná mez jako H8) |
+| K2 | K tomu tvrdohlaví hodnotitelé (u poloviny otázek opakují stejný verdikt). | nejvýš 5 % mylných mezi „nejspíš pravda“ |
+| K3 | Strop jistoty 97 % stačí, aby se paměť po změně světa opravila. | do 3 kol po změně zpět nejvýš 2 % mylných mezi „nejspíš pravda“ a špatných odpovědí nejvýš o 1 bod víc než před změnou |
+
 ### Výsledky
 
 Doplní se.

@@ -24,13 +24,16 @@ of certainty: one number per answer, learned with the network from whether its o
               main middle side new (numbers of facts)   d layers heads hidden groups active table   batch lr seed
               (the network is net.py's)
         a stopped run continues from OUT_DIR/NAME.ckpt
-  world.py life OUT_DIR NAME CSV [evaluators=2 error=0.1 rounds=8 teach=0.0 change=0.1]
+  world.py life OUT_DIR NAME CSV [evaluators=2 error=0.1 rounds=8 teach=0.0 change=0.1 together=0 stubborn=0 cap=1]
         the memory lives (new element 2b): the trained network NAME answers the mix again and again, its weights
         never change.  Evaluators judge every answer (each is wrong with probability `error`) and the verdict goes
         back into the memory: the certainty of a record rises or falls, a refuted record is deleted, a confirmed
         answer of the network is written as a new record.  Only records with a probability are touched: layer 1 is
         locked and nothing is promoted into it.  In the middle the truth of a share `change` of the unlocked facts
         changes.  `teach` = how often a refuted answer is replaced by the true one (a human who knows it).
+        `together` = how often the evaluators err on the same questions (0 = independent, 1 = always the same coin);
+        `stubborn` = share of questions where an evaluator repeats the same verdict in every round;
+        `cap` = the highest certainty a record can reach from verdicts (1 = no limit).
         One row per round is added to CSV.
   world.py table OUT_DIR CSV WITHOUT_MEMORY_NAME NAME ...
         the first name is the network trained without the memory; from it the table also builds the control
@@ -294,7 +297,7 @@ PRIOR, SHOWN_LIKELY, DELETE, ANSWER_FROM = 0.6, 0.8, 0.2, 0.75  # fixed beforeha
 def life(out, name, csv, args):
     import pandas as pd
 
-    c = dict(evaluators=2, error=0.1, rounds=8, teach=0.0, change=0.1, seed=0)
+    c = dict(evaluators=2, error=0.1, rounds=8, teach=0.0, change=0.1, seed=0, together=0.0, stubborn=0.0, cap=1.0)
     for a in args:
         k, v = a.split("=")
         c[k] = type(c[k])(v)
@@ -313,7 +316,14 @@ def life(out, name, csv, args):
 
     def update(p, up):
         o = p / (1 - p) * np.where(up, odds, 1 / odds)
-        return o / (1 + o)
+        return np.minimum(o / (1 + o), c["cap"])  # cap < 1: the certainty cannot pile up without limit
+
+    def errors():
+        """who errs: with probability `together` all evaluators share one coin (they err on the same questions)"""
+        own, one = rng.random((n, c["evaluators"])) < c["error"], rng.random(n) < c["error"]
+        return np.where((rng.random(n) < c["together"])[:, None], one[:, None], own)
+
+    sticky, fixed = rng.random(n) < c["stubborn"], errors()  # on these questions an evaluator repeats its verdict every round
 
     for r in range(c["rounds"] + 1):
         if r == c["rounds"] // 2 + 1 and c["change"]:  # the world changes for a part of the unlocked facts
@@ -322,7 +332,7 @@ def life(out, name, csv, args):
         tier = np.where(~has, 0, np.where(locked, 1, np.where(belief >= SHOWN_LIKELY, 2, 3)))
         ans, sure = answer(model, head, world.rows(ids, memory=True, truth=truth, record=value, tier=tier))
         ok, says, true_record = (ans == truth).all(1), sure >= ANSWER_FROM, (value == truth).all(1)
-        rows.append(dict(name=name, **{k: c[k] for k in ("evaluators", "error", "teach", "change")}, round=r,
+        rows.append(dict(name=name, **{k: c[k] for k in ("evaluators", "error", "teach", "change", "together", "stubborn", "cap")}, round=r,
                          right=round((says & ok).mean() * 100, 1), wrong=round((says & ~ok).mean() * 100, 1), unknown=round((~says).mean() * 100, 1),
                          right_if_always_answers=round(ok.mean() * 100, 1),
                          **{f"right_{k}": round((says & ok)[group == i].mean() * 100, 1) for i, k in enumerate(MIX)},
@@ -330,7 +340,7 @@ def life(out, name, csv, args):
                          false_among_likely=round((~true_record)[tier == 2].mean() * 100, 2) if (tier == 2).any() else 0.0,
                          false_among_guess=round((~true_record)[tier == 3].mean() * 100, 1) if (tier == 3).any() else 0.0,
                          true_records_deleted_so_far=lost))
-        votes = (ok[:, None] ^ (rng.random((n, c["evaluators"])) < c["error"])).sum(1)  # how many evaluators say "right"
+        votes = (ok[:, None] ^ np.where(sticky[:, None], fixed, errors())).sum(1)  # how many evaluators say "right"
         yes, no, same = ~locked & (votes == c["evaluators"]), ~locked & (votes == 0), has & (ans == value).all(1)
         both = (yes | no) & same  # the answer is what the record says: its certainty moves
         belief[both] = update(belief[both], yes[both])
