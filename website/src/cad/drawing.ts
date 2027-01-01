@@ -30,6 +30,7 @@ import { fitColumns } from "./w28vykresy2/bom-widths";
 import { dimDigits } from "./w28vykresy2/computed-size";
 import { axisRuns, radialCentre } from "./w28vykresy2/radial-axes";
 import { ringOutline } from "./w28vykresy2/round-outline";
+import { facing } from "./w28rychlost/facing";
 import { asmStruts, partRibs, strutsInAsm } from "./w28vykresy2/strut-bodies";
 import { absoluteSection, sectionCoord, sectionMiss, sectionOffsetRange } from "./drawing-section";
 import type { DrawingIssue } from "./drawing-issues";
@@ -2133,7 +2134,7 @@ function sectionCut(shape: r.Shape3D, plane: PlaneName, offset: number, cam: Cam
       return null;
     };
     const keep = occ ? (i: number) => side(i) ?? (uncut ? uncut.keep(i, planes) : false) : uncut && ((i: number) => uncut.keep(i, planes));
-    cuts.set(ck, (cut = booleanEach(shape, r.makeBox(bLo, bHi) as r.Shape3D, "cut", keep)));
+    cuts.set(ck, (cut = booleanEach(shape, r.makeBox(bLo, bHi) as r.Shape3D, "cut", keep, { lo: bLo, hi: bHi })));
     if (occ) occsOf(cut, occ);
     projectionStats.sectionParts = crossed;
   }
@@ -2160,10 +2161,10 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
   const whole = uncut?.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => proj(cam, q))) }));
   return { view, split, ...faces, ...(whole?.length ? { whole } : {}) };
 }
-/** řezné plochy tvaru bez promítání obrazu (rameno sestavy – w28vykresy2/strut-bodies.ts) */
-function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[]): FaceLoops | null {
+/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts) */
+function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[] = []): FaceLoops | null {
   const c0 = sectionCut(shape, sec.plane, sec.offset, cam, sec.kind === "half" ? circles() : null);
-  return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, [])?.loops) ?? null;
+  return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, springs)?.loops) ?? null;
 }
 /** řezné plochy tělesa s odebranou částí: obrysy v obraze a těleso, ke kterému patří; null = žádná */
 function cutFacesOf({ cut, k, pad }: { cut: r.Shape3D; k: number; pad: number }, n: Vec3, offset: number, cam: Cam, springs: SpringMark[]): Pick<SectionData, "loops" | "loopSolid" | "solidBoxes"> | null {
@@ -2193,10 +2194,10 @@ function cutFacesOf({ cut, k, pad }: { cut: r.Shape3D; k: number; pad: number },
   for (const [faces, solidK] of groups)
   for (const f of faces) {
     try {
-      if (f.geomType !== "PLANE") continue;
+      if (f.geomType !== "PLANE" || !facing(f, n)) continue;
       const c = V(f.center);
       if (Math.abs(dot(c, n) - offset) > tol * 10) continue;
-      const fn = V(f.normalAt(f.center));
+      const fn = V(f.normalAt([c[0], c[1], c[2]]));
       if (Math.abs(Math.abs(dot(fn, n)) - 1) > 1e-6) continue;
       cutFaces++;
       const face: Vec3[][] = [];
@@ -2649,7 +2650,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
       section = makeSection(shape, opts.section, sectionCam(opts.section.plane, rot, opts.section.flip), () => circlesOf(shape), meta.springs, uncut, opts.viewOpts?.section ?? (opts.sectionIn ? opts.viewOpts?.[opts.sectionIn] : undefined));
       const inAsm = asmStruts(shape, opts.section);
       if (section && inAsm.length) section = strutsInAsm(section, inAsm, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => sectionFaces(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape)));
-      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => makeSection(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape), meta.springs)?.loops ?? null);
+      if (section && ribs) section = ribSection(section, ribs, { n: PLANE_N[opts.section.plane], at: opts.section.offset }, (s) => sectionFaces(s, opts.section!, sectionCam(opts.section!.plane, rot, opts.section!.flip), () => circlesOf(shape), meta.springs));
       if (!section) {
         const badge = tr("Rovina řezu neprotíná těleso – upravte odsazení.");
         warnings.push(badge);
@@ -4391,7 +4392,10 @@ export function textBox(t: DText): [number, number, number, number] {
   let by0 = Infinity;
   let bx1 = -Infinity;
   let by1 = -Infinity;
-  for (const [lx, ly] of [[x0, -0.8 * t.size], [x0 + w, -0.8 * t.size], [x0 + w, 0.2 * t.size], [x0, 0.2 * t.size]]) {
+  // rohy bez pomocných polí: kontrola listu se na obdélník textu ptá milionkrát (MO28-105)
+  for (let k = 0; k < 4; k++) {
+    const lx = k === 1 || k === 2 ? x0 + w : x0;
+    const ly = k < 2 ? -0.8 * t.size : 0.2 * t.size;
     const x = t.x + lx * c - ly * s;
     const y = t.y + lx * s + ly * c;
     bx0 = Math.min(bx0, x);

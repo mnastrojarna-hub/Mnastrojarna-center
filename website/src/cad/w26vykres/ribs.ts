@@ -4,8 +4,11 @@
  * řez samotného žebra (rozdíl obou těles). Žebro přeříznuté napříč (rovina kolmo k jeho tloušťce) se šrafuje dál.
  */
 import type * as r from "replicad";
+import { isValidShape } from "../check";
 import type { FaceLoops } from "../drawing-views";
 import type { CadDoc, Vec2, Vec3 } from "../types";
+import { noteBug } from "../w28hlaseni/quiet";
+import { volumeOf } from "../w28motor/spline-mass";
 import { lengthwise, withoutStruts } from "../w28vykresy2/struts";
 
 /** dokument bez žeber (null = díl žebro nemá); vlna 28: i bez ramen a vzpěr v kruhovém poli */
@@ -54,22 +57,49 @@ export type RibPlane = { n: Vec3; at: number };
 /** žebra jednoho listu: díl bez žeber, jednotlivá žebra (objemový rozdíl) a největší tloušťka */
 export type Ribs = { bare: r.Shape3D; solids: r.Shape3D[]; t: number };
 
+/**
+ * Rozdíl dílu a téhož dílu bez žeber. Obě tělesa mají až na žebra tytéž plochy, jádro je přitom protíná každou s každou (skříň
+ * s 244 plochami 16 s). MO28-105: napřed se řekne, že plochy splývají a jinde se neprotínají (6 s); výsledek platí, jen když je
+ * platný a jeho objem je přesně rozdílem objemů, jinak se počítá jako dřív.
+ */
+function ribDiff(shape: r.Shape3D, bare: r.Shape3D): r.Shape3D {
+  try {
+    const d = shape.clone().cut(bare.clone(), { optimisation: "commonFace" }) as r.Shape3D;
+    const [v, w] = [volumeOf(shape), volumeOf(bare)];
+    if (Math.abs(volumeOf(d) - (v - w)) <= 1e-7 * Math.abs(v) && isValidShape(d)) return d;
+    d.delete();
+  } catch (bug0) {
+    noteBug(bug0, "ribs.ribDiff");
+  }
+  return shape.clone().cut(bare.clone()) as r.Shape3D;
+}
+
 export function ribsOf(shape: r.Shape3D, bare: r.Shape3D, t: number): Ribs | null {
-  const diff = shape.clone().cut(bare.clone()) as r.Shape3D;
+  const diff = ribDiff(shape, bare);
   const solids = ((diff as unknown as { solids?: r.Shape3D[] }).solids ?? [diff]) as r.Shape3D[];
   return solids.length ? { bare, solids, t } : null;
 }
 
+const edgePoints = new WeakMap<object, Vec3[]>();
 /** skutečný rozsah tělesa podél směru (body hran – obálka v osách by šikmé žebro nadhodnotila) */
 function extentAlong(s: r.Shape3D, n: Vec3): [number, number] {
   let [lo, hi] = [Infinity, -Infinity];
-  for (const e of s.edges)
-    for (let i = 0; i <= 8; i++) {
-      const p = e.pointAt(i / 8);
-      const v = p.x * n[0] + p.y * n[1] + p.z * n[2];
-      lo = Math.min(lo, v);
-      hi = Math.max(hi, v);
-    }
+  // body hran se čtou z jádra jednou – ptá se každý směr, rovina i návrh listu (MO28-105)
+  let at = edgePoints.get(s);
+  if (!at) {
+    at = [];
+    for (const e of s.edges)
+      for (let i = 0; i <= 8; i++) {
+        const p = e.pointAt(i / 8);
+        at.push([p.x, p.y, p.z]);
+      }
+    edgePoints.set(s, at);
+  }
+  for (const p of at) {
+    const v = p[0] * n[0] + p[1] * n[1] + p[2] * n[2];
+    lo = Math.min(lo, v);
+    hi = Math.max(hi, v);
+  }
   return [lo, hi];
 }
 

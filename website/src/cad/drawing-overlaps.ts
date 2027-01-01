@@ -20,7 +20,7 @@ import { textBox } from "./drawing";
 import { countCrossings, segmentHitsCircle, segmentsCross } from "./drawing-balloons";
 import { tr } from "./i18n";
 import type { Vec2 } from "./types";
-import { dimTextCrossings } from "./drawing-overlaps-dim";
+import { dimLines, dimTextCrossings, type DimLines } from "./drawing-overlaps-dim";
 import { textOverlapTip } from "./w25mcpx/overlap-tip";
 import { spreadHits } from "./w27vykres/spread";
 import { sharedLines } from "./w28vykresy2/shared-line";
@@ -410,10 +410,10 @@ export class OverlapProbe {
   private readonly axes: { a: Vec2; b: Vec2; box: Box }[];
   private readonly marks: [Vec2, Vec2][];
   /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
-  private readonly dimPolys: DrawingResult["polys"];
+  private readonly dims: DimLines;
   constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
     this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
-    this.dimPolys = res.polys.filter((p) => p.layer === "dim" && !p.img);
+    this.dims = dimLines(res.polys);
     for (const p of res.polys) {
       if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
       for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
@@ -439,7 +439,7 @@ export class OverlapProbe {
       else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
       else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;
       else if (this.marks.some(([p, q]) => segInBox(p, q, g))) n++; // centrovací značka rámu přes text (vd1 – REG4-2-5, x-opp1-20)
-      else if (this.dimPolys.length && dimTextCrossings({ polys: this.dimPolys, texts: [t] }).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
+      else if (dimTextCrossings({ polys: [], texts: [t] }, this.dims).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
     }
     return n;
   }
@@ -448,7 +448,11 @@ export class OverlapProbe {
     let n = 0;
     for (const b of this.boxes) {
       const s = shrink(b, 0.2);
-      if (segs.some(([p, q]) => segInBox(p, q, s))) n++;
+      for (const g of segs)
+        if (segInBox(g[0], g[1], s)) {
+          n++;
+          break;
+        }
     }
     return n;
   }

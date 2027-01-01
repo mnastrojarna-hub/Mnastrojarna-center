@@ -16,16 +16,14 @@ export type DimTextHit = { /** text přeťaté kóty */ text: DText; /** jednotk
 
 /** úsečka p–q zasahuje do obdélníku [x0, y0, x1, y1] (Liang–Barsky) */
 function segHitsRect(p: Vec2, q: Vec2, r: [number, number, number, number]): boolean {
-  let t0 = 0;
-  let t1 = 1;
   const dx = q[0] - p[0];
   const dy = q[1] - p[1];
-  for (const [pp, qq] of [
-    [-dx, p[0] - r[0]],
-    [dx, r[2] - p[0]],
-    [-dy, p[1] - r[1]],
-    [dy, r[3] - p[1]],
-  ] as const) {
+  let t0 = 0;
+  let t1 = 1;
+  // čtyři meze po řadě bez pomocných polí (volá se milionkrát na list)
+  for (let k = 0; k < 4; k++) {
+    const pp = k === 0 ? -dx : k === 1 ? dx : k === 2 ? -dy : dy;
+    const qq = k === 0 ? p[0] - r[0] : k === 1 ? r[2] - p[0] : k === 2 ? p[1] - r[1] : r[3] - p[1];
     if (Math.abs(pp) < 1e-12) {
       if (qq < 0) return false;
       continue;
@@ -49,20 +47,35 @@ function inPoly(pt: Vec2, poly: Vec2[]): boolean {
   return inside;
 }
 
-/** texty kót přeťaté čarou / šipkou jiné kóty (každý text nejvýš jednou) */
-export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly DText[] }): DimTextHit[] {
-  const segs: { a: Vec2; b: Vec2; u: string }[] = [];
-  const arrows: { pts: Vec2[]; u: string; box: [number, number, number, number] }[] = [];
-  for (const p of res.polys) {
+/** čáry a šipky kót listu; zkouška umístění se na tytéž ptá pro každý text zvlášť – sestaví se jednou (MO28-105) */
+export type DimLines = { segA: Vec2[]; segB: Vec2[]; segU: string[]; arrows: { pts: Vec2[]; u: string; box: [number, number, number, number] }[] };
+export function dimLines(polys: readonly Poly[]): DimLines {
+  // úsečky ve třech polích místo objektů: list se kontroluje stokrát a čar jsou tisíce (MO28-105)
+  const segA: Vec2[] = [];
+  const segB: Vec2[] = [];
+  const segU: string[] = [];
+  const arrows: DimLines["arrows"] = [];
+  for (const p of polys) {
     if (p.layer !== "dim" || p.img || p.sym || !isDimUnit(p.u)) continue;
     if (p.fill) {
       const b: [number, number, number, number] = [Infinity, Infinity, -Infinity, -Infinity];
-      for (const [x, y] of p.pts) [b[0], b[1], b[2], b[3]] = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x), Math.max(b[3], y)];
+      for (const q of p.pts) {
+        b[0] = Math.min(b[0], q[0]);
+        b[1] = Math.min(b[1], q[1]);
+        b[2] = Math.max(b[2], q[0]);
+        b[3] = Math.max(b[3], q[1]);
+      }
       arrows.push({ pts: p.pts, u: p.u, box: b });
     }
-    else for (let i = 0; i + 1 < p.pts.length; i++) segs.push({ a: p.pts[i], b: p.pts[i + 1], u: p.u });
+    else for (let i = 0; i + 1 < p.pts.length; i++) (segA.push(p.pts[i]), segB.push(p.pts[i + 1]), segU.push(p.u));
   }
-  if (!segs.length && !arrows.length) return [];
+  return { segA, segB, segU, arrows };
+}
+
+/** texty kót přeťaté čarou / šipkou jiné kóty (každý text nejvýš jednou) */
+export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly DText[] }, lines: DimLines = dimLines(res.polys)): DimTextHit[] {
+  const { segA, segB, segU, arrows } = lines;
+  if (!segA.length && !arrows.length) return [];
   const out: DimTextHit[] = [];
   for (const t of res.texts) {
     if (!isDimUnit(t.u) || !t.s.trim()) continue;
@@ -93,12 +106,13 @@ export function dimTextCrossings(res: { polys: readonly Poly[]; texts: readonly 
     const [qx0, qy0, qx1, qy1] = [t.x - Q, t.y - Q, t.x + Q, t.y + Q];
     let by: string | undefined;
     let arrow = false;
-    for (const g of segs) {
-      const { a, b } = g;
+    for (let k = 0; k < segA.length; k++) {
+      const a = segA[k];
+      const b = segB[k];
       if ((a[0] < qx0 && b[0] < qx0) || (a[0] > qx1 && b[0] > qx1) || (a[1] < qy0 && b[1] < qy0) || (a[1] > qy1 && b[1] > qy1)) continue;
-      if (g.u === t.u || (!near(g.a) && !near(g.b) && Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]) < 100)) continue;
-      if (segHitsRect(loc(g.a), loc(g.b), core)) {
-        by = g.u;
+      if (segU[k] === t.u || (!near(a) && !near(b) && Math.hypot(b[0] - a[0], b[1] - a[1]) < 100)) continue;
+      if (segHitsRect(loc(a), loc(b), core)) {
+        by = segU[k];
         break;
       }
     }
