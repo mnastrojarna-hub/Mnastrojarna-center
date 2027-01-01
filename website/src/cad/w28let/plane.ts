@@ -44,6 +44,8 @@ export type Aero = {
   sets: readonly AeroPoint[];
   /** největší vybočení, pro které součinitele platí */
   beta: number;
+  /** poměrná nejistota součinitelů (0,1 = ±10 %); co chybí, má výchozí hodnotu `UNSURE` v spread.ts */
+  unsure?: Partial<Record<Coef, number>>;
 };
 export type CtrlId = "e" | "a" | "r" | "f" | "s";
 export type Ctrl = { min: number; max: number; /** rychlost přestavení rad/s */ rate: number };

@@ -5,7 +5,7 @@ import { runPneu, type PneuDone } from "../../w28pneu/run";
 import { coded, sayKv, type OpCtx, type OpHandler } from "./util";
 
 type Said = Pick<PneuDone, "kv" | "lines" | "verdict" | "chart">;
-export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system", graph: { title: string; file: string } | null): Promise<void> {
+export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system" | "flight", graph: { title: string; file: string } | null): Promise<void> {
   sayKv(ctx, r.kv, ...r.lines);
   const v = r.verdict;
   const why = v.text.replace(/^[^:]+: /, "");
@@ -14,9 +14,11 @@ export async function tell(ctx: OpCtx, r: Said, code: "pneu" | "hydro" | "system
   if (graph && r.chart) await picture(ctx, graph, r.chart());
 }
 /** obrázek SVG k výsledku jako soubor */
-export async function picture(ctx: OpCtx, graph: { title: string; file: string }, svg: string): Promise<void> {
+export const picture = (ctx: OpCtx, graph: { title: string; file: string }, svg: string): Promise<void> => attach(ctx, graph, "svg", "image/svg+xml", svg);
+/** textový soubor k výsledku do výstupů */
+export async function attach(ctx: OpCtx, graph: { title: string; file: string }, format: "svg" | "json", mime: string, text: string): Promise<void> {
   const doc = ctx.run.doc;
-  const f = await ctx.host.files.write({ name: `${doc?.name ?? "MCAD"}_${graph.file}.svg`, mime: "image/svg+xml", data: new TextEncoder().encode(svg), doc: doc?.name ?? "", format: "svg" });
+  const f = await ctx.host.files.write({ name: `${doc?.name ?? "MCAD"}_${graph.file}.${format}`, mime, data: new TextEncoder().encode(text), doc: doc?.name ?? "", format });
   ctx.report.ok(ctx.line, `${graph.title}: ${f.name}`, doc?.name);
   ctx.log?.body.push({ line: ctx.line, text: `✓ ${graph.title}: ${f.name}` });
 }

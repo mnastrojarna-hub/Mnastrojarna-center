@@ -2,8 +2,7 @@
  * Vlna 28, LT28-09 – linearizace kolem vyváženého letu a vlastní kmity: krátkoperiodické, fugoid, klonění, holandský krok, spirála.
  * Stavy v osách letadla: u, v, w, p, q, r, φ, θ a výška (hustota vzduchu se s ní mění); kurz a poloha na pohyb nemají vliv.
  */
-import { INPUTS, type Inputs } from "./body";
-import { quat } from "./body";
+import { quat, type Inputs } from "./body";
 import type { Trim } from "./trim";
 
 export const STATES = ["u", "v", "w", "p", "q", "r", "phi", "theta", "h"] as const;
@@ -56,7 +55,6 @@ export function linearize(t: Trim, o: { still?: boolean } = {}): Linear {
   b.run(0, t.y, t.u);
   return { A, B, inputs, x0: x0.slice(0, n) };
 }
-void INPUTS;
 
 export type Cx = { re: number; im: number };
 const mul = (a: Cx, b: Cx): Cx => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });

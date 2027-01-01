@@ -296,6 +296,7 @@ const FlowPanel = lazyPanel("flow-panel", () => import("./flow-panel").then((m) 
 const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((m) => m.HydroPanel)); // vlna 28 (LT28-02): hydraulika v čase
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
+const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
 const ClashPanel = lazyPanel("clash-panel", () => import("./clash-panel").then((m) => m.ClashPanel));
 const MotionLiveViews = lazyPanel("motion-live-views", () => import("./motion-live-views").then((m) => m.MotionLiveViews)); // živé pohledy studie (kolo 7b, bod 14)
@@ -544,6 +545,7 @@ export function CadApp() {
   const [pneuOpen, setPneuOpen] = useState(false);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
+  const [flightOpen, setFlightOpen] = useState(false);
   const [heatOpen, setHeatOpen] = useState(false);
   const [tunnelOpen, setTunnelOpen] = useState(false);
   const [channelOpen, setChannelOpen] = useState(false);
@@ -4996,6 +4998,7 @@ export function CadApp() {
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
           { id: "system", label: tr("Soustava v čase"), icon: "system", tone: "tool", active: systemOpen, onClick: () => setSystemOpen((v) => !v), hint: tr("regulátor, mechanika, válce a motory v jednom výpočtu v čase: ustálení, přejezd, síly, energie") },
+          { id: "flight", label: tr("Let letadla"), icon: "flight", tone: "tool", active: flightOpen, onClick: () => setFlightOpen((v) => !v), hint: tr("vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání") },
         ],
       },
       {
@@ -5961,6 +5964,7 @@ export function CadApp() {
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
+            {flightOpen && <FlightPanel run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
             {strengthOpen && !isAsm && (
               <StrengthPanel
                 key={`strength:${docKeyNow}`}

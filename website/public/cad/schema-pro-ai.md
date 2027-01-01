@@ -5353,6 +5353,38 @@ soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo
   jednoznačné řešení, příkaz ji odmítne; pomůže filtr nebo zpoždění do smyčky.
 - Nepočítá: pohyb ve více osách, vůli v převodech, vypínání jističů, asynchronní motor a polovodiče v obvodu.
 
+## Let letadla (`let …`)
+
+**`let část; část; …`** (EN `flight`, DE `flug`; v aplikaci Nástroje › Analýza › Výpočty › Let letadla) počítá pohyb tuhého letadla
+v šesti stupních volnosti ve standardní atmosféře: vyvážený let, vlastní kmity, odezvu na kormidla a poryv, vzlet a přistání.
+**Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla – tuto větu uživateli předejte.** Nadzvuk odmítne.
+
+- **Letadlo:** `let ukázka` je vlastní dvoumotorový stroj 200 t; jednotlivá část (`palivo 20 t`, `součinitele Cma -0.8`) ho upraví. Vlastní letadlo
+  bez slova ukázka musí být celé: hmotnost s těžištěm, setrvačnost, křídlo, součinitele; nic se potichu nedoplní z ukázky.
+- **Osy poloh:** X dozadu od přídě, Y doprava, Z nahoru (stejné jako model draku). `souměrně` přidá zrcadlovou dvojici.
+- **Součinitele** jsou na radián a bezrozměrnou rychlost (`q·c/2V`, `p·b/2V`): `CL0 CLa CD0 CDk Cm0 Cma Cmq Cmad Cmde CYb Clb Clp Clr Clda Cnb Cnp Cnr Cndr` a další;
+  `CL` je vztlak, `Cl` klonění. `M 0.8` uvede sadu pro Machovo číslo, `náběh -6 12` rozsah platnosti ve stupních.
+- **Výchylky:** kladná = odtoková hrana dolů (výškovka tedy příď dolů), směrovka doleva. `výškovka skok -1° v 1 s po 2 s` se přičítá k vyvážené
+  poloze, `plyn 50 % v 5 s` je nová hodnota. Dál `pulz`, `dublet`, `body 0 0 1 2 3 0`.
+- **Let:** `výška 11 km`, `rychlost M 0.8 | 150 m/s | cas 250 kt`, `náklon 25°`, `sklon 3°`, `plyn 100 %` (dopočítá sklon), `klapky 15°`, `podvozek dole`, `teplota +15`,
+  `země kulatá šířka 50`.
+- **Okolí a poruchy:** `vítr 10 m/s od 270`, `poryv svislý 10 m/s délka 100 m v 2 s` (`boční`, `čelní`; tvar 1 − cos), `výpadek motor 1 v 5 s`.
+- **Dráha:** `vzlet [zvednutí 75 m/s]` nebo `přistání`, `dráha 2500 m` je délka k dispozici, `terén 300 m` nadmořská výška.
+- **Výstup:** `sleduj nz alpha h`, `mez nz nejvýš 2.5`, `graf`, `záznam` (soubor JSON pro přístroje a pohyb ve 3D).
+
+```mcad
+let ukázka; výška 11 km; rychlost M 0.8
+let ukázka; výška 3 km; rychlost 150 m/s; náklon 25°; čas 60 s; graf
+let ukázka; poryv svislý 10 m/s délka 100 m v 2 s; čas 20 s; mez nz nejvýš 2.5
+let ukázka; vzlet; klapky 15°; dráha 2500 m; graf; záznam
+let hmotnost 1200 kg těžiště 2.1 0 0 m; setrvačnost 1400 4000 4800; křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m; součinitele CL0 0.3 CLa 5.5 CD0 0.025 CDk 0.05 Cma -0.9 Cmq -12 Cmde -1.2 CYb -0.5 Clb -0.08 Clp -0.45 Cnb 0.07 Cnr -0.12; motor 3 kN v 0.3 0 0 m vrtule 120 kW; rychlost 55 m/s; výška 1000 m
+```
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí `flight.fail`, výhrada `flight.warn`; strojově `alpha`, `elevator`,
+  `throttle`, `mode.short.period`, `mode.phugoid.zeta`, `mode.dutch.half` (`double` = narůstá), `liftoff.s`, `screen.s`, `touch.sink`, `stop.s`, `reliable`.
+- `.tol` je odhad nejistoty ze součinitelů. V odtržení proudu, za poslední sadou součinitelů a nad Mach 0,85 je `reliable=no`.
+- Nepočítá: pružný drak, přízemní účinek, námrazu, pilota ani autopilota; po výpadku motoru se letadlo bez zásahu překlopí.
+
 ## Potrubí a hydraulika (`potrubí …`, `hydraulika válec …`)
 
 **`potrubí <kapalina> <průtok> <úseky> [volby]`** (EN `pipe`, DE `rohrleitung`; v aplikaci Nástroje › Analýza › Potrubí a hydraulika)

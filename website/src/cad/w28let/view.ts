@@ -1,0 +1,24 @@
+/** Vlna 28, LT28-09 – výsledek letu připravený k zobrazení v okně: jen texty, tabulky a obrázek, aby prošel z pracovního vlákna. */
+import { tr, type CadLang } from "../i18n";
+import { watched } from "../w28hlaseni/quiet";
+import type { PneuView } from "../w28pneu/view";
+import { runApart } from "../w28tunel/request";
+import type { FlightCmd } from "./parse";
+import { runFlight } from "./run";
+import { eventRows, flightFacts, flightLimits, MODE_HEAD, modeRows, TRACE_HEAD, traceRows, trimRows } from "./text";
+
+export type FlightReq = { cmd: FlightCmd; lang: CadLang; width: number };
+export function viewFlight(cmd: FlightCmd, width: number): PneuView {
+  const d = runFlight(cmd, { ms: 30_000 });
+  const more: NonNullable<PneuView["more"]> = [];
+  const add = (title: string, head: string[], rows: string[][]) => rows.length && more.push({ title, head, rows });
+  add(tr("Vlastní pohyby letadla"), MODE_HEAD(), modeRows(d.r));
+  const events = eventRows(d.r);
+  const trims = trimRows(d.r);
+  if (events.length && trims.length) add(tr("Události"), [], events);
+  add(tr("Průběh v čase"), TRACE_HEAD(), traceRows(d.r));
+  return { verdict: d.verdict, head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 150 }) };
+}
+/** výpočet v pracovním vlákně, ať psaní do okna neváží na výpočtu */
+export const askFlight = (q: FlightReq, signal: AbortSignal): Promise<PneuView> =>
+  runApart(q, "flight", () => watched(new Worker(new URL("./flight.worker.ts", import.meta.url), { type: "module" }), "flight"), async () => viewFlight(q.cmd, q.width), { signal });

@@ -10,7 +10,7 @@ import { AT, Body, NEUTRAL, quat, type Env, type Inputs } from "./body";
 import { gains } from "./hold";
 import { checkPlane, FlightError, loadAt, RAD, type Plane } from "./plane";
 import { flightModel, OUT, engineKey } from "./plant";
-import { solveDense, trim, trueSpeed, type Trim, type Want } from "./trim";
+import { solveDense, trim, type Trim, type Want } from "./trim";
 
 export type Channel = "e" | "a" | "r" | "f" | "s" | "thr" | "brk" | "gear";
 /** průběh povelu: body čas s → hodnota; `rel` = přičítá se k vyvážené poloze. Stejný čas dvakrát = skok */
@@ -87,6 +87,17 @@ export function parked(p: Plane, env: Env, psi: number, u: Inputs, burned = 0): 
 /** jednoduché servo kormidla: časová konstanta s; skutečnou hydrauliku dodá LT28-10 */
 const SERVO = 0.05;
 const ALL: readonly Channel[] = ["e", "a", "r", "f", "s", "thr", "brk", "gear"];
+/** absolutní povely jednoho kanálu za sebou: pozdější nahradí dřívější, NaN = co platilo předtím */
+function absolute(moves: readonly Move[], base: number): [number, number][] {
+  let out: [number, number][] = [[0, base]];
+  for (const m of [...moves].sort((a, b) => a.pts[0][0] - b.pts[0][0])) {
+    const t0 = m.pts[0][0];
+    out = out.filter((q) => q[0] < t0 || (q[0] === 0 && t0 === 0 && q === out[0] && Number.isNaN(m.pts[0][1])));
+    const now = out.length ? out[out.length - 1][1] : base;
+    out.push(...m.pts.map(([t, v]): [number, number] => [t, Number.isNaN(v) ? now : v]));
+  }
+  return out;
+}
 /** prvky řízení: základ + povely v čase, pak rozsah a rychlost přestavení */
 function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>): El[] {
   const els: El[] = [];
@@ -94,14 +105,11 @@ function controls(j: Job, base: Inputs, extra: Partial<Record<Channel, string>>)
     const mine = j.moves.filter((m) => m.ch === ch);
     const terms: { s: string | number; m: 1 }[] = [];
     const abs = mine.filter((m) => !m.rel);
-    if (!abs.length && base[ch]) terms.push({ s: base[ch], m: 1 });
-    mine.forEach((m, i) => {
+    if (abs.length) els.push({ name: `${ch}_x`, k: "series", pts: absolute(abs, base[ch]), dim: "" }), terms.push({ s: `${ch}_x`, m: 1 });
+    else if (base[ch]) terms.push({ s: base[ch], m: 1 });
+    mine.filter((m) => m.rel).forEach((m, i) => {
       const name = `${ch}_${i}`;
-      // před prvním bodem platí základ; absolutní povel tedy začíná z něj
-      const first = m.pts[0];
-      const from = m.rel ? 0 : base[ch];
-      const pts = first[0] > 0 ? [[0, from], [first[0], from], ...m.pts] : m.pts;
-      els.push({ name, k: "series", pts: pts as [number, number][], dim: "" });
+      els.push({ name, k: "series", pts: (m.pts[0][0] > 0 ? [[0, 0], [m.pts[0][0], 0], ...m.pts] : [...m.pts]) as [number, number][], dim: "" });
       terms.push({ s: name, m: 1 });
     });
     if (extra[ch]) terms.push({ s: extra[ch]!, m: 1 });
@@ -280,5 +288,4 @@ export function fly(j: Job, o: { ms?: number } = {}): Flight {
   }
   return { sim: b, events: fine.events, balance: b.balance(), error, end: fine.end, start: fine.start };
 }
-export const trueAt = trueSpeed;
 export const keys = (p: Plane): string[] => [...OUT.map((o) => o.key), ...p.engines.map((_, i) => engineKey(i))];

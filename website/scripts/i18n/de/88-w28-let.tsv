@@ -1,0 +1,273 @@
+Vyvážený let ve výšce 11 km	Getrimmter Flug in 11 km Höhe
+Odezva na výškovku	Antwort auf das Höhenruder
+Zatáčka s náklonem 25°	Kurve mit 25° Querneigung
+Svislý poryv	Vertikale Böe
+Výpadek motoru	Triebwerksausfall
+Vzlet z dráhy	Start von der Piste
+Přistání	Landung
+Vlastní malé letadlo	Eigenes Kleinflugzeug
+výškovka	Höhenruder
+křidélka	Querruder
+směrovka	Seitenruder
+plyn	Schubhebel
+klapky	Klappen
+rušiče	Störklappen
+letadlo nemá podvozek, na kterém by stálo	das Flugzeug hat kein Fahrwerk, auf dem es steht
+přidej nohy, třeba: noha v 29.3 5 -5.9 m zdvih 0.5 m brzda souměrně	Beine ergänzen, z. B.: bein bei 29.3 5 -5.9 m hub 0.5 m bremse symmetrisch
+letadlo na podvozku nestojí v rovnováze	das Flugzeug steht nicht im Gleichgewicht auf dem Fahrwerk
+těžiště musí ležet mezi příďovou a hlavní nohou	der Schwerpunkt muss zwischen Bug- und Hauptbein liegen
+vzlet a přistání se počítají nad rovnou zemí	Start und Landung werden über ebener Erde berechnet
+kulatou zemi vynech	runde Erde weglassen
+letadlo nemá vztlak: zkontroluj CL0, CLa a rozsah úhlu náběhu	das Flugzeug hat keinen Auftrieb: CL0, CLa und Anstellwinkelbereich prüfen
+let ukázka; výška 11 km; rychlost M 0.8; výškovka skok -1° v 1 s po 2 s; čas 60 s; graf – nebo: let ukázka; vzlet; klapky 15°; graf	flug beispiel; höhe 11 km; geschwindigkeit M 0.8; höhenruder sprung -1° bei 1 s für 2 s; zeit 60 s; diagramm – oder: flug beispiel; start; klappen 15°; diagramm
+část „{0}“: {1}	Teil „{0}“: {1}
+čekám číslo, je tu „{0}“	Zahl erwartet, gefunden „{0}“
+jednotku „{0}“ neznám	unbekannte Einheit „{0}“
+jednotka „{0}“ sem nepatří	die Einheit „{0}“ gehört nicht hierher
+hodnota {0} je mimo rozumný rozsah	der Wert {0} liegt außerhalb eines sinnvollen Bereichs
+poloha je v metrech: dozadu od přídě, doprava, nahoru	die Lage ist in Metern: nach hinten ab Bug, nach rechts, nach oben
+slovu „{0}“ tady nerozumím	das Wort „{0}“ wird hier nicht verstanden
+vlastní letadlo	eigenes Flugzeug
+neznám „{0}“	„{0}“ ist unbekannt
+neznám slovo „{0}“	unbekanntes Wort „{0}“
+chybí název	der Name fehlt
+momenty setrvačnosti zůstaly z ukázky, změnila se jen hmotnost bez paliva	Trägheitsmomente stammen weiter aus dem Beispiel, geändert wurde nur die Masse ohne Kraftstoff
+chybí poloha nádrže	die Lage des Tanks fehlt
+napiš třeba: palivo 100 kg v 2.2 1.5 0 m souměrně	schreiben Sie z. B.: kraftstoff 100 kg bei 2.2 1.5 0 m symmetrisch
+do nádrží se vejde {0} t	in die Tanks passen {0} t
+součinitele ukázky se mění jen v těch, které jsou napsané	es ändern sich nur die angegebenen Beiwerte, der Rest bleibt aus dem Beispiel
+součinitel „{0}“ neznám	unbekannter Beiwert „{0}“
+známé jsou: {0}	bekannt sind: {0}
+čekám tah motoru	Schub des Triebwerks erwartet
+napiš třeba: motor 120 kN v 20.3 9.6 -3.3 m souměrně	schreiben Sie z. B.: triebwerk 120 kN bei 20.3 9.6 -3.3 m symmetrisch
+motor bez polohy táhne těžištěm	ein Triebwerk ohne Lage zieht durch den Schwerpunkt
+chybí poloha kola	die Lage des Rades fehlt
+napiš třeba: noha v 29.3 5 -5.9 m zdvih 0.5 m brzda souměrně	schreiben Sie z. B.: bein bei 29.3 5 -5.9 m hub 0.5 m bremse symmetrisch
+meze jsou obráceně	die Grenzen sind vertauscht
+meze má jen kormidlo	nur ein Ruder hat Grenzen
+napiš dole nebo zasunutý	schreiben Sie ausgefahren oder eingefahren
+body jsou dvojice čas a hodnota, čas roste	Punkte sind Paare aus Zeit und Wert, die Zeit steigt
+napiš třeba: {0} body 0 0 1 5 3 5 4 0	schreiben Sie z. B.: {0} punkte 0 0 1 5 3 5 4 0
+výchylka potřebuje čas; ve vyváženém letu ji najde program	ein Ausschlag braucht eine Zeit; im getrimmten Flug findet ihn das Programm
+napiš třeba: {0} skok 1° v 1 s po 2 s	schreiben Sie z. B.: {0} sprung 1° bei 1 s für 2 s
+chybí směr větru	die Windrichtung fehlt
+napiš třeba: vítr 10 m/s od 270	schreiben Sie z. B.: wind 10 m/s von 270
+napiš: země kulatá šířka 50	schreiben Sie: erde rund breite 50
+veličinu „{0}“ neznám	unbekannte Größe „{0}“
+napiš třeba: mez nz nejvýš 2.5	schreiben Sie z. B.: grenze nz höchstens 2.5
+chybí hmotnost a těžiště letadla	Masse und Schwerpunkt des Flugzeugs fehlen
+napiš třeba: hmotnost 1200 kg těžiště 2.1 0 0 m	schreiben Sie z. B.: masse 1200 kg schwerpunkt 2.1 0 0 m
+chybí momenty setrvačnosti	die Trägheitsmomente fehlen
+napiš třeba: setrvačnost 1400 4000 4800 – klonění, klopení, zatáčení v kg·m²	schreiben Sie z. B.: trägheit 1400 4000 4800 – Rollen, Nicken, Gieren in kg·m²
+chybí křídlo	der Flügel fehlt
+napiš třeba: křídlo 17 m² rozpětí 10.2 m tětiva 1.7 m	schreiben Sie z. B.: flügel 17 m² spannweite 10.2 m tiefe 1.7 m
+chybí součinitele letadla	die Beiwerte des Flugzeugs fehlen
+napiš třeba: součinitele CL0 0.3 CLa 5.5 CD0 0.02 CDk 0.045 Cma -1.2	schreiben Sie z. B.: beiwerte CL0 0.3 CLa 5.5 CD0 0.02 CDk 0.045 Cma -1.2
+součinitele momentů platí k těžišti prázdného letadla	Momentenbeiwerte beziehen sich auf den Schwerpunkt des leeren Flugzeugs
+motor {0} letadlo nemá	das Flugzeug hat kein Triebwerk {0}
+chybí rychlost letu	die Fluggeschwindigkeit fehlt
+napiš třeba: rychlost 60 m/s	schreiben Sie z. B.: geschwindigkeit 60 m/s
+rychlost přiblížení {0} m/s je 1,3násobek nejmenší rychlosti	die Anfluggeschwindigkeit {0} m/s ist das 1,3-Fache der kleinsten Geschwindigkeit
+plyn i sklon dráhy najednou zadat nejde, jedno plyne z druhého	Schub und Bahnneigung lassen sich nicht zugleich vorgeben, eines folgt aus dem anderen
+výška {0} m	Höhe {0} m
+délka dráhy patří ke vzletu nebo přistání	die Pistenlänge gehört zu Start oder Landung
+odlepení	Abheben
+dosednutí	Aufsetzen
+náraz do země	Aufprall
+rychlost vůči vzduchu	Geschwindigkeit gegenüber der Luft
+tah	Schub
+odpor letadla	Widerstand des Flugzeugs
+tah při plném plynu	Schub bei Vollgas
+zadaný let	vorgegebener Flug
+let	Flug
+hmotnost musí být větší než nula	die Masse muss größer als null sein
+plocha, rozpětí a tětiva křídla musí být větší než nula	Flügelfläche, Spannweite und Tiefe müssen größer als null sein
+momenty setrvačnosti nedávají skutečné těleso	die Trägheitsmomente ergeben keinen realen Körper
+zkontroluj Ixx, Iyy, Izz a deviační momenty	Ixx, Iyy, Izz und die Deviationsmomente prüfen
+momenty setrvačnosti nedávají skutečné těleso: součet dvou musí být větší než třetí	die Trägheitsmomente ergeben keinen realen Körper: die Summe zweier muss größer als das dritte sein
+sady součinitelů musí jít podle Machova čísla vzestupně a neopakovat se	Beiwertsätze müssen nach Machzahl aufsteigen und dürfen sich nicht wiederholen
+rozsah úhlu náběhu je obráceně	der Anstellwinkelbereich ist vertauscht
+nadzvukový let program nepočítá	Überschallflug wird nicht berechnet
+krátkoperiodický kmit	Anstellwinkelschwingung
+fugoid (pomalá houpačka)	Phygoide (langsames Auf und Ab)
+návrat do výšky	Rückkehr zur Höhe
+holandský krok	Taumelschwingung (Dutch Roll)
+klonění	Rollen
+spirála	Spirale
+podélný pohyb	Längsbewegung
+stranový pohyb	Seitenbewegung
+smíšený pohyb	gemischte Bewegung
+záznam letu vzniká jen z běhu v čase – dopiš třeba: čas 60 s	die Flugaufzeichnung entsteht nur aus einem Zeitverlauf – ergänzen Sie z. B.: zeit 60 s
+letadlo je vyvážené: náběh {0}°, výškovka {1}°, plyn {2} %	das Flugzeug ist getrimmt: Anstellwinkel {0}°, Höhenruder {1}°, Schub {2} %
+{0} pomalu narůstá, dvojnásobek za {1} – pilot ji stačí rovnat	{0} wächst langsam, Verdopplung in {1} – der Pilot kann das ausgleichen
+letadlo není stabilní: {0} narůstá, dvojnásobek za {1}	das Flugzeug ist nicht stabil: {0} wächst, Verdopplung in {1}
+všechny vlastní pohyby se tlumí	alle Eigenbewegungen klingen ab
+letadlo narazilo do země v čase {0}	das Flugzeug ist bei {0} auf dem Boden aufgeschlagen
+letadlo se dotklo země v čase {0}	das Flugzeug berührte bei {0} den Boden
+palivo došlo v čase {0}, motory zhasly	der Kraftstoff war bei {0} leer, die Triebwerke gingen aus
+násobek {0} g je mimo obvyklých −1 až 2,5 g dopravních letadel, pevnost draku se tu nepočítá	das Lastvielfache {0} g liegt außerhalb der üblichen −1 bis 2,5 g von Verkehrsflugzeugen, die Festigkeit wird hier nicht berechnet
+bez zásahu pilota letadlo nezůstalo v klidu: na konci náklon {0}°, podélný sklon {1}°	ohne Pilot blieb das Flugzeug nicht ruhig: am Ende Querneigung {0}°, Längsneigung {1}°
+letadlo se do {0} neodlepilo	das Flugzeug hob innerhalb von {0} nicht ab
+letadlo se odlepilo, ale do {0} nevystoupalo do 15 m	das Flugzeug hob ab, erreichte aber innerhalb von {0} keine 15 m
+vzlet: odlepení po {0} m, výška 15 m po {1} m	Start: Abheben nach {0} m, 15 m Höhe nach {1} m
+dráha {0} m nestačí, je potřeba {1} m	die Piste von {0} m reicht nicht, nötig sind {1} m
+letadlo do {0} nedosedlo	das Flugzeug setzte innerhalb von {0} nicht auf
+dosednutí klesáním {0} m/s	Aufsetzen mit {0} m/s Sinkrate
+tvrdé dosednutí klesáním {0} m/s, obvyklá mez je 3,05 m/s	hartes Aufsetzen mit {0} m/s Sinkrate, die übliche Grenze ist 3,05 m/s
+letadlo do {0} nezastavilo	das Flugzeug hielt innerhalb von {0} nicht an
+přistání: z 15 m do zastavení {0} m	Landung: {0} m aus 15 m Höhe bis zum Stillstand
+noha podvozku došla na doraz: stlačení {0} mm, zdvih {1} mm	ein Fahrwerksbein schlug an: Einfederung {0} mm, Hub {1} mm
+úhel náběhu byl o {0}° za mezí součinitelů (odtržení proudu)	der Anstellwinkel lag {0}° über der Grenze der Beiwerte (Strömungsabriss)
+vybočení {0}° je za mezí součinitelů {1}°	der Schiebewinkel {0}° liegt über der Grenze der Beiwerte {1}°
+hrubý a přesný výpočet se liší o {0} %	grobe und feine Rechnung weichen um {0} % ab
+energie nesedí o {0} %	die Energiebilanz weicht um {0} % ab
+Mach {0} je v okolozvukové oblasti, kde se součinitele prudce mění	Mach {0} liegt im transsonischen Bereich, wo sich die Beiwerte stark ändern
+Mach {0} je za poslední sadou součinitelů (Mach {1})	Mach {0} liegt über dem letzten Beiwertsatz (Mach {1})
+nad 32 km tabulka atmosféry není ověřená	über 32 km ist die Atmosphärentabelle nicht geprüft
+{0}: {1}, nejvýš smí být {2}	{0}: {1}, höchstens {2} erlaubt
+{0}: {1}, nejméně smí být {2}	{0}: {1}, mindestens {2} erforderlich
+{0}: v mezích	{0}: innerhalb der Grenzen
+tah motoru {0}	Schub Triebwerk {0}
+výška letu	Flughöhe
+výška nad zemí	Höhe über Grund
+údaj rychloměru (CAS)	kalibrierte Geschwindigkeit (CAS)
+Machovo číslo	Machzahl
+rychlost nad zemí	Geschwindigkeit über Grund
+svislá rychlost	Vertikalgeschwindigkeit
+úhel náběhu	Anstellwinkel
+vybočení	Schiebewinkel
+náklon	Querneigung
+podélný sklon	Längsneigung
+kurz	Steuerkurs
+sklon dráhy	Bahnneigung
+směr dráhy	Bahnrichtung
+rychlost klonění	Rollrate
+rychlost klopení	Nickrate
+rychlost zatáčení	Gierrate
+násobek vpřed	Lastvielfaches längs
+násobek do strany	Lastvielfaches quer
+násobek svisle	Lastvielfaches
+tah motorů	Schub der Triebwerke
+palivo	Kraftstoff
+spotřeba paliva	Kraftstoffverbrauch
+stlačení podvozku	Einfederung des Fahrwerks
+ujeto na sever	Weg nach Norden
+ujeto na východ	Weg nach Osten
+zeměpisná šířka	geografische Breite
+zeměpisná délka	geografische Länge
+brzdy	Bremsen
+ukázkové dopravní letadlo	Beispiel-Verkehrsflugzeug
+Výška, rychlost	Höhe, Geschwindigkeit
+Hmotnost, těžiště	Masse, Schwerpunkt
+od přídě	ab Bug
+Úhel náběhu křídla	Anstellwinkel
+Výškovka	Höhenruder
+Zatáčka	Kurve
+náklon {0}, {1}°/s, poloměr {2} km	Querneigung {0}, {1}°/s, Radius {2} km
+Křidélka, směrovka	Querruder, Seitenruder
+Sklon dráhy	Bahnneigung
+Tah, plyn	Schub, Schubhebel
+Vztlak ku odporu	Auftrieb zu Widerstand
+Spotřeba paliva	Kraftstoffverbrauch
+Vlastní pohyb	Eigenbewegung
+Perioda	Periode
+Poměrný útlum	Dämpfungsgrad
+Na polovinu / dvojnásobek	Auf Hälfte / Doppeltes
+stálé	konstant
+polovina za {0}	Hälfte in {0}
+dvojnásobek za {0}	Verdopplung in {0}
+Na začátku	Am Anfang
+zvednutí přídě	Rotieren
+výška 15 m	15 m Höhe
+zastavení	Stillstand
+palivo došlo	Kraftstoff leer
+Přesnost výpočtu: hrubý a přesný běh se liší o {0} %, energie nesedí o {1} %	Rechengenauigkeit: grober und feiner Lauf weichen um {0} % ab, die Energiebilanz um {1} %
+Rozptyl ± je z nejistoty součinitelů, kterou dodal jejich výpočet	Die Streuung ± folgt aus der Unsicherheit der Beiwerte, die deren Berechnung liefert
+Rozptyl ± je odhad: sklony a kormidla ±5 až 15 %, tlumení ±25 %	Die Streuung ± ist eine Schätzung: Anstiege und Ruder ±5 bis 15 %, Dämpfung ±25 %
+Vývojová a výuková simulace, není podkladem k provozu ani schválení letadla. Letadlo je tuhé, součinitele jsou zadané; odtržení proudu, přízemní účinek a okolozvuková oblast se nepočítají. Ověřeno proti učebnicovým příkladům a veřejným zkušebním případům.	Entwicklungs- und Lehrsimulation, keine Grundlage für Betrieb oder Zulassung eines Flugzeugs. Das Flugzeug ist starr, die Beiwerte sind vorgegeben; Strömungsabriss, Bodeneffekt und transsonischer Bereich werden nicht berechnet. Geprüft an Lehrbuchbeispielen und öffentlichen Prüffällen.
+na začátku {0}, na konci {1}, nejméně {2}, nejvíc {3}	Anfang {0}, Ende {1}, kleinster Wert {2}, größter Wert {3}
+Let	Flug
+rychlost musí být větší než nula	die Geschwindigkeit muss größer als null sein
+zadej rychlost pod Mach 1	Geschwindigkeit unter Mach 1 eingeben
+zatáčka a let s vysazeným motorem potřebují účinnost křidélek a směrovky	Kurve und Flug mit ausgefallenem Triebwerk brauchen die Wirksamkeit von Quer- und Seitenruder
+doplň součinitele Clda a Cndr	Beiwerte Clda und Cndr ergänzen
+letadlo nejde vyvážit: některé kormidlo nemá účinek	das Flugzeug lässt sich nicht trimmen: ein Ruder hat keine Wirkung
+zkontroluj součinitele CLa, Cmde a tah motorů	Beiwerte CLa, Cmde und Schub prüfen
+letadlo při této rychlosti a výšce nejde vyvážit	das Flugzeug lässt sich bei dieser Geschwindigkeit und Höhe nicht trimmen
+zkus větší rychlost, menší výšku nebo klapky	höhere Geschwindigkeit, geringere Höhe oder Klappen versuchen
+tah motorů nestačí: je potřeba {0} % plného tahu	der Schub reicht nicht: nötig sind {0} % des vollen Schubs
+letadlo by v tomto klesání zrychlovalo i s motory na volnoběh	in diesem Sinkflug würde das Flugzeug auch im Leerlauf beschleunigen
+{0} by musela mít výchylku {1}° a má rozsah {2} až {3}°	{0}: nötig ist ein Ausschlag von {1}°, der Bereich ist {2} bis {3}°
+posuň těžiště, změň rychlost nebo zvětši rozsah	Schwerpunkt verschieben, Geschwindigkeit ändern oder Bereich vergrößern
+s plynem {0} % je ustálený sklon dráhy {1}°	bei {0} % Schub beträgt die stationäre Bahnneigung {1}°
+zkus jinou rychlost nebo výšku	andere Geschwindigkeit oder Höhe versuchen
+Události	Ereignisse
+Vlastní pohyby letadla	Eigenbewegungen des Flugzeugs
+Let letadla	Flugzeug im Flug
+vyberte let, hodnoty pak upravíte…	Flug wählen, Werte danach ändern…
+Ukázkové letadlo	Beispielflugzeug
+Vlastní letadlo	Eigenes Flugzeug
+Polohy: dozadu od přídě, doprava, nahoru. Víc motorů, nádrží a noh oddělte středníkem; souměrně = dvojice vlevo a vpravo.	Lagen: nach hinten ab Bug, nach rechts, nach oben. Mehrere Triebwerke, Tanks und Beine mit Strichpunkt trennen; symmetrisch = je eines links und rechts.
+Hmotnost bez paliva	Masse ohne Kraftstoff
+Těžiště X Y Z	Schwerpunkt X Y Z
+Setrvačnost Ixx Iyy Izz	Trägheit Ixx Iyy Izz
+Křídlo: plocha, rozpětí, tětiva	Flügel: Fläche, Spannweite, Tiefe
+Součinitele	Beiwerte
+na radián	je Radiant
+Motory: tah, poloha, druh	Triebwerke: Schub, Lage, Art
+Palivo, rozsah kormidel, podvozek	Kraftstoff, Ruderbereiche, Fahrwerk
+Nádrže	Tanks
+Rozsah kormidel	Ruderbereiche
+Nohy podvozku	Fahrwerksbeine
+Let ve výšce	Im Flug
+Vzlet	Start
+Výška letu	Flughöhe
+m/s, M 0.8 nebo cas 250 kt	m/s, M 0.8 oder cas 250 kt
+prázdné = podle hmotnosti	leer = nach Masse
+Náklon	Querneigung
+Délka dráhy k dispozici	Verfügbare Pistenlänge
+Klapky	Klappen
+Palivo na začátku	Kraftstoff am Anfang
+t, prázdné = plné	t, leer = voll
+Doba letu	Flugdauer
+s, prázdné = jen vyvážení	s, leer = nur Trimmung
+Vítr, poryv a porucha motoru	Wind, Böe und Triebwerksausfall
+Vítr	Wind
+Odkud fouká	Weht aus
+°, 360 = sever	°, 360 = Nord
+Poryv	Böe
+bez poryvu	keine Böe
+svislý	vertikal
+boční	seitlich
+proti letu	gegen den Flug
+Síla poryvu	Stärke der Böe
+Délka náběhu poryvu	Anlauflänge der Böe
+Začátek poryvu	Beginn der Böe
+Vysadí motor číslo	Ausfallendes Triebwerk Nr.
+V čase	Zeitpunkt
+Odchylka teploty	Temperaturabweichung
+Zásahy do řízení	Steuereingaben
+Čím	Womit
+Jak	Wie
+pulz	Impuls
+tam a zpět	hin und zurück
+Odebrat zásah	Eingabe entfernen
+O kolik	Um wie viel
+Jak dlouho	Wie lange
++ zásah do řízení	+ Steuereingabe
+Mez a sledované veličiny	Grenze und beobachtete Größen
+Mez: veličina	Grenze: Größe
+Sledované veličiny	Beobachtete Größen
+Uložit i záznam letu pro přístroje a pohyb ve 3D	Auch Flugaufzeichnung für Instrumente und 3D-Bewegung speichern
+vyvážený let, vlastní kmity, odezva na kormidla a poryv, vzlet a přistání	getrimmter Flug, Eigenbewegungen, Antwort auf Ruder und Böen, Start und Landung
+Graf letu	Flugdiagramm
+Záznam letu	Flugaufzeichnung
+let_záznam	flug_aufzeichnung
+#!dynamic
+Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli.	Flug in sechs Freiheitsgraden: Trimmung, Eigenbewegungen, Antwort auf Ruder und Böen, Kraftstoff und Schwerpunkt; Beispielflugzeug oder eigenes aus Masse, Flügel und Beiwerten.
+Vzlet z dráhy nebo přistání s podvozkem a brzdami: délky, rychlosti, svislá rychlost dosednutí; záznam uloží průběh letu pro přístroje a pohyb ve 3D.	Start oder Landung mit Fahrwerk und Bremsen: Strecken, Geschwindigkeiten, Sinkrate beim Aufsetzen; Aufzeichnung speichert den Flug für Instrumente und 3D-Bewegung.
+let nevyhovuje: {0}	der Flug genügt nicht: {0}
+let – pozor: {0}	Flug – Achtung: {0}
+uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf	ändern Sie, was das Ergebnis nennt: Schwerpunkt nach vorn oder größeres Leitwerk bei Instabilität, längere Piste, mehr Klappen oder weniger Masse; das Diagramm zeigt den Verlauf
+dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační	Steuereingabe ergänzen oder Flug nach dem Ergebnis ändern; außerhalb der Beiwertgrenzen, im Strömungsabriss und im transsonischen Bereich ist das Ergebnis nur ein Richtwert
+Let letadla (let …)	Flugzeug im Flug (flug …)
