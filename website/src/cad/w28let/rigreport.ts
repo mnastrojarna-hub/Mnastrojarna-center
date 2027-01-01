@@ -103,9 +103,11 @@ export function rigKv(r: Rig, q: RigReport): [string, string | undefined][] {
 export function rigRows(r: Rig, q: RigReport): string[][] {
   const ram = r.drive === "ram";
   const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
+  // pod jednotkami N·m a tisícinou stupně je jen zaokrouhlení výpočtu
+  const z = (v: number, lim: number) => n3(Math.abs(v) < lim ? 0 : v);
   return [
     [tr("Povel ke kormidlům"), r.path.k === "signal" ? tr("signál, zpoždění {0} ms", n3(1000 * r.path.delay)) : tr("táhla, vůle {0}°", n3(r.path.play / RAD))],
-    ...q.axes.map((x) => [cap(axisName(x.x)), ram ? tr("moment {0} kN·m z {1} kN·m, zpoždění za povelem {2}°", n3(x.moment / 1000), n3(capacity(r, x.x) / 1000), n3(x.lag / RAD)) : tr("moment {0} N·m, síla na řídidle {1} N z {2} N", n3(x.moment), n3(x.force), n3(r.hand[x.x].force))]),
+    ...q.axes.map((x) => [cap(axisName(x.x)), ram ? tr("moment {0} kN·m z {1} kN·m, zpoždění za povelem {2}°", z(x.moment / 1000, 1e-3), n3(capacity(r, x.x) / 1000), z(x.lag / RAD, 1e-3)) : tr("moment {0} N·m, síla na řídidle {1} N z {2} N", z(x.moment, 0.1), z(x.force, 0.1), n3(r.hand[x.x].force))]),
     ...(ram ? q.circuits.map((c, i) => [tr("Okruh {0}", letter(i)), c.fail === undefined ? tr("{0} bar, nejméně {1} bar", n3(r.circuits[i].p / 1e5), n3(Math.max(0, c.min) / 1e5)) : tr("{0} bar, ztráta tlaku v {1}", n3(r.circuits[i].p / 1e5), sec(c.fail))]) : []),
     ...(q.damper ? [[tr("Tlumič vybočení"), tr("poměrný útlum holandského kroku {0} místo {1}", n3(q.damper.after), n3(q.damper.before))]] : []),
     ...(q.hold ? [[tr("Autopilot na konci"), [tr("výška o {0} m", n3(Math.abs(q.hold.h) < 5e-3 ? 0 : q.hold.h)), tr("rychlost o {0} m/s", n3(Math.abs(q.hold.V) < 5e-3 ? 0 : q.hold.V)), q.hold.psi === undefined ? tr("náklon o {0}°", n3(Math.abs(q.hold.bank! / RAD) < 5e-3 ? 0 : q.hold.bank! / RAD)) : tr("kurz o {0}°", n3(Math.abs(q.hold.psi / RAD) < 5e-3 ? 0 : q.hold.psi / RAD))].join(", ")]] : []),

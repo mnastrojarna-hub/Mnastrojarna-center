@@ -109,7 +109,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
           <div data-flight-rig className="rounded border border-[#dde3ea] px-2 pb-1.5">
             {fly && <Toggle label={tr("Autopilot drží výšku, kurz a rychlost")} checked={set.pilot} onChange={(pilot) => patch({ pilot })} />}
             {fly && set.pilot && (
-              <div className="grid grid-cols-3 gap-x-2">
+              <div className="grid grid-cols-3 items-end gap-x-2">
                 {input(tr("Nová výška"), set.pilotH, (pilotH) => patch({ pilotH }), "m")}
                 {input(tr("Nový kurz"), set.pilotPsi, (pilotPsi) => patch({ pilotPsi }), "°")}
                 {input(tr("Nová rychlost"), set.pilotV, (pilotV) => patch({ pilotV }), "m/s")}
@@ -141,7 +141,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
                   {pick(tr("Jak"), m.how, [["step", tr("skok")], ["pulse", tr("pulz")], ["doublet", tr("tam a zpět")]], (how) => move(m.id, { how }))}
                   <button type="button" aria-label={tr("Odebrat zásah")} className="mb-1.5 min-h-9 min-w-9 text-[15px] text-[#6b7785] hover:text-brand max-sm:min-h-[44px] max-sm:min-w-[44px]" onClick={() => patch({ moves: set.moves.filter((q) => q.id !== m.id) })}>×</button>
                 </div>
-                <div className="grid grid-cols-3 gap-x-2">
+                <div className="grid grid-cols-3 items-end gap-x-2">
                   {input(tr("O kolik"), m.v, (v) => move(m.id, { v }), inPercent(m.ch) ? "%" : "°")}
                   {input(tr("V čase"), m.at, (at) => move(m.id, { at }), "s")}
                   {input(tr("Jak dlouho"), m.for, (v) => move(m.id, { for: v }), "s")}

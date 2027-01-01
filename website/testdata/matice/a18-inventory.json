@@ -2319,7 +2319,7 @@
   "let": {
    "cat": "kontrola",
    "scenarios": [],
-   "rows": 2
+   "rows": 3
   },
   "mezipaměť": {
    "cat": "soubor",

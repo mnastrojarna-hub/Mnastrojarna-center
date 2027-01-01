@@ -16074,6 +16074,7 @@ export const EN: Record<string, string> = {
  "Řízení pohledu": "View control",
  "Řízení pohledu: Každý sám": "View control: Everyone on their own",
  "řízení potřebuje rozsah výškovky, křidélek a směrovky": "the controls need the range of elevator, aileron and rudder",
+ "Řízení, hydraulika a autopilot": "Controls, hydraulics and autopilot",
  "S = šroub M stoupání 5 mm hmota 40 kg": "S = screw M lead 5 mm mass 40 kg",
  "s heslem": "with password",
  "S heslem je odkaz bez hesla nečitelný.": "With a password the link is unreadable without it.",
