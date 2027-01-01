@@ -7592,7 +7592,7 @@ export const DE: Record<string, string> = {
  "kóta má ručně přepsaný text, mezní rozměry do něj nejdou – vraťte jí naměřenou hodnotu (text „<>“)": "der Maßtext wurde von Hand überschrieben, Grenzmaße passen nicht hinein – den gemessenen Wert wiederherstellen (Text „<>“)",
  "kóta měří bod, který model neurčuje ({0}) – hodnota nepochází z modelu (R13); kótujte mezi vrcholy, středy nebo hranami kolmými ke směru kóty": "das Maß misst einen Punkt, den das Modell nicht bestimmt ({0}) – der Wert stammt nicht aus dem Modell (R13); zwischen Eckpunkten, Mittelpunkten oder Kanten senkrecht zur Maßrichtung bemaßen",
  "kóta na kontrolním výkresu chybí": "das Maß fehlt auf der Kontrollzeichnung",
- "kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)": "Maß auf dem Schriftfeld oder einer Tabelle: výkres uspořádat, sonst kleinerer Maßstab oder größeres Blatt (výkres auto)",
+ "kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto": "Maß auf dem Schriftfeld oder einer Tabelle: výkres uspořádat oder výkres auto",
  "kóta nemá toleranci: zapiš ji (výkres kóta … tolerance …) nebo obecnou toleranci v razítku": "das Maß hat keine Toleranz: angeben (zeichnung maß … toleranz …) oder Allgemeintoleranz im Schriftfeld",
  "kóta nemá toleranci: zapiš ji (výkres tolerance aN ±0,1) nebo obecnou toleranci v razítku (výkres nepředepsané ISO 2768-mK)": "das Maß hat keine Toleranz: eintragen (zeichnung toleranz aN ±0,1) oder Allgemeintoleranz im Schriftfeld (zeichnung allgemeintoleranz ISO 2768-mK)",
  "kóta není přiřazena – předloha položka {0} kóta aN (v panelu: řádek a klik na kótu)": "kein Maß zugeordnet – vorlage eintrag {0} maß aN (im Panel: Zeile und Klick auf das Maß)",

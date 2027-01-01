@@ -23,6 +23,7 @@ export let meshArrays: typeof M.meshArrays;
 export let needSketch: typeof M.needSketch;
 export let planeOf: typeof M.planeOf;
 export let profileSketch: typeof M.profileSketch;
+export let settleFinal: typeof M.settleFinal;
 export let shapeResult: typeof M.shapeResult;
 export let sketchDrawing: typeof M.sketchDrawing;
 export let sketchPathWire: typeof M.sketchPathWire;
@@ -30,5 +31,5 @@ export let sketchWires: typeof M.sketchWires;
 export let threadProfile: typeof M.threadProfile;
 
 export function fill(m: typeof M): void {
-  ({ FONT_FAMILY, THREAD_HINT, applyMode, axisPlane, buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, combine, compoundOf, deepCopy, faceInfo, lastStep, meshArrays, needSketch, planeOf, profileSketch, shapeResult, sketchDrawing, sketchPathWire, sketchWires, threadProfile } = m);
+  ({ FONT_FAMILY, THREAD_HINT, applyMode, axisPlane, buildDoc, buildShape, cachedSteps, carryBuildCache, clearBuildCache, combine, compoundOf, deepCopy, faceInfo, lastStep, meshArrays, needSketch, planeOf, profileSketch, settleFinal, shapeResult, sketchDrawing, sketchPathWire, sketchWires, threadProfile } = m);
 }

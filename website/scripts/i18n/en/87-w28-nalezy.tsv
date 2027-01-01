@@ -1,7 +1,7 @@
 {0} těles, zběžně platná	{0} bodies, valid (quick check)
 těleso zběžně platné	body valid (quick check)
 kóta × razítko nebo tabulka	dimension × title block or table
-kóta na razítku nebo tabulce: výkres uspořádat, jinak menší měřítko nebo větší formát (výkres auto)	dimension on the title block or a table: výkres uspořádat, otherwise a smaller scale or a larger sheet (výkres auto)
+kóta na razítku nebo tabulce: výkres uspořádat nebo výkres auto	dimension on the title block or a table: výkres uspořádat or výkres auto
 Našla ji přesná kontrola: vadných ploch {0} z {1}{2}. Rychlá kontrola těleso pustila.	Found by the exact check: {0} of {1} faces are faulty{2}. The quick check let the body through.
 Plochu nelze zesílit na {0} mm: má ostrou hranu a odsazené stěny se na ní nepotkají (mezera {1} mm) – těleso by mělo špatný tvar.	The surface cannot be thickened to {0} mm: it has a sharp edge where the offset walls do not meet (gap {1} mm) – the body would have a wrong shape.
 Plochu nelze zesílit na {0} mm: na straně tloušťky je ohnutá na poloměr {1} mm a stěna by protnula sama sebe.	The surface cannot be thickened to {0} mm: on the thickness side it bends to a radius of {1} mm and the wall would intersect itself.
