@@ -1,0 +1,78 @@
+„{0}“ patří za vstup (vstup 1 průtok 20 l/min)	"{0}" belongs after an inlet (inlet 1 flow 20 l/min)
+„{0}“ patří za výstup (výstup 2 tlak 2 bar); tlak na vstupu výpočet dopočítá	"{0}" belongs after an outlet (outlet 2 pressure 2 bar); the inlet pressure is calculated
+„{0}“ sedí na víc otvorů ({1}) – použijte číslo otvoru	"{0}" matches several openings ({1}) – use the opening number
+část kanálu je užší než oko sítě – zvolte jemnější síť (jemně)	part of the channel is narrower than a grid cell – choose a finer grid (fine)
+díl je prázdný	the part is empty
+Díl má jediný otvor – tekutina potřebuje vstup i výstup.	The part has a single opening – the fluid needs an inlet and an outlet.
+díl nemá druhý otvor, kterým by tekutina odtékala	the part has no second opening for the fluid to leave
+Díl nemá otvor v rovné ploše, kterým by tekutina mohla téct.	The part has no opening in a flat face through which fluid could flow.
+díl nemá otvor, kterým by tekutina mohla téct – otvor musí ústit do rovinné plochy	the part has no opening through which fluid could flow – the opening must end in a flat face
+Dovolená ztráta (0 = nezadáno)	Allowed loss (0 = not set)
+Hledám otvory…	Looking for openings…
+chybí tekutina – voda, olej, nebo vzduch	fluid missing – water, oil or air
+chybí vstup s průtokem (vstup 1 průtok 20 l/min); čísla otvorů vypíše proudění otvory	inlet with a flow rate missing (inlet 1 flow 20 l/min); flow openings lists the opening numbers
+chybí výstup – vyberte z otvorů {0} (výstup {1})	outlet missing – choose from openings {0} (outlet {1})
+jedním z výstupů tekutina přitéká dovnitř	fluid flows in through one of the outlets
+kanál je na svou délku příliš úzký – síť by se nevešla do paměti; počítejte kratší kus, nebo použijte příkaz potrubí	the channel is too narrow for its length – the grid would not fit in memory; calculate a shorter piece or use the pipe command
+kapalina nebo vzduch v kanálech dílu: tlaková ztráta, rozdělení průtoku, rychlost, proudnice	liquid or air in the channels of the part: pressure loss, flow split, velocity, streamlines
+Kolmo na X	Normal to X
+Krátký kanál: rychlý desítky sekund, běžný asi minutu. Dlouhý nebo členitý trvá déle, nejvýš {0} min. Počítá se vedle, s modelem můžete dál pracovat.	Short channel: quick tens of seconds, normal about a minute. A long or complex one takes longer, at most {0} min. It runs alongside, you can keep working with the model.
+Meze výpočtu: ustálené proudění nestlačitelné tekutiny, hladké pevné stěny, na vstup navazuje rovná trubka stejného průřezu. Drsnost, tlakové rázy, změna teploty a plyn rozpuštěný v kapalině se nepočítají. Pro návrh; nenahrazuje měření.	Limits of the calculation: steady flow of an incompressible fluid, smooth rigid walls, a straight tube of the same cross-section leads to the inlet. Roughness, pressure surges, temperature change and gas dissolved in the liquid are not calculated. For design; does not replace a measurement.
+mezi hrubší a jemnější sítí se ztráta ještě znatelně mění – zvolte jemnější síť (jemně)	the loss still changes noticeably between the coarser and the finer grid – choose a finer grid (fine)
+Nejnižší přetlak	Lowest gauge pressure
+nejrychleji teče v bodě {0}, nejnižší tlak je v bodě {1}	the flow is fastest at point {0}, the pressure is lowest at point {1}
+Objem tekutiny	Fluid volume
+Olej	Oil
+orientační tlaková ztráta {0} je {1} dovolenými {2}, ale spolehnout se na ni nedá	the indicative pressure loss {0} is {1} the allowed {2}, but it cannot be relied on
+otevřený dokument je 2D výkres, počítá se model dílu	the open document is a 2D drawing, the calculation needs a part model
+otvor {0} díl nemá; otvory: {1} (vypíše je proudění otvory)	the part has no opening {0}; openings: {1} (listed by flow openings)
+otvor {0} je zadaný dvakrát	opening {0} is given twice
+otvor {0} není s ostatními propojený, tekutina se k němu nedostane	opening {0} is not connected to the others, the fluid cannot reach it
+Otvory dílu	Openings of the part
+Otvory dílu ({0}):	Openings of the part ({0}):
+Otvory dílu se nepodařilo najít.	The openings of the part could not be found.
+počítá se v jednom dílu – otevřete díl s kanálem	one part is calculated at a time – open the part with the channel
+proudění	flow
+proudění je příliš pomalé nebo husté (Reynoldsovo číslo pod 0,01) – zkontrolujte průtok a viskozitu	the flow is too slow or too viscous (Reynolds number below 0.01) – check the flow rate and viscosity
+proudění otvory | proudění voda|olej 46|vzduch [20 °C] vstup 1 průtok 20 l/min [vstup …] výstup 2 [tlak 2 bar] [výstup …] [dovoleno 0,5 bar] [rychle|běžně|jemně] [obrázek]; otvor = číslo ze seznamu, plocha F5 nebo hrana E7	flow openings | flow water|oil 46|air [20 °C] inlet 1 flow 20 l/min [inlet …] outlet 2 [pressure 2 bar] [outlet …] [allowed 0.5 bar] [quick|normal|fine] [picture]; opening = number from the list, face F5 or edge E7
+proudění uvnitř dílu (kanály, rozvaděč, blok): tlaková ztráta, tlak na vstupu, rozdělení průtoku mezi výstupy, nejvyšší rychlost, nejnižší tlak a nejistota ze dvou sítí; otvor = číslo ze seznamu, plocha F nebo hrana E, ostatní otvory se zazátkují; při turbulentním proudění je výsledek orientační a příkaz to řekne	flow inside a part (channels, manifold, block): pressure loss, inlet pressure, flow split between outlets, highest velocity, lowest pressure and the uncertainty from two grids; opening = number from the list, face F or edge E, other openings are plugged; for turbulent flow the result is indicative and the command says so
+Proudění v dílu	Flow in the part
+Proudění v dílu „{0}“: {1} {2} °C	Flow in the part "{0}": {1} {2} °C
+proudění: díl nemá otvor v rovinné ploše, kterým by tekutina mohla téct	flow: the part has no opening in a flat face through which fluid could flow
+přetlak	gauge pressure
+Přetlak na výstupu	Gauge pressure at the outlet
+Reynoldsovo číslo {0} je nad {1}, proudění je přechodové nebo turbulentní: vrstvu u stěny a drsnost síť nezachytí, ztráta může být i o desítky procent jinde	Reynolds number {0} is above {1}, the flow is transitional or turbulent: the grid does not capture the wall layer and roughness, the loss may differ by tens of percent
+rozdělení průtoku: {0}	flow split: {0}
+seznam otvorů dílu, kterými může téct tekutina: číslo, plocha F, hrana E, průměr a poloha – pro příkaz proudění	list of the openings of the part through which fluid can flow: number, face F, edge E, diameter and position – for the flow command
+Spočítat proudění	Calculate flow
+tekutina z kanálu utíká ven otvorem, který neústí do rovinné plochy (do válce, drážky nebo přes hranu) – takový otvor zavřete, nebo mu udělejte rovnou plošku	fluid escapes from the channel through an opening that does not end in a flat face (into a cylinder, a groove or across an edge) – close that opening or give it a flat spot
+tento prohlížeč výpočet neumí spustit – použijte novější verzi	this browser cannot run the calculation – use a newer version
+Tlak na stěnách	Wall pressure
+tlak na výstupu je pod vakuem	the outlet pressure is below vacuum
+tlak v místě {0} by klesl pod tlak par, kapalina by začala vřít (kavitace) – s tím výpočet nepočítá	the pressure at {0} would fall below the vapour pressure and the liquid would start to boil (cavitation) – the calculation does not include this
+tlak v místě {0} vychází pod vakuem – takový průtok kanálem při tomto tlaku neproteče	the pressure at {0} comes out below vacuum – this flow rate will not pass through the channel at this pressure
+Tlaková ztráta	Pressure loss
+tlaková ztráta {0} ({1}) je do dovolených {2}	the pressure loss {0} ({1}) is within the allowed {2}
+tlaková ztráta {0} ({1}) je dovoleným {2} tak blízko, že to výpočet nerozhodne	the pressure loss {0} ({1}) is so close to the allowed {2} that the calculation cannot decide
+tlaková ztráta {0} ({1}) je nad dovolenými {2}	the pressure loss {0} ({1}) is above the allowed {2}
+Ukázat otvor v modelu	Show the opening in the model
+v {0} % objemu tekutina skoro stojí – tam se drží vzduch a nečistoty	in {0} % of the volume the fluid is nearly still – air and dirt stay there
+v otvoru {0} by vzduch letěl {1} m/s; výpočet platí jen do 0,3 rychlosti zvuku, kde se vzduch ještě nestlačuje	in opening {0} the air would move at {1} m/s; the calculation holds only up to 0.3 of the speed of sound, where air is not yet compressed
+Viskozitní třída (ISO VG)	Viscosity grade (ISO VG)
+Vstup	Inlet
+vstup {0} nemá průtok ani rychlost	inlet {0} has neither flow rate nor velocity
+Vyberte vstup.	Choose an inlet.
+Vyberte výstup.	Choose an outlet.
+výpočet se rozkmital a zastavil se – výsledek není; zkuste jinou jemnost (rychle, jemně)	the calculation became unstable and stopped – there is no result; try a different grid (quick, fine)
+výsledek je jen orientační	the result is only indicative
+výstup	outlet
+výstup nezadán, bere se jediný zbylý otvor {0} bez protitlaku	no outlet given, the only remaining opening {0} is used without back pressure
+vzduch v nejužším místě letí {0} m/s, přes 0,3 rychlosti zvuku – stlačení výpočet nezahrnuje	at the narrowest point the air moves at {0} m/s, over 0.3 of the speed of sound – compression is not included
+za „{0}“ čekám číslo otvoru (1), plochu (F5) nebo hranu (E7)	after "{0}" an opening number (1), face (F5) or edge (E7) is expected
+Zadejte průtok u každého vstupu.	Enter the flow rate at every inlet.
+zařízení nedalo výpočtu dost paměti – zavřete jiná okna, nebo zvolte rychlý výpočet	the device did not give the calculation enough memory – close other windows or choose the quick calculation
+Zátka	Plug
+zazátkované otvory: {0}	plugged openings: {0}
+Ztracený výkon	Lost power
+ztráta je přes desetinu tlaku vzduchu, ten se cestou rozepne – výpočet s tím nepočítá	the loss is over a tenth of the air pressure, the air expands on the way – the calculation does not include this
+ztráta: hrubší síť {0}, jemnější {1} ({2} a {3} ok na nejužší otvor)	loss: coarser grid {0}, finer {1} ({2} and {3} cells across the narrowest opening)

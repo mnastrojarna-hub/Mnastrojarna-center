@@ -10,13 +10,63 @@ import { along, toModel, type Stream } from "@/cad/w28tunel/field";
 import type { TunnelOut } from "@/cad/w28tunel/job";
 import { bandOf, BANDS, linearColors } from "@/cad/w28pevnost/picture";
 
-export type FlowScene = { axes: TunnelOut["axes"]; streams: Stream[]; slice: { x: Float32Array; t: Uint32Array; c: Float32Array } | null; top: number; move: boolean };
+export type FlowScene = { axes: TunnelOut["axes"]; streams: Stream[]; slice: { x: Float32Array; t: Uint32Array; c: Float32Array } | null; top: number; move: boolean; /** proudění uvnitř dílu: kreslí se i přes stěny */ inside?: boolean };
+/** číslo otvoru ve 3D okně */
+export type Tag = { at: readonly number[]; text: string; color: string };
 /** vrstva pro 3D okno: vloží se do scény a vrátí úklid */
 export type Overlay = (scene: THREE.Scene, render: () => void) => () => void;
 export const calm = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 const EACH = 33;
 const SLOW = 90;
 
+const TAG = 64;
+/** čísla otvorů – stále stejně velká a vždy vidět */
+export function tagLayer(tags: Tag[]): Overlay {
+  return (scene, render) => {
+    const g = new THREE.Group();
+    g.name = "opening-tags";
+    for (const t of tags) {
+      const c = document.createElement("canvas");
+      c.width = c.height = TAG;
+      const x = c.getContext("2d");
+      if (!x) continue;
+      x.fillStyle = t.color;
+      x.beginPath();
+      x.arc(TAG / 2, TAG / 2, TAG / 2 - 3, 0, 2 * Math.PI);
+      x.fill();
+      x.lineWidth = 4;
+      x.strokeStyle = "#fff";
+      x.stroke();
+      x.fillStyle = "#fff";
+      x.font = `bold ${t.text.length > 1 ? 30 : 38}px Roboto, Arial, sans-serif`;
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.fillText(t.text, TAG / 2, TAG / 2 + 2);
+      const map = new THREE.CanvasTexture(c);
+      map.colorSpace = THREE.SRGBColorSpace;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, depthTest: false, sizeAttenuation: false, toneMapped: false }));
+      s.position.set(t.at[0], t.at[1], t.at[2]);
+      s.scale.setScalar(innerWidth < 640 ? 0.05 : 0.032);
+      s.renderOrder = 30;
+      s.raycast = () => undefined;
+      g.add(s);
+    }
+    scene.add(g);
+    render();
+    return () => {
+      scene.remove(g);
+      for (const s of g.children as THREE.Sprite[]) {
+        s.material.map?.dispose();
+        s.material.dispose();
+      }
+      render();
+    };
+  };
+}
+export const both = (...l: Overlay[]): Overlay => (scene, render) => {
+  const off = l.map((o) => o(scene, render));
+  return () => off.forEach((f) => f());
+};
 export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay {
   return (scene, render) => {
     const g = new THREE.Group();
@@ -29,10 +79,10 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
       geo.setAttribute("position", new THREE.BufferAttribute(f.slice.x, 3));
       geo.setAttribute("color", new THREE.BufferAttribute(linearColors(f.slice.c), 3));
       geo.setIndex(new THREE.BufferAttribute(f.slice.t, 1));
-      const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, transparent: true, opacity: 0.88 });
+      const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, toneMapped: false, transparent: true, opacity: f.inside ? 1 : 0.88, depthTest: !f.inside });
       const m = new THREE.Mesh(geo, mat);
       m.name = "flow-slice";
-      m.renderOrder = 2;
+      m.renderOrder = f.inside ? 6 : 2;
       g.add(m);
       trash.push(geo, mat);
     }
@@ -48,10 +98,10 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
       const geo = new LineSegmentsGeometry();
       geo.setPositions(pos);
       geo.setColors(linearColors(Float32Array.from(col)));
-      const mat = new LineMaterial({ vertexColors: true, linewidth: 1.8, worldUnits: false, toneMapped: false });
+      const mat = new LineMaterial({ vertexColors: true, linewidth: 1.8, worldUnits: false, toneMapped: false, depthTest: !f.inside });
       const l = new LineSegments2(geo, mat);
       l.raycast = () => undefined;
-      l.renderOrder = 3;
+      l.renderOrder = f.inside ? 7 : 3;
       g.add(l);
       trash.push(geo, mat);
     }
@@ -65,11 +115,11 @@ export function flowLayer(f: FlowScene, moving?: (on: boolean) => void): Overlay
       const pos = new Float32Array(3 * spots.length);
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      const mat = new THREE.PointsMaterial({ color: 0x1b2430, size: 5, sizeAttenuation: false, toneMapped: false });
+      const mat = new THREE.PointsMaterial({ color: 0x1b2430, size: 5, sizeAttenuation: false, toneMapped: false, depthTest: !f.inside });
       const dots = new THREE.Points(geo, mat);
       dots.frustumCulled = false;
       dots.raycast = () => undefined;
-      dots.renderOrder = 4;
+      dots.renderOrder = f.inside ? 8 : 4;
       g.add(dots);
       trash.push(geo, mat);
       let clock = 0;

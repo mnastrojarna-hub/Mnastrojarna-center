@@ -131,6 +131,13 @@ export default {
     cmd: "windtunnel air 20 speed 30 m/s direction +X",
     note: "Only up to 0.3 of the speed of sound. For fast flow the drag is indicative and the program says so.",
   },
+  channel: {
+    what: "Runs water, oil or air through the channels of the part: pressure loss, split into branches, velocity and wall pressure.",
+    when: "When designing a manifold, mould cooling or a valve: how much pressure is lost and do all branches get the same flow?",
+    steps: ["The numbers in the model show the openings; set each to Inlet, Outlet or Plug.", "Enter the flow rate at the inlet and click Calculate flow.", "Move the mouse over the channel or the section – the pressure or speed there is shown."],
+    cmd: "flow oil 46 40 inlet 1 flow 20 l/min outlet 2",
+    note: "The opening must end in a flat face. For fast flow the loss is indicative and the program says so.",
+  },
   flow: {
     what: "Calculates the pressure loss of a pipe with water, oil or air, the pump, and the force and speed of a hydraulic cylinder.",
     when: "When you design cooling, oil or air lines and the hydraulics of a mould or fixture.",

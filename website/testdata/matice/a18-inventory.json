@@ -2256,6 +2256,16 @@
    "scenarios": [],
    "rows": 1
   },
+  "proudění otvory": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
+  "proudění voda": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "mezipaměť": {
    "cat": "soubor",
    "scenarios": [],
@@ -2927,6 +2937,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "tunel vzduch 20 rychlost 30 m/s směr +X"
+  },
+  "channel": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2"
   },
   "flow": {
    "cat": "kontrola",

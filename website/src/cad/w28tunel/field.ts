@@ -51,14 +51,20 @@ function trace(f: Field, at: V3, dir: 1 | -1, most: number): { p: V3[]; s: numbe
   }
   return { p, s, dt };
 }
+const pack = (p: { p: V3[]; s: number[]; dt: number[] }): Stream | null => {
+  if (p.p.length < 8) return null;
+  const t = new Float32Array(p.p.length);
+  for (let i = 1; i < t.length; i++) t[i] = t[i - 1] + p.dt[i - 1];
+  return { p: Float32Array.from(p.p.flat()), s: Float32Array.from(p.s), t };
+};
+/** proudnice ze zadaných bodů po proudu; bod ve stěně se vynechá */
+export const streamsFrom = (f: Field, seeds: readonly V3[], most = 4000): Stream[] => seeds.flatMap((at) => pack(trace(f, at, 1, most)) ?? []);
 /** proudnice z rastru před dílem a několik z úplavu; `box` = obálka dílu v souřadnicích proudu */
 export function streams(f: Field, box: { lo: V3; hi: V3 }, count: number): Stream[] {
   const out: Stream[] = [];
   const add = (parts: { p: V3[]; s: number[]; dt: number[] }) => {
-    if (parts.p.length < 8) return;
-    const t = new Float32Array(parts.p.length);
-    for (let i = 1; i < t.length; i++) t[i] = t[i - 1] + parts.dt[i - 1];
-    out.push({ p: Float32Array.from(parts.p.flat()), s: Float32Array.from(parts.s), t });
+    const s = pack(parts);
+    if (s) out.push(s);
   };
   const [w, h] = [box.hi[1] - box.lo[1], box.hi[2] - box.lo[2]];
   const size = Math.max(w, h);

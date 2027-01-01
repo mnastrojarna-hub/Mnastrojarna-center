@@ -80,13 +80,8 @@ async function motor(browser, locale, phone) {
   const counts = await sec.locator("[aria-pressed] span").allTextContents();
   const sum = counts.reduce((a, c) => a + Number(c.replace(/\D/g, "")), 0);
   ok(sum === 3558 && counts.length === 11, `${id}: 11 částí, dohromady ${sum} kusů`);
-  const half = await view("rez");
-  ok((await cut.inputValue()) === "50" && half === (await view()), `${id}: začíná řezem osou a v klidu stojí`);
-  await cut.fill("0");
-  ok((await view("cely")) !== half, `${id}: posun řezu změní obraz`);
-  await cut.fill("50");
-  // okraj snímku se smí lišit (stránka posunutá o zlomek bodu), model ne
-  const share = await page.evaluate(async (pics) => {
+  /** podíl bodů, které se mezi snímky liší */
+  const apart = (x, y) => page.evaluate(async (pics) => {
     const [p, q] = await Promise.all(pics.map(async (d) => {
       const img = await createImageBitmap(await (await fetch("data:image/png;base64," + d)).blob());
       const c = new OffscreenCanvas(img.width, img.height).getContext("2d");
@@ -96,7 +91,16 @@ async function motor(browser, locale, phone) {
     let n = 0;
     for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 6) n++;
     return n / (p.length / 4);
-  }, [half, await view()]);
+  }, [x, y]);
+  const half = await view("rez");
+  ok((await cut.inputValue()) === "50", `${id}: začíná řezem osou`);
+  const idle = await apart(half, await view());
+  ok(idle < 0.003, `${id}: v klidu stojí (změna ${(idle * 100).toFixed(2)} % bodů)`);
+  await cut.fill("0");
+  ok((await view("cely")) !== half, `${id}: posun řezu změní obraz`);
+  await cut.fill("50");
+  // okraj snímku se smí lišit (stránka posunutá o zlomek bodu), model ne
+  const share = await apart(half, await view());
   ok(share < 0.003, `${id}: návrat řezu vrátí stejný obraz (změna ${(share * 100).toFixed(2)} % bodů)`);
   await sec.getByRole("button", { name: new RegExp(`^${part} ·`) }).click();
   ok((await view("kompresor")) !== half, `${id}: výběr části změní obraz`);

@@ -188,6 +188,8 @@ export async function openSample(host: HTMLElement, signal: AbortSignal, def: Sa
     let spinning = false;
     let seen = true;
     let last = 0;
+    let drawn = 0;
+    let rest = 0;
     const draw = (now = performance.now()) => {
       frame = 0;
       if (spinning) {
@@ -197,10 +199,15 @@ export async function openSample(host: HTMLElement, signal: AbortSignal, def: Sa
       }
       const moving = controls.update();
       renderer.render(scene, camera);
-      if (moving || controls.autoRotate || spinning) ask();
+      // zařízení, které pohyb nestíhá, dostane mezi snímky stejně dlouhý oddech – stránka zůstane ovladatelná
+      const gap = now - drawn;
+      drawn = now;
+      if (!(moving || controls.autoRotate || spinning)) return;
+      if (gap > 90 && gap < 2000) rest = window.setTimeout(() => ask(), gap / 2);
+      else ask();
     };
     const ask = () => { if (!frame && !document.hidden && seen) frame = requestAnimationFrame(draw); };
-    cleanup.push(() => cancelAnimationFrame(frame));
+    cleanup.push(() => (cancelAnimationFrame(frame), window.clearTimeout(rest)));
     let selected: string | null = null;
     const focus = (dir = camera.position.clone().sub(controls.target).normalize()) => {
       fit(parts.filter((p) => !selected || p.group === selected).map((p) => new THREE.Box3().setFromObject(p.mesh)), dir);

@@ -9,7 +9,7 @@ import { openingsOf, type Opening } from "./openings";
 import { pickText, type ChannelRunCmd, type Pick } from "./parse";
 
 type Kernel = { build: KernelApi["build"] };
-export type Cavity = { tri: Float32Array; face: Int32Array; openings: Opening[] };
+export type Cavity = { tri: Float32Array; face: Int32Array; openings: Opening[]; mesh: MeshData };
 /** zadání, které spočítat nejde – věta pro uživatele */
 const no = (t: string): never => {
   throw new TunnelInput(`${tr("proudění")}: ${t}`);
@@ -24,7 +24,7 @@ export function cavityFrom(m: MeshData): Cavity {
       for (let k = 0; k < 3; k++) for (let c = 0; c < 3; c++) tri[9 * t + 3 * k + c] = m.vertices[3 * m.triangles[i + k] + c];
       face[t] = m.faceGroups[g + 2];
     }
-  return { tri: tri.subarray(0, 9 * t), face: face.subarray(0, t), openings: openingsOf(m) };
+  return { tri: tri.subarray(0, 9 * t), face: face.subarray(0, t), openings: openingsOf(m), mesh: m };
 }
 export async function cavityOf(k: Kernel, doc: CadDoc): Promise<Cavity> {
   if (doc.kind === "draft") return no(tr("otevřený dokument je 2D výkres, počítá se model dílu"));
