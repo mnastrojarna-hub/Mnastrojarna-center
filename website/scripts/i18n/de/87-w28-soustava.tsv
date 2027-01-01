@@ -195,7 +195,6 @@ posuvnou hmotu nejde pevně spojit s otočným tělesem	eine geradlinig bewegte 
 použij pružný doraz: D = doraz {0} nad 100 mm tuhost 1e6 N/m	elastischen Anschlag verwenden: D = anschlag {0} über 100 mm steifigkeit 1e6 N/m
 použij stejnosměrný motor, nebo obvod spočítej příkazem obvod	Gleichstrommotor verwenden oder die Schaltung mit dem Befehl schaltung rechnen
 prázdné = 2 %	leer = 2 %
-prázdné = bez posouzení	leer = ohne Beurteilung
 průběh	Verlauf
 průběh z bodů	Verlauf aus Punkten
 pružiny	Federn

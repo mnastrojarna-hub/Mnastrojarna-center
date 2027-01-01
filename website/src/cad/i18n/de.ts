@@ -13298,7 +13298,6 @@ export const DE: Record<string, string> = {
  "prázdná záložka „{0}“ nahrazena dokumentem „{1}“": "leere Registerkarte „{0}“ durch Dokument „{1}“ ersetzt",
  "prázdné": "leer",
  "prázdné = 2 %": "leer = 2 %",
- "prázdné = bez posouzení": "leer = ohne Beurteilung",
  "prázdné = ne": "leer = nein",
  "prázdné = spočtená tuhost": "leer = berechnete Federrate",
  "prázdné = volná délka; tvar stlačené pružiny (stoupání se zmenší, závěrné závity zůstanou)": "leer = ungespannte Länge; Form der gestauchten Feder (die Steigung sinkt, die Endwindungen bleiben)",

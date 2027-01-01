@@ -195,7 +195,6 @@ posuvnou hmotu nejde pevně spojit s otočným tělesem	a linear mass cannot be 
 použij pružný doraz: D = doraz {0} nad 100 mm tuhost 1e6 N/m	use an elastic stop: D = stop {0} above 100 mm stiffness 1e6 N/m
 použij stejnosměrný motor, nebo obvod spočítej příkazem obvod	use a DC motor, or calculate the circuit with the circuit command
 prázdné = 2 %	empty = 2 %
-prázdné = bez posouzení	empty = not judged
 průběh	profile
 průběh z bodů	profile from points
 pružiny	springs

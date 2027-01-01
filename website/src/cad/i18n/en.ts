@@ -13298,7 +13298,6 @@ export const EN: Record<string, string> = {
  "prázdná záložka „{0}“ nahrazena dokumentem „{1}“": "empty tab “{0}” replaced by document “{1}”",
  "prázdné": "empty",
  "prázdné = 2 %": "empty = 2 %",
- "prázdné = bez posouzení": "empty = not judged",
  "prázdné = ne": "empty = no",
  "prázdné = spočtená tuhost": "empty = computed rate",
  "prázdné = volná délka; tvar stlačené pružiny (stoupání se zmenší, závěrné závity zůstanou)": "empty = free length; shape of the compressed spring (the pitch decreases, the end coils stay)",

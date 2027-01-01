@@ -16,7 +16,7 @@ async function filled(cmd: SystemCmd, ctx: OpCtx): Promise<SystemCmd> {
   return { ...cmd, sys: { ...cmd.sys, els: f.els }, notes: [...f.notes, ...cmd.notes] };
 }
 export const systemOp: OpHandler<"system"> = async (op, ctx) => {
-  const r = runSystem(await filled(op.cmd, ctx));
+  const r = runSystem(await filled(op.cmd, ctx), { ms: 300_000 });
   await tell(ctx, r, "system", op.cmd.chart ? { title: tr("Graf soustavy"), file: tr("soustava") } : null);
   if (op.cmd.scheme) await picture(ctx, { title: tr("Schéma soustavy"), file: tr("schéma") }, r.scheme());
 };

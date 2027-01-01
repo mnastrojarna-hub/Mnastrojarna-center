@@ -13,6 +13,7 @@ import { schemeSvg } from "@/cad/w28soustava/picture";
 import { askSystem } from "@/cad/w28soustava/view";
 import { wordOf, type Word } from "@/cad/w28soustava/words";
 import { AnswerView, More, useAnswer } from "./motion-answer";
+import { VerdictBox } from "./sim-verdict";
 import { Field, FloatPanel, inputCls, selectCls } from "./ui";
 
 /** hmotnost z otevřeného dílu doplní aplikace */
@@ -77,6 +78,7 @@ export function SystemPanel({ run, fill, onClose }: { run: (line: string) => unk
           </select>
         </Field>
         {got.scheme && <div data-system-scheme onClick={pickEl} className={`${svg} ${phone ? "[&>svg]:max-w-none" : "[&>svg]:max-w-full"}`} dangerouslySetInnerHTML={{ __html: got.scheme }} />}
+        {got.cmd && a.view && <div className={a.busy ? "opacity-50" : ""}><VerdictBox v={a.view.verdict} mark={{ "data-system-verdict": "" }} /></div>}
         <ol className="mt-1.5 space-y-1">
           {rows.map((r) => {
             const kind = wordOf(r.text.trim().split(/\s+/)[0]);
@@ -116,7 +118,7 @@ export function SystemPanel({ run, fill, onClose }: { run: (line: string) => unk
         <datalist id="system-signals">{names.map((n) => <option key={n} value={n} />)}</datalist>
         <div className="mt-1.5 grid grid-cols-2 gap-x-2 border-t border-[#edf1f5] pt-1.5">
           {input(tr("Délka výpočtu"), set.time, (time) => setSet((o) => ({ ...o, time })))}
-          {input(tr("Cíl: signál"), set.goal.s, (s) => goal({ s }), tr("prázdné = bez posouzení"), true)}
+          {input(tr("Cíl: signál"), set.goal.s, (s) => goal({ s }), undefined, true)}
           {input(tr("Má dosáhnout"), set.goal.to, (to) => goal({ to }))}
           {input(tr("Nejpozději do"), set.goal.by, (by) => goal({ by }))}
         </div>
@@ -134,7 +136,7 @@ export function SystemPanel({ run, fill, onClose }: { run: (line: string) => unk
             {got.fix && <span className="block text-[#26303b]">{tr("Oprava: {0}", got.fix)}</span>}
           </p>
         )}
-        <AnswerView a={a} mark="system" line={got.cmd ? `${line}${graph ? `; ${say("chart")}; ${say("scheme")}` : ""}` : ""} graph={graph} onGraph={setGraph} run={run} />
+        <AnswerView a={a} mark="system" line={got.cmd ? `${line}${graph ? `; ${say("chart")}; ${say("scheme")}` : ""}` : ""} graph={graph} onGraph={setGraph} run={run} top />
       </div>
     </FloatPanel>
   );

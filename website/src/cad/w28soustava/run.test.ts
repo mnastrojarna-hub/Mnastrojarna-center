@@ -4,6 +4,7 @@ import { parseAgentText } from "../agent";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
 import { parseSystemLine } from "./parse";
 import { runSystem } from "./run";
+import { Sim } from "./sim";
 import { viewSystem } from "./view";
 
 const out = (t: string) => runSystem(parseSystemLine(t)!);
@@ -41,6 +42,15 @@ describe("příkaz soustava", () => {
     const t = out("soustava w = rampa 5 za 1 s; y = tabulka w 0:0 2:4; čas 1 s");
     expect(word(t.kv, "reliable")).toBe("no");
     expect(t.lines[0]).toMatch(/tabulk/);
+  });
+  it("servo s třením neuvázne na utržení pístu: událost přesně na nule se provede (v prohlížeči dřív stálo)", () => {
+    // tahle čtyři zadání před opravou řešiče stála na místě a skončila po vyčerpání kroků
+    for (const k of [3, 37, 78, 145]) {
+      const c = parseSystemLine(`soustava w = skok 300 mm; e = w - V.x; u = zesílení e 20; V = hydraulika servo 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min ventil 40 l/min 70 bar hmotnost ${500 + k * 1e-6} řízení u počátek 100; f = skok -10 kN v 1.5 s; Z = síla V f; čas 2 s`)!;
+      const s = new Sim(c.sys, { tol: 2e-5, maxSteps: 5000 });
+      s.advance(2);
+      expect(Math.abs(s.get("V.x") - 0.3)).toBeLessThan(0.0003);
+    }
   });
   it("dvoupolohový regulátor: perioda spínání podle vzorce", () => {
     // ohřev k 120, T = 200 s, meze 76 a 80: první sepnutí trvá 200·ln(120/40) = 219,722 s, chladnutí 200·ln(80/76) = 10,2587 s, ohřev 200·ln(44/40) = 19,0620 s

@@ -190,6 +190,7 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
       };
       const hit = (g: number[]) => g.some((v, i) => v < 0 && !(g0[i] < 0));
       let s = 1;
+      let found = -1;
       if (hit(guards(t + h, yn))) {
         let lo = 0;
         for (let k = 0; k < 50 && s - lo > 1e-12; k++) {
@@ -198,13 +199,17 @@ export function solveTime(m: Model, y0: ArrayLike<number>, t0: number, tEnd: num
           else lo = mid;
         }
         if (s < 1) yn.set(at(s, yt));
+        found = guards(t + s * h, yn).findIndex((v, i) => v < 0 && !(g0[i] < 0));
         last = false;
       }
       t = s < 1 ? t + s * h : last ? brk : t + h;
       [y, yn] = [yn, y];
       if (s === 1) h *= Math.min(5, 0.8 * pow(Math.max(err, 1e-6)));
       if (o.step?.(t, y)) return out("stop");
-      const ev = guards(t, y).some((g) => g < 0);
+      // hlídač po zaokrouhlení času přesně na nule: dohledaná událost platí, jinak by se hledala donekonečna na místě
+      const miss = found >= 0 && !guards(t, y).some((g) => g < 0);
+      if (miss && m.fire!(found, t, y)) return out("stop");
+      const ev = miss || guards(t, y).some((g) => g < 0);
       if (settle()) return out("stop");
       if (ev) {
         // po události začni opatrně: pravá strana se změnila skokem

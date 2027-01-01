@@ -64,10 +64,10 @@ async function flow(b, name, opts, tap) {
   ok((await settled(p)) === 'ok' && /VYHOVUJE/.test(await verdict(p)) && /153 mm/.test(await table()), `${name}: hmota s pružinou vyhoví a vystoupí na 153 mm`);
   ok((await p.locator(`${P} [data-system-scheme] [data-block]`).count()) === 4, `${name}: schéma má čtyři prvky`);
   await p.screenshot({ path: `${S}${name}-hmota.png` });
-  // klepnutí do schématu otevře prvek; dvojnásobná tuhost = poloviční výchylka
-  await hit(p, `${P} [data-system-scheme] [data-block="K"] rect`, tap);
+  // klepnutí do schématu otevře prvek; dvojnásobná tuhost = poloviční výchylka 50 mm (ve 3 s ještě 0,1 mm dokmitává)
+  await hit(p, `${P} [data-system-scheme] [data-block="K"] text`, tap);
   await write(p, 'K', 'pružina M 400 N/m');
-  ok((await settled(p)) === 'bad' && /NEVYHOVUJE/.test(await verdict(p)) && /50 mm/.test(await table()), `${name}: s dvojnásobnou tuhostí se ustálí na 50 mm a nevyhoví`);
+  ok((await settled(p)) === 'bad' && /NEVYHOVUJE/.test(await verdict(p)) && /50,1 mm/.test(await table()), `${name}: s dvojnásobnou tuhostí se ustálí na 50 mm a nevyhoví`);
   await p.screenshot({ path: `${S}${name}-prvek.png` });
   await write(p, 'K', 'pružina M 400 kg');
   ok((await settled(p)) === 'error' && /tuhost.*kg/.test(await p.locator(`${P} [role=alert]`).innerText()) && /border-brand/.test(await p.locator(row('K')).getAttribute('class')), `${name}: špatná jednotka se ohlásí a řádek zčervená`);
@@ -84,14 +84,14 @@ async function flow(b, name, opts, tap) {
   ok((await settled(p)) === 'ok' && /1\s500 ot\/min/.test(await table()), `${name}: motor s regulátorem drží 1500 ot/min`);
   ok((await p.locator('[data-system-chart] svg polyline, [data-system-chart] svg path').count()) > 2, `${name}: grafy otáček, proudu a napětí`);
   await p.screenshot({ path: `${S}${name}-motor.png` });
-  await view(p, '[data-system-verdict]');
+  await view(p, '[data-system-result]');
   await p.screenshot({ path: `${S}${name}-motor-vysledek.png` });
   await example(p, 'servo');
   // ručně: 200 mm při 0,214 m/s a dojezd exponenciálou se zesílením kolem 7 1/s; nejdřív za 0,93 s
   ok((await settled(p)) === 'ok' && /300 mm/.test(await table()), `${name}: hydraulické servo dojede na 300 mm`);
   const lag = await p.evaluate(() => new Promise((r) => { let last = performance.now(), worst = 0, n = 0; const f = () => { const q = performance.now(); worst = Math.max(worst, q - last); last = q; if (++n < 40) setTimeout(f, 25); else r(Math.round(worst)); }; f(); }));
   ok(lag < 700, `${name}: okno při výpočtu reaguje (nejdelší prodleva ${lag} ms)`);
-  await view(p, '[data-system-verdict]');
+  await view(p, '[data-system-result]');
   await p.screenshot({ path: `${S}${name}-servo.png` });
   for (const k of ['table', 'relay']) {
     await example(p, k);
