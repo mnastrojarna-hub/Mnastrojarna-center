@@ -128,7 +128,7 @@ export default {
     what: "Guides you through flow, support and heat. Pressure and temperature from the flow load the part and the verdict says if it passes.",
     when: "When wind, water or liquid in channels acts on the part and you want to know whether it holds.",
     steps: ["Choose whether the fluid flows around the part or inside it and enter speed or flow rate.", "Select the face that holds the part and add it as fixed.", "In the Verdict step fix what is red and click Calculate and judge."],
-    cmd: "coupled windtunnel water 15 speed 2 m/s direction +X strength support -Z deflection 0.2 mm",
+    cmd: "coupled windtunnel water 15 speed 2 strength support -Z",
     note: "Steady state, shape without deflection. The result supports the design, it is not an approval.",
   },
   tunnel: {

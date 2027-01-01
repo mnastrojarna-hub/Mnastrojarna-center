@@ -125,6 +125,6 @@ Souběh proudění a pevnosti (souběh …)	Coupled flow and strength (coupled �
 zadání souběhu nejde spočítat: {0}	the coupled input cannot be calculated: {0}
 díl při proudění nevyhovuje: {0}	the part fails under the flow: {0}
 souběh – pozor: {0}	coupled – caution: {0}
-doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)	add or fix what the sentence names and run the check again (coupled check …)
+doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu	add or fix what the sentence names and run the input check again
 zesil díl v místě, které závěr jmenuje, přidej podporu nebo zaoblení, nebo sniž rychlost, tlak či teplotu	strengthen the part where the verdict says, add a support or a fillet, or lower the speed, pressure or temperature
 výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou	do not pass the result on as certain: try a finer calculation (fine) and a smaller element (mesh), otherwise verify by a test

@@ -1,5 +1,4 @@
 /** Vlna 28, SI28-10 a SI28-14 – závěr souběhu: vyhovuje / nevyhovuje, kde a proč, co s tím; čísla pro stroj a věty pro člověka. */
-import { fmtNum } from "../engine/protocol";
 import { kv, num, vec } from "../engine/kv";
 import { cadLocale, tr } from "../i18n";
 import { judge as channelJudge } from "../w28kanaly/text";
@@ -10,8 +9,7 @@ import { unsettled, verdictOf as strengthVerdict } from "../w28pevnost/text";
 import type { Therm } from "../w28teplo/material";
 import { deg } from "../w28teplo/text";
 import type { Verdict } from "../w28potrubi/text";
-import { doubtText as channelDoubt } from "../w28kanaly/text";
-import { doubtText, judge as tunnelJudge, n3, newton, pascal } from "../w28tunel/text";
+import { judge as tunnelJudge, n3, newton, pascal } from "../w28tunel/text";
 import type { Issue } from "./check";
 import type { CoupleOut } from "./couple";
 import type { CoupleCmd } from "./parse";
@@ -164,10 +162,8 @@ export function coupleNotes(r: CoupleOut): string[] {
     const all = Math.hypot(...r.force);
     if (all > 0 && rub > 0.01 * all) out.push(tr("tření {0} je rozložené rovnoměrně na obtékaný povrch", newton(rub)));
   } else out.push(tr("tlak působí na stěny, kterých se tekutina dotýká; vnější povrch je bez tlaku"));
-  if (r.tunnel && !r.sure) out.push(...r.tunnel.doubts.map((d) => doubtText(d, r.tunnel!)));
-  if (r.channel && !r.sure) out.push(...r.channel.doubts.map((d) => channelDoubt(d, r.channel!)));
   if (r.rise !== undefined) out.push(tr("tekutina se v dílu ohřeje o {0} °C", n3(r.rise)));
-  if (r.carry !== undefined) out.push(tr("součet sil v podporách sedí s prouděním do {0} %", fmtNum(Math.max(0.1, 100 * r.carry), 1)));
+  if (r.carry !== undefined) out.push(tr("součet sil v podporách sedí s prouděním do {0} %", r1(Math.max(0.1, 100 * r.carry))));
   return [...new Set(out)];
 }
 export function coupleLines(r: CoupleOut, v: Judged, name: string): string[] {

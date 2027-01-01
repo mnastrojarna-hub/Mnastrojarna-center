@@ -86,7 +86,9 @@ export function CouplePanel({ doc, faces, run: say, onSelect, onView, onFit, onC
   // rozměry dílu pro kontrolu zadání
   useEffect(() => {
     let off = false;
-    cad.topology(model.current).then((t) => !off && t && setBox({ sig, min: [...t.bbox[0]], max: [...t.bbox[1]], count: t.faces.length }), (e) => void (off || isCancelled(e) || reportGuiError("model.couple", e)));
+    cad.topology(model.current).then((t) => !off && t && setBox({ sig, min: [...t.bbox[0]], max: [...t.bbox[1]], count: t.faces.length }), (e) => {
+      if (!off && !isCancelled(e)) reportGuiError("model.couple", e);
+    });
     return () => void (off = true);
   }, [sig]);
   // otvory kanálů, když tekutina teče dílem

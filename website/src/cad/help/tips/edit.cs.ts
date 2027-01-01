@@ -128,7 +128,7 @@ export default {
     what: "Provede zadáním po krocích: proud, držení, teplo. Tlak a teplota z proudění zatíží díl a závěr řekne, jestli vyhovuje.",
     when: "Když na díl působí vítr, voda nebo kapalina v kanálech a chcete vědět, jestli to vydrží.",
     steps: ["Zvolte, jestli tekutina teče kolem dílu, nebo uvnitř, a zadejte rychlost či průtok.", "Vyberte plochu, za kterou je díl držený, a přidejte ji jako vetknutí.", "V kroku Závěr opravte, co je červeně, a klikněte na Spočítat a posoudit."],
-    cmd: "souběh tunel voda 15 rychlost 2 m/s směr +X pevnost podpora -Z průhyb 0.2 mm",
+    cmd: "souběh tunel voda 15 rychlost 2 pevnost podpora -Z",
     note: "Počítá se ustálený stav a tvar bez průhybu. Výsledek je podklad pro návrh, ne posudek.",
   },
   tunnel: {

@@ -128,7 +128,7 @@ export default {
     what: "Führt durch Strömung, Lagerung und Wärme. Druck und Temperatur belasten das Teil, das Urteil sagt, ob es hält.",
     when: "Wenn Wind, Wasser oder Flüssigkeit in Kanälen auf das Teil wirkt und Sie wissen wollen, ob es hält.",
     steps: ["Wählen Sie, ob das Medium um das Teil oder im Teil strömt, und geben Sie Geschwindigkeit oder Durchfluss ein.", "Wählen Sie die Fläche, an der das Teil gehalten wird, und fügen Sie sie als Einspannung hinzu.", "Im Schritt Urteil beheben Sie Rotes und klicken auf Berechnen und beurteilen."],
-    cmd: "kopplung windkanal wasser 15 geschwindigkeit 2 m/s richtung +X festigkeit lager -Z durchbiegung 0.2 mm",
+    cmd: "kopplung windkanal luft tempo 20 festigkeit lager -Z",
     note: "Stationär, Form ohne Durchbiegung. Das Ergebnis ist eine Entwurfshilfe, keine Freigabe.",
   },
   tunnel: {

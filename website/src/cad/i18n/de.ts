@@ -5077,7 +5077,7 @@ export const DE: Record<string, string> = {
  "doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic": "die im Urteil genannte Angabe ergänzen (Dämpfung, Drossel, zulässiger Druck, Leitung) und zulässigen Druck und Geschwindigkeit im Zylinder- und Schlauchkatalog prüfen",
  "doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce": "den im Urteil genannten Wert ergänzen (Dämpfung, Drossel, Reibung) und die zulässige Aufprallenergie im Zylinderkatalog prüfen",
  "doplň materiál nebo hmotnost dílu, nebo napiš číslo": "Werkstoff oder Masse des Teils ergänzen oder eine Zahl schreiben",
- "doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)": "ergänze oder korrigiere, was der Satz nennt, und starte die Prüfung erneut (kopplung prüfen …)",
+ "doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu": "ergänze oder korrigiere, was der Satz nennt, und starte die Eingabeprüfung erneut",
  "doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační": "das im Ergebnis genannte Element ergänzen oder ändern (Tabellenbereich, Filter, Dämpfung); außerhalb des geprüften Bereichs ist das Ergebnis nur ein Richtwert",
  "doplň součinitele Clda a Cndr": "Beiwerte Clda und Cndr ergänzen",
  "doplň údaj, který závěr jmenuje (materiál, Re=, Rm=, nosníky), nebo sniž rychlost VD do ověřeného rozsahu a spočítej zatížení znovu": "den im Ergebnis genannten Wert ergänzen (Werkstoff, Re=, Rm=, Holme) oder die Geschwindigkeit VD in den geprüften Bereich senken und die Lasten neu berechnen",

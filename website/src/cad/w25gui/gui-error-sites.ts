@@ -143,7 +143,6 @@ export const GUI_ERROR_EXEMPT: readonly { file: string; snippet: string; reason:
   { file: "springs/spring-between.tsx", snippet: "o.flash((e as Error).message)", reason: "pružina mezi plochami je textový běh – hlásí běh sám" },
   { file: "tunnel-panel.tsx", snippet: "if (e instanceof TunnelInput) return setErr(bare(e.message)); // zadání, které spočítat nejde – věta pro uživatele", reason: "moc rychlý proud, prázdný nebo rozbitý díl – špatný vstup uživatele; jiné chyby hlásí model.tunnel" },
   { file: "couple-panel.tsx", snippet: "if (e instanceof TunnelInput) return setErr(bare(e.message)); // zadání, které spočítat nejde – věta pro uživatele", reason: "moc rychlý proud, uzavřený kanál, díl bez držení – špatný vstup uživatele; jiné chyby hlásí model.couple" },
-  { file: "couple-panel.tsx", snippet: "text: bare((e as Error).message)", reason: "rozepsané zadání v průvodci – věta řekne, co doplnit" },
   { file: "channel-panel.tsx", snippet: "if (e instanceof TunnelInput) return setErr(bare(e.message)); // zadání, které spočítat nejde – věta pro uživatele", reason: "chybí výstup, moc rychlý vzduch – špatný vstup uživatele; jiné chyby hlásí model.channel" },
   { file: "heat-panel.tsx", snippet: "setErr(bare(e.message)); // zadání, které si odporuje", reason: "stejná plocha zadaná dvakrát – špatný vstup uživatele; jiné chyby hlásí model.heat" },
   { file: "drawing-workspace.tsx", snippet: "flash((e as Error).message); // zarovnání: jiný výběr", reason: "zarovnání vybraných kót: opačné strany, jiný směr nebo překryv – hláška vede k jinému výběru" },

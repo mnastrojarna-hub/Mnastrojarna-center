@@ -3081,7 +3081,7 @@
   "couple": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "souběh tunel voda 15 rychlost 2 m/s směr +X pevnost podpora -Z průhyb 0.2 mm"
+   "cmd": "souběh tunel voda 15 rychlost 2 pevnost podpora -Z"
   },
   "tunnel": {
    "cat": "kontrola",

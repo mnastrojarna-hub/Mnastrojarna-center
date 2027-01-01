@@ -5077,7 +5077,7 @@ export const EN: Record<string, string> = {
  "doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, dovolený tlak, vedení), a dovolený tlak a rychlost ověř v katalogu válce a hadic": "add the value named in the conclusion (cushion, throttle, allowed pressure, line) and check the allowed pressure and speed in the cylinder and hose catalogue",
  "doplň do zadání údaj, který závěr jmenuje (tlumení, škrcení, tření), a dovolenou energii dopadu ověř v katalogu válce": "add the value named in the conclusion (cushion, throttle, friction) and check the allowed impact energy in the cylinder catalogue",
  "doplň materiál nebo hmotnost dílu, nebo napiš číslo": "add the material or mass of the part, or write a number",
- "doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)": "add or fix what the sentence names and run the check again (coupled check …)",
+ "doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu": "add or fix what the sentence names and run the input check again",
  "doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační": "add or change the element named in the conclusion (table range, filter, damping); outside the verified range the result is only indicative",
  "doplň součinitele Clda a Cndr": "add the coefficients Clda and Cndr",
  "doplň údaj, který závěr jmenuje (materiál, Re=, Rm=, nosníky), nebo sniž rychlost VD do ověřeného rozsahu a spočítej zatížení znovu": "add the value named in the conclusion (material, Re=, Rm=, spars) or reduce the speed VD to the verified range and calculate the loads again",

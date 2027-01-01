@@ -229,7 +229,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "flow.warn": A("ověř jmenované místo: obvyklou rychlost, přechodové proudění nebo hodnotu z katalogu", "check"),
   "heat.fail": A("sniž příkon, zvětši chlazenou plochu nebo proudění, zvol vodivější materiál; u napětí uvolni podporu, aby se díl mohl roztáhnout", "check"),
   "heat.warn": A("ověř jmenované místo: vlastnosti materiálu za tepla, delší čas nebo jemnější síť (síť h)", "check"),
-  "couple.input": A("doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)", "check"),
+  "couple.input": A("doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu", "check"),
   "couple.fail": A("zesil díl v místě, které závěr jmenuje, přidej podporu nebo zaoblení, nebo sniž rychlost, tlak či teplotu", "check"),
   "couple.warn": A("výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou", "check"),
   "tunnel.fail": A("zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost", "check"),

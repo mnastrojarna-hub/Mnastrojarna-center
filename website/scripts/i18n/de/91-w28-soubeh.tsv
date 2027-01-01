@@ -125,6 +125,6 @@ Souběh proudění a pevnosti (souběh …)	Kopplung von Strömung und Festigkei
 zadání souběhu nejde spočítat: {0}	die Eingabe der Kopplung ist nicht berechenbar: {0}
 díl při proudění nevyhovuje: {0}	das Teil hält der Strömung nicht stand: {0}
 souběh – pozor: {0}	kopplung – Achtung: {0}
-doplň nebo oprav, co věta jmenuje, a kontrolu spusť znovu (souběh kontrola …)	ergänze oder korrigiere, was der Satz nennt, und starte die Prüfung erneut (kopplung prüfen …)
+doplň nebo oprav, co věta jmenuje, a kontrolu zadání spusť znovu	ergänze oder korrigiere, was der Satz nennt, und starte die Eingabeprüfung erneut
 zesil díl v místě, které závěr jmenuje, přidej podporu nebo zaoblení, nebo sniž rychlost, tlak či teplotu	verstärke das Teil an der genannten Stelle, ergänze ein Lager oder eine Ausrundung oder senke Geschwindigkeit, Druck oder Temperatur
 výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou	gib das Ergebnis nicht als sicher weiter: versuche eine feinere Berechnung (fein) und ein kleineres Element (netz), sonst prüfe es im Versuch
