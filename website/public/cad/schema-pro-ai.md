@@ -5288,6 +5288,7 @@ Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá
 | `klapka "K" od 10 do 60 hloubka 25 meze 0 35 výchylka 20` | od–do v % délky plochy, hloubka v % tětivy, + = dolů |
 | `křidélko`, `výškovka`, `směrovka` | totéž; křidélko + = pravé nahoru, směrovka + = odtoková hrana doleva |
 | `gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t` | gondola se stojinou pod křídlem a motorem jako hmotou |
+| `gondola "M" v X Y Z sestava "Motor"` | místo gondoly a motoru se vloží celá otevřená sestava, i s tisíci díly |
 | `podvozek "P" v X Y Z kola 2 kolo 1050 400 110 noha 220 [zasunutý]` | kolo = průměr, šířka, hmotnost jednoho |
 | `hmota "Palivo" 60 t v X Y Z [souměrně]` | zadaná hmota jako bod; 0 kg ji odebere |
 | `motory [průtok 1000 kg/s obtok 6 dmychadlo 1.6 stlačení 30 teplota 1600 K]` | motory gondol rozkreslené podle oběhu (zápis jako `stroj motor`); do gondoly se musí vejít dmychadlo |
@@ -5305,8 +5306,9 @@ drak hmotnost
   `mass=` celkem, `mass.model=` z objemu dílů, `mass.given=` zadané, `mass.solid=` kdyby díly byly plné, `cog=`, `cog.mac=`,
   `Ixx=` až `Pyz=` (k těžišti; `P` jsou součty m·x·y), `S=`, `b=`, `mac=`, `clash=`.
 - Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
-- **Celé letadlo:** `drak celé` je ukázka i s motory, soustavami a kabinou (134 dílů). `let drak` a `kabina drak` s ním pak počítají tah, spotřebu a otáčky
+- **Celé letadlo:** `drak celé` je ukázka i s motory, soustavami a kabinou (140 dílů). `let drak` a `kabina drak` s ním pak počítají tah, spotřebu a otáčky
   z oběhu motoru. Motory, soustavy a kabina jsou zjednodušené tvary; co se nevešlo nebo nenakreslilo, výpis řekne. Kontrola průniků trvá minuty, `bez kolizí` ji přeskočí.
+- **Podrobný motor:** otevřete sestavu motoru (osa X, vstup vpředu) a v části gondola napište `sestava "název"`; `v` je střed vstupu. Program motor změří (průměr, délka, hmotnost), nezmenšuje ho a stojinu posadí na jeho skutečný obrys. Obě strany sdílejí jednu podsestavu.
 - `drak hmotnost` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
 - Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.

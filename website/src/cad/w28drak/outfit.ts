@@ -371,7 +371,7 @@ function cabin(c: Craft, out: Outfit): void {
 
 export function outfit(c: Craft): Outfit {
   const out: Outfit = { parts: [], holes: { body: [], surf: {}, runs: {} }, notes: [] };
-  if (c.engines) for (const p of c.pods.filter((q) => q.engine > 0)) for (const y of p.at[1] ? [p.at[1], -p.at[1]] : [0]) out.parts.push(...engineParts(p, y));
+  if (c.engines) for (const p of c.pods.filter((q) => q.engine > 0 && !q.asm)) for (const y of p.at[1] ? [p.at[1], -p.at[1]] : [0]) out.parts.push(...engineParts(p, y));
   if (c.systems) hydraulics(c, out);
   if (c.cabin) cabin(c, out);
   return out;

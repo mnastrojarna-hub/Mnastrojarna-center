@@ -239,9 +239,9 @@ const LIST = {
   }),
   airframe: (): Spec => ({
     title: tr("Hmotnost a těžiště draku"), keys: ["mass", "cog", "Ixx", "Iyy", "Izz"], assume: [["wall-as-structure", tr("stěna zastupuje potah i výztuhy")], ["given-masses", tr("vybavení a náklad podle zadání")]],
-    range: ["invalid=0", tr("všechny díly platné a změřené")], dev: 8,
+    range: ["invalid=0;unchecked=0", tr("všechny díly platné a změřené")], dev: 8,
     refs: [ref("outline-integral", "w28drak/kernel", "křídlo: plná i skutečná hmotnost", tr("integrace obrysu křídla")), ref("tube", "w28drak/kernel", "trup jako válec", tr("vzorce trubky"))],
-    out: (k) => (k.get("invalid") !== "0" ? "invalid" : undefined),
+    out: (k) => (k.get("invalid") !== "0" ? "invalid" : k.has("unchecked") ? "unchecked" : undefined),
   }),
   wingload: (): Spec => ({
     title: tr("Zatížení křídla"), keys: ["root.M", "root.V", "vm", "tip"],
