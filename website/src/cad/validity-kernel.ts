@@ -40,7 +40,8 @@ export async function validityOfDoc(doc: CadDoc, o: { maxFaces?: number } = {}):
       return { method: "exact", valid: true, faces, solids, badFaces: 0, ms: Date.now() - t0, ...part };
     }
     // N19-21: výsledek pro tutéž geometrii, jádro a metodu z mezipaměti (w25step19/exact-cache.ts)
-    const c = cachedExact(body, faces, "exact", () => exactSound(body));
+    const raw = cachedExact(body, faces, "exact", () => exactCheck(body));
+    const c = raw.valid ? raw : { ...(await exactSound(body)), cached: undefined };
     return { method: "exact", valid: c.valid, faces, solids, badFaces: c.badFaces, ms: Date.now() - t0, ...ids(c), ...(c.cached ? { cached: true as const } : {}) };
   } finally {
     free(body);

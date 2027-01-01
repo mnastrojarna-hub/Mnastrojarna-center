@@ -1857,7 +1857,7 @@ const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyM
  * rychlé kontroly. Vrátí stavy prvků s výsledkem závěrečné kontroly a verdikt přesné kontroly (null = neproběhla).
  */
 export async function settleFinal(doc: CadDoc, body: Shape | null, status: FeatureStatus[], m: { valid?: boolean; faces: number; approx?: boolean }): Promise<{ status: FeatureStatus[]; exact: boolean | null }> {
-  const sure = body ? finalExact(body) : null;
+  const sure = body ? await finalExact(body) : null;
   const valid = sure ? sure.valid : m.valid;
   if (valid === false) {
     let steps = cachedSteps(doc);

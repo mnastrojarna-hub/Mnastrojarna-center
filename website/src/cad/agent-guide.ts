@@ -5059,7 +5059,7 @@ Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí
 \`drak\`, \`součinitele\`, \`tisk\`) přidá za výsledek řádek \`proof\`. Má vždy stejný tvar, stejný je i v okně výpočtu.
 
 \`\`\`
-= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings ref=moody,poiseuille,textbook
+= L1 proof "Díl 1" calc=flow.pipe state=verified of=dp.loss value=0.19679 unit=bar err="10%" dev="0.6%" covers=dp.loss,dp.total,q,v,f range="re<2300|re>4000;mach<0.3" assume=steady,full-round,table-fittings open=pipe-strength,noise ref=moody,poiseuille,textbook
 \`\`\`
 
 | klíč | význam |
@@ -5070,6 +5070,7 @@ Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí
 | \`dev\` | největší odchylka od vzorce, měření nebo jiného programu v ověřovacích úlohách |
 | \`covers\` | hodnoty výsledku, kterých se stav týká; ostatní ověřené nejsou |
 | \`range\`, \`assume\`, \`ref\` | ověřený rozsah, předpoklady a s čím se srovnávalo |
+| \`open\` | co výpočet neposuzuje (\`fatigue\` únava, \`buckling\` vzpěr…); uživateli to řekněte spolu s výsledkem |
 
 - **Číslo se stavem \`outside\` nebo \`unverified\` předejte vždy s tímto stavem, nikdy jako jisté.**
 - \`verified\` potvrzuje výpočet, ne zadání: platí pro předpoklady v \`assume=\` a nenahrazuje zkoušku. Jeden příkaz může mít protokolů víc

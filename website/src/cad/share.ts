@@ -409,7 +409,7 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
       // než se odpověď stihla přečíst) – zkusí se třikrát, pokaždé s delším limitem.
       for (const ms of probeTimeouts) {
         const signal = timeoutSignal(ms);
-        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(signal ? { signal } : {}) }).catch(() => null);
+        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(signal ? { signal } : {}) }).catch((e) => quiet(e, "share.probe", null));
         if (res) break;
       }
       if (!res) throw new Error(storeErrorText(0, null));

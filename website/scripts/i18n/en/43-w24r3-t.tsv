@@ -92,3 +92,41 @@ Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve
 odešle se přesně tohle ({0}):	exactly this will be sent ({0}):
 mcad help network = kam MCAD posílá data a co v nich je	mcad help network = where MCAD sends data and what it contains
 Síť a hlášení (kam MCAD posílá data)	Network and reports (where MCAD sends data)
+bezpečnost stroje při výpadku vzduchu	machine safety when air fails
+boční zatížení pístnice	side load on the rod
+dotyk a vůle mezi díly	contact and clearance between parts
+hluk a kmitání	noise and vibration
+kavitace	cavitation
+koroze a otěr	corrosion and wear
+namáhání držáků potrubí	load on pipe supports
+námraza	icing
+Neposuzuje	Not assessed
+nestabilní chod a rozběh	unstable running and start-up
+ochrana před úrazem	protection against electric shock
+opotřebení	wear
+oteplení motoru	motor heating
+oteplení součástek	component heating
+otvory, spoje a zavěšení podvozku	openings, joints and landing gear attachment
+pevnost a kmitání lopatek	blade strength and vibration
+pevnost a revize tlakové nádoby	strength and inspection of the pressure vessel
+pevnost dílu	strength of the part
+pevnost dílů	strength of the parts
+pevnost draku	airframe strength
+pevnost trubek a spojů	strength of pipes and joints
+předpětí šroubů	bolt preload
+přechod tepla mezi díly	heat transfer between parts
+rázy a proměnné zatížení	shocks and varying loads
+rozkmitání prouděním	flow-induced vibration
+rušení	interference
+součinnost jističů	breaker coordination
+stárnutí materiálu teplem	heat ageing of the material
+střídání různě velkých zatížení	alternating loads of different size
+šíření trhliny	crack growth
+tlakový ráz	pressure surge
+třepetání	flutter
+únava	fatigue
+velikost výchylky při buzení	response amplitude under excitation
+vzpěr a zborcení tenkých stěn	buckling and collapse of thin walls
+vzpěr pístnice	rod buckling
+zkroucení při chladnutí	warping on cooling
+životnost těsnění	seal life
