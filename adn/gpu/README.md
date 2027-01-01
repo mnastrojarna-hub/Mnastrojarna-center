@@ -55,7 +55,9 @@ Pojistky proti utrácení:
 - Druhá série (G1b: umělé světy do hloubky a dva veřejné modely stejné velikosti) má vlastní stroj (`adn-g1b`),
   vlastní složku stavu (`g1b_state`) a skript [run2.sh](run2.sh). Ovládá se stejnými příkazy přes
   `bash adn/gpu/g1b.sh …` (například `bash adn/gpu/g1b.sh up hours=8 cpus=6`). Bez něj míří `deploy.py` na stroj
-  první série.
+  první série. Kroky série na sobě nezávisí, proto jdou pustit na více strojích zároveň:
+  `G1B_PART=h2 bash adn/gpu/g1b.sh …` (stroj `adn-g1bh2`, jen dva veřejné modely na otázkách o dvou krocích),
+  stejně `h3` a `h4`, a `G1B_PART=f` (stroj `adn-g1bf`, jen svět faktů).
 - Třetí série (G2: hromada převzatých dílů na veřejných modelech, nic se neučí) má stejně tak vlastní stroj
   (`adn-g2`), složku stavu (`g2_state`) a skripty [run3.sh](run3.sh) a [g2.py](g2.py). Ovládá se přes
   `bash adn/gpu/g2.sh …` (například `bash adn/gpu/g2.sh up hours=8`). Na dvou strojích zároveň:
@@ -81,6 +83,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 25 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 26 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

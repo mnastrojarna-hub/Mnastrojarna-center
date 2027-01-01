@@ -26,6 +26,12 @@ else
   TWINS="kilian-group/Standard-llama2-382M kilian-group/LMLM-llama2-382M"; TW=""; TWSEEDS="0 1 2 3 4"; HOPS="2 3 4"
 fi
 
+# On several machines at once, by the name of the results folder: g1b does everything; g1bh2, g1bh3, g1bh4 only the two
+# public models on questions of that many steps; g1bf only the world of facts.  (The steps do not depend on each other.)
+case "$(basename "$W")" in g1bh[234]) ONLY=twins; [ -n "${G1B_SMALL:-}" ] || HOPS=$(basename "$W" | tr -dc 0-9 | cut -c2-);; g1bf) ONLY=facts;; *) ONLY="";; esac
+on() { [ -z "$ONLY" ] || [ "$ONLY" = "$1" ]; }
+echo "steps here: ${ONLY:-all}; the two public models on questions of $HOPS steps"
+
 say() { echo "$(date -u +%H:%M) $*"; }
 # one run in the background, at most $JOBS at once; a run that fails is reported and the series goes on
 go() { local out=$1 name=$2; shift 2; [ -f $out/$name.json ] && return
@@ -40,6 +46,7 @@ if [ -f trial1.json ] && [ -f trial2.json ]; then say "trial passed"; else say "
 
 # 1. the world of rules (new element 4): six sizes, with and without the memory, three draws of the world; then the
 #    same with a memory that cannot be trusted (half of the records are guesses)
+if on rules; then
 say "start rules"
 for w in $WORLDS; do for d in $SIZES; do
   for m in 1 0; do go w2 a_d${d}_m${m}_w${w} python $CODE/world2.py train w2 a_d${d}_m${m}_w${w} memory=$m d=$d world=$w questions=$Q2 $W2; done
@@ -50,8 +57,10 @@ for w in $WORLDS; do
   [ -n "$names" ] && python $CODE/world2.py table w2 rules_w${w}.csv $names > rules_w${w}.out 2>&1
 done
 touch rules.done; say "done rules"
+fi
 
 # 2. the two public models of the same size (new element 4, part B)
+if on twins; then
 say "start twins"
 # the models are downloaded once, patiently (the hub slows anonymous downloads down), and then used without the network
 got=yes
@@ -70,11 +79,13 @@ done; done; done; wait
 names=$(ls tw_*.json 2> /dev/null | sed 's/.json//' | tr '\n' ' ')
 [ -n "$names" ] && python $CODE/twins.py table $W twins.csv $names > twins.out 2>&1
 touch twins.done; say "done twins"; JOBS=$KEEP; unset HF_HUB_OFFLINE
+fi
 
 # 3. the world of facts (new element 2 with 2b): our own two findings repeated on three orders of training - the
 #    network trained with a memory, and with a memory that is disturbed in a fifth of the questions; then the life of
 #    the memory with evaluators on each.  (What disturbing and conflicting memory does to a model is known from
 #    real models and is not measured again: the row of strengths and the targeted clashes were taken out.)
+if on facts; then
 say "start facts"
 for s in $SEEDS; do
   go w1 b0_s$s python $CODE/world.py train w1 b0_s$s memory=0 changes=1 seed=$s questions=$Q1 $W1
@@ -88,6 +99,7 @@ for s in $SEEDS; do (   # the three orders of training side by side, each into i
   done; done ) &
 done; wait
 touch facts.done; say "done facts"
+fi
 
 echo "=== G1B RESULTS BEGIN ==="; for f in rules_w?.csv facts_s?.csv twins.csv; do [ -f $f ] && { echo "--- $f"; cat $f; }; done; echo "=== G1B RESULTS END ==="
 say "series finished"
