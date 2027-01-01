@@ -3986,7 +3986,7 @@ export function CadApp() {
         recordOutput((cur) => recordExportFailure(cur, { format, file: target.name, state: "error", phase: "verify", error: failText(detail), modelRev: r.modelRev, ms: Date.now() - t0 }));
         if (sameRevision) exportNotes.set(h.id, { level: "error", text: detail, format });
         else flash(detail);
-        reportGuiAction({ action: "export", format, phase: "overeni" });
+        reportGuiAction({ action: "export", format, phase: "overeni", check: r.check });
         return;
       }
       const bytes = r.data.byteLength;
