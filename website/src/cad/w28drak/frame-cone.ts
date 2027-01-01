@@ -10,8 +10,6 @@ import { dims, type Detail } from "./frame-body";
 import { drill, type Hole } from "./outfit";
 
 const TAU = 2 * Math.PI;
-/** potah zúžené části se mezi obrysy prohne proti přímým podélníkům o desetiny mm */
-const LOOSE = 0.8;
 type Place = { o: Oval; z: number };
 export type ConeIn = { b: Body; x0: number; x1: number; way: "nose" | "tail"; w: number; h: number; d: Detail; holes: readonly Hole[]; inside: Inside; notes: string[]; shop: Shop; group: string; sheet: number; pressure: boolean };
 
@@ -104,7 +102,7 @@ export function cone(c: ConeIn): Unit {
         return pen;
       }));
     }
-    const foot = Math.max(...[x0, x1].map((x) => sag(at(x).o, 2 * q.foot))) + LOOSE;
+    const foot = Math.max(...[x0, x1].map((x) => sag(at(x).o, 2 * q.foot)));
     for (let i = 0; i < N; i += strides[s]) {
       const stop = mine.filter((g) => { const o = at(g.x).o; const f = strF(o, i); return Math.abs(((f - g.f + 3 * Math.PI) % TAU) - Math.PI) * o.speed(f) < g.r + 30 * q.u; }).sort((u, v) => u.x - v.x);
       let x = a;
@@ -165,8 +163,8 @@ export function cone(c: ConeIn): Unit {
       const low = Math.min(...Array.from({ length: 16 }, (_, v) => r.o.radius((v * TAU) / 16)));
       const tieW = Math.floor((pa * (1 - (q.top + deep) / low) - 52 * q.u - 2 * side) / 10) * 10;
       const near = (f: number) => gaps.some((g) => Math.abs(g.x - x) < 60 * q.u + g.r && Math.abs(((f - g.f + 3 * Math.PI) % TAU) - Math.PI) * r.o.speed(f) < g.r + tieW / 2 + 10);
-      const oT = Math.ceil(2 * (sag(r.o, Math.max(tieW, 1)) + inw)) / 2 + LOOSE;
-      const oS = Math.ceil(2 * (sag(r.o, 2 * q.foot) + inw)) / 2 + LOOSE;
+      const oT = Math.ceil(2 * (sag(r.o, Math.max(tieW, 1)) + inw)) / 2;
+      const oS = Math.ceil(2 * (sag(r.o, 2 * q.foot) + inw)) / 2;
       const seam = (v: number) => Array.from({ length: panels + 1 }, (_, j) => Math.round((j * N) / panels)).some((w) => w > v && w <= v + step);
       for (let v = 0; v < N; v += step) {
         const f = strF(r.o, v);

@@ -17,6 +17,7 @@
  * Výsledek je ODHAD (součet potvrzených úseků × plocha buňky) – dvojice se hlásí jako nevyhodnotitelná s tímto objemem, ne jako
  * přesně změřená kolize. Bez potvrzeného úseku null (průnik jádra 0 platí).
  */
+import { insideBoth } from "./w28rychlost/inside-both";
 import { volumeChange } from "./w28rychlost/volume-change";
 import { splineMass } from "./w28motor/spline-mass";
 import * as r from "replicad";
@@ -30,6 +31,8 @@ const MAX_RAYS = 160 * 160;
 const MIN_HITS = 3;
 
 export type MeshOverlap = {
+  /** středy nejhlubších potvrzených úseků (souřadnice A), nejvýš 12 */
+  deep: Vec3[];
   /** odhad objemu průniku [mm³] (souřadnice A) */
   volume: number;
   /** těžiště potvrzených úseků (souřadnice A) */
@@ -278,6 +281,7 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
   let vol = 0;
   let hits = 0;
   let depth = 0;
+  const deep: { p: Vec3; d: number }[] = [];
   const c: Vec3 = [0, 0, 0];
   const b0: Vec3 = [Infinity, Infinity, Infinity];
   const b1: Vec3 = [-Infinity, -Infinity, -Infinity];
@@ -302,6 +306,11 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
           vol += dv;
           hits++;
           depth = Math.max(depth, z1 - z0);
+          if (deep.length < 12 || z1 - z0 > deep[11].d) {
+            deep.push({ p: mid, d: z1 - z0 });
+            deep.sort((u, v) => v.d - u.d);
+            deep.length = Math.min(deep.length, 12);
+          }
           for (let k = 0; k < 3; k++) c[k] += mid[k] * dv;
           for (const pt of [
             [x, y, z0],
@@ -314,7 +323,7 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
         }
     }
   if (hits < MIN_HITS || !(vol > 0)) return null;
-  return { volume: vol, at: [c[0] / vol, c[1] / vol, c[2] / vol], box: [b0, b1], depth, rays: nx * ny, hits, thr };
+  return { volume: vol, at: [c[0] / vol, c[1] / vol, c[2] / vol], box: [b0, b1], depth, rays: nx * ny, hits, thr, deep: deep.map((x) => x.p) };
 }
 
 /** počty pro testy: zkoumané dvojice, prokázané průniky, podezření z rozdílu */
@@ -337,7 +346,7 @@ export function missedOverlap(ka: string, a: r.Shape3D, kb: string, b: r.Shape3D
   if (!ms) return null;
   overlapStats.checked++;
   const o = meshOverlap(ms[0], ms[1], m);
-  if (!o || !(o.volume > tolerance)) return null;
+  if (!o || !(o.volume > tolerance) || !insideBoth(a, b, m, o.deep)) return null;
   overlapStats.found++;
   return { v: o.volume, c: o.at, b: o.box, d: o.depth, mesh: true };
 }
