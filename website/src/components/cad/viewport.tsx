@@ -29,7 +29,7 @@ import type { BoxRect } from "@/cad/box-select";
 import { attachBoxDrag } from "./box-drag-3d";
 import { boxPreviewText, boxSpecFor, buildBoxScene, mouseButtons, queryBox, type BoxMode, type BoxResolve, type BoxSceneOf, type DragAction, type LeftDrag } from "./box-pick-3d";
 import { bodyOpacity, capModule, capStyles } from "@/cad/section-cap";
-import { capMeshes, capOutline, fatEdgeOverlay, isCapObject, isCapStencil, updateCapOutline } from "./section-cap-gl";
+import { capMeshes, capOutline, fatEdgeOverlay, hideUncut, isCapObject, isCapStencil, updateCapOutline, type CapPool } from "./section-cap-gl";
 import { getListHint, subscribeListHint } from "./list-hint";
 import { REF_FACE, snapToTriangle } from "@/cad/ref-mesh";
 import { AsmBatcher, BATCH_MIN, PROXY_LAYER, type BatchItem } from "./asm-batch";
@@ -665,7 +665,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     scene.onBeforeRender = (r, _sc, cam) => {
       r.getSize(outlineSize);
       batch.prepare(cam, outlineSize.y);
-      if (propsRef.current.section) for (const o of asmGroup.children) if (o.userData.capOutline) updateCapOutline(o, outlineSize);
+      if (propsRef.current.section) {
+        for (const o of asmGroup.children) if (o.userData.capOutline) updateCapOutline(o, outlineSize);
+        if (S.current) hideUncut(asmGroup.children, S.current.clip);
+      }
       for (const o of model.children) if (o.userData.fatEdges) ((o as unknown as { material: { resolution: THREE.Vector2 } }).material.resolution.copy(outlineSize));
     };
 
@@ -2609,6 +2612,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     const caps = props.section ? capStyles(list, display, capModule(list)) : null;
     const pr = s.renderer.getPixelRatio();
     let capCount = 0;
+    const capPool: CapPool = new Map();
     const useBatch = list.length >= BATCH_MIN;
     const items: BatchItem[] = [];
     const pick = PickIndex.draft<AsmView>(list.length);
@@ -2711,7 +2715,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         mesh.userData.capHex = st.hex; // čelo řezu kreslené bez karty (cpu-paint.ts)
         // nese id komponenty (gizmo ho posune s tělem), ale `cap: true` ho vyřadí z výběru, najetí myší, okna a rozměru scény
         // + průchody šablony (čelo jen tam, kde je rovina řezu uvnitř tělesa – ne přes celou siluetu v šikmém pohledu)
-        capMeshes(g.geo, st, s.clip, mtx, { id: c.id, topId: c.topId ?? c.id, key: c.key }, ci, pr).forEach(put);
+        capMeshes(g.geo, st, s.clip, mtx, { id: c.id, topId: c.topId ?? c.id, key: c.key }, ci, pr, capPool).forEach(put);
         // obrys čela: průsečnice roviny se sítí, nepatrně před čelem (do odebrané strany), aby s ním nezápasil o hloubku
         put(capOutline(c.mesh, st, s.clip, mtx, { id: c.id, topId: c.topId ?? c.id, key: c.key }, -Math.max(1e-3, s.radius * 2e-4)));
         capCount++;
@@ -2721,6 +2725,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         capLine.push(st.outlineHex);
       }
     }
+    shareds.push(...capPool.values());
     // výměna: od tohoto kroku se nekreslí (na obrazovce zůstává poslední obraz) a práce se už nepřeruší
     yield "hold";
     applyClip();
