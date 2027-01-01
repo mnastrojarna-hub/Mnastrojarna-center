@@ -373,6 +373,58 @@ Měření na hotových veřejných modelech jsou v [docs/14-adn-r-stavba-denik.m
 v [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md). Stránka s grafy:
 [docs/adn-r-stavba.html](docs/adn-r-stavba.html).
 
+### Revize 1. 1. 2027 večer: co jde do modelu (na žádost majitele, po první oponentuře)
+
+**A. Jisté, převzaté ze světa. Staví se rovnou** (kapitola 5b, vrstvy 1 až 8; čísla jsou ověřená jinými):
+
+| Díl | Co dává |
+|---|---|
+| hotový velký model ve 4 bitech na váhu | paměť 3,5 až 4× menší při asi 99 % kvality |
+| směs odborníků (počítá se jen část sítě) | výpočet 3 až 5× menší |
+| obsluha: společné zpracování dotazů, schovaný začátek zadání, psaní napřed | 2 až 4× víc odpovědí za stejný čas beze ztráty |
+| znalosti v paměti s vyhledávačem; nová fakta do paměti, ne do vah | dohledání 87,5 % správně proti 50 až 59 % po doučení do vah |
+| model učený číst dodané záznamy, říct „nevím“ a poznat záznam, který se nehodí | malý model dorovná 2 až 6× větší |
+| paměť zkušeností a postupů od silnějšího učitele; převod do vah jen s pojistkami | +4,5 až +18,8 bodu bez změny vah |
+| menší model jako vložená část většího, učené společně | každá velikost do 0,5 bodu od modelu učeného zvlášť |
+
+**B. Naše měření, která vyšla. Jdou do předpisu učení** (předběžně; oponent část 1 je prošel):
+
+| Co | Číslo | Pokyn | Oponent |
+|---|---|---|---|
+| síť se učí s pamětí před sebou | umělý svět 80 % proti 32 až 37 % bez paměti; svět pravidel 94 až 100 % proti 6 až 19 %; Qwen2.5 se 3 mld. vah 31,6 → 57 až 58 % | U1 | drží |
+| při učení se paměť občas záměrně ruší: síť pak ví, kdy neví | chyb mezi odpověďmi 2,5 % místo 4,6 %; jistota sedí do 4,8 bodu místo 11 až 14 | U2 | drží s výhradou (odpovídá na méně otázek) |
+| vrstvy jistoty u záznamu | ověřenému záznamu model uvěří v 94 % případů | U4, U26 | předběžně |
+| paměť roste z dodaných oprav, ne z pouhých verdiktů | 48 → 94 % s opravami, 48 → 65 % jen s verdikty | U7 | drží; na třech pořadích doměřit |
+| strop jistoty 97 % | po změně světa mylných záznamů 2,7 % místo 10,4 % | U6 | předběžně |
+| síť není hlídač paměti; chybné záznamy třídí paměť a zapisovatel | mylné domněnce síť uvěří vždy | U5 | drží |
+| paměť nenahradí příliš malou síť | šířka 24: 34 %; šířka 64: 94 až 97 % | U15 | drží |
+| hrubé váhy s pamětí drží znalosti, ale počty padají | model 7,5× menší: znalosti 42,9 proti 43,4 %; počty 73,0 proti 79,6 % | U12 | série G2 dobíhá |
+| pyramida se třemi úrovněmi a prostým prahem | výpočet 1,8× menší při ztrátě 0,65 bodu | U18, U24 | opraveno po oponentuře |
+| paměť odpovědí většího modelu zvedá malý | 4,0 → 15,3 % (model 0,6 mld.); vlastní potvrzené odpovědi jen 4,0 → 4,6 % | U7, U19 | série G4 dobíhá |
+
+**C. Do modelu nejde** (zavřeno v uvedené podobě, kapitola 7): cokoli přidané na hotový model bez učení (tabulka
+hodnot, výběr neuronů, text vložený do zkoušky s možnostmi); naučená hlavička pro předání (prostý práh je stejně
+dobrý nebo lepší); přepínání mezi samostatnými modely (nejvýš 31,7 % úspory); doučování faktů do vah; růst jen z
+verdiktů; dvě stejné sítě vedle sebe.
+
+**D. Nerozhodnuto. Rozhodne pokus:**
+
+| Otázka | Proč na ní záleží | Kdo rozhodne |
+|---|---|---|
+| Uvolní paměť síti místo na uvažování? | hlavní sázka: malé jádro s pamětí místo velké sítě | série G1c |
+| Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti | série G12 |
+| Šachovnice učená se sítí | majitelova podoba hrubých vah | série G3a (běží) |
+| Provoz do paměti, nebo do vah? | jak se má systém učit z provozu | série G4t |
+| Žebřík: dohledat, zeptat se, až pak „nevím“ | kolik otázek vyřídí malá část | série G7b |
+| Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | deník 15, kap. 14; potom větší vložená rodina |
+| Skládání kroků za sebou | bez něj jádro neodvozuje do hloubky | delší běh (N3b), dvojčata |
+| Násobí se zisky vrstev? | součet celé stavby | série G6 |
+
+**E. Poctivý součet.** Ověřený je převzatý základ: model třídy 27 až 35 mld. vah na jedné kartě s 24 GB při asi
+99 % kvality, a u směsi odborníků se na každé slovo počítá asi desetina. Naše příspěvky navíc jsou zatím v
+jednotkách (pyramida 1,8×; hrubé váhy s pamětí beze ztráty znalostí). Řádová úspora nad převzatý základ prokázaná
+není; nejblíž k ní vedou otázky G1c a G12.
+
 ## 7. Ověřené slepé cesty (zavřeno)
 
 Zavřená je vždy jen konfigurace ve třetím sloupci. V tabulce jsou cesty zavřené vlastním měřením. Cesty, které
