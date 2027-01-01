@@ -1,0 +1,7 @@
+nový díl "Čočka přídavného světla"
+číslo "H15"
+materiál PC
+barva #eef3f6
+skica YZ: čára -25.5 -17.5 r 6 20.5 -21.5 r 6 29.5 5 r 6 13.5 21.5 r 6 -22.5 19.5 r 6 uzavřít
+vysunout 5 obráceně
+stav

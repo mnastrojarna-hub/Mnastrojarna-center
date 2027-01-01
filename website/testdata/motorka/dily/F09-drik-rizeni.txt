@@ -1,0 +1,10 @@
+nový díl "Dřík řízení"
+číslo "F09"
+materiál 42CrMo4
+barva #8f9398
+trubka 29.9 20 230 v -35.9 0 606
+trubka 26 20 38 v -35.9 0 836
+nhranol 6 36 9 v -35.9 0 865
+válec 26 20 v -35.9 0 860 odebrat
+trubka 26 20 38 v -35.9 0 836
+stav

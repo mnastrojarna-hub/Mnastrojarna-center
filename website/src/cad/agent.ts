@@ -77,6 +77,7 @@ import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
+import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
 import { parseTunnelLine, TUNNEL_COMMANDS } from "./w28tunel/parse";
 import { DEVELOP_COMMANDS, parseDevelopLine } from "./w27rozvin/parse";
 import { shapeSummary } from "./w27rozvin/source";
@@ -209,6 +210,7 @@ export type AgentOp =
   /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
   | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
+  | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
   /** rozviny stáčených tvarů a ploch modelu: rozvin stav | export | výkres | plocha F3 (vlna 27 – cad/w27rozvin) */
   | { k: "develop"; cmd: import("./w27rozvin/parse").DevelopCmd; line: number };
 /** chyba rozboru řádku; `code` = kód protokolu (engine/codes.ts), jinak `parse.error` */
@@ -858,6 +860,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (air) {
         endBlock();
         ops.push({ k: "tunnel", cmd: air, line: no });
+        return;
+      }
+      // proudění uvnitř dílu (vlna 28, SI28-05) – null = jiný příkaz
+      const inner = parseChannelLine(line);
+      if (inner) {
+        endBlock();
+        ops.push({ k: "channel", cmd: inner, line: no });
         return;
       }
       // rozvin (vlna 27): tvar = prvek historie, stav / export / výkres / plocha = operace – null = jiný příkaz
@@ -1563,7 +1572,12 @@ export function parseEntities(tokens: string[]): SketchEntity[] {
   for (let i = 0; i < segs; i++) {
     const j = (i + 1) % n;
     const len = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
-    if ((cut[i]?.t ?? 0) + (cut[j]?.t ?? 0) > len + 1e-9) throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr", i + 1, j + 1, r6(len)));
+    const need = (cut[i]?.t ?? 0) + (cut[j]?.t ?? 0);
+    if (need > len + 1e-9) {
+      // MT28-07: rovnou největší poloměry, které se na úsek vejdou (stejným poměrem zmenšené oba konce), dolů na 0,01
+      const fit = [i, j].filter((k) => cut[k]).map((k) => tr("bod {0} nejvýš r {1}", k + 1, Math.floor((radii[k]! * len * 100) / need + 1e-6) / 100));
+      throw new Error(tr("zaoblení se nevejde na úsek mezi body {0} a {1} (délka {2}) – zmenšete poloměr: {3}", i + 1, j + 1, r6(len), fit.join(", ")));
+    }
     const from = cut[i]?.b ?? pts[i];
     const to = cut[j]?.a ?? pts[j];
     if (Math.hypot(to[0] - from[0], to[1] - from[1]) > 1e-9) out.push({ ...base(), type: "line", a: [r6(from[0]), r6(from[1])], b: [r6(to[0]), r6(to[1])] });
@@ -2259,6 +2273,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...FLOW_COMMANDS,
   ...HEAT_COMMANDS,
   ...TUNNEL_COMMANDS,
+  ...CHANNEL_COMMANDS,
   { cmd: "{ … } nebo [ … ] (JSON)", en: "JSON", de: "JSON", desc: tr("celý dokument .mcad, pole prvků nebo jeden prvek – přístup ke všem 36 typům prvků; jeden prvek na jednom řádku lze míchat s textovými příkazy") },
   { cmd: "mezipaměť [stav] · mezipaměť uložit cloud [dní 10] · mezipaměť uložit počítač · mezipaměť odkaz · mezipaměť smazat [vše|počítač]", en: "cache [status] / cache save cloud [days 10] / cache save local / cache link / cache delete [all|local]", de: "zwischenspeicher [status] / zwischenspeicher speichern cloud [tage 10] / zwischenspeicher speichern lokal / zwischenspeicher link / zwischenspeicher löschen [alle|lokal]", desc: tr("rychlé znovuotevření velké sestavy: uloží zašifrované zobrazení dílů (bez názvů a původního souboru) do cloudu na 1–30 dní nebo jen do počítače; odkaz otevře sestavu na jiném zařízení; v okně se na cloud nejdřív zeptá, v CLI jen s --cloud") },
   { cmd: "nahlásit \"popis\" · nahlásit stav", en: "issue \"…\" / issue status", de: "melden \"…\" / melden status", desc: tr("zádrhel při obsluze odešle MCAD jako hlášení se stavem relace (text beze změny, bez tajemství a kontaktů); stav vypíše odesláno a ve frontě; každé ✗, ⚠, STOP a pád hlásí MCAD sám a vypnout to nejde") },

@@ -1,0 +1,7 @@
+nový díl "Hadice mezi chladiči"
+číslo "C03"
+materiál EPDM
+hustota 1,15
+barva #1a1b1d
+trubka 26 19 198 v 1138 -99 716 osa Y
+stav

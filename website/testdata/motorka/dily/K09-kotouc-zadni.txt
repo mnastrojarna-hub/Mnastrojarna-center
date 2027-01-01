@@ -1,0 +1,15 @@
+nový díl "Brzdový kotouč zadní Ø267"
+číslo "K09"
+materiál 1.4028
+barva #b9bdc2
+skica XZ: kružnice 267; kružnice 190
+vysunout 5 symetricky
+válec 6.5 10 v 106 -5 0 osa Y odebrat
+pole kruhové 24 osa Y
+válec 6.5 10 v 115 -5 15.1 osa Y odebrat
+pole kruhové 24 osa Y
+válec 6.5 10 v 125 -5 0 osa Y odebrat
+pole kruhové 24 osa Y
+válec 12 10 v 93.5 -5 0 osa Y odebrat
+pole kruhové 8 osa Y
+stav

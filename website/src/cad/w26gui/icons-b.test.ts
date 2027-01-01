@@ -25,6 +25,8 @@ const names = (src: string) => [...src.replace(/[!=]==\s*"[^"]*"/g, "").matchAll
 
 /** Táž funkce na více místech (pás, kontextová nabídka, paleta příkazů, úvodní obrazovka, skica × 2D výkres). */
 const SAME: Record<string, string[]> = {
+  /** rozpojit pole komponent i podsestavu = táž činnost, kusy zůstanou */
+  subasmDissolve: ['"patFree"', '"dis"'],
   "weld-symbol": ['"asmWeld"', '"weld"'],
   openTab: ['"osubTab"', '"ownTab"', '"openPart"', '"open"'],
   fileRefresh: ['"update"', '"upd"', '"files"'],
@@ -109,8 +111,6 @@ const SAME: Record<string, string[]> = {
   ellipseAxis: ['"ellipse"', '"e1"'],
   spline: ['"spline"', '"s1"'],
   viewport: ['"lo-mview"', '"mv-rect"'],
-  // celé pole komponent v místní nabídce stromu: tatáž akce jako u jednoho dílu
-  subasmDissolve: ['"dis"', '"patFree"'],
   attCsv: ['"lo-attext"', '"attext-direct"'],
   csys: ['"csys"', '"ins-origin"'],
 };

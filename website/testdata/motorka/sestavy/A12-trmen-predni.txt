@@ -1,0 +1,17 @@
+otevřít "Brzdový třmen přední čtyřpístkový.mcad"
+otevřít "Víčko pístku třmenu.mcad"
+otevřít "Brzdová destička přední.mcad"
+otevřít "Šroub M10×50 ISO 4762.mcad"
+# osa kola = počátek, kotouč v rovině y = 0
+nová sestava "Přední třmen s destičkami"
+číslo "A12"
+vložit "Brzdový třmen přední čtyřpístkový" v 0 0 0 ukotvit
+vložit "Víčko pístku třmenu" v 138 13 23 jako "B02-1"
+vložit "Víčko pístku třmenu" v 138 13 -23 jako "B02-2"
+vložit "Víčko pístku třmenu" v 138 -13 23 otočení 180 0 0 jako "B02-3"
+vložit "Víčko pístku třmenu" v 138 -13 -23 otočení 180 0 0 jako "B02-4"
+vložit "Brzdová destička přední" v 0 -2.6 0 jako "B03-1"
+vložit "Brzdová destička přední" v 0 2.6 0 otočení 180 0 0 jako "B03-2"
+vložit "Šroub M10×50 ISO 4762" v 118.2 34 53 otočení 0 90 0 jako "N03-1"
+vložit "Šroub M10×50 ISO 4762" v 118.2 34 -53 otočení 0 90 0 jako "N03-2"
+stav

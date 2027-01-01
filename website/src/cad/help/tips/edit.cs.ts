@@ -131,6 +131,13 @@ export default {
     cmd: "tunel vzduch 20 rychlost 30 m/s směr +X",
     note: "Jen do 0,3 rychlosti zvuku. U rychlého proudu je odpor orientační a program to napíše.",
   },
+  channel: {
+    what: "Pustí kanály dílu vodu, olej nebo vzduch: spočítá tlakovou ztrátu, rozdělení do větví, rychlost a tlak na stěnách.",
+    when: "Při návrhu rozvodného bloku, chlazení formy nebo ventilu: kolik tlaku se ztratí a teče do všech větví stejně?",
+    steps: ["Čísla v modelu ukazují otvory; u každého zvolte Vstup, Výstup nebo Zátka.", "U vstupu zadejte průtok a klikněte na Spočítat proudění.", "Přejeďte myší po kanálu nebo po řezu – ukáže se tlak nebo rychlost."],
+    cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
+    note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
+  },
   flow: {
     what: "Spočítá tlakovou ztrátu potrubí s vodou, olejem nebo vzduchem, čerpadlo a sílu i rychlost hydraulického válce.",
     when: "Při návrhu chlazení, rozvodu oleje či vzduchu a hydrauliky formy nebo přípravku.",

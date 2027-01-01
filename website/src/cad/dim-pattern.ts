@@ -149,16 +149,28 @@ function orbitsOf(g: PartGeom, rings: readonly Ring[]): Orbits {
     const tilt0 = cand.map((P) => dot(P.n, ring.dir));
     const dist0 = cand.map((P) => P.d - dot(P.n, ring.c));
     const slack = 0.02 + 3e-3 * Math.max(0, ...cand.map((P) => Math.hypot(...sub(P.faces[0].c, ring.c)))) + 3e-3 * Math.hypot(...ring.c);
+    // VE28-16: normály a vzdálenosti v jednom poli – disk se 118 drážkami jich porovná stovky milionů
+    const flatN = new Float64Array(4 * cand.length);
+    cand.forEach((P, i) => flatN.set([P.n[0], P.n[1], P.n[2], P.d], 4 * i));
     for (let i = 0; i < cand.length; i++) {
       const P = cand[i];
       const p0 = P.faces[0].c;
-      const pool = cand.flatMap((_, j) => (Math.abs(tilt0[j] - tilt0[i]) < 3e-3 && Math.abs(dist0[j] - dist0[i]) < slack ? [j] : []));
+      const pool: number[] = [];
+      for (let j = 0; j < cand.length; j++) if (Math.abs(tilt0[j] - tilt0[i]) < 3e-3 && Math.abs(dist0[j] - dist0[i]) < slack) pool.push(j);
       for (let k = 1; k < ring.n; k++) {
         const n2 = rot(P.n, ring.dir, k * step);
         const q2 = add(ring.c, rot(sub(p0, ring.c), ring.dir, k * step));
         const d2 = dot(n2, q2);
+        const [nx, ny, nz] = n2;
         let j = -1;
-        for (const q of pool) if (dot(cand[q].n, n2) > 1 - 1e-6 && Math.abs(cand[q].d - d2) < 0.01 && Math.abs(dot(cand[q].n, q2) - cand[q].d) < 0.01 && (j < 0 || dot(cand[q].n, n2) > dot(cand[j].n, n2))) j = q;
+        let best = 0;
+        for (let m = 0; m < pool.length; m++) {
+          const o = 4 * pool[m];
+          const c = flatN[o] * nx + flatN[o + 1] * ny + flatN[o + 2] * nz;
+          if (!(c > 1 - 1e-6) || (j >= 0 && c <= best) || Math.abs(flatN[o + 3] - d2) >= 0.01 || Math.abs(flatN[o] * q2[0] + flatN[o + 1] * q2[1] + flatN[o + 2] * q2[2] - flatN[o + 3]) >= 0.01) continue;
+          j = pool[m];
+          best = c;
+        }
         if (j >= 0 && j !== i) parent[find(j)] = find(i);
       }
     }

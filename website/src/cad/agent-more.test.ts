@@ -48,7 +48,7 @@ describe("skica: oblouk, spline, zaoblení rohu, obecná rovina", () => {
     const all = parseEntities("čára 0 0 r 2 40 0 r 2 40 20 r 2 0 20 r 2 uzavřít".split(" "));
     expect(all.filter((e) => e.type === "arc")).toHaveLength(4);
     expect(all.filter((e) => e.type === "line")).toHaveLength(4);
-    expect(() => parseEntities("čára 0 0 10 0 r 20 10 10 0 10 uzavřít".split(" "))).toThrow(/zaoblení se nevejde/);
+    expect(() => parseEntities("čára 0 0 10 0 r 20 10 10 0 10 uzavřít".split(" "))).toThrow(/zaoblení se nevejde.*bod 2 nejvýš r 10/);
     expect(() => parseEntities("čára 0 0 r 2 10 0 10 10".split(" "))).toThrow(/krajní bod/);
   });
   it("skica v obecné rovině: počátek + normála (+ osa X)", () => {

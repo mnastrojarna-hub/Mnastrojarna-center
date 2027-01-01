@@ -16,6 +16,8 @@ import * as r from "replicad";
 import { packShapes } from "./w28motor/carry-shapes";
 import { splineMass, volumeOf } from "./w28motor/spline-mass";
 import { quickVolume } from "./w28rychlost/quick-volume";
+import { joinApart } from "./w28rychlost/join-apart";
+import { startsInAir } from "./w28rychlost/hole-start";
 import { BATCH_MIN, batchSize, cutHoles, holeBatch, holeCircle, holeEffect, holePlan, type HoleEffect, type HolePlan } from "./w28rychlost/hole-batch";
 import { DEFAULT_BODY, isNewBodyMode, nextBodyName } from "./bodies";
 import "./fastbox";
@@ -575,6 +577,7 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
   const up = f.flip ? V.mul(d, -1) : d; // proti směru vrtání
   const lift = holeLift(h.back);
   const solids = solidsOf(body); // „uvnitř“ pozná jádro jen u objemového tělesa, ne u složeného tvaru
+  if (startsInAir(solids, pts, up, lift)) return null; // MO28-105: rychlý důkaz z povrchu; jinak rozhodne těleso bod po bodu
   const inside = pts.filter((at) => {
     try {
       return solids.some((s) => r.measureDistanceBetween(r.makeVertex(V.add(at, V.mul(up, lift))) as unknown as Shape, s) < 1e-7);
@@ -691,7 +694,7 @@ function holeTools(f: HoleF, ctx: Ctx, strict = false): Shape {
     const inside = T.intersect(body);
     return nearestSolid(inside, at, dir).solid;
   });
-  return tools.reduce((a, b) => a.fuse(b));
+  return joinApart(tools) ?? tools.reduce((a, b) => a.fuse(b));
 }
 
 /**

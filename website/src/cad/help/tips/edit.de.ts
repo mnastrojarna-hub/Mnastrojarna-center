@@ -131,6 +131,13 @@ export default {
     cmd: "windkanal luft 20 geschwindigkeit 30 m/s richtung +X",
     note: "Nur bis 0,3 der Schallgeschwindigkeit. Bei schneller Strömung ist der Widerstand nur ein Richtwert.",
   },
+  channel: {
+    what: "Lässt Wasser, Öl oder Luft durch die Kanäle des Teils: Druckverlust, Aufteilung auf Abzweige, Tempo und Wanddruck.",
+    when: "Beim Entwurf von Verteilerblock, Formkühlung oder Ventil: Wie viel Druck geht verloren, fließt überall gleich viel?",
+    steps: ["Die Zahlen im Modell zeigen die Öffnungen; jeweils Einlass, Auslass oder Stopfen wählen.", "Am Einlass den Durchfluss eingeben und auf Strömung berechnen klicken.", "Mit der Maus über Kanal oder Schnitt fahren – Druck oder Tempo erscheint."],
+    cmd: "strömung öl 46 40 einlass 1 durchfluss 20 l/min auslass 2",
+    note: "Die Öffnung muss in einer ebenen Fläche enden. Bei schneller Strömung ist der Verlust nur ein Richtwert.",
+  },
   flow: {
     what: "Berechnet den Druckverlust einer Rohrleitung mit Wasser, Öl oder Luft, die Pumpe sowie Kraft und Geschwindigkeit eines Hydraulikzylinders.",
     when: "Beim Auslegen von Kühlung, Öl- oder Luftleitungen und der Hydraulik einer Form oder Vorrichtung.",

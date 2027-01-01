@@ -1,0 +1,7 @@
+nový díl "Osa kyvky"
+číslo "R02"
+materiál 42CrMo4
+barva #55585c
+válec 20 310 v 0 -154 0 osa Y
+válec 34 8 v 0 152.2 0 osa Y
+stav

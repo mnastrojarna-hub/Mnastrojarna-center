@@ -1,0 +1,16 @@
+otevřít "Sběrač s katalyzátorem.mcad"
+otevřít "Výfukový svod přední.mcad"
+otevřít "Výfukový svod zadní.mcad"
+otevřít "Spojovací trubka výfuku.mcad"
+otevřít "Tlumič výfuku.mcad"
+otevřít "Tepelný štít výfuku.mcad"
+# souřadnice celé motorky
+nová sestava "Výfuk"
+číslo "A07"
+vložit "Sběrač s katalyzátorem" v 0 0 0 ukotvit
+vložit "Výfukový svod přední" v 0 0 0
+vložit "Výfukový svod zadní" v 0 0 0
+vložit "Spojovací trubka výfuku" v 0 0 0
+vložit "Tlumič výfuku" v 0 0 0
+vložit "Tepelný štít výfuku" v 0 0 0
+stav

@@ -1,0 +1,7 @@
+nový díl "Unášeč kotouče"
+číslo "K07"
+materiál 1.4301
+barva #d5d8dc
+skica YZ: čára -4.2 3.2 -4.2 9.2 -2.6 9.2 -2.6 5.95 2.6 5.95 2.6 9.2 4.2 9.2 4.2 3.2 uzavřít
+rotovat osa Y
+stav

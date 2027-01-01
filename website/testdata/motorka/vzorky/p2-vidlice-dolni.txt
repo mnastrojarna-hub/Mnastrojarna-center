@@ -1,0 +1,20 @@
+otevřít "Blatník přední.mcad"
+otevřít "Blatník přední – zadní díl.mcad"
+otevřít "Kryt nohy vidlice levý.mcad"
+otevřít "Kryt nohy vidlice pravý.mcad"
+otevřít "Patka vidlice levá.mcad"
+otevřít "Patka vidlice pravá.mcad"
+otevřít "Přední třmen s destičkami.mcad"
+otevřít "Vnitřní trubka vidlice Ø48.mcad"
+nová sestava "Vidlice – neodpružená část"
+vložit "Patka vidlice levá" v 0 0 0 ukotvit
+vložit "Patka vidlice pravá" v 0 0 0
+vložit "Vnitřní trubka vidlice Ø48" v 0 107 0 jako "F03-1"
+vložit "Vnitřní trubka vidlice Ø48" v 0 -107 0 jako "F03-2"
+vložit "Kryt nohy vidlice levý" v 0 0 0
+vložit "Kryt nohy vidlice pravý" v 0 0 0
+vložit "Blatník přední" v 0 0 0
+vložit "Blatník přední – zadní díl" v 0 0 0
+vložit "Přední třmen s destičkami" v 0 55 0 otočení 0 -155.3 0 jako "Přední třmen s destičkami-1"
+vložit "Přední třmen s destičkami" v 0 -55 0 otočení 180 155.3 0 jako "Přední třmen s destičkami-2"
+stav

@@ -193,10 +193,44 @@ function evaluator(oc: OC, ad: OC, type: unknown): Eval {
 
 type Basis = { /** první řídicí bod */ i: number; n: number[]; d: number[] };
 
+/** úsek uzlové posloupnosti, ve kterém leží `t` (první, za jehož koncem už `t` není) */
+function spanAt(U: number[], p: number, c: number, t: number): number {
+  let [lo, hi] = [p, c - 1];
+  while (lo < hi) {
+    const m = (lo + hi) >> 1;
+    if (t >= U[m + 1]) lo = m + 1;
+    else hi = m;
+  }
+  return lo;
+}
+
+type Scratch = { i: number; n: Float64Array; d: Float64Array; low: Float64Array };
+const scratch = (p: number): Scratch => ({ i: 0, n: new Float64Array(p + 1), d: new Float64Array(p + 1), low: new Float64Array(p + 1) });
+/** totéž co `basisAt` do připravených polí – bodů obrysu jsou miliony a pole na každý bod zahltila uvolňování paměti (MO28-105) */
+function basisInto(U: number[], p: number, c: number, t: number, o: Scratch): void {
+  const s = spanAt(U, p, c, t);
+  const { n: N, d, low } = o;
+  N[0] = 1;
+  low[0] = 1;
+  for (let j = 1; j <= p; j++) {
+    if (j === p) for (let k = 0; k < j; k++) low[k] = N[k];
+    let saved = 0;
+    for (let k = 0; k < j; k++) {
+      const r1 = U[s + k + 1] - t;
+      const l1 = t - U[s + 1 - j + k];
+      const q = N[k] / (r1 + l1);
+      N[k] = saved + r1 * q;
+      saved = l1 * q;
+    }
+    N[j] = saved;
+  }
+  for (let k = 0; k <= p; k++) d[k] = p * ((k > 0 ? low[k - 1] / (U[s + k] - U[s + k - p]) : 0) - (k < p ? low[k] / (U[s + k + 1] - U[s + k + 1 - p]) : 0));
+  o.i = s - p;
+}
+
 /** nenulové bázové funkce B-spline stupně `p` a jejich derivace v `t` (uzlová posloupnost `U`, `c` řídicích bodů) */
 function basisAt(U: number[], p: number, c: number, t: number): Basis {
-  let s = p;
-  while (s < c - 1 && t >= U[s + 1]) s++;
+  const s = spanAt(U, p, c, t);
   const N = [1];
   let low = [1];
   for (let j = 1; j <= p; j++) {
@@ -240,9 +274,15 @@ function flatSpline(oc: OC, ad: OC, xy: ((p: object) => Vec3) | null): { at: Non
       p.delete();
     }
     const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
+    const x = scratch(deg);
     const at = (t: number, q: Float64Array) => {
-      const x = basisAt(K, deg, n, t);
-      let [u, v, h, du, dv, dh] = [0, 0, 0, 0, 0, 0];
+      basisInto(K, deg, n, t, x);
+      let u = 0;
+      let v = 0;
+      let h = 0;
+      let du = 0;
+      let dv = 0;
+      let dh = 0;
       for (let i = 0; i <= deg; i++) {
         const o = 3 * (x.i + i);
         u += x.n[i] * pole[o];
@@ -294,26 +334,32 @@ function extrudedSpline(ad: OC, read: (u: number, v: number) => Float64Array): (
     const turn = g.IsPeriodic() ? ((g.SetNotPeriodic(), g.LastParameter() - g.FirstParameter()) as number) : 0;
     const [n, deg, rational] = [g.NbPoles() as number, g.Degree() as number, g.IsRational() as boolean];
     const xyz = xyzReader();
-    const pole = Array.from({ length: n }, (_, i) => {
+    const pole = new Float64Array(n * 4); // bod × váha, váha
+    for (let i = 0; i < n; i++) {
       const p = g.Pole(i + 1);
       const h = rational ? (g.Weight(i + 1) as number) : 1;
       const [x, y, z] = xyz(p);
-      const o = [x * h, y * h, z * h, h];
+      pole.set([x * h, y * h, z * h, h], 4 * i);
       p.delete();
-      return o;
-    });
+    }
     const K = Array.from({ length: g.NbKnots() as number }, (_, i) => new Array<number>(g.Multiplicity(i + 1)).fill(g.Knot(i + 1))).flat();
     const [a, b] = [ad.FirstUParameter() as number, ad.LastUParameter() as number];
     const dir = read(a, 0).slice(6, 9);
     const from = K[deg];
+    const x = scratch(deg);
+    const s = new Float64Array(4);
+    const d = new Float64Array(4);
     const at = (u: number, q: Float64Array) => {
-      const x = basisAt(K, deg, n, turn ? u - Math.floor((u - from) / turn) * turn : u);
-      const [s, d] = [[0, 0, 0, 0], [0, 0, 0, 0]];
-      for (let i = 0; i <= deg; i++)
+      basisInto(K, deg, n, turn ? u - Math.floor((u - from) / turn) * turn : u, x);
+      s.fill(0);
+      d.fill(0);
+      for (let i = 0; i <= deg; i++) {
+        const o = 4 * (x.i + i);
         for (let k = 0; k < 4; k++) {
-          s[k] += x.n[i] * pole[x.i + i][k];
-          d[k] += x.d[i] * pole[x.i + i][k];
+          s[k] += x.n[i] * pole[o + k];
+          d[k] += x.d[i] * pole[o + k];
         }
+      }
       for (let k = 0; k < 3; k++) {
         q[k] = s[k] / s[3];
         q[3 + k] = (d[k] - d[3] * q[k]) / s[3];
@@ -516,6 +562,16 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
   const d = new Float64Array(9);
   const ev = evaluator(oc, ad, type);
   const F = new Float64Array(4);
+  /** souřadnice `k` (0 = u, 1 = v) bodu obrysu */
+  const uvAt = (s: Side, t: number, k: 0 | 1): number => {
+    if (s.line) return s.line[k] + t * s.line[2 + k];
+    if (s.flat) {
+      s.flat(t, F);
+      return F[k];
+    }
+    s.ad.D0(t, P2);
+    return k ? P2.Y() : P2.X();
+  };
   const uv = (s: Side, t: number): [number, number] => {
     if (s.line) return [s.line[0] + t * s.line[2], s.line[1] + t * s.line[3]];
     if (s.flat) {
@@ -530,7 +586,7 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
     // začátek vnitřního integrálu: libovolné pevné u (uprostřed obrysu – kratší cesta)
     let [lo, hi] = [Infinity, -Infinity];
     for (const s of list) for (const t of s.t) {
-      const u = uv(s, t)[0];
+      const u = uvAt(s, t, 0);
       lo = Math.min(lo, u);
       hi = Math.max(hi, u);
     }
@@ -574,12 +630,14 @@ export function addFace(oc: OC, face: OC, sum: Float64Array): void {
         const pa = uv(s, a);
         const pb = uv(s, b);
         const x: number[] = [];
-        for (const [q, k] of [...uk.map((q) => [q, 0]), ...vk.map((q) => [q, 1])]) {
+        for (let j = 0; j < uk.length + vk.length; j++) {
+          const k = j < uk.length ? 0 : 1;
+          const q = k ? vk[j - uk.length] : uk[j];
           if ((pa[k] - q) * (pb[k] - q) >= 0) continue;
           let [l, h] = [a, b];
           for (let n = 0; n < 40; n++) {
             const m = (l + h) / 2;
-            if ((uv(s, m)[k] - q) * (pa[k] - q) > 0) l = m;
+            if ((uvAt(s, m, k) - q) * (pa[k] - q) > 0) l = m;
             else h = m;
           }
           x.push((l + h) / 2);

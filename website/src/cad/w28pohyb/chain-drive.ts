@@ -15,7 +15,7 @@ import { mul3 } from "../assembly";
 import { placementOf, poseOf } from "../mates-kin";
 import { uid, type AsmComponent, type CadDoc, type ChainDrive, type ChainWheel, type Feature, type Mate, type Placement, type Vec3 } from "../types";
 import { chainPath } from "./chain-path";
-import { chainFrame, chainPins, type ChainFrame } from "./chain-follow";
+import { chainFrame, chainPins, followChains, type ChainFrame } from "./chain-follow";
 
 const TAU = 2 * Math.PI;
 const DEG = 180 / Math.PI;
@@ -227,7 +227,10 @@ export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDr
     return rest as Mate;
   });
   const chains = o.replace ? doc.chains!.map((c) => (c.id === o.replace!.id ? ch : c)) : [...(doc.chains ?? []), ch];
-  return { doc: { ...doc, components: [...comps, ...links], ...(mates ? { mates } : {}), chains }, ch };
+  const next: CadDoc = { ...doc, components: [...comps, ...links], ...(mates ? { mates } : {}), chains };
+  // MT28-11: bez vazby mezi koly se vazby neřeší – články musí ležet na dráze už při založení
+  followChains({ ...next, chains: [ch] }, links);
+  return { doc: next, ch };
 }
 export function removeChain(doc: CadDoc, ch: ChainDrive): CadDoc {
   const gone = new Set(ch.links);

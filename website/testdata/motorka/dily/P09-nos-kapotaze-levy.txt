@@ -1,0 +1,14 @@
+nový díl "Nos kapotáže levý"
+číslo "P09"
+materiál PP
+barva #5d5f64
+# plocha volného tvaru z příčných řezů, potom tloušťka a boční obrys
+skica YZ odsazení 1230: spline 236 760 246 840 246 920 232 1000
+skica YZ odsazení 1330: spline 208 760 218 840 218 920 204 1000
+skica YZ odsazení 1430: spline 142 760 156 840 160 920 150 1000
+skica YZ odsazení 1540: spline 52 760 64 840 72 920 70 1000
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4"]
+prvek surf.thicken thickness=3 side=normal mode=new
+skica XZ odsazení -400: čára 1268 886 r 6 1312 922 1436 980 r 10 1484 962 1518 922 r 8 1480 898 1398 862 r 8 1366 800 r 8 1258 830 r 6 uzavřít
+vysunout 395 průnik
+stav

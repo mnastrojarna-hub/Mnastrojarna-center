@@ -33,7 +33,7 @@ const radOf = (ax: GAxis, q: Vec3) => {
 };
 
 /** Je konec válcové plochy díry (parametr `t` podél osy) uzavřený dnem – rovinnou plochou uvnitř kružnice díry, nebo hrotem? */
-function closedAt(g: PartGeom, c: GCyl, t: number, tol: number): boolean {
+export function closedAt(g: PartGeom, c: GCyl, t: number, tol: number): boolean {
   const at = add(c.p, mul(c.dir, t));
   const disc = g.planes.some(
     (p) => parallel(p.n, c.dir) && radOf(c, p.c) < tol && Math.abs(dot(sub(p.c, at), c.dir)) < tol && p.area <= Math.PI * c.r * c.r * 1.01 && p.circles.some((q) => Math.abs(q.r - c.r) < 1e-3 && len(sub(q.c, at)) < tol) && p.circles.every((q) => q.r <= c.r + 1e-3),

@@ -9,6 +9,9 @@ type Core = {
   setup(bounds: number, ux: number, uy: number, uz: number, tmp: number): void;
   links(k: number, n: number, from: number, to: number, dir: number, q: number, v: number): void;
   nest(k: number, x: number, y: number, z: number, mx: number, my: number, mz: number, at: number): number;
+  ports(k: number, n: number, idx: number, kind: number, val: number, span: number): void;
+  mouth(n: number, target: number, rate: number): void;
+  open(scale: number): void;
   physics(k: number, tau: number, cs2: number): void;
   start(ux: number, uy: number, uz: number): void;
   run(n: number, out: number): void;
@@ -24,9 +27,13 @@ export type TunnelIn = {
   nu: number;
   /** konstanta podsíťové turbulence (Smagorinskij); 0 = vypnutá */
   cs?: number;
+  /** SI28-05: místo toho součinitel modelu QR, který v čistém smyku nepřidává nic (jen jediná síť) */
+  qr?: number;
   /** jen zkoušky: opakování ve směrech (1 = x, 2 = y, 4 = z) a hnací síla podél x */
   wrap?: number;
   push?: number;
+  /** SI28-05: proudění uvnitř dílu – spoje mířící do ústí, jejich druh (1 vstup, 2 výstup), hodnota a rozsah tekutiny v řádcích */
+  ports?: { idx: Int32Array; kind: Int32Array; val: Float32Array; /** zadaná odchylka hustoty ústí (vstup 0) a rychlost, s jakou se průtok výstupu dorovnává */ target: number[]; rate: number; span: Int32Array };
 };
 let code: Promise<WebAssembly.Module> | null = null;
 const compiled = () => (code ??= WebAssembly.compile(Uint8Array.from(atob(LBM_WASM), (c) => c.charCodeAt(0))));
@@ -34,7 +41,7 @@ const compiled = () => (code ??= WebAssembly.compile(Uint8Array.from(atob(LBM_WA
 export class Tunnel {
   steps = 0;
   samples = 0;
-  private constructor(readonly plan: Plan, private core: Core, private mem: WebAssembly.Memory, private at: { acc: number[]; out: number }, readonly inp: TunnelIn) {}
+  private constructor(readonly plan: Plan, private core: Core, private mem: WebAssembly.Memory, private at: { acc: number[]; out: number; ports: number }, readonly inp: TunnelIn) {}
   static async open(o: TunnelIn): Promise<Tunnel> {
     const { plan } = o;
     const n = plan.levels.map((l) => l.n[0] * l.n[1] * l.n[2]);
@@ -42,7 +49,7 @@ export class Tunnel {
     const w = o.walls;
     const face = (l: { m?: number[] }) => (l.m ? (l.m[0] + 3) * (l.m[1] + 3) + (l.m[1] + 3) * (l.m[2] + 3) + (l.m[0] + 3) * (l.m[2] + 3) : 0);
     const most = Math.max(...plan.levels.map(face));
-    const need = n.reduce((a, c) => a + pad(c * 4 * 19) * 2 + pad(c * 4) + pad(c * 16) + 4096, 0) + plan.levels.reduce((a, l) => a + face(l) * 160 + 64, 0) + most * 400 + (w ? w.from.length * 20 + 512 : 0) + 400_000 + 65536;
+    const need = n.reduce((a, c) => a + pad(c * 4 * 19) * 2 + pad(c * 4) + pad(c * 16) + 4096, 0) + plan.levels.reduce((a, l) => a + face(l) * 160 + 64, 0) + most * 400 + (w ? w.from.length * 20 + 512 : 0) + (o.ports ? o.ports.idx.length * 16 + o.ports.span.length * 4 + 1024 : 0) + 400_000 + 65536;
     const mem = new WebAssembly.Memory({ initial: Math.ceil(need / 65536) + 2 });
     const core = (await WebAssembly.instantiate(await compiled(), { env: { memory: mem } })).exports as unknown as Core;
     let at = pad(core.heap());
@@ -60,12 +67,13 @@ export class Tunnel {
       if (k === last && w) f.set(w.mask);
       else f.fill(1);
       acc.push(sum);
-      core.level(k, l.n[0], l.n[1], l.n[2], plan.flat ? 1 : 0, a0, a1, mask, sum, 0.5 + (3 * o.nu) / l.s, (o.cs ?? 0) ** 2, k ? 0 : (o.push ?? 0));
+      core.level(k, l.n[0], l.n[1], l.n[2], plan.flat ? 1 : 0, a0, a1, mask, sum, 0.5 + (3 * o.nu) / l.s, o.qr ? -o.qr : (o.cs ?? 0) ** 2, k ? 0 : (o.push ?? 0));
     });
     plan.levels.forEach((l, k) => {
       if (l.at && l.m) at = pad(core.nest(k, ...l.at, ...l.m, at)) + 64;
     });
-    core.setup(o.wrap ?? 0, o.u, 0, 0, take(most * 400));
+    core.setup(o.ports ? 8 : (o.wrap ?? 0), o.u, 0, 0, take(most * 400));
+    let ports = 0;
     if (w) {
       const put = (a: Int32Array | Float32Array) => {
         const p = take(a.length * 4);
@@ -73,10 +81,17 @@ export class Tunnel {
         return p;
       };
       core.links(last, w.from.length, put(w.from), put(w.to), put(w.dir), put(w.q), take(w.from.length * 4));
+      if (o.ports) {
+        const both = new Float32Array(2 * o.ports.val.length); // druhá polovina = naměřený odtok
+        both.set(o.ports.val);
+        ports = put(both);
+        core.ports(last, o.ports.idx.length, put(o.ports.idx), put(o.ports.kind), ports, put(o.ports.span));
+        o.ports.target.forEach((a, k) => core.mouth(k, a, o.ports!.rate));
+      }
     }
     const out = take(3 * 4 * 1024);
-    core.start(o.wrap ? 0 : o.u, 0, 0);
-    return new Tunnel(plan, core, mem, { acc, out }, o);
+    core.start(o.wrap || o.ports ? 0 : o.u, 0, 0);
+    return new Tunnel(plan, core, mem, { acc, out, ports }, o);
   }
   get bytes(): number {
     return this.mem.buffer.byteLength;
@@ -86,6 +101,18 @@ export class Tunnel {
     this.core.run(n, this.at.out);
     this.steps += n;
     return new Float32Array(this.mem.buffer, this.at.out, 3 * n).slice();
+  }
+  /** SI28-05: otevření vstupu a výstupu (0–1); pozvolný rozběh nedělá tlakové rázy */
+  open(scale: number): void {
+    this.core.open(scale);
+  }
+  /** SI28-05: co proteklo spoji do ústí od posledního čtení (kladné = ven), průměr na krok */
+  drained(steps: number): Float32Array {
+    const n = this.inp.ports!.idx.length;
+    const a = new Float32Array(this.mem.buffer, this.at.ports + 4 * n, n);
+    const out = a.map((v) => v / steps);
+    a.fill(0);
+    return out;
   }
   /** maska nejjemnější sítě: 1 = tekutina */
   mask(): Float32Array {

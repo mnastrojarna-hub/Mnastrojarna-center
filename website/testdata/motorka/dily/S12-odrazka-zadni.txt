@@ -1,0 +1,7 @@
+nový díl "Odrazka zadní červená"
+číslo "S12"
+materiál PC
+barva #b81e16
+kvádr 4 52 26 střed
+zaoblit 1.5 hrany svislé
+stav

@@ -1,0 +1,15 @@
+nový díl "Brzdový kotouč přední Ø320"
+číslo "K05"
+materiál 1.4028
+barva #b9bdc2
+skica XZ: kružnice 320; kružnice 246
+vysunout 4.5 symetricky
+válec 6.5 10 v 132 -5 0 osa Y odebrat
+pole kruhové 30 osa Y
+válec 6.5 10 v 141.3 -5 14.85 osa Y odebrat
+pole kruhové 30 osa Y
+válec 6.5 10 v 152 -5 0 osa Y odebrat
+pole kruhové 30 osa Y
+válec 12 10 v 121 -5 0 osa Y odebrat
+pole kruhové 10 osa Y
+stav

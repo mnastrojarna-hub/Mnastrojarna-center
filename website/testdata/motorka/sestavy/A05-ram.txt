@@ -1,0 +1,21 @@
+otevřít "Rám příhradový.mcad"
+otevřít "Podrám – levá bočnice.mcad"
+otevřít "Podrám – pravá bočnice.mcad"
+otevřít "Vana pod sedlem.mcad"
+otevřít "Příčka podrámu.mcad"
+otevřít "Šroub M10×20 ISO 4017.mcad"
+# souřadnice celé motorky
+nová sestava "Rám a podrám"
+číslo "A05"
+vložit "Rám příhradový" v 0 0 0 ukotvit
+vložit "Podrám – levá bočnice" v 0 0 0
+vložit "Podrám – pravá bočnice" v 0 0 0
+vložit "Vana pod sedlem" v 0 0 0
+vložit "Příčka podrámu" v 60 0 868 jako "R08-1"
+vložit "Příčka podrámu" v 300 0 757 jako "R08-2"
+vložit "Příčka podrámu" v -120 0 895 jako "R08-3"
+vložit "Šroub M10×20 ISO 4017" v 552 146.2 707 otočení -90 0 0 jako "N09-1"
+vložit "Šroub M10×20 ISO 4017" v 552 -146.2 707 otočení 90 0 0 jako "N09-2"
+vložit "Šroub M10×20 ISO 4017" v 616 152.2 446 otočení -90 0 0 jako "N09-3"
+vložit "Šroub M10×20 ISO 4017" v 616 -152.2 446 otočení 90 0 0 jako "N09-4"
+stav

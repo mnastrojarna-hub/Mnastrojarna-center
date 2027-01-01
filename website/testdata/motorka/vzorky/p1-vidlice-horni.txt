@@ -1,0 +1,17 @@
+otevřít "Dřík řízení.mcad"
+otevřít "Horní most řízení.mcad"
+otevřít "Prachovka vidlice.mcad"
+otevřít "Spodní most řízení.mcad"
+otevřít "Vnější trubka vidlice.mcad"
+otevřít "Zátka vidlice s nastavením.mcad"
+nová sestava "Vidlice – odpružená část"
+vložit "Spodní most řízení" v 0 0 0 ukotvit
+vložit "Horní most řízení" v 0 0 0
+vložit "Dřík řízení" v 0 0 0
+vložit "Vnější trubka vidlice" v 0 107 0 jako "F04-1"
+vložit "Vnější trubka vidlice" v 0 -107 0 jako "F04-2"
+vložit "Prachovka vidlice" v 0 107 0 jako "F05-1"
+vložit "Prachovka vidlice" v 0 -107 0 jako "F05-2"
+vložit "Zátka vidlice s nastavením" v 0 107 0 jako "F06-1"
+vložit "Zátka vidlice s nastavením" v 0 -107 0 jako "F06-2"
+stav

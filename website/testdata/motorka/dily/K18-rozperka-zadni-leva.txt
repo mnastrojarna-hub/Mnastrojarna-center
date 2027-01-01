@@ -1,0 +1,6 @@
+nový díl "Rozpěrka zadního kola levá"
+číslo "K18"
+materiál EN AW-6082
+barva #3a3c40
+trubka 44 30.2 63 osa Y
+stav

@@ -1,0 +1,8 @@
+nový díl "Matice osy M30"
+číslo "K14"
+materiál ocel 8.8
+barva #a9adb2
+nhranol 6 41 14 osa Y
+válec 46 3 v 0 -2.5 0 osa Y
+válec 30 30 v 0 -5 0 osa Y odebrat
+stav

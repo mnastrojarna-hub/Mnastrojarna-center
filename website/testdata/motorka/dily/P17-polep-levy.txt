@@ -1,0 +1,29 @@
+nový díl "Polep kapotáže levý"
+číslo "P17"
+materiál PVC
+barva #1a1b1d
+# samolepka 0,6 mm na lícní ploše kapotáže; souřadnice pootočené o 180° kolem Z (nápis se čte zleva)
+skica YZ odsazení -590: spline -132 600 -150 700 -142 800 -112 900 -80 1000 -60 1080
+skica YZ odsazení -700: spline -160 600 -178 700 -168 800 -132 900 -98 1000 -72 1080
+skica YZ odsazení -800: spline -195 600 -212 700 -206 800 -170 900 -128 1000 -98 1080
+skica YZ odsazení -930: spline -222 600 -245 700 -246 800 -224 900 -178 1000 -138 1080
+skica YZ odsazení -1060: spline -228 600 -252 700 -263 800 -258 900 -228 1000 -190 1080
+skica YZ odsazení -1200: spline -222 600 -248 700 -260 800 -258 900 -232 1000 -196 1080
+skica YZ odsazení -1330: spline -190 600 -214 700 -226 800 -224 900 -203 1000 -172 1080
+skica YZ odsazení -1450: spline -130 600 -152 700 -166 800 -168 900 -155 1000 -130 1080
+prvek surf.loft sketchIds=["Skica 1","Skica 2","Skica 3","Skica 4","Skica 5","Skica 6","Skica 7","Skica 8"]
+prvek surf.thicken thickness=3.7 side=normal mode=new
+skica XZ odsazení 400: čára -624 705 r 3 -690 742 r 4 -748 731 r 3 -846 706 r 3 -836 684 r 3 -700 699 r 3 -640 703 r 2 uzavřít; čára -1046 1004 -1128 1036 r 4 -1186 1034 r 3 -1130 1010 -1196 990 -1040 984 r 3 uzavřít; čára -1200 1016 -1300 1005 -1376 1014 r 3 -1398 1003 r 3 -1330 982 -1262 952 r 3 -1290 990 uzavřít; čára -852 946 r 2 -958 990 r 6 -1008 980 r 3 -1008 966 r 3 -942 948 -996 932 r 2 uzavřít
+vysunout 395 obráceně průnik
+skica YZ odsazení -590: spline -132 600 -150 700 -142 800 -112 900 -80 1000 -60 1080
+skica YZ odsazení -700: spline -160 600 -178 700 -168 800 -132 900 -98 1000 -72 1080
+skica YZ odsazení -800: spline -195 600 -212 700 -206 800 -170 900 -128 1000 -98 1080
+skica YZ odsazení -930: spline -222 600 -245 700 -246 800 -224 900 -178 1000 -138 1080
+skica YZ odsazení -1060: spline -228 600 -252 700 -263 800 -258 900 -228 1000 -190 1080
+skica YZ odsazení -1200: spline -222 600 -248 700 -260 800 -258 900 -232 1000 -196 1080
+skica YZ odsazení -1330: spline -190 600 -214 700 -226 800 -224 900 -203 1000 -172 1080
+skica YZ odsazení -1450: spline -130 600 -152 700 -166 800 -168 900 -155 1000 -130 1080
+prvek surf.loft sketchIds=["Skica 10","Skica 11","Skica 12","Skica 13","Skica 14","Skica 15","Skica 16","Skica 17"]
+prvek surf.thicken thickness=3.1 side=normal mode=cut
+text "1390" výška 25 hloubka 400 XZ v -768 713 400 úhel 9 gravírovat
+stav

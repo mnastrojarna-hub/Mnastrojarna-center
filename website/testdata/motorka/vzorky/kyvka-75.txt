@@ -1,0 +1,17 @@
+otevřít "Kyvka – kývající část.mcad"
+otevřít "Motor V2 75°.mcad"
+otevřít "Rám a podrám.mcad"
+otevřít "Sedla a zadní díl.mcad"
+otevřít "Stupačky, páky a stojan.mcad"
+otevřít "Výfuk.mcad"
+otevřít "Zadní kolo.mcad"
+nová sestava "Vzorek kyvka-75"
+vložit "Rám a podrám" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000 ukotvit
+vložit "Motor V2 75°" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Sedla a zadní díl" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Výfuk" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Stupačky, páky a stojan" v 0.00000 0.00000 0.00000 otočení 0.00000 0.00000 0.00000
+vložit "Kyvka – kývající část" v -45.67263 0.00000 77.20235 otočení -0.00000 6.74711 -0.00000
+vložit "Zadní kolo" v -8.31164 0.00000 393.00000 otočení -0.00000 6.74711 -0.00000
+stav
+kolize limit 1500

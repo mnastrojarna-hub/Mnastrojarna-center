@@ -1,0 +1,6 @@
+nový díl "Displej dotykový"
+číslo "H10"
+materiál PC
+barva #0a1420
+kvádr 1.6 127 189 střed
+stav

@@ -1,0 +1,9 @@
+nový díl "Držák krytu ruky"
+číslo "G18"
+materiál EN AW-6082
+barva #74767b
+# osa řídítek = Z, X vpřed (jako rukojeť)
+trubka 29 22.4 10 v 0 0 37
+kvádr 37.5 10 6 v 13 -5 39
+válec 16 3 v 49 0 42 osa X
+stav

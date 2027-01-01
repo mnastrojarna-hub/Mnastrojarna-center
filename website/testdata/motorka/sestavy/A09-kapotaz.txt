@@ -1,0 +1,45 @@
+otevřít "Kryt nádrže střední.mcad"
+otevřít "Kapotáž levá.mcad"
+otevřít "Kapotáž pravá.mcad"
+otevřít "Kryt nádrže spodní levý.mcad"
+otevřít "Kryt nádrže spodní pravý.mcad"
+otevřít "Usměrňovač vzduchu levý.mcad"
+otevřít "Usměrňovač vzduchu pravý.mcad"
+otevřít "Štít chladiče levý.mcad"
+otevřít "Štít chladiče pravý.mcad"
+otevřít "Nádrž – levý lalok.mcad"
+otevřít "Nádrž – pravý lalok.mcad"
+otevřít "Víčko nádrže.mcad"
+otevřít "Polep kapotáže levý.mcad"
+otevřít "Polep kapotáže pravý.mcad"
+otevřít "Šroub M6×16 ISO 7380.mcad"
+# souřadnice celé motorky
+nová sestava "Kapotáž a nádrž"
+číslo "A09"
+vložit "Kryt nádrže střední" v 0 0 0 ukotvit
+vložit "Kapotáž levá" v 0 0 0
+vložit "Kapotáž pravá" v 0 0 0
+vložit "Kryt nádrže spodní levý" v 0 0 0
+vložit "Kryt nádrže spodní pravý" v 0 0 0
+vložit "Usměrňovač vzduchu levý" v 0 0 0
+vložit "Usměrňovač vzduchu pravý" v 0 0 0
+vložit "Štít chladiče levý" v 0 0 0
+vložit "Štít chladiče pravý" v 0 0 0
+vložit "Nádrž – levý lalok" v 0 0 0
+vložit "Nádrž – pravý lalok" v 0 0 0
+vložit "Víčko nádrže" v 955 0 1103
+vložit "Polep kapotáže levý" v 0 0 0 otočení 0 0 180
+vložit "Polep kapotáže pravý" v 0 0 0
+vložit "Šroub M6×16 ISO 7380" v 1194.13 225.23 1028.52 otočení -66.12 5.75 0 jako "N02-1"
+vložit "Šroub M6×16 ISO 7380" v 1194.13 -225.23 1028.52 otočení 66.12 5.75 0 jako "N02-2"
+vložit "Šroub M6×16 ISO 7380" v 1330.42 216.32 968.3 otočení -76.07 18.79 0 jako "N02-3"
+vložit "Šroub M6×16 ISO 7380" v 1330.42 -216.32 968.3 otočení 76.07 18.79 0 jako "N02-4"
+vložit "Šroub M6×16 ISO 7380" v 977.31 260.76 653.18 otočení -72.6 -10 0 jako "N02-5"
+vložit "Šroub M6×16 ISO 7380" v 977.31 -260.76 653.18 otočení 72.6 -10 0 jako "N02-6"
+vložit "Šroub M6×16 ISO 7380" v 1148.35 235.36 417.05 otočení -114.68 8.66 0 jako "N02-7"
+vložit "Šroub M6×16 ISO 7380" v 1148.35 -235.36 417.05 otočení 114.68 8.66 0 jako "N02-8"
+vložit "Šroub M6×16 ISO 7380" v 1330.88 233.26 779.79 otočení -95.58 22.55 0 jako "N02-9"
+vložit "Šroub M6×16 ISO 7380" v 1330.88 -233.26 779.79 otočení 95.58 22.55 0 jako "N02-10"
+vložit "Šroub M6×16 ISO 7380" v 1222.86 239.3 545.54 otočení -102.34 22.02 0 jako "N02-11"
+vložit "Šroub M6×16 ISO 7380" v 1222.86 -239.3 545.54 otočení 102.34 22.02 0 jako "N02-12"
+stav

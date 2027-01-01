@@ -1,0 +1,9 @@
+nový díl "Brzdová destička přední"
+číslo "B03"
+materiál ocel
+barva #7a5a35
+skica XZ: čára 131.6 -30 r 3 156 -30 r 3 156 30 r 3 131.6 30 r 3 uzavřít
+vysunout 6
+válec 9 6 v 163 -6 0 osa Y
+kvádr 10 6 12 v 153 -6 -6
+stav

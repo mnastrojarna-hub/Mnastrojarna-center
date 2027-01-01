@@ -1,5 +1,10 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **1. 1. 2027 ráno – kde navázat:** vydání 12 je na webu (`3a1162c6`, CLI `0.1.0-2a74382e`), motor ze sdíleného odkazu se otevře na PC za 19 s, v napodobeném mobilu za 13 s. **Vydání 13** = `claude/w28-vydani-13`:
+> motor v řezu na úvodní stránce (MO28-118), proudění uvnitř dílu (SI28-05, `w28kanaly/`, příkaz `proudění`), výkresy MO28-112 až 116, rychlejší výkresy velkých dílů (MO28-105, VE28-16). Brána `vetev-testy.yml`, po zelené PR, nasazení, kontrola naživo, srovnat `main`.
+> Běží: `claude/w28-motorka` (motorka 1:1, MT28) a `claude/w28-pneumatika` (LT28-03, PN28-05, `w28pneu/`). Dál podle majitele: hydraulika v čase (LT28-02), elektro a elektronika (LT28-04, 05), simulace celku a let (LT28), pak chemie a materiály (MF28).
+> Poučení: nový příkaz potřebuje ukázku v návodu, překlad hlášky i rady ke kódu (`#!dynamic` v TSV), název oddílu návodu v EN/DE a `watched(new Worker(…))` na jednom řádku. Před bránou pustit celé `src/cad/engine`, `src/cad/help`, `src/cad/w25replay`, `src/cad/w26gui`.
+
 > **30. 12. 2026 pozdě v noci – kde navázat (majitel: pokračovat 31. 12.):** vydání 9 je na webu a ověřené (`f236685d`, CLI `0.1.0-78090058`),
 > fronta hlášení je prázdná, `main` je srovnaný. Chystá se **vydání 10** na větvi `claude/w28-vydani-10`: vzduchový tunel (SI28-04), rychlejší list
 > velké sestavy (VE28-16, 565 → 194 s), dvě kóty na jedné čáře (MO28-80), společné razítko sady (MO28-81), kontrola objemů a vah (MO28-82).

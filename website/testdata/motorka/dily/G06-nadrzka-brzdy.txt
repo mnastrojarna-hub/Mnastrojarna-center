@@ -1,0 +1,10 @@
+nový díl "Nádobka brzdové kapaliny"
+číslo "G06"
+materiál PC
+barva #6a6f76
+# průsvitná nádobka Ø35 × 35, stěna 2 mm
+válec 35 35
+válec 31 33 v 0 0 2 odebrat
+válec 10 9 v 0 0 -9
+válec 5 20 v 0 0 -12 odebrat
+stav

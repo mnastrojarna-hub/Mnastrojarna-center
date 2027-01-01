@@ -55,6 +55,10 @@ describe("graf modulů svazku CLI", () => {
     expect(rel.some((x) => /node_modules\/replicad-opencascadejs\//.test(x))).toBe(true);
     const code = fs.readFileSync(out, "utf8");
     expect(code.startsWith("#!/usr/bin/env node\n")).toBe(true);
+    // MO28-116: soubor uložený v CLI nese týž otisk tvarů jako web – web jeho díly po otevření nestaví znovu
+    const { shapeStamp } = (await import(/* @vite-ignore */ pathToFileURL(path.join(m.ROOT, "scripts/otisk-tvaru.mjs")).href)) as { shapeStamp(): string };
+    expect(code).toContain(shapeStamp());
+    expect(code).not.toContain("NEXT_PUBLIC_MCAD_SHAPES");
     // jediné externí moduly jsou vestavěné moduly Node (svazek běží ve složce bez node_modules)
     expect(r.externals.length).toBeGreaterThan(0);
     expect(r.externals.filter((s) => !s.startsWith("node:") && !builtinModules.includes(s))).toEqual([]);

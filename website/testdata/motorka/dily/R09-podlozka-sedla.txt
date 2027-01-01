@@ -1,0 +1,9 @@
+nový díl "Vana pod sedlem"
+číslo "R09"
+materiál PP
+barva #4b4d51
+skica XZ odsazení -120: čára 450 719.1 330 762 100 838 -50 862.3 -50 866.3 100 842 330 766 450 723.1 uzavřít
+vysunout 240
+# otvor nad kolem (plné propružení)
+kvádr 330 204 160 v -70 -102 740 odebrat
+stav

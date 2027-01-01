@@ -1,0 +1,10 @@
+nový díl "Držák masky a přístrojů"
+číslo "H11"
+materiál EN AW-6082
+barva #74767b
+trubka ohýbaná 18 14 r 60 body 1246 14 986; 1336 28 1020; 1412 58 1072
+trubka ohýbaná 18 14 r 60 body 1246 -14 986; 1336 -28 1020; 1412 -58 1072
+válec 14 52 v 1324 -26 1015 osa Y
+trubka ohýbaná 16 12 r 30 body 1310 30 1012; 1320 22 1090; 1316 22 1170
+trubka ohýbaná 16 12 r 30 body 1310 -30 1012; 1320 -22 1090; 1316 -22 1170
+stav
