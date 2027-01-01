@@ -24,6 +24,15 @@ kvalitě a s méně vymyšlenými odpověďmi).
 která kvalitou stačí velkým službám a je výrazně levnější, protože běží na malém stroji. Cesta k tomu je smyčka:
 pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
 
+**Cílový provoz první verze (majitel, 1. 1. 2027).** Server s desítkami grafických karet, jednotky uživatelů, ale
+**tisíce agentů naráz**. Váhy modelu leží na kartách jednou a všichni agenti je sdílejí (známý postup, přebírá se);
+každý agent má navíc jen svůj pracovní stůl (okno). Úzké hrdlo je proto paměť karty na pracovní stoly, ne model:
+tisíc agentů se stolem po 32 tisících kousků textu je u modelu s 1,7 mld. vah asi 3 500 GB (výpočet: 0,11 MB na
+kousek). Z toho plyne: krátký stůl pro každého agenta, společný začátek zadání uložený jednou, poznámky v hrubších
+číslech a **jedna společná paměť pro všechny agenty** (co zjistí jeden, najdou ostatní). **Cíl pro kontext:**
+pracovat se 4 až 10 miliony kousků textu; cesta je paměť, která se sama rozvíjí, ne obří okno (otázka 15 v
+kapitole 4).
+
 **Nejdůležitější vlastnost hotového systému je samozdokonalování** (kapitola 5a). Bez něj nemá zbytek efekt.
 
 **Konečná meta je lidský mozek.** Pracuje s příkonem asi 20 wattů, učí se průběžně a ví, co neví. Slouží jako
@@ -143,7 +152,7 @@ znovu.
 | 12 | Dvě sítě učené tak, aby se doplňovaly (druhá se učí na chybách první a je trestána za stejné chyby), proti jedné síti stejné velikosti | +0,1 až +0,5 bodu u doučených modelů (E10); překryv chyb nikdo neuvádí (díra E-1) | hemisféry jako dvě sítě | série G9 |
 | 13 | **Organický růst: když je síť plná, zvětší se, místo aby přemazávala staré** (požadavek majitele pro finální model, 1. 1. 2027) | růst sítě do šířky a hloubky při zamčených starých vahách; signály plnosti v malých sítích (kapitola 5a) | růst přidáním vnějšího prstence kolem zamčeného jádra vnořené rodiny; signál plnosti v systému s pamětí; celá smyčka proti modelu, který měl konečnou velikost od začátku | série G10 |
 | 14 | **Žebřík při nejistotě** (návrh majitele, 1. 1. 2027): když si malá část není jistá, nejdřív si **dohledá** (paměť, internet), potom se **zeptá staršího bráchy** (větší část vlastní sítě, potom chytřejší cizí model přes API), a teprve nakonec řekne „nevím“. Co se dozví, uloží do paměti, aby to příště zvládla sama. Kolik otázek, které malá část dnes posílá výš, vyřídí dohledání, a je levnější než celek? | hledat jen při potřebě (A8); nejdřív paměť, potom silnější model ([MemBoost](https://arxiv.org/abs/2603.26557), D16); malý model učený s vědomím velkého za sebou (E5). Uvnitř vnořené pyramidy se spočítanou cenou nenalezeno (díra E-9, dvě hledání) | pořadí kroků, které šetří nejvíc výpočtu; rozdělení „nevím“ na chybějící fakt a na těžké uvažování | série G7b (po G7) |
-| 15 | **Velmi velký kontext u malého modelu** (požadavek majitele, 1. 1. 2027): malý pracovní stůl (okno, které model vidí naráz) a vedle něj velká paměť a „nástěnka“ vlastních poznámek, místo obřího okna. Dorovná to na úlohách, kde je potřeba vidět všechno naráz, model s opravdu dlouhým oknem, a za kolik paměti karty? | poznámky okna v hrubších číslech (C9), schování přečteného začátku (C4), vyřazení nepotřebných částí (C10), zhuštění nalezeného textu (A7), přemýšlení předem nad uloženým obsahem (C8), hledání ve více krocích (A4). Srovnání dlouhého okna s hledáním existují; rešerše se udělá před návrhem pokusu. | pravidlo, kolik okna malý model potřebuje, když má paměť; paměť karty na dlouhý kontext (u modelu s 1,7 mld. vah asi 0,1 MB na kousek textu, tedy přes 10 GB na 100 tisíc kousků) | po rešerši; série se navrhne |
+| 15 | **Velmi velký kontext u malého modelu** (požadavek majitele, 1. 1. 2027; **cíl: pracovat se 4 až 10 miliony kousků textu**): malý pracovní stůl (okno, které model vidí naráz) a vedle něj velká paměť, která se sama rozvíjí, a „nástěnka“ vlastních poznámek, místo obřího okna. Přímou cestou by 10 milionů kousků stálo asi 1 150 GB paměti karty (výpočet z tvaru modelu s 1,7 mld. vah: 0,11 MB na kousek), proto cesta přes paměť. Dorovná to na úlohách, kde je potřeba vidět všechno naráz, model s opravdu dlouhým oknem, a za kolik paměti karty? | poznámky okna v hrubších číslech (C9), schování přečteného začátku (C4), vyřazení nepotřebných částí (C10), zhuštění nalezeného textu (A7), přemýšlení předem nad uloženým obsahem (C8), hledání ve více krocích (A4). Srovnání dlouhého okna s hledáním existují; rešerše se udělá před návrhem pokusu. | pravidlo, kolik okna malý model potřebuje, když má paměť; paměť karty na dlouhý kontext (u modelu s 1,7 mld. vah asi 0,1 MB na kousek textu, tedy přes 10 GB na 100 tisíc kousků) | po rešerši; série se navrhne |
 
 Pořadí práce po rešerši: běžící série G1 a G1b se dokončí. Potom série G2: hromada z převzatých dílů a na ní
 otázky 1 a 2. Potom jádro učené v hrubých vahách s pamětí (G3), samozdokonalování na skutečných otázkách (G4),
