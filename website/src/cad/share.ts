@@ -703,6 +703,7 @@ async function withRights(r: ShareResult, rights: readonly Right[], priv: string
 /** Sestaví odkaz. Vyhodí chybu s česky formulovaným důvodem (příliš velký dokument, úložiště nedostupné…). */
 export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<ShareResult> {
   demand("share"); // z omezeného odkazu se dál nesdílí (SO28)
+  demand("save"); // nový odkaz = kopie bez omezení; s právem jen „sdílet dál“ se posílá původní odkaz
   const doc = doc0.autoJob ? { ...doc0, autoJob: undefined } : doc0; // deník, který si vede CLI samo, zůstává u odesílatele
   await ensureDocBlobs(doc); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const password = o.password?.trim() || "";

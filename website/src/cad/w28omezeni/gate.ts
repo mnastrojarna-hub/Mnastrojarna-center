@@ -77,6 +77,23 @@ export function demand(right: Right): void {
   if (!allowed(right)) throw new RestrictedError(right);
 }
 
+let denied: (text: string) => void = () => undefined;
+/** kdo odmítnutí ukáže člověku (hlášení v okně) */
+export const onDenied = (f: ((text: string) => void) | null): void => void (denied = f ?? (() => undefined));
+/** totéž pro výstupy okna: místo chyby ukáže vysvětlení a vrátí false */
+export function permit(right: Right): boolean {
+  if (allowed(right)) return true;
+  denied(denyText(right));
+  return false;
+}
+
+/** metody `window.mcad`, které vracejí dokument nebo soubor – právo podle formátu (run-host.ts guardApi) */
+export function demandApi(method: string, arg: unknown): void {
+  if (method === "getDocument" || method === "save" || method === "script") demand("save");
+  if (method === "share") demand("share");
+  if (method === "exportFile" || method === "exportDrawing") demand(rightForFile(`x.${typeof arg === "string" ? arg : "step"}`));
+}
+
 const PRINT = /^(pdf|svg|png|jpe?g|plt)$/i;
 const SAVE = /^(mn?cad|json|zip|txt|mcad-ws)$/i;
 /** které právo potřebuje soubor podle názvu nebo formátu */

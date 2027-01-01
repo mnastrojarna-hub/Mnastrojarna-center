@@ -95,9 +95,9 @@ import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
 import { OpenCard, type OpenLoad } from "./open-card";
-import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
+import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, shareShortBase, type OpenLimit, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
 import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
-import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
+import { clearShareStash, readShareEntry, stashedShare, stashShare, type ShareEntry } from "@/cad/share-entry";
 import { docHasContent, docTabKind, emptyDraftDoc, isDraftDoc, normalizeDraftDoc } from "@/cad/draft/doc";
 import { copyText } from "@/lib/clipboard";
 import { CAD_LINKS, cadAssistantsHref, cadReportHref } from "@/content/cad-links";
@@ -217,6 +217,11 @@ import { progressLabel } from "./compute-chip";
 import { discardEmptyTarget } from "./export-discard";
 import { exportNotes } from "./w27oznameni/export-notes";
 import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
+import { ViewerBar, type ViewerDoc } from "./w28omezeni/viewer-bar";
+import { limitFor } from "@/cad/w28omezeni/freeze-env";
+import type { Right } from "@/cad/w28omezeni/rights";
+import { gateOf, setGate } from "@/cad/w28omezeni/gate";
+import { claimViewer, enterViewer, leaveViewer, takeViewerPass, viewerOn } from "@/cad/w28omezeni/viewer";
 import { fileButtons } from "./w27oznameni/save-op";
 import { StackSlot, Toast } from "./w27oznameni/slot";
 import { offerUnsent, UnsentCard } from "./w28hlaseni/unsent-card";
@@ -724,6 +729,7 @@ export function CadApp() {
   useEffect(() => {
     const h = (e: BeforeUnloadEvent) => {
       if (isAutomation()) return; // automatizace / AI agent: žádný systémový dotaz při zavření karty (uvízla by na něm)
+      if (viewerOn()) return; // prohlížení nic neukládá, není se na co ptát
       if (handedOff.current) return; // QA3-B117: přepnutí jazyka – dokumenty jsou předané nové stránce
       flushPending("unload"); // rozepsané pole a list výkresu (i změna jen výkresu) se počítají jako neuložená změna
       const d = histRef.current.present;
@@ -1076,16 +1082,47 @@ export function CadApp() {
   };
   const openDocInTabRef = useRef(openDocInTab);
   openDocInTabRef.current = openDocInTab;
+  /** omezený odkaz (SO28): otevírá se v okně prohlížení, které vlastní práci neobnovuje ani neukládá (w28omezeni/viewer.ts) */
+  const [viewDoc, setViewDoc] = useState<ViewerDoc | null>(null);
+  const toViewer = async (hash: string, password?: string): Promise<void> => {
+    const list = docTabsRef.current.length ? snapshotTabs(docTabsRef.current) : fallbackTabs();
+    const work = !viewerOn() && list.some((t) => docHasContent(t.id === tabIdRef.current ? histRef.current.present : t.hist.present));
+    const d = histRef.current.present;
+    if (work) {
+      flushPending("unload");
+      // rozdělaná práce se po zavření prohlížení obnoví; když se v tomhle prohlížeči neukládá, okno se nesmí načíst znovu
+      const kept = persistMode() === "encrypted" && isUnlocked() && (await persistDocBlobs(d)).failed.length === 0;
+      if (!kept) {
+        clearShareStash();
+        return setNotice({ title: tr("Odkaz je jen k prohlížení"), body: tr("Otevřete ho v novém okně prohlížeče. V tomhle máte rozdělanou práci, která se neukládá, a prohlížení by ji zavřelo.") });
+      }
+      const json = JSON.stringify(pruneUnderlays(d));
+      await Promise.all([vaultSet(STORE, json), storeRecentDoc(docId.current, json)]);
+    }
+    if (!enterViewer(hash, password)) setNotice({ title: tr("Odkaz je jen k prohlížení"), body: tr("Prohlížeč má vypnuté úložiště karty, bez něj se odkaz s omezením otevřít nedá.") });
+  };
+  /** kam s otevřeným odkazem: true = patří sem; jinak se okno načítá znovu v režimu, který k odkazu patří */
+  const shareFits = (limit: OpenLimit | undefined, hash: string, password?: string): boolean => {
+    if (!limit && !viewerOn()) return true;
+    if (limit && claimViewer()) {
+      setGate(gateOf(limit));
+      return true;
+    }
+    if (limit) void toViewer(hash, password);
+    else leaveViewer(hash);
+    return false;
+  };
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
   const [openLoad, setOpenLoad] = useState<OpenLoad | null>(null);
-  const openShared = (p: SharePayload, storeId?: string) => {
+  const openShared = (p: SharePayload, storeId?: string, limit?: OpenLimit, hash?: string) => {
     noteShapes(p); // hotové tvary dílů z odkazu – sestava se nestaví (VE28-17)
     const id = openDocInTab(p.doc);
     setShared({ tabId: id, from: p.from, exp: p.exp, ...(p.origin ? { origin: p.origin } : {}), ...(storeId ? { storeId } : {}), handover: sharedHandover(p.doc) });
+    if (limit) setViewDoc({ url: `${shareShortBase()}${hash ?? ""}`, from: p.from, exp: p.exp, ...(p.lim?.sheets ? { sheets: p.lim.sheets } : {}), ...(p.view === "drawing" && p.lim?.sheets ? { drawing: true } : {}) });
     setStartOpen(false);
     flash(tr("Otevřen sdílený dokument „{0}“{1}.", p.doc.name, p.from ? ` od ${p.from}` : ""));
     track("cad_share_open");
-    if (p.view === "drawing") setTimeout(() => openDrawingTabRef.current(), 1500);
+    if (p.view === "drawing" && !p.lim?.sheets) setTimeout(() => openDrawingTabRef.current(), 1500);
   };
   const openSharedRef = useRef(openShared);
   openSharedRef.current = openShared;
@@ -1119,7 +1156,7 @@ export function CadApp() {
     const card = parsed.kind === "link" ? null : openCard();
     let r: OpenResult;
     try {
-      r = await openShareLink(parsed, undefined, card ? { signal: card.signal, onProgress: card.progress } : {});
+      r = await openShareLink(parsed, takeViewerPass(), { limited: true, ...(card ? { signal: card.signal, onProgress: card.progress } : {}) });
     } finally {
       if (card) setTimeout(card.done, 60); // dokument se skládá hned za tím: karta zmizí až po něm, ať není vidět prázdné okno
     }
@@ -1128,9 +1165,11 @@ export function CadApp() {
       return null;
     }
     if (r.ok || r.reason === "password") {
-      if (stash) stashShare(stash);
       setShareAsk(null);
-      if (r.ok) openSharedRef.current(r.payload, r.storeId);
+      const hash = stash ?? (parsed.kind === "code" ? `#${parsed.code}` : "");
+      if (r.ok && !shareFits(r.limit, hash)) return null;
+      if (stash) stashShare(stash);
+      if (r.ok) openSharedRef.current(r.payload, r.storeId, r.limit, hash);
       else {
         setStartOpen(false);
         setSharePass({ parsed, value: "" });
@@ -1175,6 +1214,7 @@ export function CadApp() {
   const openShareEntry = (entry: ShareEntry) => {
     if (!entry) return;
     if (entry.kind === "ask") return setShareAsk({ value: entry.value, error: entry.error });
+    if (viewerOn() && (entry.kind === "cloud" || entry.kind === "script")) return leaveViewer(stashedShare()); // patří do obyčejného okna
     if (entry.kind === "script") {
       setStartOpen(false);
       return setScriptLink(entry.link);
@@ -1504,6 +1544,7 @@ export function CadApp() {
     exportModel: (f) => exportModel(f as ExportFormat),
     drawEnv: () => drawEnvRef.current,
     shapes: (d) => shapesFor(d),
+    limitOf: (d, r) => limitOf(d, r),
     markSaved: (d) => {
       savedJson.current = JSON.stringify(d);
       if (d === histRef.current.present) dirty.current = false;
@@ -1540,10 +1581,11 @@ export function CadApp() {
   const unlockShared = async () => {
     if (!sharePass || sharePass.busy) return;
     setSharePass({ ...sharePass, busy: true, error: undefined });
-    const r = await openShareLink(sharePass.parsed, sharePass.value);
+    const r = await openShareLink(sharePass.parsed, sharePass.value, { limited: true });
     if (r.ok) {
       setSharePass(null);
-      openShared(r.payload, r.storeId);
+      const hash = sharePass.parsed.kind === "code" ? `#${sharePass.parsed.code}` : stashedShare();
+      if (shareFits(r.limit, hash, sharePass.value)) openShared(r.payload, r.storeId, r.limit, hash);
     } else setSharePass({ ...sharePass, busy: false, error: openErrorText(r.reason, r.exp) });
   };
   // rozložení záložek uložit i při jejich změně (ne jen při změně dokumentu)
@@ -1593,6 +1635,7 @@ export function CadApp() {
     window.addEventListener("online", retry);
     startCore();
     const restore = async () => {
+      if (viewerOn()) return; // okno omezeného odkazu vlastní práci příjemce neobnovuje (SO28)
       // ochrana dokumentace (NDA): v režimu „neukládat“ se nic neobnovuje a dřívější uložené dokumenty se smažou
       if (persistMode() === "none") {
         wipeStoredDocuments();
@@ -4138,6 +4181,7 @@ export function CadApp() {
     }
     await saveProjectAs();
   };
+  const limitOf = useCallback((d: CadDoc, r: readonly Right[]) => (engineRef.current ? limitFor({ ws: engineRef.current.ws, kernel: cad }, d, r) : {}), []);
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
   const openShare = () => void waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
@@ -5582,7 +5626,8 @@ export function CadApp() {
         {!bar.files ? null : narrow ? <FamilyPhone c={family.cards} p={family.strip} outputs={outputsPanel} /> : <FamilyStrip {...family.strip} outputs={outputsPanel} />}
         <InfoBars>
           <BillingBar onOpen={() => setSettingsOpen("billing")} />
-          {sharedHere && <SharedBar shared={shared!} run={(t) => runAgentRef.current(t, { protocol: "short" })} onSave={() => void saveProjectAs()} onClose={() => setShared(null)} />}
+          {viewerOn() && <ViewerBar view={viewDoc} onSave={() => void saveProjectAs()} onFlash={flash} />}
+          {sharedHere && !viewerOn() && <SharedBar shared={shared!} run={(t) => runAgentRef.current(t, { protocol: "short" })} onSave={() => void saveProjectAs()} onClose={() => setShared(null)} />}
           {cloudViews.has(tabId) && <CloudViewBar key={tabId} view={cloudViews.get(tabId)!} />}
         </InfoBars>
 
@@ -6466,7 +6511,7 @@ export function CadApp() {
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
-        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
+        {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} limitOf={limitOf} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
         <LivePanel ctl={liveCtl} onFlash={flash} />
         <LiveJoinDialog ctl={liveCtl} onFlash={flash} />

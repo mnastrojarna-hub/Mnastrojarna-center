@@ -4,6 +4,7 @@
  * Výkresové prostředí (jako list výkresu v ZW3D / Inventoru): vlevo nastavení listu, pohledů, řezu,
  * kót a razítka; uprostřed živý náhled listu (kolečko = zoom, tažení = posun); nahoře export PDF / DWG / DXF / SVG / tisk.
  */
+import { permit } from "@/cad/w28omezeni/gate";
 import { withGeneral } from "@/cad/w25g/title-general";
 import { BarMore, BarTools, useBar } from "./w28mobil/phone-bar";
 import { dimLegendLines } from "@/cad/dim-source";
@@ -223,6 +224,7 @@ type SheetPick = { kind: "point"; p: Vec2 } | { kind: "line"; a: Vec2; b: Vec2 }
 const samePick = (a: DimPick, b: DimPick) => a.kind === "line" && b.kind === "line" && ((a.a === b.a && a.b === b.b) || (Math.hypot(a.a[0] - b.a[0], a.a[1] - b.a[1]) < 1e-6 && Math.hypot(a.b[0] - b.b[0], a.b[1] - b.b[1]) < 1e-6));
 
 function printSvg(svg: string, w: number, h: number) {
+  if (!permit("print")) return; // omezený odkaz (SO28)
   const iframe = document.createElement("iframe");
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(iframe);
@@ -239,6 +241,7 @@ function printSvg(svg: string, w: number, h: number) {
 
 /** Tisk více listů: každý list jedna stránka ve svém formátu (pojmenované stránky CSS @page). */
 function printSheets(pages: { svg: string; w: number; h: number }[]) {
+  if (!permit("print")) return; // omezený odkaz (SO28)
   const iframe = document.createElement("iframe");
   iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
   document.body.appendChild(iframe);

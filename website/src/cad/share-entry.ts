@@ -36,7 +36,7 @@ export function clearShareStash() {
     /* ignore */
   }
 }
-const stashed = () => {
+export const stashedShare = (): string => {
   try {
     return sessionStorage.getItem(SHARE_STASH_KEY) || "";
   } catch (bug0) {
@@ -107,7 +107,7 @@ export function readShareEntry(initial: boolean): ShareEntry {
     return { kind: "ask", value: "" };
   }
   if (!initial) return null;
-  const kept = stashed();
+  const kept = stashedShare();
   const keptCloud = parseCloudLink(kept);
   if (keptCloud) return { kind: "cloud", link: keptCloud, hash: kept };
   const keptScript = parseScriptLink(kept);

@@ -6,6 +6,7 @@
  */
 import { blobOf, blobRefsIn, putBlobAs } from "@/cad/blobs";
 import { tr } from "@/cad/i18n";
+import { keepsWork } from "@/cad/w28omezeni/gate";
 import { AutoTransport } from "@/cad/live/auto";
 import { liveConfig, liveStoreBase, LIVE_PROTOCOL } from "@/cad/live/config";
 import { LIVE_HOST_KEY, LIVE_NAME_KEY, liveCodeFrom, liveUrl, readLiveEntry, stashLive } from "@/cad/live/link";
@@ -465,7 +466,7 @@ export function useLive(host: LiveHost) {
       if (stop) return;
       let saved: LiveHostSaved | null = null;
       try {
-        const raw = sessionStorage.getItem(LIVE_HOST_KEY);
+        const raw = keepsWork() ? sessionStorage.getItem(LIVE_HOST_KEY) : null; // okno omezeného odkazu vlastní relaci neobnovuje
         saved = raw ? (JSON.parse(raw) as LiveHostSaved) : null;
       } catch {
         saved = null;

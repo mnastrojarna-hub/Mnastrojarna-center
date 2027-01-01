@@ -2,7 +2,7 @@
 
 import { cadLocale, tr } from "@/cad/i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DAYS, SHARE_DEFAULT_DAYS, shareMessage, shareStores, type ShareMode, type ShareResult, type ShareView } from "@/cad/share";
+import { createShareLink, groupShareCode, LINK_WARN_CHARS, revokeShare, SHARE_DAYS, SHARE_DEFAULT_DAYS, shareMessage, shareStores, type ShareMode, type ShareOptions, type ShareResult, type ShareView } from "@/cad/share";
 import type { CadDoc } from "@/cad/types";
 import type { FileShapes } from "@/cad/w28rychlost/file-shapes";
 import { rememberSentLink, staleSentLink } from "@/cad/share-stale";
@@ -10,10 +10,13 @@ import { projectItems } from "@/cad/w28projekt/inventory";
 import { attachedText, countText, lostText, projectCount, sameCount, wholeProject, type ProjectTabs } from "@/cad/w28projekt/whole";
 import { verifyShareLink } from "@/cad/share-verify";
 import { leakText, pickNotes, sharePick, type SharePick } from "@/cad/w28projekt/share-pick";
+import { allRights, RIGHTS, rightsText, type Right } from "@/cad/w28omezeni/rights";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/cn";
 import { CadIcon } from "./cad-icons";
 import { ShareQr } from "./share-qr";
+import { LimitChoice } from "./w28omezeni/limit-choice";
+import { SentList } from "./w28omezeni/sent-list";
 import { ShareOutdated } from "./w28provazani/share-note";
 import { useShareLive } from "./live/share-live";
 import { Btn, Modal } from "./ui";
@@ -37,7 +40,7 @@ const ONE_LINE_CHARS = 40;
  * s výchozí platností; změna voleb ho přegeneruje. Dokument se nikdy neposílá na server v čitelné podobě.
  * Krátký odkaz (úložiště na webu nebo Supabase), jinak celý dokument v odkazu s vysvětlením proč.
  */
-export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, onFlash, onQrSheet }: { doc: CadDoc; /** otevřené záložky – výkresy dílů a podsestav nakreslené v nich jdou do odkazu také (KT28-19) */ tabs?: ProjectTabs; /** hotové tvary dílů (VE28-17) */ shapes?: (d: CadDoc) => Promise<FileShapes | undefined>; view: ShareView; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
+export function ShareDialog({ doc: open, tabs, shapes, view: wantView, limitOf, onClose, onFlash, onQrSheet }: { doc: CadDoc; /** otevřené záložky – výkresy dílů a podsestav nakreslené v nich jdou do odkazu také (KT28-19) */ tabs?: ProjectTabs; /** hotové tvary dílů (VE28-17) */ shapes?: (d: CadDoc) => Promise<FileShapes | undefined>; view: ShareView; /** omezení příjemce (SO28): výsledné tvary a obraz listů z jádra */ limitOf?: (d: CadDoc, r: readonly Right[]) => Pick<ShareOptions, "limit">; onClose: () => void; onFlash: (m: string) => void; /** vlna 25 a15b: QR kód odkazu na list výkresu (`výkres qr odkaz "…"`) */ onQrSheet?: (url: string, pos?: string) => void }) {
   /** volba „Živě“ (vlna 24 kolo 5, K13): živý odkaz místo snímku – obsluhu zaregistruje aplikace (live/share-live.ts) */
   const onLive = useShareLive();
   const project = useMemo(() => (tabs ? wholeProject(open, tabs) : null), [open, tabs]);
@@ -54,6 +57,8 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
     }
   });
   const [mode, setMode] = useState<"auto" | ShareMode>("auto");
+  const [rights, setRights] = useState<Right[]>([...RIGHTS]);
+  const limited = !allRights(rights);
   const [res, setRes] = useState<ShareResult | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(true);
@@ -134,6 +139,7 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
           view,
           mode: mode === "auto" ? undefined : mode,
           shapes: async () => shapes?.(doc),
+          ...(limited ? limitOf?.(doc, rights) : {}),
           onProgress: (sent, total) => seq.current === id && total > 256 * 1024 && setProgress(Math.round((sent / total) * 100)),
         });
         if (seq.current !== id || closed.current) {
@@ -147,7 +153,8 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
           void verifyShareLink(r.url, password ? { password } : {}).then((v) => {
             if (seq.current !== id || closed.current) return;
             if (!v.ok) return setProof({ ok: false, text: tr("Odkaz se nepodařilo zkušebně otevřít: {0}", v.text) });
-            const same = sameCount(count, v.project);
+            // omezený odkaz nese výkresy jako obraz, počítají se proto jen díly a podsestavy
+            const same = v.limit ? v.project.parts === count.parts && v.project.subs === count.subs : sameCount(count, v.project);
             setProof({ ok: same, text: same ? tr("Zkušebně otevřeno, odkaz je úplný: {0}", countText(v.project)) : tr("Odkaz není úplný – má být {0}; po otevření je {1}", countText(count), countText(v.project)) });
           }, (e: unknown) => reportGuiError("share.create", e));
       } catch (e) {
@@ -160,7 +167,7 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
       }
     }, 400);
     return () => clearTimeout(t);
-  }, [doc, count, isAsm, days, password, from, mode, view, hold]);
+  }, [doc, count, isAsm, days, password, from, mode, view, hold, rights, limited]);
 
   const msg = res ? shareMessage(doc.name, res) : "";
   /** odkaz opustil dialog (kopie, zpráva) – už se nesmí mazat */
@@ -249,7 +256,7 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
         <p className="rounded-md border border-[#e3e8ee] bg-[#f7f9fb] p-3 leading-relaxed">
           <strong>{tr("Sdílíte:")}</strong> {what}
           {isAsm && <span data-share-count> – {countText(count)}</span>}
-          {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat, prohlédnout výkresy a uložit si kopii. Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
+          {view === "drawing" && tr(" (příjemci se otevře rovnou výkres)")}{tr(". Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat a prohlédnout výkresy.")} {limited ? tr("Smí navíc: {0}.", rightsText(rights)) : tr("Kopii si může uložit a upravovat.")} {tr("Jde o")}{" "}<strong>{tr("snímek")}</strong>{tr(": vaše další úpravy se do odkazu nepromítnou, pošlete nový. Odkaz funguje pro 2, 3 i více lidí najednou, kdekoli na světě.")}
         </p>
 
         {project && !picking && attachedText(project) && <p className="text-[12px] text-[#4b5563]" data-share-attached>{attachedText(project)}</p>}
@@ -283,6 +290,8 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
             )}
           </div>
         )}
+
+        {limitOf && <LimitChoice rights={rights} onChange={(r) => (setRights(r), setMode("auto"))} />}
 
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
@@ -337,7 +346,7 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
           </div>
         </div>
 
-        {storeOk && (
+        {storeOk && !limited && (
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">{tr("Kde je dokument:")}</span>
             {(
@@ -483,6 +492,8 @@ export function ShareDialog({ doc: open, tabs, shapes, view: wantView, onClose, 
             {copied === "msg" ? tr("Zkopírováno ✓") : tr("Kopírovat zprávu")}
           </Btn>
         </div>
+
+        <SentList onFlash={onFlash} />
 
         <p className="text-[11.5px] leading-relaxed text-[#6b7785]">
           <strong className="text-[#26303b]">{tr("Ochrana dokumentace:")}</strong>{" "}
