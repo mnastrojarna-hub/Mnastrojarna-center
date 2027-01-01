@@ -64,6 +64,9 @@ Pojistky proti utrácení:
   `G2_PART=a bash adn/gpu/g2.sh …` (stroj `adn-g2a`, modely do 4 mld. vah) a `G2_PART=b bash adn/gpu/g2.sh …`
   (stroj `adn-g2b`, dva modely s 8 mld. vah). Tabulka a vyhodnocení mezí se pak spočítají ze spojených výsledků. Modely si stahuje sama a po každém běhu
   je maže, takže stačí výchozí disk.
+- První série (G1) má čtyři dlouhé běhy, které na sobě nezávisí; každý může mít vlastní stroj:
+  `G1_PART=c3t bash adn/gpu/g1.sh …` (stroj `adn-g1c3t`: model se 3 mld. vah, paměť ve vrstvách), stejně `c3m`
+  (paměť nalezená adresou), `c7t` a `c7m` (model se 7 mld. vah). Tabulka se pak spočítá ze spojených výsledků.
 - Čtvrtá série (G4: malý model s rostoucí pamětí proti většímu modelu, nic se neučí) má skripty
   [run4.sh](run4.sh) a [g4.py](g4.py) a ovládá se přes `bash adn/gpu/g4.sh …`. Větší model má 14,8 mld. vah, proto
   karta se 48 GB (`card=A40` nebo jiná se 48 GB). Na dvou strojích zároveň: `G4_PART=a bash adn/gpu/g4.sh …`

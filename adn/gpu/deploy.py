@@ -34,6 +34,8 @@ PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
 # the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion
 # (run3.sh reads which part it is from the name of its results folder)
 PLAN["g2a"] = PLAN["g2b"] = PLAN["g2"]
+# the first series on several machines: one long run each (run.sh reads which from the name of its results folder)
+PLAN["g1c3t"] = PLAN["g1c3m"] = PLAN["g1c7t"] = PLAN["g1c7m"] = PLAN["g1"]
 # the second series on several machines: g1bh2, g1bh3, g1bh4 run the two public models on questions of 2, 3, 4 steps,
 # g1bf the world of facts (run2.sh reads which part it is from the name of its results folder)
 PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
