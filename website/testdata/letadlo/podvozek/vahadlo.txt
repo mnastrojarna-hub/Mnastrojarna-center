@@ -11,6 +11,14 @@ válec 180 400 v -200 -740 0 osa X odebrat
 válec 150 300 v -150 0 0 osa X odebrat
 válec 12 60 v 0 370 -130 odebrat
 válec 12 60 v 0 -370 -130 odebrat
+díra závit M16 hloubka 35 v 165 740 122 osa X
+pole kruhové 8 osa X v 0 740 0
+díra závit M16 hloubka 35 v -165 740 122 osa X obráceně
+pole kruhové 8 osa X v 0 740 0
+díra závit M16 hloubka 35 v 165 -740 122 osa X
+pole kruhové 8 osa X v 0 -740 0
+díra závit M16 hloubka 35 v -165 -740 122 osa X obráceně
+pole kruhové 8 osa X v 0 -740 0
 stav
 výkres auto
 výkres stav

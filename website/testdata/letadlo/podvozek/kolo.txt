@@ -7,6 +7,10 @@ válec 16.5 70 v 10 0 200 osa X odebrat
 pole kruhové 16 osa X
 válec 34 70 v 10 0 160 osa X odebrat
 pole kruhové 9 osa X
+díra závit M8 hloubka 16 v 95 0 262 osa Z obráceně
+pole kruhové 9 osa X
+díra závit M8 hloubka 16 v 185 0 262 osa Z obráceně
+pole kruhové 9 osa X
 stav
 výkres auto
 výkres stav
