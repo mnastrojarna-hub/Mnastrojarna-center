@@ -110,7 +110,7 @@ const badOf = (t) => { const m = /vadných ploch (\d+) z (\d+)/.exec(t || ''); r
     'prvek surf.sew tolerance=0.01', 'výplň E3 E6 E10 E12 G0 sešít', 'prvek surf.close'].join('\n');
   const jfill = await four('PL-020 výplň G0', BOXW);
   ok(!jfill.entries.some((e) => /výplň odmítnuta/.test(e.text || '')), 'PL-020: výplň G0 prostorové smyčky přijata (žádné „výplň odmítnuta“)');
-  ok(jfill.entries.some((e) => e.level === 'ok' && /Uzavřít do tělesa.*přidáno 4[\s\u00a0\u202f]?200(,0+)? mm³.*těleso platné/.test(e.text || '')), `PL-020: uzavřená skříňka – těleso platné, 4 200 mm³ (bilineární plocha přes rohy výšek 10/14/10/8) (${JSON.stringify(jfill.entries.filter((e) => /mm³/.test(e.text || '')).map((e) => e.text.slice(0, 140)))})`);
+  ok(jfill.entries.some((e) => e.level === 'ok' && /Uzavřít do tělesa.*přidáno 4[\s\u00a0\u202f]?200(,0+)? mm³.*těleso (zběžně )?platné/.test(e.text || '')), `PL-020: uzavřená skříňka – těleso platné, 4 200 mm³ (bilineární plocha přes rohy výšek 10/14/10/8) (${JSON.stringify(jfill.entries.filter((e) => /mm³/.test(e.text || '')).map((e) => e.text.slice(0, 140)))})`);
   await p.screenshot({ path: S + 'pl020-vypln-g0.png' });
 
   // ── TG2: pravdivý ✗ (soubor po načtení přesně neplatný) – týž počet vadných ploch ve všech čtyřech cestách ──

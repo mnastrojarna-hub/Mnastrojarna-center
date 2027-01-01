@@ -323,7 +323,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
 
   it("díl + sestava: řádek D dílu má feat/V/m/bbox (dřív `V=- bbox=-`)", async () => {
     const r = await cliRun(new MemoryWorkspace(), 'nový díl Deska\nkvádr 100 50 10\nnová sestava S\nvložit "Deska" v 0 0 0\n', hostOf(kernel));
-    expect(r.docs.map(docLine)).toEqual(['D "Deska" part feat=1/0/0 V=50cm3 m=0.392kg bbox=100x50x10 solids=1 valid=1', 'D "S" asm comp=1 parts=1 V.sum=50cm3 m=0.39kg bbox=100x50x10']);
+    expect(r.docs.map(docLine)).toEqual(['D "Deska" part feat=1/0/0 V=50cm3 m=0.392kg bbox=100x50x10 solids=1 valid=1 vcheck=exact', 'D "S" asm comp=1 parts=1 V.sum=50cm3 m=0.39kg bbox=100x50x10']);
   }, 240_000);
 
   it("3 dokumenty dvakrát (CLI --resume): stejné řádky D a objemy", async () => {
@@ -331,8 +331,8 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
     const r1 = await cliRun(ws, THREE, hostOf(kernel));
     const r2 = await cliRun(loadWorkspace(ws.save()), THREE, hostOf(kernel), { resume: true });
     const lines = r1.docs.map(docLine);
-    expect(lines[0]).toBe('D "Deska" part feat=1/0/0 V=50cm3 m=0.392kg bbox=100x50x10 solids=1 valid=1');
-    expect(lines[1]).toMatch(/^D "Čep" part feat=1\/0\/0 V=0\.59cm3 m=0\.005kg bbox=5x5x30 solids=1 valid=1$/);
+    expect(lines[0]).toBe('D "Deska" part feat=1/0/0 V=50cm3 m=0.392kg bbox=100x50x10 solids=1 valid=1 vcheck=exact');
+    expect(lines[1]).toMatch(/^D "Čep" part feat=1\/0\/0 V=0\.59cm3 m=0\.005kg bbox=5x5x30 solids=1 valid=1 vcheck=exact$/);
     expect(lines[2]).toBe('D "S" asm comp=2 parts=2 V.sum=50.59cm3 m=0.4kg bbox=100x50x40');
     expect(r2.docs.map(docLine)).toEqual(r1.docs.map(docLine));
   }, 240_000);
@@ -370,7 +370,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
     expect(r.counts.errors).toBe(0);
     expect(finalizeReport(r).protocol).toMatch(/^MCAD\/1 OK /);
     // vlna 22 (úrovně stavu): díl s tělesem nese solids= valid=, díl bez tělesa ne
-    expect(r.docs.map(docLine)).toEqual(['D "Profil" part feat=1/0/0 V=- bbox=-', 'D "Pevný" part feat=1/0/0 V=1cm3 m=0.008kg bbox=10x10x10 solids=1 valid=1']);
+    expect(r.docs.map(docLine)).toEqual(['D "Profil" part feat=1/0/0 V=- bbox=-', 'D "Pevný" part feat=1/0/0 V=1cm3 m=0.008kg bbox=10x10x10 solids=1 valid=1 vcheck=exact']);
     const main = await cliRun(new MemoryWorkspace(), 'nový díl "Profil"\nskica XY\nobdélník 40 20\n', hostOf(kernel));
     // vlna 24 kolo 6 (RPL-SK_01 / REG4-1-3, záměrná změna): hlavní díl jen se skicou není ✗ build.failed – výstupy bez tělesa
     // hlásí závěr běhu ⚠ out.no-body (zde --formats none = žádné výstupy), .mcad se zapíše (w24r6/tc2.test.ts)

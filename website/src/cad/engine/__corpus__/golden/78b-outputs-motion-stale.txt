@@ -109,7 +109,7 @@ Zastaralé výstupy (1) · model je teď r·?:
 
 Dokument: „Deska F“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)
 Rozměry: 60 × 40 × 10 mm (X 0…60, Y 0…40, Z 0…10) · objem 23,72 cm³ · ploch 7 · hran 15
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 ⚠ Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
 Prvky:

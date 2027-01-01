@@ -4,7 +4,7 @@
 → Závit 1 (thread) přidán – výsledek po výpočtu níže
 Dokument: „Čep A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)
 Rozměry: 18 × 18 × 30 mm (X -9…9, Y -9…9, Z 0…30) · objem 7,31 cm³ · ploch 19 · hran 49
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Válec 1 [cylinder, id #] ✓ přidáno 7634,1 mm³ · těleso platné – Ø18 × 30 mm, new, podstava [0; 0; 0], osa Z
  2. Závit 1 [thread, id #] ✓ úběr 328,1 mm³ (73 % nástroje) · těleso platné – M18×1,5 délka 20 mm, vnější (na válci), skutečná šroubovice, začátek [0; 0; 10], osa Z
@@ -16,7 +16,7 @@ Prvky:
 → Tažení po šroubovici (ext) přidán – výsledek po výpočtu níže
 Dokument: „Matice B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (2 ✓, 0 ✗)
 Rozměry: 30 × 30 × 20 mm (X -15…15, Y -15…15, Z 0…20) · objem 9,66 cm³ · ploch 20 · hran 50
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Trubka 2 [tube, id #] ✓ přidáno 9860,7 mm³ · těleso platné – Ø30/Ø16,5 × 20 mm, new, podstava [0; 0; 0], osa Z
  2. Tažení po šroubovici [ext, id #] ✓ úběr 203 mm³ (62 % nástroje) · těleso platné – 
@@ -45,7 +45,7 @@ Prvky:
 
 Dokument: „Čep B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 4 (2 ✓, 2 ⚠, 0 ✗)
 Rozměry: 18 × 18 × 40 mm (X -9…9, Y -9…9, Z 0…40) · objem 9,93 cm³ · ploch 18 · hran 33
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Válec 2 [cylinder, id #] ✓ přidáno 10178,8 mm³ · těleso platné – Ø18 × 40 mm, new, podstava [0; 0; 0], osa Z
  2. Závit 3 [thread, id #] ⚠ stoupání 3 mm není pro M18 v ISO 261 (řada: 2,5 / 2 / 1,5 / 1) – závit M18×3 se postaví, ale je nestandardní (nástroj, kalibr a protikus nejsou běžné). – M18×3 délka 10 mm, vnější (na válci), kosmetický (jen výkres), začátek [0; 0; 0], osa Z

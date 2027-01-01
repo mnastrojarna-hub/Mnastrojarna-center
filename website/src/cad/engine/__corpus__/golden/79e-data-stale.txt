@@ -101,7 +101,7 @@ Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení,
 
 Dokument: „Deska A“ · díl · materiál 1.2379 (hustota podle: Ocel) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 50 × 40 × 10 mm (X 0…50, Y 0…40, Z 0…10) · objem 20 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 ⚠ Výkres: list „List 1“ vydán jako rev. B z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat C
 ⚠ Exporty: 2 z 2 ze starší revize modelu – STEP „Deska_A.step“ r·?, PDF „Deska_A_vykres.pdf“ r·? (výpis: exporty)

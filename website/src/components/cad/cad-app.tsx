@@ -6039,7 +6039,7 @@ export function CadApp() {
                   </Chip>
                 )}
                 {/* která kontrola platnosti proběhla + přesná kontrola na klik (vlna 22, bod 22a – validity-chip.tsx) */}
-                {!isAsm && !geomBad && typeof result?.metrics?.valid === "boolean" && <ValidityChip doc={doc} fast={result.metrics.valid} dark={bg.dark} />}
+                {!isAsm && !geomBad && typeof result?.metrics?.valid === "boolean" && <ValidityChip doc={doc} fast={result.metrics.valid} exact={result.metrics.validCheck === "exact"} dark={bg.dark} />}
                 {geomBad && (
                   <Chip warn>
                     <span data-geom-chip title={tr("Výsledné těleso není platné (sebeprotínající plochy) nebo nemá žádný solid – export STEP může selhat. Opravte prvek označený ⚠ v historii.")}>{result!.metrics!.solids === 0 ? tr("bez objemového tělesa") : tr("neplatná geometrie")}</span>

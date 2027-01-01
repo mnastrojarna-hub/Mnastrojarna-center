@@ -20,7 +20,7 @@
 
 Dokument: „Doraz“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 10 × 20 × 10 mm (X 0…10, Y 0…20, Z 0…10) · objem 2 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 3 [box, id #] ✓ přidáno 2000 mm³ · těleso platné – 10 × 20 × 10 mm, new, roh [0; 0; 0]
 === run 2 ===

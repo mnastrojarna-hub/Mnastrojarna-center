@@ -38,7 +38,7 @@ Razítko bez zkracování textu: Obecná drsnost písmo 2,4 mm
 
 Dokument: „Deska U“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 50 × 40 × 10 mm (X 0…50, Y 0…40, Z 0…10) · objem 20 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 2 [box, id #] ✓ přidáno 20000 mm³ · těleso platné – 50 × 40 × 10 mm, new, roh [0; 0; 0]
 === run 2 ===
@@ -48,6 +48,6 @@ Prvky:
 
 Dokument: „Deska U“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 50 × 40 × 10 mm (X 0…50, Y 0…40, Z 0…10) · objem 20 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 2 [box, id #] ✓ přidáno 20000 mm³ · těleso platné – 50 × 40 × 10 mm, new, roh [0; 0; 0]

@@ -55,7 +55,7 @@ Prvky:
 → Plošné vysunutí (ext) přidán – výsledek po výpočtu níže
 Dokument: „Deska B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (3 ✓, 0 ✗)
 Rozměry: 60 × 60 × 20 mm (X -10…50, Y -30…30, Z 0…20) · objem 24 cm³ · ploch 7 · hran 16
-Geometrie: platná · 1 těleso · ploch mimo tělesa 1 (objem jen z těles) · rychlá kontrola
+Geometrie: platná · 1 těleso · ploch mimo tělesa 1 (objem jen z těles) · přesná kontrola
 Prvky:
  1. Kvádr 1 [box, id #] ✓ přidáno 24000 mm³ · těleso platné – 40 × 30 × 20 mm, new, roh [0; 0; 0]
  2. Skica 5 [sketch, id #] ✓ – rovina XZ, 1 entit: čára 2 b.
@@ -72,7 +72,7 @@ Prvky:
 → Tažení 1 (sweep) přidán – výsledek po výpočtu níže
 Dokument: „Deska C“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (3 ✓, 0 ✗)
 Rozměry: 120 × 100 × 40 mm (X -60…60, Y -50…50, Z 0…40) · objem 476,25 cm³ · ploch 9 · hran 21
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Kvádr 2 [box, id #] ✓ přidáno 480000 mm³ · těleso platné – 120 × 100 × 40 mm, new, roh [-60; -50; 0]
  2. Skica 6 [sketch, id #] ✓ – rovina XY +35, 1 entit: spline

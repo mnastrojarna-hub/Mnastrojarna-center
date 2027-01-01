@@ -34,7 +34,7 @@ Prvky:
 
 Dokument: „Deska H“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (1 ✓, 1 ⚠, 0 ✗)
 Rozměry: 30 × 30 × 20 mm (X -15…15, Y -15…15, Z 0…20) · objem 9,56 cm³ · ploch 9 · hran 17
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Prvky:
  1. Trubka 4 [tube, id #] ✓ přidáno 9912,4 mm³ · těleso platné – Ø30/Ø16,4 × 20 mm, new, podstava [0; 0; 0], osa Z
  2. Tažení po šroubovici [ext, id #] ⚠ drážka závitu nezasahuje do válcové plochy díry ani válce – leží celá v materiálu (skrytý kanál, ústí jen do čel). Závit v díře Ø16,4: zadejte side=internal a radius=8,2 (poloměr povrchu, na kterém závit začíná; hloubka jde do materiálu). –

@@ -82,7 +82,7 @@ describe("22c: objemový export bez tělesa – konzole / CLI", () => {
 
   it("C3 kvádr + volná plocha: objem jen z tělesa (24 cm³, ne 29,14), ⚠ out.free-surfaces, ne věrná kopie", { timeout: 180_000 }, async () => {
     const { r, text, files } = await full(`${C3}\nstav\nměřit těleso\nexport step c3`);
-    expect(text).toMatch(/= L5 status "Deska B" part feat=3\/0\/0 V=24cm3 m=0\.188kg bbox=60x60x20 solids=1 valid=1 free=1/);
+    expect(text).toMatch(/= L5 status "Deska B" part feat=3\/0\/0 V=24cm3 m=0\.188kg bbox=60x60x20 solids=1 valid=1 vcheck=exact free=1/);
     expect(text).toMatch(/Geometrie: platná · 1 těleso · ploch mimo tělesa 1 \(objem jen z těles\)/);
     expect(text).toMatch(/objem 24[\s  ]?000(,0+)? mm³ \(24(,0+)? cm³\)/); // měřit těleso – jen těleso
     expect(text).toMatch(/^⚠ L7 out\.free-surfaces "Deska B": kontrola STEP: soubor obsahuje vedle těles \(1\) i plochy mimo tělesa \(volných skořepin 1, volných ploch 0\)/m);

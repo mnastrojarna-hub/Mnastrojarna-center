@@ -14,7 +14,7 @@
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 60 × 40 × 10 mm (X 0…60, Y 0…40, Z 0…10) · objem 24 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????) – odpovídá modelu
 Exporty: 1 – všechny z nynější revize modelu (výpis: exporty)
@@ -28,7 +28,7 @@ Prvky:
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 ⚠ Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
 ⚠ Exporty: 1 z 1 ze starší revize modelu – PDF „Deska_A_vykres.pdf“ r·? (výpis: exporty)
@@ -65,7 +65,7 @@ Souřadnice (pro „pohled … v x y“ a kóty: mm modelu v rovině pohledu, y 
 ⚠ řádek 1: vydaný výkres neodpovídá modelu: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 ⚠ Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
 ⚠ Exporty: 1 z 1 ze starší revize modelu – PDF „Deska_A_vykres.pdf“ r·? (výpis: exporty)
@@ -81,7 +81,7 @@ Exporty (1, zastaralých 1) · model je teď r·?:
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 ⚠ Výkres: list „List 1“ vydán jako rev. A z modelu r·? (?.?.????), model je teď r·? – vydejte novou revizi: výkres vydat B
 ⚠ Exporty: 2 z 2 ze starší revize modelu – PDF „Deska_A_vykres.pdf“ r·?, PDF „Deska A znovu.pdf“ r·? (výpis: exporty)
@@ -128,7 +128,7 @@ Zastaralé výstupy (2) · model je teď r·?:
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 1 (1 ✓, 0 ✗)
 Rozměry: 30 × 40 × 10 mm (X 0…30, Y 0…40, Z 0…10) · objem 12 cm³ · ploch 6 · hran 12
-Geometrie: platná · 1 těleso · rychlá kontrola
+Geometrie: platná · 1 těleso · přesná kontrola
 Revize modelu: r·?
 Výkres: list „List 1“ vydán jako rev. B z modelu r·? (?.?.????) – odpovídá modelu
 ⚠ Exporty: 2 z 2 ze starší revize modelu – PDF „Deska_A_vykres.pdf“ r·?, PDF „Deska A znovu.pdf“ r·? (výpis: exporty)
