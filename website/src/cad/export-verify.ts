@@ -21,6 +21,7 @@ import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { EXACT_AUTO_FACES, EXACT_MAX_FACES, EXPORT_VALID_FACES } from "./validity";
 import { badFaceFeatures } from "./w28nalezy/bad-face-owner";
 import { badPlaces, touchPlaces } from "./w28audit/bad-places";
+import { exactSound, soundOf } from "./w28audit/heal";
 import { noteBug } from "./w28hlaseni/quiet";
 
 /**
@@ -312,7 +313,15 @@ export async function exportStats(doc: CadDoc, bytes: Uint8Array, format: "step"
   let body: r.AnyShape | null = await shapeOfDoc(doc);
   if (!body) throw new Error(tr("Model je prázdný."));
   // model přesně vždy (do limitu ploch): přesně neplatný model se nesmí schovat za soubor, který čtečka „opravila“
-  const modelStats = shapeStats(body, true, full, exactMax);
+  let modelStats = shapeStats(body, true, full, exactMax);
+  if (modelStats.validExact === false && exactSound(body).valid) {
+    const sound = soundOf(body);
+    if (sound) {
+      free(body);
+      body = sound;
+      modelStats = shapeStats(body, true, full, exactMax);
+    }
+  }
   try {
     modelStats.maxTol = maxTolerance(body);
   } catch (bug0) {

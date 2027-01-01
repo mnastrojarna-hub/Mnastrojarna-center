@@ -166,7 +166,7 @@ export async function verifyFile(sheets: readonly GateSheet[], format: string, b
 
 /** jednořádkový text stavu výstupu („PRACOVNÍ – otevřené body (2): …“ / „HOTOVO pro výrobu – …“) */
 export function stateText(s: OutState): string {
-  return s.state === "hotovo" ? tr("HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů") : tr("PRACOVNÍ – otevřené body ({0}): {1}", s.open.length, s.open.map((x, i) => `${i + 1}) ${x}`).join(" "));
+  return s.state === "hotovo" ? `${tr("HOTOVO pro výrobu – audit bez ✗ a bez otevřených bodů")} ${tr("(platí pro úplnost a čitelnost výkresu; funkci konstrukce ani odhadnuté rozměry neposuzuje)")}` : tr("PRACOVNÍ – otevřené body ({0}): {1}", s.open.length, s.open.map((x, i) => `${i + 1}) ${x}`).join(" "));
 }
 
 /**

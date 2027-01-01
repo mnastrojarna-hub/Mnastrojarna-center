@@ -60,3 +60,17 @@ R{0} (vnější poloměr prstence)	R{0} (outer ring radius)
 poloha středu prstence R{0}	position of ring center R{0}
 místo vady: {0}	location of the fault: {0}
 nejspíš proto, že se tu dvě plochy jen dotýkají v jednom bodě: {0} – posuň nebo zvětši jeden z tvarů aspoň o 0,01 mm, aby se protnuly, nebo oddělily	probably because two faces only touch at a single point here: {0} – move or enlarge one of the shapes by at least 0.01 mm so that they intersect or separate
+(platí pro úplnost a čitelnost výkresu; funkci konstrukce ani odhadnuté rozměry neposuzuje)	(covers completeness and legibility of the drawing; it does not assess the function of the design or estimated dimensions)
+bez otevřených bodů – výrobní PDF udělá výkres export pdf	no open points – the production PDF is made by výkres export pdf
+Bez otevřených bodů.	No open points.
+díl nemá list – nejdřív výkres auto	the part has no sheet – run výkres auto first
+ℹ „{0}“ je jméno souboru – vkládá se dokument „{1}“	ℹ “{0}” is a file name – inserting the document “{1}”
+ℹ soubor se jmenuje „{0}“, dokument dál „{1}“ – do sestavy se vkládá: vložit "{1}"	ℹ the file is called “{0}”, the document is still “{1}” – insert it into an assembly with: vložit "{1}"
+každý vyráběný díl má výkres ze stejné geometrie; jestli jsou ty výkresy úplné, řekne výkres stav vše	every manufactured part has a drawing of the same geometry; výkres stav vše tells whether those drawings are complete
+Každý vyráběný díl má výkres ze stejné geometrie.	Every manufactured part has a drawing of the same geometry.
+NEÚPLNÉ – JEN PRO KONTROLU, NENÍ PRO VÝROBU (seznam na konci)	INCOMPLETE – FOR REVIEW ONLY, NOT FOR PRODUCTION (list at the end)
+otevřených bodů {0} – seznam je na konci PDF	open points: {0} – listed at the end of the PDF
+PDF dílu s razítkem „jen pro kontrolu“ a úplným seznamem toho, co výkresu chybí – není pro výrobu	PDF of the part stamped “for review only” with a full list of what the drawing lacks – not for production
+Skutečný úběr začíná v bodě [{0}]. Uzavřenou dutinu přesně od zadaného bodu udělá válec s úpravou odebrat.	The actual cut starts at [{0}]. A closed cavity starting exactly at the given point is made by a cylinder with the remove mode.
+u sestavy: připojí ke kopiím dílů (i v podsestavách) platné výkresy ze záložek, jen když geometrie dílu souhlasí – ostatní vypíše s příkazem opravy (výkres auto sestavy to dělá sám); kontrolní náhled = PDF „jen pro kontrolu“ u sestavy i u dílu: na konci seznam dílů bez platného výkresu, u dílu všechno, co výkresu chybí; výrobní export neúplného výkresu zůstává zakázaný	for an assembly: attaches valid drawings from open tabs to the part copies (also in subassemblies), only when the part geometry matches – the rest is listed with the repair command (výkres auto of an assembly does it itself); review preview = PDF “for review only” for an assembly or a part: at the end the list of parts without a valid drawing, for a part everything the drawing lacks; production export of an incomplete drawing stays blocked
+chybí kóta: {0}	missing dimension: {0}

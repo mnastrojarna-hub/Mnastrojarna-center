@@ -7,9 +7,10 @@
  *  - větší těleso a výpočet nad `BUDGET_MS` zůstanou „zběžně platné“.
  */
 import * as r from "replicad";
-import { countSub, exactCheck, type ExactCheck } from "../check";
+import { countSub, type ExactCheck } from "../check";
 import { tr } from "../i18n";
 import { EXACT_AUTO_FACES } from "../validity";
+import { exactSound } from "../w28audit/heal";
 import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -69,7 +70,7 @@ function byFaces(body: Shape, faces: number, budget: number): ExactCheck | null 
       const ok = a.IsValid();
       a.delete();
       face.delete?.();
-      if (!ok) return exactCheck(body); // verdikt a čísla vadných ploch dá kontrola celku
+      if (!ok) return exactSound(body); // verdikt a čísla vadných ploch dá kontrola celku
       if (Date.now() - t0 > budget) return null;
     }
     return { valid: true, faces, badFaces: 0, ms: Date.now() - t0 };
