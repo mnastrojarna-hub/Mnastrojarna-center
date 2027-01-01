@@ -5,6 +5,7 @@
 import { drawStep } from "./w27velky/progress";
 import { tr } from "./i18n";
 import * as r from "replicad";
+import { edgeAt, faceAt } from "./w28klikani/entity-at";
 import { splineMass } from "./w28motor/spline-mass";
 import { flattenAssembly, hashPair, MAX_DEPTH, rotMatrix, sourceKey, type KeyMemo, sourceName } from "./assembly";
 import { componentPaint, needsBodies, partPaint } from "./asm-color";
@@ -609,7 +610,7 @@ type OcAny = Record<string, new (...a: unknown[]) => Record<string, (...a: unkno
 const P3 = (p: { X(): number; Y(): number; Z(): number }): Vec3 => [p.X(), p.Y(), p.Z()];
 
 export function mateFaceInfoOf(body: Shape, index: number): MateFaceInfo | null {
-  const face = body.faces[index];
+  const face = faceAt(body, index);
   if (!face) return null;
   const type = face.geomType as string;
   const c = face.center;
@@ -676,7 +677,7 @@ export function mateFaceInfo(key: string, index: number): MateFaceInfo | null {
 
 /** Geometrie hrany dílu pro vazby (Dráha, Shodně, Hřeben): úsečka (začátek, směr), kružnice (střed, osa, poloměr), jiná křivka (body). */
 export function mateEdgeInfoOf(body: Shape, index: number): MateFaceInfo | null {
-  const edge = body.edges[index];
+  const edge = edgeAt(body, index);
   if (!edge) return null;
   const type = edge.geomType as string;
   const V = (v: { x: number; y: number; z: number }): Vec3 => [v.x, v.y, v.z];

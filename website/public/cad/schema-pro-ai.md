@@ -2829,7 +2829,8 @@ k výběru. `window.mcad.selection()` vrátí výběr (`{ id: "F3", kind: "face"
 oddělit i `;` nebo `,`), `vyber F4 přidat` (jako Ctrl + klik), `vyber Čep:F3` / `vyber comp:Čep` v sestavě,
 `vyber nic` (zruší), samotné `vyber` výběr vypíše (EN `select F3 E2 / select F4 add / select none`, DE
 `auswählen …`). Je-li v sestavě víc stejně pojmenovaných komponent (dvakrát vložený díl), id je pořadí komponenty:
-`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`); samotný víceznačný název
+`#2:F3`, `comp:#2` (vrací je i `selection()` po kliknutí, platí i pro `měřit`), u stejných dílů v jedné podsestavě
+i pořadí v ní: `comp:#1/Kostka#2`; samotný víceznačný název
 skončí chybou s výčtem. Výběr převezmou **tlačítka** Zaoblit / Sražení / Skica na pásu karet a „+ aktuální výběr“
 v otevřeném formuláři prvku – **textové příkazy výběr nečtou**: `zaoblit 3` bez `hrany` zaoblí všechny hrany
 (je-li vybraná hrana, protokol na to upozorní řádkem „! … zpracují se všechny hrany …“).

@@ -109,6 +109,8 @@ export function chunkParts<T extends { source: ComponentSource }>(parts: T[], fi
   return out;
 }
 
+/** stavba delší než tohle (součet za díly, ms) se kvůli nové verzi programu nespouští sama (VE28-19) */
+const OLDER_KEEP_MS = 30_000;
 /** data dílů, od kterých se sestava načítá v úsporném režimu paměti */
 const HEAVY_BYTES = 64 * 1048576;
 /** po kolika bajtech dat dílů se pomocné jádro vymění */
@@ -220,23 +222,36 @@ export async function loadAsmParts(need: Map<string, ComponentSource>, onReady: 
     /** přesná tělesa ze souboru – kolize a export pak díl nestaví znovu (VE28-09) */
     const bodies = new Map<string, ReadyBody | undefined>();
     let shown = 0;
+    /** tvary z jiné verze programu a jak dlouho se tehdy díly stavěly (ms) */
+    const older: { p: (typeof rest)[number]; r: BuildResult }[] = [];
+    let olderMs = 0;
+    const keep = (p: (typeof rest)[number], r: BuildResult, body: boolean) => {
+      ready.add(p.key);
+      const b = body ? readyOf(r) : undefined;
+      if (b) bodies.set(p.key, b);
+      inflight.delete(p.key);
+      room -= meshBytes(r);
+      run.step(++done);
+      if (lite) built.set(p.key, r);
+    };
     for (const p of rest) {
       if (cancelled || room <= 0) break;
       const s = await shapeOf(p.key);
       if (!s) continue;
       shown++;
       onChunk([{ key: p.key, result: s.result }]);
-      if (!s.current && !(small && parts.length > SMALL_KEEP)) {
-        boxes.delete(p.key); // tvar z jiné verze programu: jen na obraz
-        continue;
+      if (s.current || (small && parts.length > SMALL_KEEP)) keep(p, s.result, true);
+      else {
+        older.push({ p, r: s.result });
+        olderMs += s.result.ms || 0;
       }
-      ready.add(p.key);
-      const b = readyOf(s.result);
-      if (b) bodies.set(p.key, b);
-      inflight.delete(p.key);
-      room -= meshBytes(s.result);
-      run.step(++done);
-      if (lite) built.set(p.key, s.result);
+    }
+    // VE28-19: velkou sestavu ze starší verze počítač po každém vydání nestaví celou znovu (motor: 20 minut bez hmotnosti) – platí
+    // uložený obraz i hmotnost; přesné těleso si export, měření a kolize postaví z postupu v dnešní verzi
+    const stay = olderMs > OLDER_KEEP_MS;
+    for (const { p, r } of older) {
+      if (stay && !cancelled) keep(p, r, false);
+      else boxes.delete(p.key); // jen na obraz, díl se staví znovu
     }
     if (shown) perfMark("ui.file.shapes", Date.now() - t0, { shown, parts: parts.length });
     if (ready.size) {

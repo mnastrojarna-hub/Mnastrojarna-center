@@ -92,6 +92,7 @@ import { commandsNow, useTextReady } from "./w28start/text-ready";
 import type { DrawingExtras } from "@/cad/drawing-agent";
 import { drawingSets, sheetCount } from "@/cad/drawing-sets";
 import { collectDiagnostics, probeWebGL, type RenderFailure } from "@/cad/diagnostics";
+import { OpenCard, type OpenLoad } from "./open-card";
 import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, shareHttpsUrl, shareInputHash, type OpenResult, type ParsedShare, type SharePayload } from "@/cad/share";
 import { parseScriptLink, type ScriptLink } from "@/cad/w27mcp/link";
 import { clearShareStash, readShareEntry, stashShare, type ShareEntry } from "@/cad/share-entry";
@@ -1039,6 +1040,7 @@ export function CadApp() {
   const openDocInTabRef = useRef(openDocInTab);
   openDocInTabRef.current = openDocInTab;
   /** dokument ze sdíleného odkazu (snímek): nová záložka + informační pruh; nic se neukládá */
+  const [openLoad, setOpenLoad] = useState<OpenLoad | null>(null);
   const openShared = (p: SharePayload, storeId?: string) => {
     noteShapes(p); // hotové tvary dílů z odkazu – sestava se nestaví (VE28-17)
     const id = openDocInTab(p.doc);
@@ -1050,6 +1052,26 @@ export function CadApp() {
   };
   const openSharedRef = useRef(openShared);
   openSharedRef.current = openShared;
+  /** karta „Otevírám sdílený dokument…“ přes celé okno (VE28-18); nový odkaz nahradí předchozí */
+  const openCard = () => {
+    const ac = new AbortController();
+    const done = () => setOpenLoad((l) => (l?.cancel === cancel ? null : l));
+    const cancel = () => {
+      ac.abort();
+      done();
+    };
+    let shown = 0;
+    setStartOpen(false);
+    setOpenLoad({ loaded: 0, total: null, cancel });
+    const progress = (loaded: number, total: number | null) => {
+      const now = Date.now();
+      const unpack = total !== null && loaded >= total;
+      if (!unpack && now - shown < 120) return; // překreslení stačí několikrát za sekundu
+      shown = now;
+      setOpenLoad((l) => (l?.cancel === cancel ? { loaded, total, unpack, cancel } : l));
+    };
+    return { signal: ac.signal, done, progress };
+  };
   /**
    * Otevře rozpoznaný sdílený odkaz: stažení a dešifrování (u odkazu s kódem navíc pomalé odvození klíče, ~0,3–1 s).
    * Vrátí null (otevřeno, nebo se ptá na heslo), jinak důvod a text chyby. `stash` = část za # k odložení (F5 pak
@@ -1057,8 +1079,17 @@ export function CadApp() {
    * vypršelý odkaz se na kartu „nepřilepí“.
    */
   const openParsedShare = async (parsed: ParsedShare, stash: string | null): Promise<{ reason: Extract<OpenResult, { ok: false }>["reason"]; text: string } | null> => {
-    if (parsed.kind !== "link") flash(tr("Otevírám sdílený dokument…"));
-    const r = await openShareLink(parsed);
+    const card = parsed.kind === "link" ? null : openCard();
+    let r: OpenResult;
+    try {
+      r = await openShareLink(parsed, undefined, card ? { signal: card.signal, onProgress: card.progress } : {});
+    } finally {
+      if (card) setTimeout(card.done, 60); // dokument se skládá hned za tím: karta zmizí až po něm, ať není vidět prázdné okno
+    }
+    if (card?.signal.aborted) {
+      clearShareStash(); // zrušeno člověkem
+      return null;
+    }
     if (r.ok || r.reason === "password") {
       if (stash) stashShare(stash);
       setShareAsk(null);
@@ -1083,9 +1114,13 @@ export function CadApp() {
   /** sestava z cloudové mezipaměti (odkaz s klíčem, vlna 26 C1); null = otevřeno, jinak text chyby */
   const openCloud = async (link: CloudLink): Promise<string | null> => {
     setStartOpen(false);
-    flash(tr("Otevírám sestavu z cloudu…"));
+    const card = openCard();
     try {
       const { doc: d, view } = await openCloudLink(link);
+      if (card.signal.aborted) {
+        clearShareStash();
+        return null;
+      }
       const id = openDocInTabRef.current(d);
       setCloudViews((m) => new Map(m).set(id, view));
       setShareAsk(null);
@@ -1095,6 +1130,8 @@ export function CadApp() {
       if (why !== "network") clearShareStash();
       if (why === "network" || why === "damaged" || !why) reportGuiError("open.cloud", e);
       return (e as Error).message;
+    } finally {
+      setTimeout(card.done, 60);
     }
   };
   /** sdílený odkaz z adresy (načtení stránky, odkaz vložený do adresy otevřeného CADu) nebo žádost o zadání kódu */
@@ -1567,11 +1604,21 @@ export function CadApp() {
     // (app/(cs)/cad/page.tsx) – dokument pod NDA nesmí zůstat v historii prohlížeče ani jít do měření návštěvnosti;
     // …/s bez kódu (?kod=1) nebo kód s překlepem → dialog pro zadání kódu (cad/share-entry.ts)
     const shareEntry = readShareEntry(true);
+    // karta hned: než se obnoví dřívější záložky a začne stahování, bylo by vidět prázdné okno (VE28-18)
+    let shareDropped = false;
+    if (shareEntry && (shareEntry.kind === "cloud" || (shareEntry.kind === "open" && shareEntry.parsed.kind !== "link"))) {
+      const cancel = () => {
+        shareDropped = true;
+        clearShareStash();
+        setOpenLoad(null);
+      };
+      setOpenLoad({ loaded: 0, total: null, cancel });
+    }
     restore()
       .catch(() => setHist({ past: [], present: emptyDoc(), future: [] }))
       .finally(() => {
         loaded.current = true;
-        openShareEntryRef.current(shareEntry);
+        if (!shareDropped) openShareEntryRef.current(shareEntry);
       });
     // odkaz vložený do adresy už otevřené stránky (…/cad#KÓD): otevřít stejně jako při načtení
     const onHash = () => openShareEntryRef.current(readShareEntry(false));
@@ -6277,6 +6324,7 @@ export function CadApp() {
             }}
           />
         )}
+        {openLoad && <OpenCard load={openLoad} />}
         <TaskStack onCancel={cancelCompute} />
         <AskHost />
         {settingsOpen && <SettingsDialog start={settingsOpen === "billing" ? "billing" : undefined} settings={prefs} onChange={applySettings} onClose={() => setSettingsOpen(false)} backgrounds={BACKGROUNDS} onLangHandoff={langHandoff} />}

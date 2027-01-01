@@ -341,6 +341,46 @@ let browser = null;
   ok(isShort(urlM) && !over && fitsM, 'mobil: krátký odkaz celý vidět, dialog nepřetéká');
   await m.screenshot({ path: S + 'w8-share-mobile.png' });
 
+  // ── mobil s pomalým signálem (VE28-18): po celou dobu stahování karta přes celé okno s průběhem, klepnutí nezačne nový díl ──
+  const slow = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  await slow.route(isShare, forward(php));
+  await slow.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = async (input, init) => {
+      const res = await real(input, init);
+      if (!/\/cad\/share\/\?id=/.test(String(input)) || !res.ok) return res;
+      const all = new Uint8Array(await res.arrayBuffer());
+      const step = Math.ceil(all.length / 20);
+      let at = 0;
+      const body = new ReadableStream({ async pull(c) {
+        await new Promise((r) => setTimeout(r, 400));
+        if (init?.signal?.aborted) return c.error(new DOMException('Aborted', 'AbortError'));
+        if (at >= all.length) return c.close();
+        c.enqueue(all.slice(at, at + step)); at += step;
+      } });
+      return new Response(body, { status: 200, headers: { 'content-type': 'application/octet-stream', 'content-length': String(all.length) } });
+    };
+  });
+  const q = await slow.newPage(); q.on('pageerror', (e) => errs.push(e.message));
+  await q.goto(url2, { waitUntil: 'domcontentloaded', timeout: 240000 });
+  const card = q.locator('[data-open-card]');
+  await card.waitFor({ timeout: 120000 });
+  await q.waitForFunction(() => { const v = Number(document.querySelector('[data-open-card] [role=progressbar]')?.getAttribute('aria-valuenow')); return v >= 20 && v < 90; }, null, { timeout: 60000 });
+  ok(/Staženo [\d,.]+ z [\d,.]+ MB/.test(await card.innerText()), `pomalý signál: karta ukazuje průběh („${(await card.locator('[data-open-card-line]').innerText()).trim()}“)`);
+  const covered = await q.evaluate(() => [[60, 300], [195, 500], [195, 780]].every(([x, y]) => !!document.elementFromPoint(x, y)?.closest('[data-open-card]')));
+  ok(covered, 'pomalý signál: karta kryje celé okno, klepnutí do prázdného modelu nic nezačne');
+  await q.screenshot({ path: S + 'w8-share-slow.png' });
+  await card.waitFor({ state: 'detached', timeout: 60000 });
+  await q.waitForFunction(() => /Díra 1|cm³/.test(document.body.innerText), null, { timeout: 120000 });
+  ok((await volumeOf(q)) === vol, 'pomalý signál: po dotažení se otevře stejný model');
+  const q2 = await slow.newPage(); q2.on('pageerror', (e) => errs.push(e.message));
+  await q2.goto(url2, { waitUntil: 'domcontentloaded', timeout: 240000 });
+  await q2.locator('[data-open-card-cancel]').click({ timeout: 120000 });
+  await q2.locator('[data-open-card]').waitFor({ state: 'detached', timeout: 5000 });
+  await q2.waitForTimeout(1500);
+  ok(!/nelze otevřít|Sdílený dokument/.test(await q2.locator('body').innerText()), 'Zrušit zastaví otevírání bez chybové hlášky');
+  await slow.close();
+
   ok(errs.length === 0 && errs2.length === 0, 'bez JS chyb ' + [...errs, ...errs2].join(' | '));
   await b.close();
 })()
