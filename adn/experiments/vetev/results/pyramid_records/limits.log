@@ -1,0 +1,4 @@
+W1 (the bigger the top model, the more the pyramid saves): NOT met. ceiling 'as right': top 110B 11.06x, top 14B 3.68x; real thresholds: 0.92x and 0.93x
+W2 (a saving of an order is within reach): NOT met. top 110B: ceiling 'same answers' 7.64x; real thresholds 0.92x at a measured loss of 1.31 points
+W3 (in a part of the subjects the small models are enough): NOT met. share settled by the two smallest models: the easiest fifth of subjects 19.8 %, the hardest fifth 0.1 % (marketing 33 %, abstract_algebra 0 %)
+W4 (knowing the subject improves the hand-over): NOT met. thresholds by group 0.94x (measured loss 1.61), one set of thresholds 0.92x (measured loss 1.31)

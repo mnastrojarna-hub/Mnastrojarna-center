@@ -291,6 +291,13 @@ def table(out, csv, names):
             says = mix_sure >= level
             row.update({f"answers_at_{level}": round(says.mean() * 100, 1), f"right_at_{level}": round((says & mix_ok).mean() * 100, 1),
                         f"wrong_at_{level}": round((says & ~mix_ok).mean() * 100, 1), f"unknown_at_{level}": round((~says).mean() * 100, 1)})
+        # the opponent's check of 1 January 2027: two networks must be compared at the same share of questions answered
+        # (a network that answers fewer questions has fewer wrong answers for that reason alone).  The questions are
+        # taken from the surest down; among those answered, how many are wrong.
+        order = np.argsort(-mix_sure, kind="stable")
+        for share in (0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 1.0):
+            taken = order[: int(round(share * len(order)))]
+            row[f"wrong_among_answered_at_share_{share}"] = round(100 * float((~mix_ok[taken]).mean()), 2)
         row["rules_thresholds"] = f"{cut[0]:.2f} {cut[1]:.2f}" if n == "rules" else None
         rows.append(row)
         for k in tests:  # by the layer of the record the fact has in the memory (for the changed sets: had)

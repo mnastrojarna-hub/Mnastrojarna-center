@@ -1,0 +1,21 @@
+card: NVIDIA A40
+processors: 96, runs side by side: 8
+steps here: twins; the two public models on questions of 4 steps
+17:30 start trial
+17:31 trial passed
+17:31 start twins
+17:31 FAILED tw_LMLM_llama2_382M_h4_s0: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_Standard_llama2_382M_h4_s1: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_Standard_llama2_382M_h4_s0: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_LMLM_llama2_382M_h4_s1: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_LMLM_llama2_382M_h4_s2: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_Standard_llama2_382M_h4_s2: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:31 FAILED tw_Standard_llama2_382M_h4_s3: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:32 FAILED tw_LMLM_llama2_382M_h4_s3: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:32 FAILED tw_Standard_llama2_382M_h4_s4: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:32 FAILED tw_LMLM_llama2_382M_h4_s4: ValueError: Version 2 of 'kernels-community/rotary' is not available in the local cache and Hugging Face Hub is in offline mode. Download the kernel while online first, or pass an explicit `revision=<
+17:32 done twins
+=== G1B RESULTS BEGIN ===
+=== G1B RESULTS END ===
+17:32 series finished
+run2.sh ended with 0

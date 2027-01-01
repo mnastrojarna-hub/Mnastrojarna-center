@@ -1,0 +1,3 @@
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+Loading weights:   0%|          | 0/111 [00:00<?, ?it/s]Loading weights: 100%|██████████| 111/111 [00:00<00:00, 12267.92it/s]
+{"name": "tw_Standard_llama2_382M_h2_s2", "model": "kilian-group/Standard-llama2-382M", "steps": 3000, "batch": 16, "lr": 5e-05, "seed": 2, "hops": 2, "chains": 3, "test": 1000, "weights": 381831936, "device": "cuda", "seconds": 1379, "right_before": 0.6, "right_end": 100.0, "right_during": 71.6}

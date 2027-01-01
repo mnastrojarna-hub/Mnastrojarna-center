@@ -1,0 +1,17 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
+valid 1000 | first found paragraph holds the answer: 372 | usable for the layered memory: 1000 | by layer: [311, 280, 185, 224] | false records: 107
+test 2000 | first found paragraph holds the answer: 725 | usable for the layered memory: 1999 | by layer: [585, 622, 403, 389] | false records: 204
+train 50419 | first found paragraph holds the answer: 25926 | usable for the layered memory: 50407 | by layer: [15150, 15057, 10259, 9941] | false records: 5051
+memory paragraphs 73656
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  79%|███████▉  | 157/199 [00:00<00:00, 1555.27it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1653.91it/s]
+15:49:01 vectors 0 of 2000
+15:49:02 vectors 0 of 73656
+15:49:14 vectors 10240 of 73656
+15:49:27 vectors 20480 of 73656
+15:49:40 vectors 30720 of 73656
+15:49:52 vectors 40960 of 73656
+15:50:05 vectors 51200 of 73656
+15:50:18 vectors 61440 of 73656
+15:50:31 vectors 71680 of 73656
+nq 2000 | the answer stands in: word 725 | dense (any of three) 1367 | memory paragraphs 73656 | hotpot 1000 | gsm 500
