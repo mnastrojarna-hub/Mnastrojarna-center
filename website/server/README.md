@@ -56,7 +56,8 @@ Kontejner běží pod obyčejným uživatelem a bez zvláštních práv. Nikdy m
 5. Před server dejte HTTPS bránu, která posílá hlavičku `X-Forwarded-For` a pustí tělo do 300 MB a čekání na odpověď 90 s.
 6. Tarify musí být v CRM zapnuté. Dokud nejsou, server každému odpoví, že výpočet zatím není k dispozici.
 
-Aktualizace: nový obraz, `docker compose up -d`. Rozdělané úlohy se uloží a po startu pokračují. Nad jednou složkou dat smí
+Aktualizace: nový obraz, `docker compose up -d`. Rozdělané úlohy po startu pokračují od posledního uloženého bodu; i po tvrdém pádu se
+znovu počítá nejvýš asi posledních 15 s. Nad jednou složkou dat smí
 běžet jen jeden server.
 
 ## Nastavení (proměnné prostředí)

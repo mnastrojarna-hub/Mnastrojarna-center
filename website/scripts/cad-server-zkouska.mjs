@@ -299,7 +299,8 @@ if (on("restart")) {
   const rows = (x) => x.files.filter((f) => f.format === "step").map((f) => [f.name, f.sha256]).sort().join("\n");
   ok(r.files.filter((f) => f.format === "step").length === N && rows(r) === rows(full), "všechny soubory jsou stejné jako bez přerušení", `${r.files.length} × ${full.files.length}`);
   ok(r.result.entries.some((e) => e.text.includes(`holes=${N}`)), "počet děr sedí");
-  ok(first > 25, "po restartu se nepočítalo od začátku", `řádek ${first}`);
+  // program ukládá bod nejvýš po 5 s, server ho pak převezme: ztratí se jen poslední vteřiny, začátek se znovu nepočítá
+  ok(first > 10, "po restartu se nepočítalo od začátku", `řádek ${first}`);
   const rk = await wait(A2, k.id);
   ok(rk.ok && rk.result.status === "done", "výrobní balík po restartu doběhl", JSON.stringify(rk).slice(0, 500));
   // řádné vypnutí uprostřed úlohy
