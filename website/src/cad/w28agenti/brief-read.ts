@@ -274,6 +274,8 @@ export function readBrief(brief: string): BriefRead {
   const left = [...new Set(briefTokens(norm).toks.map((x) => x.v))].filter((v) => v > 0 && !used.some((u) => eq(Math.abs(u), v)));
   // neznámé slovo se přizná; číslo u něj, které sedí jen na dopočtenou polohu, není přečtené
   const un0 = unknownWords(brief);
+  // formát souboru a „na tisk“ díl nemění – člověk by hledal chybu, která není
+  un0.words = un0.words.filter((w) => !PRINT_WORD.test(w));
   for (const x of un0.screws) if (part.holes?.some((h) => h.thread && x.replace(/\s/g, "").startsWith(h.thread))) out.missing.push(tr("„{0}“: má to být díra pro šroub, nebo závit? Napiš průměr díry, nebo „závit {0}“", x));
   if (un0.words.length && shape !== "sheet_angle") out.assumed.push(tr("slova zadání, která čtení věty nezná: {0} – zkontroluj, že díl odpovídá", un0.words.join(", ")));
   if (shape !== "sheet_angle") {
@@ -295,6 +297,7 @@ export function fitsOfBrief(brief: string): { fits: BriefFit[]; lost: string[] }
   const lost = [...t.matchAll(/(?<![\p{L}\d.,])(\d+(?:[.,]\d+)?)\s*(?:mm\s*)?((?:[E-HJKNPRS]|JS|[d-hjknprs]|js)(?:[5-9]|1[0-3]))(?![\p{L}\d.,-])/gu)].filter((m) => !fits.some((f) => eq(f.d, num(m[1])))).map((m) => `${m[1]} ${m[2]}`);
   return { fits, lost };
 }
+const PRINT_WORD = /^(?:stl|3mf|step|(?:3d-?)?print(?:ed|ing)?|(?:vy)?ti(?:sk|št)\p{L}*|(?:3d-?)?(?:ge)?druck\p{L}*)$/iu;
 const NAME_STOP = /^(?:stl|3mf|step|sestav\p{L}*|assembly|baugruppe|vytvoř|vytvořte|außen|innen|s|z|a|an|i|the|with|mit|aus|made|of|on|ein|eine|einen|mi|me|mir|for|pro|für|need|want|please|prosím|bitte|potřebuji|potřebuju|chci|chceme|brauche|ich|wir|we|udělej|udělejte|vyrob|vyrobte|navrhni|nakresli|vymodeluj|připrav|create|make|design|model|draw|erstelle|konstruiere|zeichne|vnější|vnitřní|průměr|průměru|délka|délky|tloušťka|outer|inner|outside|inside|diameter|length|thickness|od|id|außendurchmesser|durchmesser|länge|dicke|lang)$/iu;
 /** název dílu, když ho agent nedal: první slova zadání do prvního čísla */
 export function nameFromBrief(brief: string): string {

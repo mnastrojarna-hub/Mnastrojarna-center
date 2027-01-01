@@ -37,7 +37,7 @@ export function trimValue(t: Trim, key: string): number {
   if (n) return y[12 + Number(n[1])] ?? 0;
   const v: Record<string, number> = {
     h: q.h, agl: q.h, V: q.V, cas: q.cas, mach: q.M, gs: q.gs, vz: q.climb, alpha: q.alpha, beta: q.beta, phi: q.phi, theta: q.th, psi: q.psi, gamma: t.gamma, track: Math.atan2(q.ve, q.vn),
-    p: y[10], q: y[11], r: y[12], nz: q.nz, nx: q.nx, ny: q.ny, thrust: q.T, fuel: q.fuel, flow: q.flow, mass: q.m, e: u.e, a: u.a, rud: u.r, f: u.f, s: u.s, thr: u.thr, brk: u.brk,
+    p: y[10], q: y[11], r: y[12], nz: q.nz, nx: q.nx, ny: q.ny, CL: t.CL, CD: t.CD, thrust: q.T, fuel: q.fuel, flow: q.flow, mass: q.m, e: u.e, a: u.a, rud: u.r, f: u.f, s: u.s, thr: u.thr, brk: u.brk,
   };
   return v[key] ?? 0;
 }
@@ -209,7 +209,7 @@ export function signalName(key: string): string {
     ec: tr("povel výškovky"), ac: tr("povel křidélek"), rc: tr("povel směrovky"),
     h: tr("výška letu"), agl: tr("výška nad zemí"), V: tr("rychlost vůči vzduchu"), cas: tr("údaj rychloměru (CAS)"), mach: tr("Machovo číslo"), gs: tr("rychlost nad zemí"), vz: tr("svislá rychlost"),
     alpha: tr("úhel náběhu"), beta: tr("vybočení"), phi: tr("náklon"), theta: tr("podélný sklon"), psi: tr("kurz"), gamma: tr("sklon dráhy"), track: tr("směr dráhy"),
-    p: tr("rychlost klonění"), q: tr("rychlost klopení"), r: tr("rychlost zatáčení"), nx: tr("násobek vpřed"), ny: tr("násobek do strany"), nz: tr("násobek svisle"),
+    p: tr("rychlost klonění"), q: tr("rychlost klopení"), r: tr("rychlost zatáčení"), nx: tr("násobek vpřed"), ny: tr("násobek do strany"), nz: tr("násobek svisle"), CL: tr("součinitel vztlaku"), CD: tr("součinitel odporu"),
     thrust: tr("tah motorů"), fuel: tr("palivo"), flow: tr("spotřeba paliva"), mass: tr("hmotnost"), leg: tr("stlačení podvozku"), north: tr("ujeto na sever"), east: tr("ujeto na východ"), lat: tr("zeměpisná šířka"), lon: tr("zeměpisná délka"),
     e: tr("výškovka"), a: tr("křidélka"), rud: tr("směrovka"), f: tr("klapky"), s: tr("rušiče"), thr: tr("plyn"), brk: tr("brzdy"),
   } as Record<string, string>)[key] ?? key;

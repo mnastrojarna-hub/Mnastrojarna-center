@@ -5220,9 +5220,12 @@ Osy: X dozadu od přídě, Y doprava, Z nahoru. Zadává se pravá strana, levá
 | \`gondola "M" v X Y Z průměr 3 m délka 5 m motor 7,5 t\` | gondola se stojinou pod křídlem a motorem jako hmotou |
 | \`podvozek "P" v X Y Z kola 2 kolo 1050 400 110 noha 220 [zasunutý]\` | kolo = průměr, šířka, hmotnost jednoho |
 | \`hmota "Palivo" 60 t v X Y Z [souměrně]\` | zadaná hmota jako bod; 0 kg ji odebere |
+| \`motory [průtok 1000 kg/s obtok 6 dmychadlo 1.6 stlačení 30 teplota 1600 K]\` | motory gondol rozkreslené podle oběhu (zápis jako \`stroj motor\`); do gondoly se musí vejít dmychadlo |
+| \`soustavy\`, \`kabina\` | dva hydraulické okruhy s válci kormidel a elektřina; pilotní kabina pro dva |
 | \`materiál hliník\`, \`bez kolizí\` | materiál dílů; přeskočí kontrolu průniků |
 
 \`\`\`
+drak celé
 drak ukázka; klapka "Klapka vnější" výchylka 20; hmota "Náklad" 15 t
 drak "Zkušební křídlo"; křídlo v 0 0 0 hloubka 300 profil 2412 stěna 1; úsek 900 hloubka 180 šíp 10; klapka "K" od 20 do 70
 drak hmotnost
@@ -5232,6 +5235,8 @@ drak hmotnost
   \`mass=\` celkem, \`mass.model=\` z objemu dílů, \`mass.given=\` zadané, \`mass.solid=\` kdyby díly byly plné, \`cog=\`, \`cog.mac=\`,
   \`Ixx=\` až \`Pyz=\` (k těžišti; \`P\` jsou součty m·x·y), \`S=\`, \`b=\`, \`mac=\`, \`clash=\`.
 - Stěna zastupuje potah i s výztuhami, proto je silnější než plech. Spoje, nátěr a vybavení se zadávají jako hmota.
+- **Celé letadlo:** \`drak celé\` je ukázka i s motory, soustavami a kabinou (134 dílů). \`let drak\` a \`kabina drak\` s ním pak počítají tah, spotřebu a otáčky
+  z oběhu motoru. Motory, soustavy a kabina jsou zjednodušené tvary; co se nevešlo nebo nenakreslilo, výpis řekne. Kontrola průniků trvá minuty, \`bez kolizí\` ji přeskočí.
 - \`drak hmotnost\` znovu změří otevřenou sestavu draku, i po ruční úpravě dílů. Polohu a výchylku mění zadání, ne tento příkaz.
 - Kořen křídla je ořezaný po obrysu trupu, ocasní plochy a stojiny končí rovinou těsně nad trupem, gondolou nebo pod křídlem
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
@@ -5368,6 +5373,34 @@ stroj motor průtok 120 kg/s obtok 5 dmychadlo 1.6 stlačení 25 teplota 1500 K;
 - První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`turbo.fail\`, výhrada \`turbo.warn\`; strojově \`thrust\`, \`power\`, \`eta\`, \`pr\`,
   \`head\`, \`npsh.r\`, \`sfc\`, \`verdict\`, \`reliable\`. Při \`reliable=no\` je výsledek jen orientační a řekněte proč.
 - Nadzvukový proud v lopatkách i nadzvukový let příkaz odmítne. Nepočítá rozběh, pevnost lopatek, hluk ani skutečnou mez pumpování.
+
+## 3D tisk (\`tisk …\`)
+
+**\`tisk struna | pryskyřice | prášek podložka 220x220x250 …\`** (EN \`print filament | resin | powder\`, DE \`drucken filament | harz | pulver\`; v aplikaci
+Nástroje › Analýza › Kontroly modelu › 3D tisk) připraví otevřený díl na tisk a uloží soubor pro kráječ. Model nemění. V sestavě doplňte \`díl "A"\`.
+
+- **Podložka:** šířka x hloubka x výška tiskárny v mm. Zeptejte se na ni; bez ní se počítá běžná velikost a výsledek ji vypíše mezi předpoklady.
+- **Poloha:** \`orientace nejlepší\` (výchozí) porovná rovné plochy a osy podle toho, zda se díl vejde, stojí a kolik stojí času i s podporami.
+  Jinak \`orientace model\`, \`orientace -Z\`, \`orientace plocha 3\` (ta leží dole) nebo \`orientace natočit 45 0 0\`.
+- **Podpory:** hledají se pod stěnou plošší než \`převis 45\` (stupně od vodorovné), pod hroty ve vzduchu a pod mosty delšími než \`most 10\`.
+  Program je netvoří, jen řekne kde a kolik; vytvoří je kráječ. Prášek podpory nepotřebuje.
+- **Stěny a díry:** \`stěna 0.8\` a \`díra 2\` jsou nejmenší tisknutelné; nálezy jsou stejné jako u \`vyrobitelnost tisk\`.
+- **Nastavení:** \`vrstva\`, \`čára\`, \`obvody\`, \`výplň\`, \`rychlost\`, \`materiál petg\` nebo \`hustota 1,3 g/cm3\`, \`okraj\`, \`mezera\`, \`navrstvu\` (s na vrstvu).
+- **Přídavek na díry:** \`přídavek 0.2\` rozšíří celé kruhové díry v souboru pro tisk o 0,2 mm na průměru.
+- **Soubor:** \`export 3mf\` (každý kus zvlášť) nebo \`export stl\`, počet \`kusů 6\` nebo \`kusů max\`. Soubor se po zápisu přečte zpět a porovná s dílem.
+
+\`\`\`mcad
+nový díl "Vzorek"
+kvádr 60 40 20
+díra 8 skrz v 30 20
+tisk struna podložka 220x220x250 materiál petg
+tisk pryskyřice podložka 140x80x160 orientace natočit 45 0 0
+tisk struna kusů 6 mezera 5 přídavek 0.2 export 3mf
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** Nevyhovující hlásí \`print.fail\`, výhrada \`print.warn\`; strojově \`fits\`, \`room\`, \`rotate\`,
+  \`support\`, \`overhang\`, \`contact\`, \`closed\`, \`v.mesh\`, \`v.body\`, \`mass\`, \`time\`, \`thin\`, \`small\`.
+- Materiál a čas jsou hrubý odhad s rozsahem \`time.min\` až \`time.max\`. Kroucení, přilnavost, pevnost napříč vrstvami a chladnutí se nepočítají – řekněte to.
 
 ## Soustava v čase (\`soustava …\`)
 

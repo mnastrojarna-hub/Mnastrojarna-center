@@ -4,12 +4,15 @@
  */
 import { fold } from "../agent-asm";
 import { tr } from "../i18n";
+import { readCycle } from "../w28let/cycle";
+import { FlightError } from "../w28let/plane";
 import { nameOf, rings, type Craft, type Ctrl, type CtrlKind, type Gear, type Mass, type Pod, type Ring, type Seg, type SurfKind, type V3 } from "./craft";
 import { foilFromPoints, naca4 } from "./foil";
 
 const HEAD = ["drak", "airframe", "flugwerk"];
 export const AIRFRAME_COMMANDS = [
   { cmd: 'drak ["Název"] [ukázka] [; trup délka 59 m průměr 5,8 m] [; křídlo v X Y Z hloubka C; úsek L …] [; klapka "K" od 10 do 40]', en: 'airframe ["Name"] [sample] [; fuselage …] [; wing …; segment …] [; flap …]', de: 'flugwerk ["Name"] [beispiel] [; rumpf …] [; flügel …; abschnitt …] [; klappe …]', desc: tr("Drak letadla z parametrů jako sestava běžných dílů: trup, křídlo, ocasní plochy, kormidla a klapky s osou, gondoly, podvozek; vypíše hmotnost po celcích, těžiště a setrvačnost a zkontroluje průniky.") },
+  { cmd: "drak celé", en: "airframe complete", de: "flugwerk komplett", desc: tr("Celé letadlo jako sestava: drak, dva motory rozkreslené podle oběhu, hydraulika s válci kormidel, elektřina, podvozek a pilotní kabina.") },
   { cmd: "drak hmotnost", en: "airframe weight", de: "flugwerk gewicht", desc: tr("Znovu změří otevřenou sestavu draku: hmotnost po celcích, těžiště, momenty setrvačnosti, průniky dílů.") },
 ];
 
@@ -36,7 +39,20 @@ export const SAMPLE_TEXT = [
   'hmota "Palivo" 60 t v 27,5 m 8 m -0,8 m souměrně',
 ];
 
+/** celé letadlo: ukázka s motory z oběhu, soustavami a kabinou; vybavení je o nakreslené díly lehčí, celek zůstává 200 t */
+export const FULL_TEXT = [
+  'gondola "M" v 20 m 9,6 m -3,5 m průměr 3,7 m délka 5,6 m',
+  "motory [průtok 1000 kg/s obtok 6 dmychadlo 1.6 stlačení 30 teplota 1600 K]",
+  "soustavy",
+  "kabina",
+  'hmota "Vybavení a soustavy" 46 t v 27 m 0 -0,3 m',
+];
+
 const KEYS: [string, string[]][] = [
+  ["full", ["cele", "cely", "complete", "komplett"]],
+  ["engines", ["motory", "engines", "triebwerke"]],
+  ["systems", ["soustavy", "systems", "systeme"]],
+  ["cabin", ["kabina", "cockpit"]],
   ["sample", ["ukazka", "sample", "example", "beispiel"]],
   ["body", ["trup", "fuselage", "body", "rumpf"]],
   ["wing", ["kridlo", "wing", "flugel", "tragflugel"]],
@@ -130,15 +146,37 @@ export function parseCraft(text: string, bare = false): Craft {
       return;
     }
     const key = KEYS.find(([, w]) => w.includes(q.t[0].f))?.[0];
-    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka"));
+    if (!key) q.bad(tr("čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé"));
     q.i = 1;
     if (key === "sample") {
       for (const s of SAMPLE_TEXT) clause(s, true);
       return;
     }
+    if (key === "full") {
+      if (q.t.length > 2 || (q.t[1] && !/^(letadlo|letoun|aircraft|flugzeug)$/.test(q.t[1].f))) q.bad(tr("slovu „{0}“ tady nerozumím", q.t[q.t.length - 1].raw));
+      for (const s of [...SAMPLE_TEXT, ...FULL_TEXT]) clause(s, true);
+      return;
+    }
     if (keep) src.push(p);
     const unknown = (): never => q.bad(tr("slovu „{0}“ tady nerozumím", q.t[q.i]?.raw ?? ""));
     switch (key) {
+      case "engines": {
+        const m = /\[([^[\]]*)\]\s*$/.exec(p);
+        if (!m || !m[1].trim()) return q.bad(tr("zadání motoru patří do hranatých závorek, třeba: {0}", FULL_TEXT[1]));
+        try {
+          c.engines = { text: m[1].trim(), flow: readCycle(m[1]).cycle.m };
+        } catch (e) {
+          if (!(e instanceof FlightError)) throw e;
+          q.bad(e.what);
+        }
+        return;
+      }
+      case "systems":
+      case "cabin": {
+        if (!q.done) unknown();
+        c[key] = true;
+        return;
+      }
       case "material": {
         c.material = q.t[1]?.f === "aluminium" ? "hlinik" : (q.t[1]?.f ?? "hlinik");
         return;
@@ -294,7 +332,7 @@ export function parseCraft(text: string, bare = false): Craft {
   };
   // bez trupu i nosné plochy není co stavět: vezme se ukázka a ostatní části ji mění
   const first = (p: string) => KEYS.find(([, w]) => w.includes(toks(p)[0]?.f))?.[0] ?? "";
-  if (!bare && !parts.some((p) => ["sample", "body", "wing", "htail", "vtail", "seg"].includes(first(p)))) parts.unshift("ukázka");
+  if (!bare && !parts.some((p) => ["sample", "full", "body", "wing", "htail", "vtail", "seg"].includes(first(p)))) parts.unshift("ukázka");
   for (const p of parts) clause(p, true);
   if (box.body) {
     const b = box.body;

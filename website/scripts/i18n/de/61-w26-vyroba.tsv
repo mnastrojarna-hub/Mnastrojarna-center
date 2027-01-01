@@ -157,10 +157,7 @@ Vyrobitelnost	Fertigbarkeit
 vyrobitelnost [díl "A"] [obrábění | drát | laser | plech | tisk | auto] [mez=hodnota …] · vyrobitelnost meze	fertigbarkeit [teil "A"] [zerspanung | draht | laser | blech | druck | auto] [grenze=wert …] · fertigbarkeit grenzen
 vyrobitelnost: {0} musí být číslo {1} až {2}	fertigbarkeit: {0} muss eine Zahl von {1} bis {2} sein
 vyrobitelnost: díl nemá žádné těleso	fertigbarkeit: das Teil hat keinen Körper
-vyrobitelnost: komponenta „{0}“ není díl s historií	fertigbarkeit: Komponente „{0}“ ist kein Teil mit Historie
 vyrobitelnost: nerozumím „{0}“ – {1}	fertigbarkeit: „{0}“ nicht verstanden – {1}
-vyrobitelnost: otevřený dokument je 2D výkres, kontroluje se model dílu	fertigbarkeit: das offene Dokument ist eine 2D-Zeichnung, geprüft wird das Teilemodell
-vyrobitelnost: v sestavě zvolte díl – vyrobitelnost díl "{0}"	fertigbarkeit: in der Baugruppe ein Teil wählen – fertigbarkeit teil "{0}"
 z žádného zkoušeného směru na ně není vidět	aus keiner geprüften Richtung sind sie sichtbar
 zaoblit aspoň hranu ve směru osy frézy, nebo počítat s hloubicím jiskřením	mindestens die Kante in Fräserachse runden oder Senkerodieren einplanen
 zaoblit roh aspoň na R{0}, nebo ho odlehčit dírkou	Ecke mindestens auf R{0} runden oder mit einer kleinen Bohrung freistellen

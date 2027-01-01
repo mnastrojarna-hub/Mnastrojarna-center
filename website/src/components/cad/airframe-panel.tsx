@@ -4,13 +4,14 @@
  * složí příkaz `drak …` a model postaví ten (w28drak/) – okno i text proto dají vždy totéž.
  */
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { tr } from "@/cad/i18n";
+import { cadLocale, tr } from "@/cad/i18n";
 import { checkCraft, surfName } from "@/cad/w28drak/check";
 import { nameOf, planform, type Craft, type Surf } from "@/cad/w28drak/craft";
+import { CYCLE } from "@/cad/w28let/form";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
 import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
 import { parseCraft } from "@/cad/w28drak/parse";
-import { airframeLimits, airframeLines, judge, lastReport, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
+import { airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
 import { Num } from "./props";
 import { VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
@@ -172,9 +173,10 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
     <FloatPanel winId="airframe" title={tr("Drak letadla")} tab={tr("Drak")} icon="airframe" tone="tool" onClose={onClose} width={width}>
       <div data-airframe-panel data-airframe-state={busy ? "busy" : err ? "error" : rep ? (rep.line === line ? judge(rep.r).state : "old") : "ready"} data-airframe-line={line} data-airframe-mass={rep?.r.w.total} className={phone ? "max-h-[52vh] overflow-y-auto pr-1" : "max-h-[68vh] overflow-y-auto pr-1"}>
         <Field label={tr("Začít ukázkou")}>
-          <select className={selectCls} value="" onChange={(e) => (setC(parseCraft(e.target.value === "wing" ? `"${tr("Křídlo")}"; ${WING_ONLY}` : "ukázka")), setOpen(null), setRep(null), setFail(null))}>
+          <select className={selectCls} value="" onChange={(e) => (setC(parseCraft(e.target.value === "wing" ? `"${tr("Křídlo")}"; ${WING_ONLY}` : e.target.value === "full" ? "celé" : "ukázka")), setOpen(null), setRep(null), setFail(null))}>
             <option value="">{tr("vyberte letoun, rozměry pak upravíte…")}</option>
             <option value="sample">{tr("Dvoumotorový dopravní dolnoplošník")}</option>
+            <option value="full">{tr("Celé letadlo: i motory, soustavy a kabina")}</option>
             <option value="wing">{tr("Jen křídlo")}</option>
           </select>
         </Field>
@@ -201,6 +203,25 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
           {ADD.filter(([k]) => !(k === "body" && c.body) && !c.surfs.some((s) => s.kind === k)).map(([k, l]) => <option key={k} value={k}>{l()}</option>)}
         </select>
         <p className="mt-1 text-[11px] leading-snug text-[#5b6776]">{tr("Zadává se pravá strana, levá vznikne zrcadlením. Nula je na přídi v ose trupu; X dozadu, Y doprava, Z nahoru.")}</p>
+        <div data-airframe-outfit className="mt-1">
+          <Toggle label={tr("Nakreslit hydrauliku a elektřinu")} checked={!!c.systems} onChange={(systems) => setC({ ...c, systems })} />
+          <Toggle label={tr("Nakreslit pilotní kabinu")} checked={!!c.cabin} onChange={(cabin) => setC({ ...c, cabin })} />
+          <Toggle label={tr("Rozkreslit motory podle oběhu")} checked={!!c.engines} onChange={(on) => setC({ ...c, engines: on ? parseCraft(`motory [${CYCLE()}]`, true).engines : undefined })} />
+          {c.engines && (
+            <Field label={tr("Jeden motor: průtok, obtok, stlačení, teplota")} hint={fail ? undefined : tr("{0} kg/s", c.engines.flow.toLocaleString(cadLocale()))}>
+              <textarea className={`${inputCls} !h-auto resize-y`} rows={2} maxLength={600} spellCheck={false} autoCapitalize="off" value={draft["#motor"] ?? c.engines.text} onChange={(e) => {
+                const text = e.target.value.replace(/\n/g, " ");
+                setDraft({ ...draft, "#motor": text });
+                try {
+                  setC({ ...c, engines: parseCraft(`motory [${text}]`, true).engines });
+                  setFail(null);
+                } catch (x) {
+                  setFail((x as Error).message);
+                }
+              }} />
+            </Field>
+          )}
+        </div>
         <Toggle label={tr("Zkontrolovat, že díly do sebe nezasahují")} checked={clash} onChange={setClash} />
         {err && <p role="alert" className="mt-2 rounded bg-brand/10 px-2 py-1 text-[12px] text-brand-600">{err}</p>}
         <Btn className="mt-2 w-full" disabled={busy || !!out.err} onClick={() => void build()}>{busy ? tr("Stavím a měřím díly…") : tr("Postavit a zvážit")}</Btn>
@@ -214,10 +235,10 @@ export function AirframePanel({ text, run, onClose }: { /** zadání otevřenéh
                 <tbody>{weightRows(rep.r.w).map((r) => <tr key={r[0]} className="border-b border-[#edf1f5]">{r.map((v, k) => <td key={k} className={`whitespace-nowrap px-1.5 py-1 ${k ? "text-right" : "text-left text-[#5b6776]"}`}>{v}</td>)}</tr>)}</tbody>
               </table>
             </div>
-            <ul className="mt-1.5 space-y-0.5 text-[12px]">{airframeLines(rep.r).filter((l, i) => i && !l.includes(" | ") && l !== airframeLimits()).map((l, i) => <li key={i}>{l}</li>)}</ul>
+            <ul className="mt-1.5 space-y-0.5 text-[12px]">{airframeLines(rep.r).filter((l, i) => i && !l.includes(" | ") && l !== airframeLimits() && l !== outfitLimits()).map((l, i) => <li key={i}>{l}</li>)}</ul>
           </div>
         )}
-        <p data-airframe-warning className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-amber-900">{airframeLimits()}</p>
+        <p data-airframe-warning className="mt-1.5 rounded border border-amber-300 bg-amber-50 px-2 py-1 text-[11.5px] leading-snug text-amber-900">{airframeLimits()}{(c.systems || c.cabin || c.engines) && ` ${outfitLimits()}`}</p>
       </div>
     </FloatPanel>
   );

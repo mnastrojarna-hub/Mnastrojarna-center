@@ -59,6 +59,9 @@ describe("vzdálené volání", () => {
   });
   it("díly místo skriptu a dřívější odkaz místo skriptu", async () => {
     const d = deps();
+    const st = (await callRemoteTool("create_3d_cad_model", { brief: "Steel plate 100 x 60 x 12 mm with a through hole 20 mm in the centre", lang: "en" }, "cs", d)).structured.assumed as string[];
+    expect(st.join()).toMatch(/has no grade.*7\.85/);
+    expect(st.join()).not.toMatch(/no material given/);
     const box = (name: string, x: number) => ({ name, shape: "plate", length: 50, width: 50, thickness: 50, at: [x, 0, 0] });
     const k = await callRemoteTool("check_interferences", { parts: [box("A", 0), box("B", 40)] }, "cs", d);
     expect(k.isError, k.text).toBeUndefined();
@@ -82,6 +85,7 @@ describe("vzdálené volání", () => {
       expect(m.structured.script).toMatch(/\nexport step\nexport stl\n/);
       expect(m.structured.script).not.toMatch(/název "STL/);
       expect((m.structured.assumed as string[]).join()).toMatch(/7[.,]85/);
+      expect((m.structured.assumed as string[]).join()).not.toMatch(/STL|print|tisk/i);
       const k = await callRemoteTool("check_interferences", { code: m.structured.code, lang }, "cs", d);
       expect(k.structured).toMatchObject({ status: "needs_input" });
       expect(k.structured.url).toBeUndefined();

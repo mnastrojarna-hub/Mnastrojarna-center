@@ -15,3 +15,80 @@ Pro let jen vzorcem: tah na místě a spotřeba	Für den Flug nur nach der Forme
 výšku, rychlost a meze určuje let, do závorek patří jen motor	Höhe, Geschwindigkeit und Grenzen gibt der Flug vor, in die Klammern gehört nur das Triebwerk
 Vývojová a výuková simulace, není podkladem k provozu, výcviku ani schválení letadla. Přístroje jsou bez vlastních chyb a zpoždění, kurz je zeměpisný, otáčky motoru zná výpočet jen u motoru zadaného strojem.	Simulation für Entwicklung und Unterricht, keine Grundlage für Betrieb, Ausbildung oder Zulassung eines Flugzeugs. Die Instrumente haben keine eigenen Fehler und Verzögerungen, der Kurs ist geografisch, die Drehzahl ist nur bei einem durch den Kreisprozess angegebenen Triebwerk bekannt.
 zadání motoru patří do hranatých závorek	die Triebwerksangaben gehören in eckige Klammern
+„{0}“ se pod podlahu kabiny nevejde	„{0}“ passt nicht unter den Cockpitboden
+Akumulátor okruhu {0}	Speicher von Kreis {0}
+Baterie 1	Batterie 1
+Baterie 2	Batterie 2
+Celé letadlo jako sestava: drak, dva motory rozkreslené podle oběhu, hydraulika s válci kormidel, elektřina, podvozek a pilotní kabina.	Das ganze Flugzeug als Baugruppe: Flugwerk, zwei nach dem Kreisprozess gezeichnete Triebwerke, Hydraulik mit Ruderzylindern, Elektrik, Fahrwerk und Cockpit.
+Celé letadlo: i motory, soustavy a kabina	Ganzes Flugzeug: mit Triebwerken, Systemen und Cockpit
+čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, motory, soustavy, kabina, ukázka, celé	eines dieser Wörter wird erwartet: rumpf, flügel, höhenleitwerk, seitenleitwerk, abschnitt, klappe, querruder, höhenruder, seitenruder, gondel, fahrwerk, masse, profil, werkstoff, triebwerke, systeme, cockpit, beispiel, komplett
+Čerpadlo	Pumpe
+Deska přístrojů	Instrumententafel
+dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m	durch das Gebläse der Gondel „{0}“ gehen höchstens etwa {1} kg/s, das Triebwerk braucht {2}; Gondeldurchmesser auf mindestens {3} m vergrößern
+Elektronika řízení	Steuerungselektronik
+Generátor	Generator
+hlavní vedení od křídla k ocasu se nenakreslilo: v trupu pro něj není přímá cesta	die Hauptleitung vom Flügel zum Heck wurde nicht gezeichnet: im Rumpf gibt es keinen geraden Weg
+Hlavní vedení okruhu {0}	Hauptleitung von Kreis {0}
+hlavní vedení pod ní neprochází	die Hauptleitung verläuft nicht darunter
+Hřídel a disky	Welle und Scheiben
+Hydraulický válec: {0}	Hydraulikzylinder: {0}
+Kabina	Cockpit
+Koleno {0}	Bogen {0}
+Kompresor a turbína	Verdichter und Turbine
+Kostka	Block
+Kužel a disk	Haube und Scheibe
+letadlo nemá trup, kde by byl rozvod	das Flugzeug hat keinen Rumpf für den Verteiler
+levá výškovka	linkes Höhenruder
+levé křídlo	linker Flügel
+Motor {0}: hydraulické čerpadlo a generátor	Triebwerk {0}: Hydraulikpumpe und Generator
+Motor {0}: kužel a disk dmychadla	Triebwerk {0}: Haube und Gebläsescheibe
+Motor {0}: lopatka dmychadla	Triebwerk {0}: Gebläseschaufel
+Motor {0}: nízkotlaký hřídel s turbínou	Triebwerk {0}: Niederdruckwelle mit Turbine
+Motor {0}: skříň jádra	Triebwerk {0}: Kerngehäuse
+Motor {0}: spalovací komora	Triebwerk {0}: Brennkammer
+Motor {0}: vysokotlaký rotor	Triebwerk {0}: Hochdruckrotor
+Motor {0}: výstupní kužel	Triebwerk {0}: Austrittskonus
+motory nemají gondolu; přidej: gondola "M" v 20 m 9,6 m -3,5 m průměr 3,7 m délka 5,6 m motor 7,5 t	die Triebwerke haben keine Gondel; ergänze: gondel "M" bei 20 m 9,6 m -3,5 m durchmesser 3,7 m länge 5,6 m triebwerk 7,5 t
+Motory, soustavy a kabina jsou zjednodušené tvary na svém místě. Hmotnost motoru je zadaná a na díly rozdělená odhadem, hmotnost vedení, válců a skříní je odhad z rozměrů; průměry vedení a válců nejsou návrh. Nekreslí se vedení stojinou k motoru, krátké přívody k válcům, pohon klapek a zatahování podvozku.	Triebwerke, Systeme und Cockpit sind vereinfachte Formen an ihrem Platz. Die Triebwerksmasse ist angegeben und geschätzt auf die Teile verteilt; die Masse von Leitungen, Zylindern und Gehäusen ist aus den Maßen geschätzt; die Durchmesser von Leitungen und Zylindern sind keine Auslegung. Nicht gezeichnet sind Leitungen durch den Pylon zum Triebwerk, kurze Zuleitungen zu den Zylindern, Klappenantrieb und Fahrwerkseinzug.
+Nádrž	Behälter
+Nádrž oleje okruhu {0}	Ölbehälter von Kreis {0}
+Nakreslit hydrauliku a elektřinu	Hydraulik und Elektrik zeichnen
+Nakreslit pilotní kabinu	Cockpit zeichnen
+Noha desky	Tafelstütze
+ocas	Heck
+Odbočka okruhu {0}: směrovka	Abzweig von Kreis {0}: Seitenruder
+Opěradlo	Rückenlehne
+Páka 1	Hebel 1
+Páka 2	Hebel 2
+pilotní kabina pro dva se do trupu nevejde; potřebuje asi {0} m na šířku a {1} m na výšku	ein Cockpit für zwei passt nicht in den Rumpf; es braucht etwa {0} m Breite und {1} m Höhe
+Plášť jádra	Kernmantel
+plocha je na vedení tenká	die Fläche ist für die Leitung zu dünn
+Podlaha kabiny	Cockpitboden
+Podstavec	Sockel
+poloha z draku, tah {0} kN a spotřeba z oběhu motoru v zadání draku	Lage aus dem Flugwerk, Schub {0} kN und Verbrauch aus dem Kreisprozess in den Flugwerksangaben
+pravá výškovka	rechtes Höhenruder
+pravé křídlo	rechter Flügel
+Průchod vedení	Leitungsdurchführung
+Přístroj {0}	Instrument {0}
+Rozkreslit motory podle oběhu	Triebwerke nach dem Kreisprozess zeichnen
+Rozvaděč elektřiny	Elektroverteiler
+Rozvod okruhu {0}: {1}	Verteiler von Kreis {0}: {1}
+rozvod se do trupu v tom místě nevejde	der Verteiler passt dort nicht in den Rumpf
+Řízení {0}	Steuerung {0}
+Sedadlo pilota {0}	Pilotensitz {0}
+Sedák	Sitzfläche
+Skříň	Gehäuse
+Skříň pohonů	Geräteträger
+Sloupek	Säule
+Soustavy	Systeme
+Střední panel s pákami motorů	Mittelkonsole mit Schubhebeln
+Těleso válce	Zylinderkörper
+Trubka {0}	Rohr {0}
+válec pro „{0}“ se do tloušťky plochy nevejde	der Zylinder für „{0}“ passt nicht in die Flächendicke
+vedení do plochy „{0}“ se nenakreslilo: {1}	die Leitung in die Fläche „{0}“ wurde nicht gezeichnet: {1}
+Vedení okruhu {0}: {1}	Leitung von Kreis {0}: {1}
+Volant	Steuerhorn
+zadání motoru patří do hranatých závorek, třeba: {0}	die Triebwerksangaben gehören in eckige Klammern, zum Beispiel: {0}
+Letadlo z otevřeného draku, {0} t, s motory z jeho zadání.	Flugzeug aus dem geöffneten Flugwerk, {0} t, mit Triebwerken aus seinen Angaben.
+součinitel vztlaku	Auftriebsbeiwert
+součinitel odporu	Widerstandsbeiwert

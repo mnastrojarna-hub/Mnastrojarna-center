@@ -1,6 +1,7 @@
 /** LT28-07 – kontrola popisu draku před stavbou: co nejde postavit bez průniku nebo bez domyšlení, se odmítne s radou. */
 import { tr } from "../i18n";
 import { cutAt, nameOf, planform, ringAt, spanOf, stations, type Craft, type SurfKind } from "./craft";
+import { podFlow } from "./outfit";
 import { hingeOf, pieces, rootReach } from "./solids";
 
 export const surfName = (k: SurfKind): string => ({ wing: tr("křídlo"), htail: tr("vodorovná ocasní plocha"), vtail: tr("svislá ocasní plocha") })[k];
@@ -22,6 +23,11 @@ export function checkCraft(c: Craft): void {
     const first = pieces(c, f)[0];
     const need = reach + (3 * f.skin + 20) / spanOf(f);
     if (reach > 0 && reach + f.skin / spanOf(f) > first.s1 / spanOf(f)) bad(need < 0.9 ? tr("{0}: trup sahá u kořene až do {1} % její délky; začni kormidlo aspoň na {2} % nebo posuň plochu dál od trupu", n, (reach * 100).toFixed(0), Math.ceil(need * 100)) : tr("{0}: je skoro celá uvnitř trupu; posuň ji dozadu nebo dál od osy trupu", n));
+  }
+  if (c.engines) {
+    const on = c.pods.filter((p) => p.engine > 0);
+    if (!on.length) bad(tr("motory nemají gondolu; přidej: gondola \"M\" v 20 m 9,6 m -3,5 m průměr 3,7 m délka 5,6 m motor 7,5 t"));
+    for (const p of on) if (podFlow(p) < c.engines.flow) bad(tr("dmychadlem gondoly „{0}“ projde nejvýš asi {1} kg/s, motor potřebuje {2}; zvětši průměr gondoly aspoň na {3} m", p.id, Math.floor(podFlow(p)), c.engines.flow, (Math.ceil((p.d / 100) * Math.sqrt(c.engines.flow / podFlow(p))) / 10).toFixed(1)));
   }
   for (const x of c.ctrls) {
     const f = c.surfs.find((s) => s.kind === x.on);
