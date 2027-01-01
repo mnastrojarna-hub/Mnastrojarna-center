@@ -213,13 +213,13 @@ zušlechtěno (+QT)	quenched and tempered (+QT)
 žíhání na měkko	soft annealing
 žíháno	annealed
 žíháno na měkko	soft annealed
-materiály a převody: {0}	materials and conversions: {0}
-ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj	check the designation (material find <part of the name>), the scale and the table range; take what the library lacks from the standard or certificate and do not guess
 zdroje označení: {0}	sources of the designations: {0}
 zdroje označení ({0}): {1}	sources of the designations ({0}): {1}
 Rz jen jako rozsah	Rz as a range only
 jen nelegované a nízkolegované oceli	unalloyed and low-alloy steels only
+#!dynamic
+materiály a převody: {0}	materials and conversions: {0}
+ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj	check the designation (material find <part of the name>), the scale and the table range; take what the library lacks from the standard or certificate and do not guess
 materiál se do dílu nezapsal: {0}	the material was not written to the part: {0}
 napiš označení tak, jak ho vypíše materiál hledat, nebo ho zapiš jen do razítka (materiál <označení>) a hustotu zadej zvlášť	write the designation as material find lists it, or write it to the title block only (material <designation>) and enter the density separately
-#!dynamic
 Materiály a převody (materiál hledat | převod | údaje | porovnat | použít, převod …)	Materials and conversions (material find | convert | data | compare | use, convert …)

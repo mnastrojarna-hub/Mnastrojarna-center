@@ -213,13 +213,13 @@ zušlechtěno (+QT)	vergütet (+QT)
 žíhání na měkko	Weichglühen
 žíháno	geglüht
 žíháno na měkko	weichgeglüht
-materiály a převody: {0}	Werkstoffe und Umrechnungen: {0}
-ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj	Bezeichnung (werkstoff suchen <Namensteil>), Skala und Tabellenbereich prüfen; was die Bibliothek nicht hat, aus Norm oder Werkszeugnis ergänzen und nicht schätzen
 zdroje označení: {0}	Quellen der Bezeichnungen: {0}
 zdroje označení ({0}): {1}	Quellen der Bezeichnungen ({0}): {1}
 Rz jen jako rozsah	Rz nur als Bereich
 jen nelegované a nízkolegované oceli	nur unlegierte und niedriglegierte Stähle
+#!dynamic
+materiály a převody: {0}	Werkstoffe und Umrechnungen: {0}
+ověř označení (materiál hledat <část názvu>), stupnici a rozsah tabulky; co knihovna nemá, doplň z normy nebo atestu a neodhaduj	Bezeichnung (werkstoff suchen <Namensteil>), Skala und Tabellenbereich prüfen; was die Bibliothek nicht hat, aus Norm oder Werkszeugnis ergänzen und nicht schätzen
 materiál se do dílu nezapsal: {0}	der Werkstoff wurde nicht in das Teil geschrieben: {0}
 napiš označení tak, jak ho vypíše materiál hledat, nebo ho zapiš jen do razítka (materiál <označení>) a hustotu zadej zvlášť	Bezeichnung so schreiben, wie werkstoff suchen sie ausgibt, oder nur in das Schriftfeld (werkstoff <Bezeichnung>) und die Dichte getrennt angeben
-#!dynamic
 Materiály a převody (materiál hledat | převod | údaje | porovnat | použít, převod …)	Werkstoffe und Umrechnungen (werkstoff suchen | umrechnen | daten | vergleichen | verwenden, umrechnung …)
