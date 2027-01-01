@@ -1,5 +1,13 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **Větev `claude/w28-konstrukce` (trup po dílech, LT28-15 a 20) – ROZPRACOVANÁ, odložená 1. 1. 2027 kvůli auditu AU28.** Sloučeno s `claude/w28-vydani-24`.
+> Hotové a změřené: `drak celé; konstrukce 1` = 3 812 dílů, 0 průniků, kusovník, STEP 79 MB zpětně načtený bez rozdílu objemu (stavba, kolize i STEP 51 min, 5,6 GB paměti).
+> Trup −1 %, křídlo +0,1 %, ocasy +4,2 % proti zjednodušenému modelu. Bez kolizí: 1 049 dílů 141 s / 1,0 GB, 11 241 dílů 169 s / 1,2 GB, 53 161 dílů 371 s / 1,3 GB (soubory 2,5 / 10,6 / 42 MB).
+> Pole trupu (16 dílů, 212 kusů) textem i klikáním stejné; výkresy všech 16 dílů se dokótují a vyexportují.
+> Zbývá: 1. otevření 1 000 / 10 000 / 50 000 dílů v prohlížeči (`e2e/w26vykon/cad-perf-open`, `E2E_PERF_FILE`) – strop zatím neznámý; 2. `e2e/cad-w28-pole-trupu` s novým krokem STEP a zápis do
+> `ci-seznam.txt`; 3. volba v okně Drak na mobilu a německy; 4. `frame-kernel.test.ts` ještě nikdy neběžel; 5. širší regrese (návod, a18, prikazy.json, i18n, výkresy – změněny `dim-brep`, `dim-complete`,
+> `drawing-dims`, `drawing-dimdup`, `pair-gap`, `pair-overlap`); 6. výkres sestavy, tolerance, únava; tlaková přepážka se v `celé` nekreslí (je tam kabina).
+
 > **1. 1. 2027 dopoledne – kde navázat:** vydání 13 je na webu a ověřené (`9064dc39`, CLI `0.1.0-b8e1f5b8`): ukázky motoru v řezu i motorky jdou na PC i v napodobeném mobilu cs/en/de, sdílený motor se otevře (13 154 kg, 3 558 výskytů).
 > **Vydání 14** = `claude/w28-vydani-14`: pneumatika, obvody, hydraulika v čase, elektronika (LT28-02 až 05), „Umístit k“ mezi kliknutími není chyba, hlášení exportu nese důvod kontroly, pořadí ploch u řady děr je stejné v přísném i běžném režimu (`w28rychlost/hole-batch.ts`: poslední díra řady se řeže zvlášť). **Živé od 1. 1. 2027** (`1d7102cf`, CLI `0.1.0-55c7c002`): okna pneumatiky, hydrauliky, obvodů a elektroniky, ukázky i odkaz na motor vyzkoušené na webu, `main` dorovnaná (PR #208). Vzdálené připojení agentů (`mcad-mcp`) zůstalo na vydání 13 – Supabase svazek 4,56 MB odmítla (413); menší svazek jde s vydáním 15.
 >
