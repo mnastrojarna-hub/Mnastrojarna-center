@@ -258,8 +258,15 @@ async function measure(p, name) {
       await p.locator('button[title^="Nastavení (Ctrl+,)"]').click();
       await p.getByRole('button', { name: 'Soubory', exact: true }).click();
       await p.locator('[data-lite-cache]').uncheck();
-      await p.waitForTimeout(1500);
-      ok((await dbBytes(p)) === 0, 'vypnutí volby uložené sítě smaže');
+      // na vytíženém stroji smazání chvíli trvá; podstatné je, že nic nezůstane ani se nic nedopíše dodatečně
+      const t0 = Date.now();
+      let left = await dbBytes(p);
+      while (left && Date.now() - t0 < 15000) { await p.waitForTimeout(250); left = await dbBytes(p); }
+      const ms = Date.now() - t0;
+      await p.waitForTimeout(2500);
+      const late = await dbBytes(p);
+      const flag = await p.evaluate(() => localStorage.getItem('mn-cad-lite-cache-v1'));
+      ok(left === 0 && late === 0 && flag === null, `vypnutí volby uložené sítě smaže (${ms} ms, zbylo ${left} B, po 2,5 s ${late} B, volba ${flag})`);
     }
     await s.ctx.close();
   } finally {

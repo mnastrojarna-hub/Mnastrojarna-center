@@ -33,6 +33,8 @@ function openDb(): Promise<IDBDatabase> {
         rq.result.close();
         db = null;
       };
+      // prohlížeč spojení občas zavře sám (málo místa, uspaná karta): příště se otevře nové, jinak by selhalo čtení i smazání
+      rq.result.onclose = () => void (db = null);
       resolve(rq.result);
     };
     rq.onerror = () => reject(rq.error);
@@ -98,8 +100,15 @@ export const idbLiteBackend: LiteBackend = {
     await done(t);
   },
   async clear() {
-    const d = await openDb();
-    const t = d.transaction(["data", "info"], "readwrite");
+    let t: IDBTransaction;
+    try {
+      t = (await openDb()).transaction(["data", "info"], "readwrite");
+    } catch (bug0) {
+      // zavřené spojení: smazání je slib uživateli, proto druhý pokus s novým
+      noteBug(bug0, "lite-idb.clear");
+      db = null;
+      t = (await openDb()).transaction(["data", "info"], "readwrite");
+    }
     t.objectStore("data").clear();
     t.objectStore("info").clear();
     t.objectStore("info").put(LITE_VERSION, VER);
