@@ -85,12 +85,13 @@ v paměti má vrstvu jistoty. Síť se má sama naučit:
 
 ### Svět faktů (úzký obor, umělý, plně pod kontrolou)
 
-- 240 000 faktů ve 4 oborech. Fakt je otázka „jakou hodnotu má vlastnost X u věci Y“ a odpověď ze dvou dílků.
+- 215 000 faktů ve 4 oborech. Fakt je otázka „jakou hodnotu má vlastnost X u věci Y“ a odpověď ze dvou dílků.
   Jména věcí i odpovědi jsou náhodná, takže odpověď nejde uhodnout: buď ji síť zná, nebo ji najde v paměti.
-- **Hlavní fakta** (20 000): při učení se opakují zhruba 60×. Síť si je stihne zapamatovat sama.
-- **Střední fakta** (20 000): zhruba 15×. Síť je zná napůl.
-- **Okrajová fakta** (180 000): 2× až 3×. Síť si je nezapamatuje.
-- **Nová fakta** (20 000): při učení nikdy. Jsou jen v paměti.
+- **Hlavní fakta** (5 000): při učení se každý opakuje zhruba 560×. Síť si je zapamatuje sama.
+- **Střední fakta** (5 000): zhruba 135×.
+- **Okrajová fakta** (200 000): zhruba 22×. Je jich víc, než se síti vejde do vah, stejně jako u skutečných modelů.
+- **Nová fakta** (5 000): při učení nikdy. Jsou jen v paměti.
+- **Hloubka:** 8 milionů otázek na jeden běh, křivka po 1, 2, 4 a 8 milionech.
 - **Paměť:** 30 % faktů v ní není. 30 % má záznam ve vrstvě 1 (pravdivý vždy), 20 % ve vrstvě 2 (pravdivý
   v 90 %), 20 % ve vrstvě 3 (pravdivý v 60 %). Adresa je přesná shoda jména, bez neuronové sítě.
 - **Změny světa:** u 30 % hlavních faktů se během učení jednou změní pravda. Záznam ve vrstvě 1 se změní hned.
@@ -135,8 +136,11 @@ hlavní, střední, okrajová a nová fakta rovným dílem.
 Bez meze, jen k pozorování: co si síť pamatuje sama podle toho, v jaké vrstvě má fakt záznam (jestli si sama
 rozdělí práci: co je v paměti jistě, to se neučí), a kolik megabajtů vah paměť ušetří.
 
-Hloubka: nejdřív 2 mil. otázek s křivkou po osminách, čtvrtinách a polovinách. Potom delší učení pro síť bez
-paměti a síť s pamětí, aby bylo vidět, jestli závěr drží.
+**Velikost světa a hloubka byly upraveny po kalibraci, před prvním měřeným během; meze H1 až H6 se neměnily.**
+Kalibrace (síť bez paměti): ve světě s 220 000 fakty se za 2 miliony otázek nenaučila nic (hlavní fakta 0,07 %,
+i když každý viděla 60×). Ve světě s 24 000 fakty znala hlavní fakta po 75 opakováních (98,7 %). Zapamatování
+tedy nezávisí jen na počtu opakování, ale i na tom, kolik jiných faktů se síť učí zároveň. Proto je okrajových
+faktů hodně a učení dlouhé: hlavní fakta se naučí, okrajová se do vah nevejdou.
 
 ### Výsledky
 

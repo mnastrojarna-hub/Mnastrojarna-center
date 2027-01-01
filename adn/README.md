@@ -62,25 +62,26 @@ analogie a zdroj nápadů, ne jako důkaz:
 | Díl | Co přebíráme | Kdo to ověřil | Co k tomu víme z vlastních měření |
 |---|---|---|---|
 | Základní model | Qwen, největší, který se na stroj vejde | veřejný model | známka ve zkoušce z 57 oborů: 0,5 mld. vah 49,8 %, 1,5 mld. 63,8 %, 3,1 mld. 69,9 % |
-| Hrubé váhy | váhy ve 4 bitech a méně, učené při tréninku | běžná praxe; model BitNet se třemi hodnotami vah | dodatečně přidaná tabulka 16 hodnot: model 3,9× menší za 3 až 4 body; cizí model učený se třemi hodnotami drží kvalitu s 1,5× až 2,8× menší pamětí |
+| Hrubé váhy | váhy ve 4 bitech a méně, učené při tréninku | běžná praxe; model BitNet se třemi hodnotami vah; [LR-QAT](https://arxiv.org/abs/2406.06385): model se 7 mld. vah se takhle doučí na jedné kartě s 24 GB | dodatečně přidaná tabulka 16 hodnot: model 3,9× menší za 3 až 4 body; cizí model učený se třemi hodnotami drží kvalitu s 1,5× až 2,8× menší pamětí |
 | Jen část sítě se počítá | širší síť ve skupinách, výběr skupin se učí se sítí; jde i s hrubými vahami | směsi odborníků; [Mixture of Quantized Experts](https://arxiv.org/abs/2310.02410) | výběr přidaný dodatečně nefunguje (kapitola 7) |
-| Fakta mimo váhy | fakta leží v paměti, síť se učí je hledat místo pamatovat | [Large Memory Language Models](https://arxiv.org/abs/2505.15962); vyhledávání před odpovědí | neupravený Qwen 0,5 mld. na skutečných otázkách: 6,7 % správně sám, 25,8 % s odstavcem z paměti |
+| Fakta mimo váhy | fakta leží v paměti, síť se učí je hledat místo pamatovat; adresu do paměti si síť tvoří sama | [Limited Memory Language Models](https://arxiv.org/abs/2505.15962) (ICLR 2026); [Co-LMLM](https://arxiv.org/abs/2607.07707) (červenec 2026, model s 360 mil. vah je veřejný); vyhledávání před odpovědí | neupravený Qwen 0,5 mld. na skutečných otázkách: 6,7 % správně sám, 25,8 % s odstavcem z paměti |
 | Věrohodnost zdroje | u každého zdroje štítek, jak moc se mu dá věřit | [Credibility-aware Generation](https://arxiv.org/abs/2404.06809) | – |
-| „Nevím“ | model smí odmítnout odpověď | práce o odmítání odpovědi | koeficient jistoty dopočítaný z ověřovacích otázek zhruba sedí se skutečností |
+| „Nevím“ a jistota | model smí odmítnout odpověď; jistota se počítá zvlášť z toho, co ví síť, a z toho, co našla | práce o odmítání odpovědi; [ERA](https://arxiv.org/abs/2604.20854) (doladění hotového modelu) | koeficient jistoty dopočítaný z ověřovacích otázek zhruba sedí se skutečností |
 | Strojové ověření | tvrzení ověřené programem Lean, jinak „nevím“ | [Evidence-Grounded Verified Agentic Reasoning](https://arxiv.org/abs/2607.12650) | – |
-| Adresa do paměti | naučený vyhledávací model | běžná praxe | samotné počítání slov najde správný odstavec jako první jen u 37 % otázek |
+| Adresa do paměti | naučený vyhledávací model, nebo adresa přímo ze sítě (Co-LMLM) | běžná praxe | samotné počítání slov najde správný odstavec jako první jen u 37 % otázek |
 
 Tyhle díly se dál nezkoumají. Skládají se na sebe; na velikosti Qwenu k tomu je potřeba grafická karta
 (kapitola 8).
 
 ## 4. Zkoumáme: co je nové
 
-Rešerše z 1. 1. 2027 (několik hledání na každý bod; „nenašel jsem“ neznamená „neexistuje“).
+Rešerše z 1. 1. 2027 (několik hledání na každý bod; „nenašel jsem“ neznamená „neexistuje“). Vrstvy jistoty
+u uložených faktů hledání nenašlo v žádné práci.
 
 | | Nový prvek | Co už existuje nejblíž | Co by bylo nové | Jak se změří |
 |---|---|---|---|---|
-| **1** | **Jedna naučená adresa pro síť i paměť.** Stejná adresa vybere, kterou část sítě počítat a které záznamy číst. | Paměť, která ukládá jen rozhodnutí o výběru části sítě ([Routing by Analogy](https://arxiv.org/abs/2601.02144)). | Jedna adresa pro obojí, učená společně; paměť rozdělená podle téhož výběru jako síť. | Proti dvěma odděleným adresám: kolikrát levnější hledání při stejném podílu nalezených faktů. Potřebuje skutečný jazyk. |
-| **2** | **Paměť ve vrstvách jistoty s koeficientem, učená se sítí od začátku.** Síť se sama naučí, kdy věřit paměti a kdy sobě, a ke každé odpovědi dá koeficient. | Fakta v paměti při tréninku; štítky věrohodnosti při doladění hotového modelu; odmítání odpovědi. Každé zvlášť. | Všechno dohromady a od nuly: tvrdý fakt přebije síť, domněnka jen napoví, koeficient sedí se skutečností, „nevím“ místo vymyšlené odpovědi. | Malá síť učená od nuly na světě faktů. Proti síti bez paměti a proti ručně napsaným pravidlům. Čtyři čísla: správně, špatně, „nevím“, a jak koeficient sedí. |
+| **1** | **Jedna naučená adresa pro síť i paměť.** Stejná adresa vybere, kterou část sítě počítat a které záznamy číst. | Adresa do paměti přímo ze sítě (Co-LMLM). Paměť, která ukládá jen rozhodnutí o výběru části sítě ([Routing by Analogy](https://arxiv.org/abs/2601.02144)). | Jedna adresa pro obojí, učená společně; paměť rozdělená podle téhož výběru jako síť. | Proti dvěma odděleným adresám: kolikrát levnější hledání při stejném podílu nalezených faktů. Potřebuje skutečný jazyk. |
+| **2** | **Paměť ve vrstvách jistoty s koeficientem, učená se sítí od začátku.** Síť se sama naučí, kdy věřit paměti a kdy sobě, a ke každé odpovědi dá koeficient. | Fakta v paměti při tréninku (tam se síti zapamatování brání ručně, vynecháním z učení); štítky věrohodnosti a výpočet jistoty při doladění hotového modelu; odmítání odpovědi. Každé zvlášť. | Všechno dohromady a od nuly: tvrdý fakt přebije síť, domněnka jen napoví, koeficient sedí se skutečností, „nevím“ místo vymyšlené odpovědi. Síť si sama rozdělí práci: co je v paměti jistě, to se neučí. | Malá síť učená od nuly na světě faktů. Proti síti bez paměti a proti ručně napsaným pravidlům. Čtyři čísla: správně, špatně, „nevím“, a jak koeficient sedí. |
 | **3** | **Obojí v jednom malém modelu** spolu s hrubými vahami a výběrem části sítě. To je ADN-R. | Jednotlivé díly. | Jestli se zisky násobí, nebo se perou. | Megabajty a výpočet proti obyčejné síti se stejnou kvalitou odpovědí. |
 
 Pořadí práce: nejdřív prvek 2, protože jde měřit hned a bez grafické karty. Prvek 1 potřebuje skutečný jazyk.
@@ -156,7 +157,15 @@ nejde doučit Qwen.
 | K3 | Jedna adresa pro síť i paměť | nový prvek 1 | prvek 2 hotový |
 | K4 | Všechno dohromady v jednom modelu | nový prvek 3 | K1 až K3 |
 
-Velikost karty, doba a cena se doplní k jednotlivým bodům, až budou ověřené údaje.
+Ověřené údaje k velikosti karty a ceně:
+
+- Model se 7 mld. vah se s hrubými vahami doučí na jedné kartě s 24 GB paměti (pod 21 GB; tvrdí autoři
+  [LR-QAT](https://arxiv.org/abs/2406.06385)). Na stejné kartě už někdo doladil dvoubitový Qwen3 se 14 mld. vah
+  ([The Kaitchup](https://kaitchup.substack.com/p/fine-tuning-2-bit-qwen3-models-on)).
+- Pronájem karty s 24 GB (RTX 4090) stál v září 2026 zhruba 0,34 až 0,74 dolaru za hodinu, karty s 80 GB (A100)
+  zhruba 1,19 až 1,64 dolaru za hodinu ([přehled cen](https://www.hostinger.com/tutorials/cloud-gpu-pricing/)).
+  Ceny se mění; před objednáním je nutné je ověřit znovu.
+- Dobu jednotlivých bodů zatím neznám. Odhadnu ji z prvního krátkého běhu na kartě, ne od stolu.
 
 ## 9. Kde co je
 
