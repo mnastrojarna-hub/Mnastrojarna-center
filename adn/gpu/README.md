@@ -64,11 +64,26 @@ Pojistky proti utrácení:
   `G2_PART=a bash adn/gpu/g2.sh …` (stroj `adn-g2a`, modely do 4 mld. vah) a `G2_PART=b bash adn/gpu/g2.sh …`
   (stroj `adn-g2b`, dva modely s 8 mld. vah). Tabulka a vyhodnocení mezí se pak spočítají ze spojených výsledků. Modely si stahuje sama a po každém běhu
   je maže, takže stačí výchozí disk.
+- První série (G1) má čtyři dlouhé běhy, které na sobě nezávisí; každý může mít vlastní stroj:
+  `G1_PART=c3t bash adn/gpu/g1.sh …` (stroj `adn-g1c3t`: model se 3 mld. vah, paměť ve vrstvách), stejně `c3m`
+  (paměť nalezená adresou), `c7t` a `c7m` (model se 7 mld. vah). Tabulka se pak spočítá ze spojených výsledků.
 - Čtvrtá série (G4: malý model s rostoucí pamětí proti většímu modelu, nic se neučí) má skripty
   [run4.sh](run4.sh) a [g4.py](g4.py) a ovládá se přes `bash adn/gpu/g4.sh …`. Větší model má 14,8 mld. vah, proto
   karta se 48 GB (`card=A40` nebo jiná se 48 GB). Na dvou strojích zároveň: `G4_PART=a bash adn/gpu/g4.sh …`
   (stroj `adn-g4a`, proud dotazů z vyhledávače) a `G4_PART=b bash adn/gpu/g4.sh …` (stroj `adn-g4b`, proud kvízových
   otázek). Tabulka a meze se spočítají pro každý proud z jeho složky výsledků.
+- Část série jde zadat i jako první argument: `bash adn/gpu/g4.sh part=b up card=A40 hours=5` je totéž co
+  `G4_PART=b bash adn/gpu/g4.sh up card=A40 hours=5` (stejně `g1.sh`, `g1b.sh`, `g2.sh`). Tvar s argumentem je
+  potřeba kvůli pravidlu níže: pravidlo příkaz s proměnnou vpředu nepokryje.
+- Ovládací skripty karet smí relace spouštět bez potvrzování (majitel, 1. 1. 2027): v
+  [.claude/settings.json](../../.claude/settings.json) je povolení jen pro `adn/gpu/g1.sh`, `g1b.sh`, `g2.sh` a
+  `g4.sh` (ve tvaru `bash adn/gpu/g4.sh …` nebo `./adn/gpu/g4.sh …`, spouštěno z kořene repozitáře, jako samostatný
+  příkaz bez `cd … &&`). Nic dalšího povolené není; skript pro novou sérii se do seznamu přidá s ní. Peníze hlídá
+  dál to, co je popsané tady: jen předplacený kredit, strop ceny, automatické zastavení.
+- Příkaz `fleet` (přes kterýkoli z těch skriptů) jen čte: vypíše všechny stroje na účtu, i cizích sérií, a kolik
+  stojí dohromady. Účet smí mít nejvýš 8 karet naráz.
+- Nový stroj může chvíli startovat (služba odpovídá 409). Skript na něj čeká asi 10 minut, teprve pak ho smaže a
+  zkusí další nabídku (1. 1. 2027 se po 3 minutách zbytečně smazal stroj, který jen ještě startoval).
 - Před založením se bez vytvoření čehokoli ověří, že klíč smí stroj založit, řídit a smazat (`probe`).
 - Než se na novém stroji cokoli spustí, ověří se, že výpočet kartu opravdu vidí. Stroj s vadnou kartou se hned
   smaže a zkusí se další nabídka (1. 1. 2027 takový stroj přišel: kartu ukazoval, výpočet ji použít nemohl).
@@ -83,6 +98,6 @@ Pojistky proti utrácení:
 
 Zkouška nanečisto (`python adn/gpu/test_deploy.py openapi.json`, popis rozhraní je na
 `https://api.runpod.io/v2/openapi.json`): každý odeslaný požadavek se ověřuje proti zveřejněnému popisu rozhraní a
-příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 26 kontrol. Proti skutečné službě to
+příkazy pro stroj se skutečně provedou v dočasné složce. Prošlo všech 28 kontrol. Proti skutečné službě to
 vyzkoušené není: co popis rozhraní neříká (skutečné chování obrazu stroje, zastavení stroje jeho vlastním
 klíčem), ukáže až první ostré spuštění.

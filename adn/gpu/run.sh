@@ -26,6 +26,14 @@ if [ ! -f "$WORK/trial.done" ]; then
   else echo "TRIAL FAILED - nothing else was started. Last lines of $WORK/trial.log:"; tail -15 "$WORK/trial.log"; exit 1; fi
 fi
 # 1. the unmodified models: the line to compare with (minutes each)
+# On several machines at once, by the name of the results folder: g1 does everything; g1c3t, g1c3m, g1c7t, g1c7m do one
+# long run each (the model with 3 or 7 billion weights; t: memory in tiers, m: memory found by the address) and no table.
+case "$(basename "$WORK")" in g1c3t) ONE="3B tiers 1.0";; g1c3m) ONE="3B memory 1.0";; g1c7t) ONE="7B tiers 1.5";; g1c7m) ONE="7B memory 1.5";; *) ONE="";; esac
+if [ -n "$ONE" ]; then
+  read -r m v h <<< "$ONE"; echo "one run here: tune_${m}_$v"
+  step tune_${m}_$v tune "$WORK" $Q-$m $v hours=$h
+  echo "$(date +%H:%M) all done in $(( ($(date +%s) - BEGAN) / 60 )) min. Results: $WORK/res_*.json"; exit 0
+fi
 for m in 0.5B 1.5B 3B 7B; do step base_$m base "$WORK" $Q-$m; done
 # 2. the new element on the middle model, with its control and the adopted base
 for v in tiers hidden memory closed; do step tune_1.5B_$v tune "$WORK" $Q-1.5B $v hours=1.0; done

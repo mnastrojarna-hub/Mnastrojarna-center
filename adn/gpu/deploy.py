@@ -2,6 +2,7 @@
 """Controls a rented machine with a graphics card at Runpod through its public interface (REST API v2).
 
     python adn/gpu/deploy.py check                 the balance and the cards on offer with their prices
+    python adn/gpu/deploy.py fleet                            every machine on the account, of any series (reads only)
     python adn/gpu/deploy.py up [hours=20] [cap=0.95] [card=...] [cloud=...]
                                                    creates the machine and starts the series G1 in it
     python adn/gpu/deploy.py status                where the series is and what the machine costs
@@ -34,6 +35,8 @@ PLAN = {"g1": (["adn/gpu/run.sh", "adn/gpu/g1.py"], "res_*.json g1.csv *.log"),
 # the third series on two machines at once: g2a runs the models up to 4 billion weights, g2b the two with 8 billion
 # (run3.sh reads which part it is from the name of its results folder)
 PLAN["g2a"] = PLAN["g2b"] = PLAN["g2"]
+# the first series on several machines: one long run each (run.sh reads which from the name of its results folder)
+PLAN["g1c3t"] = PLAN["g1c3m"] = PLAN["g1c7t"] = PLAN["g1c7m"] = PLAN["g1"]
 # the second series on several machines: g1bh2, g1bh3, g1bh4 run the two public models on questions of 2, 3, 4 steps,
 # g1bf the world of facts (run2.sh reads which part it is from the name of its results folder)
 PLAN["g1bh2"] = PLAN["g1bh3"] = PLAN["g1bh4"] = PLAN["g1bf"] = PLAN["g1b"]
@@ -286,7 +289,7 @@ def ready(pod, wait=1500):
         if time.time() - began > wait: return f"still {p['status']} after {int(time.time() - began)} s"
         time.sleep(1 if os.environ.get("G1_FAST") else 20)
     print(f"running after {int(time.time() - began)} s")
-    for attempt in range(12):       # the container may need a moment; a machine that never takes commands is given up after about 3 minutes
+    for attempt in range(40):       # the container may still be starting (409); a machine that never takes commands is given up after about 10 minutes
         status, r = call("POST", f"/pods/{pod}/exec", {"command": ["bash", "-c", "echo ready"], "timeoutSeconds": 10}, ok=None, tries=1)
         if status == 200 and "ready" in (r.get("stdout") or ""):
             run(pod, ASK_CARD, must=False); seen = ""
@@ -421,7 +424,17 @@ def check(args):
     if [m for m in missing if m != "read the catalogue of cards"]: raise SystemExit("the key lacks rights that the series needs")
 
 
+def fleet(args):
+    """Reads only: every machine on the account that is not deleted, whatever series it belongs to, and what they cost together.
+    (The account may hold 8 cards at once; a machine that no series knows about would show here.)"""
+    live = [p for p in (call("GET", "/pods")[1] or {}).get("pods", []) if p.get("status") != "TERMINATED"]
+    for p in sorted(live, key=lambda p: str(p.get("name"))):
+        print(f"{str(p.get('name')):12s} {p.get('id')}  {p.get('status')}  {p.get('cost')} USD/h")
+    running = [p for p in live if p.get("status") == "RUNNING"]
+    print(f"machines: {len(live)}, running: {len(running)}, together {sum(p.get('cost') or 0 for p in running):.2f} USD/h; balance {balance():.2f} USD")
+
+
 if __name__ == "__main__":
-    commands = dict(check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
+    commands = dict(fleet=fleet, check=check, probe=probe, up=up, status=status, peek=peek, pull=pull, watch=watch, export=export, extend=extend, restart=restart, down=down)
     if len(sys.argv) < 2 or sys.argv[1] not in commands: raise SystemExit(__doc__)
     commands[sys.argv[1]](sys.argv[2:])
