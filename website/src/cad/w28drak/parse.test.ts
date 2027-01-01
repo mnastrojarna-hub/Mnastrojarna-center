@@ -53,7 +53,8 @@ describe("drak: zadání", () => {
       expect(x.craft.masses.find((k) => k.id === "Náklad")!.kg).toBe(15_000);
       expect(x.craft.surfs.length).toBe(3);
     }
-    expect(parseAirframeLine("drak hmotnost")).toEqual({ op: "weigh" });
+    expect(parseAirframeLine("drak hmotnost")).toEqual({ op: "weigh", clash: true });
+    expect(parseAirframeLine("drak hmotnost; bez kolizí")).toEqual({ op: "weigh", clash: false });
     expect(parseAirframeLine("drát 5")).toBeNull();
     expect(previewSvg(c)).toMatch(/^<svg/);
   });

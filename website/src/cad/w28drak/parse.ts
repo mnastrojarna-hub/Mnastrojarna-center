@@ -107,7 +107,7 @@ class Clause {
 
 const LEN = 200_000;
 
-export type AirframeCmd = { op: "build"; craft: Craft; /** zkontrolovat průniky dílů */ clash: boolean } | { op: "weigh" };
+export type AirframeCmd = { op: "build"; craft: Craft; /** zkontrolovat průniky dílů */ clash: boolean } | { op: "weigh"; clash: boolean };
 
 /** `bare` = jen zapsané části, bez doplnění ukázky (okno přidává části po jedné) */
 export function parseCraft(text: string, bare = false): Craft {
@@ -318,7 +318,7 @@ export function parseAirframeLine(line: string): AirframeCmd | null {
   const m = line.trim().match(/^([^\s;]+)[\s;]*([\s\S]*)$/);
   if (!m || !HEAD.includes(fold(m[1]))) return null;
   const parts = m[2].split(";").map((x) => x.trim()).filter(Boolean);
-  if (parts.length === 1 && /^(hmotnost|hmotnosti|weight|weigh|gewicht)$/.test(fold(parts[0]))) return { op: "weigh" };
   const rest = parts.filter((x) => !/^(bez kolizi|no clash|ohne kollision)$/.test(fold(x)));
+  if (rest.length === 1 && /^(hmotnost|hmotnosti|weight|weigh|gewicht)$/.test(fold(rest[0]))) return { op: "weigh", clash: rest.length === parts.length };
   return { op: "build", craft: parseCraft(rest.join(";")), clash: rest.length === parts.length };
 }

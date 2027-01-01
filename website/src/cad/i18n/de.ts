@@ -8204,6 +8204,7 @@ export const DE: Record<string, string> = {
  "Let letadla": "Flugzeug im Flug",
  "Let letadla (let …)": "Flugzeug im Flug (flug …)",
  "Let letadla v šesti stupních volnosti: vyvážený let, vlastní kmity, odezva na kormidla a poryv, palivo a těžiště; letadlo ukázkové nebo zadané hmotností, křídlem a součiniteli.": "Flug in sechs Freiheitsgraden: Trimmung, Eigenbewegungen, Antwort auf Ruder und Böen, Kraftstoff und Schwerpunkt; Beispielflugzeug oder eigenes aus Masse, Flügel und Beiwerten.",
+ "Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad.": "Flug des gezeichneten Flugwerks: Masse, Schwerpunkt und Trägheit aus dem vermessenen Modell, Beiwerte aus dem Wirbelgitter; der Bericht nennt, welche Daten aus dem Modell stammen und welche geschätzt sind.",
  "let nevyhovuje: {0}": "der Flug genügt nicht: {0}",
  "let ukázka; výška 11 km; rychlost M 0.8; výškovka skok -1° v 1 s po 2 s; čas 60 s; graf – nebo: let ukázka; vzlet; klapky 15°; graf": "flug beispiel; höhe 11 km; geschwindigkeit M 0.8; höhenruder sprung -1° bei 1 s für 2 s; zeit 60 s; diagramm – oder: flug beispiel; start; klappen 15°; diagramm",
  "Let ve výšce": "Im Flug",

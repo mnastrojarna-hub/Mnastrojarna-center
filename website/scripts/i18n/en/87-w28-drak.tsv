@@ -299,3 +299,4 @@ doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadán�
 součinitele – pozor: {0}	aerocoef – caution: {0}
 zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu	reduce the angle of attack, speed or deflection named in the conclusion; for instability move masses forward or enlarge the tail and compute the coefficients again
 Součinitele letounu (součinitele …)	Aircraft coefficients (aerocoef …)
+Let nakresleného draku: hmotnost, těžiště a setrvačnost ze změřeného modelu, součinitele z vírové mříže; výpis řekne, které údaje jsou z modelu a které odhad.	Flight of the drawn airframe: mass, centre of gravity and inertia from the measured model, coefficients from a vortex lattice; the report says which data come from the model and which are estimates.

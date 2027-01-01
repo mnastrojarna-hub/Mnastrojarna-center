@@ -185,6 +185,8 @@ async function craft(b, name, opts, tap) {
   await p.waitForFunction((s) => ['ok', 'warn', 'bad', 'error'].includes(document.querySelector(s)?.getAttribute('data-flight-state')), P, { timeout: 180000 });
   const first = await settled(p);
   ok(first === 'ok' && /200,\d+ t/.test(await p.locator('[data-flight-craft]').innerText()) && /holandský krok/.test(await result(p)), `${name}: nakreslený drak se zváží a vyváží (${first}, ${(await verdict(p)).replace(/\s+/g, ' ').slice(0, 200)})`);
+  const sheet = p.locator('.cad-list-zal:has-text("Let")').first();
+  if (await sheet.count()) await hit(p, '.cad-list-zal:has-text("Let")', tap);
   await p.screenshot({ path: `${S}${name}-drak.png` });
   const from = await result(p);
   ok(/Odkud jsou údaje/i.test(from) && /z modelu/.test(from) && /odhad/.test(from), `${name}: u údajů je původ`);

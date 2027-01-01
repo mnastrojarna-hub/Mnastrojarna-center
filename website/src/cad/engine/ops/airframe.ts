@@ -17,10 +17,9 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   const r = runOf(ctx);
   const { cmd } = op;
   let craft: Craft | undefined;
-  let clash = true;
+  const { clash } = cmd;
   if (cmd.op === "build") {
     craft = cmd.craft;
-    clash = cmd.clash;
     checkCraft(craft);
     const doc = buildCraft(craft);
     await flush(ctx);

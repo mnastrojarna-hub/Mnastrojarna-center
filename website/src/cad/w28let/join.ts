@@ -77,12 +77,13 @@ export function joinAero(tables: readonly AeroSource[], rate = 60): { aero: Aero
       }
     }
     if (t.lag) Object.assign(c, { CLad: t.lag.CLad, Cmad: t.lag.Cmad });
-    const good = t.rows.filter((r) => r.reliable);
+    const ok = [t.limits.lift, t.limits.alpha].find((q) => q && q[1] > q[0]);
+    // parabola odporu jen z úhlů, kde proud drží; Mach nad kritickým na tom nic nemění
+    const good = t.rows.filter((r) => (ok ? r.alpha >= ok[0] - 1e-9 && r.alpha <= ok[1] + 1e-9 : r.reliable));
     const use = good.length >= 3 ? good : t.rows;
     if (use.length < 3) throw new FlightError(tr("tabulka součinitelů má málo úhlů náběhu, potřebuje aspoň tři"));
     const [k0, k1, k2] = parabola(use.map((r) => r.CL), use.map((r) => r.CDi));
     Object.assign(c, { CD0: t.cd0 + k0, CDk1: k1, CDk: k2 });
-    const ok = [t.limits.lift, t.limits.alpha].find((q) => q && q[1] > q[0]);
     const lim = ok ?? [Math.min(...t.rows.map((r) => r.alpha)), Math.max(...t.rows.map((r) => r.alpha))];
     const side = t.rows.every((r) => r.d) ? t.rows.map((r) => lateral(r.d!, t.controls)) : null;
     const tab = side && side.length > 1 ? { a: t.rows.map((r) => r.alpha * RAD), c: Object.fromEntries(Object.keys(side[0]).map((k) => [k, side.map((q) => q[k as Coef] ?? 0)])) } : null;

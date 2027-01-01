@@ -50,7 +50,7 @@ export function FlightPanel({ craft: open, run, onClose }: { /** otevřený drak
     let live = true;
     setFail(null);
     setLastReport(null);
-    void Promise.resolve(runNow.current("drak hmotnost")).then((t) => {
+    void Promise.resolve(runNow.current("drak hmotnost; bez kolizí")).then((t) => {
       if (!live) return;
       const w = lastReport()?.w;
       if (w) setDrawn({ text: craft.text, rev: craft.rev, w: { total: w.total, model: w.model, given: w.given, cog: w.cog, I: w.I, bad: w.bad } });
