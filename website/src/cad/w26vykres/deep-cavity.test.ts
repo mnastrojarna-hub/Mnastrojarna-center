@@ -35,7 +35,7 @@ describe("výkres dlouhých dutin", async () => {
     const inSection = anns.filter((a) => a.type === "dim" && a.view === s.sectionIn && a.kind === "vertical" && Math.abs(Math.abs(a.a[1] - a.b[1]) - 30) < 0.01);
     // podélný řez vede oky pro válec zatahování (x 1930): jen na nich smí tloušťka být, oka za rovinou řezu v něm vidět nejsou
     expect(inSection.length).toBeGreaterThan(0);
-    for (const a of inSection) expect(a.type === "dim" && a.a[0]).toBe(1930);
+    for (const a of inSection) expect("a" in a && (a.a as number[])[0]).toBe(1930);
   }, 300_000);
   it("konec dříku schovaný v oku se nekótuje a poloha čela oka nevede od okraje díry", async () => {
     const lens = async (n: string) => (await sheet(n)).anns.flatMap((a) => (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") ? [Math.round(Math.abs(a.a[a.kind === "horizontal" ? 0 : 1] - a.b[a.kind === "horizontal" ? 0 : 1]) * 10) / 10] : []));
