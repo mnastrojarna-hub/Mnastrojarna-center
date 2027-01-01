@@ -4,3 +4,23 @@
 23:02:24 step 56 of 562 | loss 1.4221 | minutes 0.8
 23:02:38 step 84 of 562 | loss 1.3487 | minutes 1.1
 23:02:53 step 112 of 562 | loss 1.3334 | minutes 1.3
+23:03:08 step 140 of 562 | loss 1.3275 | minutes 1.6
+23:03:23 step 168 of 562 | loss 1.2838 | minutes 1.8
+23:04:31 after pass 1 right on the gate questions: {'passes': 1, 'nq': 12.0, 'trivia': 27.2}
+23:04:35 step 196 of 562 | loss 1.2144 | minutes 3.0
+23:04:50 step 224 of 562 | loss 0.8999 | minutes 3.3
+23:05:05 step 252 of 562 | loss 0.8229 | minutes 3.5
+23:05:18 step 280 of 562 | loss 0.7569 | minutes 3.7
+23:05:33 step 308 of 562 | loss 0.8577 | minutes 4.0
+23:05:49 step 336 of 562 | loss 0.8129 | minutes 4.2
+23:06:03 step 364 of 562 | loss 0.8325 | minutes 4.5
+23:07:07 after pass 2 right on the gate questions: {'passes': 2, 'nq': 13.1, 'trivia': 26.7}
+23:07:16 step 392 of 562 | loss 0.5732 | minutes 5.7
+23:07:31 step 420 of 562 | loss 0.4556 | minutes 6.0
+23:07:46 step 448 of 562 | loss 0.4205 | minutes 6.2
+23:08:01 step 476 of 562 | loss 0.409 | minutes 6.4
+23:08:15 step 504 of 562 | loss 0.4229 | minutes 6.7
+23:08:29 step 532 of 562 | loss 0.4357 | minutes 6.9
+23:08:44 step 560 of 562 | loss 0.4024 | minutes 7.2
+23:15:27 nq trained (weights, size 3000), right on probe and gate questions: plain 12.6 memory 13.3
+23:15:28 trivia trained (weights, size 3000), right on probe and gate questions: plain 25.7 memory 27.2
