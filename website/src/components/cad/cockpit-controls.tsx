@@ -9,6 +9,7 @@ import type { Readings } from "@/cad/w28kabina/read";
 import type { LogInfo } from "@/cad/w28let/log";
 import { More } from "./motion-answer";
 import { inputCls } from "./ui";
+import { formulaCommitProps, numText } from "./w25gui18/num-field";
 
 const RAD = Math.PI / 180;
 export type Sent = Partial<Record<Lever, number>>;
@@ -57,14 +58,14 @@ export function Controls({ s, info, act, ap, trim, sent, units, now }: { s: Stat
   );
   const thr = s.speed ? l.throttle : (sent.throttle ?? l.throttle);
   const M = units === "metric";
-  const num = (t: string): number | undefined => ((v) => (t.trim() && Number.isFinite(v) ? v : undefined))(Number(t.replace(",", ".")));
+  const num = (t: string): number | undefined => ((v) => (Number.isFinite(v) ? v : undefined))(numText(t));
   const set = () => {
     const [h, psi, V] = [num(goal.h), num(goal.psi), num(goal.V)];
     ap({ k: "ap", ...(h === undefined ? {} : { h: M ? h : h * 0.3048 }), ...(psi === undefined ? {} : { psi: psi * RAD }), ...(V === undefined ? {} : { V: M ? V / 3.6 : (V * 1852) / 3600 }) });
   };
   const cell = (k: keyof typeof goal, t: string, u: string, ph: string) => (
     <label className="block min-w-0 text-[11.5px]">{t} <span className="text-[#5b6776]">{u}</span>
-      <input className={inputCls} inputMode="decimal" value={goal[k]} maxLength={7} placeholder={ph} onChange={(e) => setGoal((g) => ({ ...g, [k]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && set()} />
+      <input className={inputCls} inputMode="decimal" value={goal[k]} maxLength={24} placeholder={ph} onChange={(e) => setGoal((g) => ({ ...g, [k]: e.target.value }))} {...formulaCommitProps(goal[k], (v) => setGoal((g) => ({ ...g, [k]: v })))} />
     </label>
   );
   const wide = M ? 3.6 : 3600 / 1852;

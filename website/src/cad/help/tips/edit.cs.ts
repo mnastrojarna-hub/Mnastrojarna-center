@@ -155,8 +155,8 @@ export default {
   cockpit: {
     what: "Letíte sami: letadlo řídíte myší, prstem nebo klávesnicí a přístroje ukazují vypočtený let.",
     when: "Když si chcete let vyzkoušet z místa pilota, prohlédnout záznam letu nebo zjistit údaje přístrojů v daném čase.",
-    steps: ["Vyberte letadlo a začátek: ve vzduchu, na dráze nebo na přiblížení.", "Stiskněte Letět a veďte letadlo kniplem, pedály a plynem, nebo zapněte autopilota.", "Let pozastavte a přetočte zpět, uložte záznam nebo zkopírujte příkaz, který ho přesně zopakuje."],
-    cmd: "kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; odečet 5 10 s",
+    steps: ["Vyberte letadlo a začátek: ve vzduchu, na dráze nebo na přiblížení.", "Stiskněte Letět a veďte letadlo kniplem, pedály a plynem, nebo zapněte autopilota.", "Let pozastavte a přetočte zpět, uložte záznam nebo zkopírujte příkaz, který ho zopakuje."],
+    cmd: "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s",
     note: "Vývojová a výuková simulace, ne letový trenažér. Když počítač nestíhá, let se zpomalí a program to řekne.",
   },
   system: {

@@ -36,6 +36,8 @@ const arc = (r: number, a0: number, a1: number, c: string, w: number, cx = 100, 
   return `<path d="M${p.map(r2).join(" ")}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${q.map(r2).join(" ")}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
 };
 const needle = (deg: number, r: number, c: string, w = 4, cx = 100, cy = 100) => `<path data-needle="" d="M${cx - w / 2} ${cy + 10}L${cx - w / 2} ${cy - r + 9}L${cx} ${cy - r}L${cx + w / 2} ${cy - r + 9}L${cx + w / 2} ${cy + 10}Z" fill="${c}" transform="rotate(${r2(deg)} ${cx} ${cy})"/>`;
+/** podklad pod číslem, jen tak široký, aby ručičku zakryl co nejmíň */
+const plate = (s: string, size: number, y: number, c: Col) => rect(97 - s.length * size * 0.28, y, 6 + s.length * size * 0.56, size, c.card, 3);
 const title = (s: string, c: Col) => text(100, 12, s, c.dim, 12.5);
 /** chybějící údaj */
 const empty = (c: Col, y = 104) => rect(52, y - 17, 96, 25, c.well, 4) + text(100, y, no(), c.dim, 14);
@@ -101,7 +103,7 @@ export const GAUGES: readonly Gauge[] = [
       if (r.ias === undefined) return empty(c);
       const v = r.ias * kmh(x);
       const q = angleOf(speedScale(x), v);
-      return needle(q.a, 74, c.ink) + rect(64, 108, 72, 27, c.card, 4) + rect(80, 134, 40, 18, c.card) + text(100, 131, fix(v), c.ink, 25, { b: true }) + text(100, 148, `${x.units === "metric" ? "km/h" : "kt"}`, c.dim, 13) + (q.over ? out(c, 170) : "") + text(100, 190, r.mach === undefined ? "" : `M ${fix(r.mach, 2)}`, c.dim, 13);
+      return needle(q.a, 74, c.ink) + plate(fix(v), 25, 110, c) + rect(80, 134, 40, 18, c.card) + text(100, 131, fix(v), c.ink, 25, { b: true }) + text(100, 148, `${x.units === "metric" ? "km/h" : "kt"}`, c.dim, 13) + (q.over ? out(c, 170) : "") + text(100, 190, r.mach === undefined ? "" : `M ${fix(r.mach, 2)}`, c.dim, 13);
     },
     say: (r, x) => or(r.ias, (v) => `${fix(v * kmh(x))} ${x.units === "metric" ? "km/h" : "kt"}`),
   },
@@ -151,7 +153,7 @@ export const GAUGES: readonly Gauge[] = [
       if (r.alt === undefined) return empty(c);
       const v = r.alt * meters(x);
       const turn = (per: number) => ((((v % per) + per) % per) / per) * 360;
-      return needle(turn(10_000), 46, c.dim, 8) + needle(turn(1000), 74, c.ink) + rect(56, 106, 88, 26, c.card, 4) + rect(86, 130, 28, 17, c.card) + text(100, 127, fix(v), c.ink, 22, { b: true }) + text(100, 143, x.units === "metric" ? "m" : "ft", c.dim, 13) + text(100, 196, `QNH ${fix(r.qnh / 100, r.qnh % 100 ? 1 : 0)} hPa`, c.dim, 12.5);
+      return needle(turn(10_000), 46, c.dim, 8) + needle(turn(1000), 74, c.ink) + plate(fix(v), 22, 108, c) + rect(86, 130, 28, 17, c.card) + text(100, 127, fix(v), c.ink, 22, { b: true }) + text(100, 143, x.units === "metric" ? "m" : "ft", c.dim, 13) + text(100, 196, `QNH ${fix(r.qnh / 100, r.qnh % 100 ? 1 : 0)} hPa`, c.dim, 12.5);
     },
     say: (r, x) => or(r.alt, (v) => `${fix(v * meters(x))} ${x.units === "metric" ? "m" : "ft"}`),
   },

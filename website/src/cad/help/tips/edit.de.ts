@@ -156,7 +156,7 @@ export default {
     what: "Sie fliegen selbst: Steuerung mit Maus, Finger oder Tastatur, die Instrumente zeigen den berechneten Flug.",
     when: "Wenn Sie einen Flug vom Pilotenplatz aus erproben, eine Aufzeichnung ansehen oder Instrumente zu einer Zeit ablesen wollen.",
     steps: ["Flugzeug und Beginn wählen: in der Luft, auf der Piste oder im Anflug.", "Fliegen drücken und mit Steuerknüppel, Pedalen und Schub führen oder den Autopiloten einschalten.", "Flug anhalten und zurückspulen, Aufzeichnung speichern oder den Befehl kopieren, der ihn genau wiederholt."],
-    cmd: "cockpit beispiel; höhe 3 km; geschwindigkeit 150 m/s; steuerknüppel 10 % bei 1 s für 2 s; ablesung 5 10 s",
+    cmd: "cockpit beispiel; höhe 3km; schub 90 % bei 1 s; ablesung 5 s",
     note: "Entwicklungs- und Lehrsimulation, kein Flugtrainer. Wenn der Rechner nicht mitkommt, läuft der Flug langsamer und das Programm sagt es.",
   },
   system: {

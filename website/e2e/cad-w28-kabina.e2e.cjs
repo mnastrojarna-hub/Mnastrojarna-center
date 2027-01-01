@@ -52,7 +52,7 @@ const att = (p, a) => p.getAttribute(P, `data-cockpit${a && '-' + a}`);
 const mode = async (p, m, ms = 30000) => p.waitForFunction(([s, x]) => document.querySelector(s)?.getAttribute('data-cockpit-mode') === x, [P, m], { timeout: ms }).then(() => true, () => false);
 const until = async (p, t, ms = 60000) => p.waitForFunction(([s, x]) => Number(document.querySelector(s)?.getAttribute('data-cockpit-t')) >= x, [P, t], { timeout: ms }).then(() => true, () => false);
 /** strojový řádek přístrojů, jak ho okno právě má */
-const kv = async (p) => Object.fromEntries([...(await att(p, 'kv')).matchAll(/([\w.]+)=(\S+)/g)].map((m) => [m[1], /^-?[\d.]/.test(m[2]) ? parseFloat(m[2]) : m[2]]));
+const kv = async (p) => Object.fromEntries([...(await att(p, 'kv')).matchAll(/([\w.]+)="?([^\s"]+)/g)].map((m) => [m[1], /^-?[\d.]/.test(m[2]) ? parseFloat(m[2]) : m[2]]));
 const says = (p, g) => p.getAttribute(`[data-gauge="${g}"]`, 'aria-label');
 const numIn = (t) => Number(t.replace(/^[^:]*:/, '').replace(/[\s\u00a0\u202f]/g, '').replace('−', '-').replace(',', '.').match(/-?\d+(?:\.\d+)?/)?.[0]);
 const fits = (p) => p.evaluate((s) => { const q = document.querySelector(s); const r = q.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1 && q.scrollWidth <= q.clientWidth + 1; }, P);
@@ -118,7 +118,7 @@ async function flow(b, name, opts, tap) {
     for (let i = 0; i < 6; i++) await p.keyboard.press('w');
     await p.waitForTimeout(900);
     ok((await kv(p)).throttle > k0.throttle + 15, `${name}: klávesa W přidá plyn`);
-    await p.locator('[data-cockpit-pilot] input').first().fill('3150');
+    await p.locator('[data-cockpit-pilot] input').first().fill('3000+150');
     await p.locator('[data-cockpit-ap-set]').nth(0).click();
   } else await hit(p, '[data-cockpit-ap]', true);
   await p.waitForTimeout(1200);

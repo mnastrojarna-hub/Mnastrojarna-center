@@ -3036,7 +3036,7 @@
   "cockpit": {
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
-   "cmd": "kabina ukázka; výška 3 km; rychlost 150 m/s; knipl 10 % v 1 s po 2 s; odečet 5 10 s"
+   "cmd": "kabina ukázka; výška 3 km; knipl 10 % v 1 s; odečet 5 s"
   },
   "mbd": {
    "cat": "kontrola",

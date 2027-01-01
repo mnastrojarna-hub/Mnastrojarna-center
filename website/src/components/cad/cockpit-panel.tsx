@@ -17,6 +17,7 @@ import { limits, readingKv } from "@/cad/w28kabina/run";
 import { readLog, Session } from "@/cad/w28kabina/session";
 import { Controls, type Sent } from "./cockpit-controls";
 import { Btn, Field, inputCls, Modal, Segmented, selectCls } from "./ui";
+import { formulaCommitProps, numText } from "./w25gui18/num-field";
 
 const RAD = Math.PI / 180;
 /** kolikrát za sekundu se kreslí a kolikrát se obnoví tlačítka a texty */
@@ -47,7 +48,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
   const [look, setLook] = useState<Look>("light");
 
   const pa = useMemo(() => {
-    const v = Number(qnh.replace(",", "."));
+    const v = numText(qnh);
     return v >= 850 && v <= 1100 ? Math.round(v * 100) : null;
   }, [qnh]);
   const patch = (p: Partial<Begin>) => setForm((o) => ({ ...o, ...p }));
@@ -240,7 +241,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
   const show = (
     <div className="ml-auto flex items-center gap-2 max-sm:ml-0 max-sm:mt-2" data-cockpit-show>
       <label className="flex items-center gap-1.5 text-[12px]" title={tr("Tlak, od kterého měří výškoměr")}>QNH
-        <input aria-label={tr("Tlak pro výškoměr v hPa")} aria-invalid={pa === null} className={`${inputCls} !w-[82px] ${pa === null ? "!border-brand" : ""}`} inputMode="decimal" value={qnh} maxLength={8} onChange={(e) => setQnh(e.target.value)} />hPa
+        <input aria-label={tr("Tlak pro výškoměr v hPa")} aria-invalid={pa === null} className={`${inputCls} !w-[82px] ${pa === null ? "!border-brand" : ""}`} inputMode="decimal" value={qnh} maxLength={24} {...formulaCommitProps(qnh, setQnh)} onChange={(e) => setQnh(e.target.value)} />hPa
       </label>
       <div className="w-[150px]"><Segmented size="sm" value={units} options={[{ v: "metric", l: "km/h · m" }, { v: "aviation", l: "kt · ft" }]} onChange={setUnits} /></div>
     </div>
@@ -283,11 +284,11 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
         </details>}
 
         <div className="mt-2 flex flex-wrap items-center gap-2" data-cockpit-bar>
-          {!isLive && <Btn primary disabled={!got.cmd || s.mode === "starting"} onClick={start}>{s.mode === "starting" ? tr("Připravuji…") : s.log && s.mode !== "file" ? tr("Letět znovu") : tr("Letět")}</Btn>}
+          {!isLive && <Btn primary={s.mode !== "paused"} disabled={!got.cmd || s.mode === "starting"} onClick={start}>{s.mode === "starting" ? tr("Připravuji…") : s.log && s.mode !== "file" ? tr("Letět znovu") : tr("Letět")}</Btn>}
           {isLive && <Btn onClick={toggle}>{tr("Pozastavit")}</Btn>}
           {s.mode === "paused" && <Btn primary onClick={resume}>{tr("Pokračovat v letu")}</Btn>}
           {!isLive && (
-            <label className="cad-btn cursor-pointer rounded-lg border border-[#cfd6de] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#eef2f6]">
+            <label className="cad-btn inline-flex cursor-pointer items-center rounded-lg border border-[#cfd6de] bg-white px-3 py-1.5 text-[13px] font-medium hover:bg-[#eef2f6]">
               {tr("Otevřít záznam")}
               <input type="file" accept=".json,application/json" className="sr-only" data-cockpit-open onChange={(e) => (void open(e.target.files?.[0]), (e.target.value = ""))} />
             </label>
@@ -335,7 +336,7 @@ export function CockpitPanel({ run, onClose }: { run: (line: string) => unknown;
             <Btn onClick={() => (void run(line()), setNote(tr("Příkaz se počítá, výsledek bude v protokolu.")))}>{tr("Zapsat do protokolu")}</Btn>
             <details className="w-full text-[12px]">
               <summary className="cursor-pointer py-1 max-sm:py-2.5">{tr("Příkaz, který let zopakuje")}</summary>
-              <textarea readOnly data-cockpit-line className={`${inputCls} !h-auto font-mono !text-[11.5px]`} rows={3} value={line()} />
+              <textarea readOnly aria-label={tr("Příkaz, který let zopakuje")} data-cockpit-line className={`${inputCls} !h-auto font-mono !text-[11.5px]`} rows={3} value={line()} />
             </details>
           </div>
         )}

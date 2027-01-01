@@ -67,6 +67,7 @@ export class Session {
     if (this.mode === "starting") this.mode = "live";
     if (m.state.end) {
       this.mode = "ended";
+      this.t = this.last;
       this.end();
     }
   }

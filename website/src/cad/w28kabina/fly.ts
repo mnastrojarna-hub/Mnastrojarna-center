@@ -2,7 +2,7 @@
  * Vlna 28, LT28-11 – řízený let: letadlo z LT28-09/10, které poslouchá povely pilota. Běží po pevných taktech 50 ms a povel platí vždy
  * od začátku taktu, takže živé řízení i stejné povely zapsané v příkazu jdou touž cestou a dají týž výsledek na poslední číslici.
  */
-import { tr } from "../i18n";
+import { cadLocale, tr } from "../i18n";
 import { SysError, type El } from "../w28soustava/model";
 import { Sim } from "../w28soustava/sim";
 import { CALM } from "../w28let/atmos";
@@ -231,7 +231,7 @@ export class Cockpit {
     if (dry && !(this.get("fuel") > 0) && this.p.tanks.length) this.mark("dry");
     if (this.get("agl") < (this.get("gear") > 0.5 ? this.low : 0)) {
       this.mark("crash");
-      this.end = { t: this.t, why: "crash", text: tr("letadlo narazilo do země v čase {0} s", String(this.t)) };
+      this.end = { t: this.t, why: "crash", text: tr("letadlo narazilo do země v čase {0} s", this.t.toLocaleString(cadLocale())) };
     } else if (this.t >= LONGEST) this.end = { t: this.t, why: "longest", text: tr("let dosáhl nejdelší doby {0} min", String(LONGEST / 60)) };
     if (this.n % EVERY === 0 || this.end) this.note();
   }
