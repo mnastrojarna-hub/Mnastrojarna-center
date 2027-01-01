@@ -42,7 +42,7 @@ const GROUP_ICON: Record<string, CadIconName> = {
   "Pojistné kroužky": "lib-din471",
   Ložiska: "lib-bearing6",
   "Ozubení a řetězy": "lib-gear",
-  Řemenice: "lib-vpulley",
+  "Řemeny a řemenice": "lib-belt-classic",
   "Ocelové profily a trubky": "lib-ipe",
   "Pružiny a těsnění": "lib-spring",
   "Normálie forem": "lib-mGuidePillar",

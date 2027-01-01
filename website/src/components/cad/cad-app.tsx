@@ -6534,7 +6534,7 @@ export function CadApp() {
             ]}
             secondary={[
               { id: "gears", label: tr("Kola a ozubení"), desc: tr("Ozubené kolo, hřeben, řetězové kolo, řemenice, soukolí – vyplníte tabulku a máte díl."), art: "gears", run: () => { setStartOpen(false); void openGears(extActionApi()); } },
-              { id: "lib", label: tr("Knihovna normálií"), desc: tr("124 rodin: šrouby, ložiska, ozubená kola, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
+              { id: "lib", label: tr("Knihovna normálií"), desc: tr("141 rodin: šrouby, ložiska, ozubená kola, řemeny, profily, normálie forem… Stačí napsat „M8x30“."), art: "library", kbd: "Ctrl+L", run: () => { setStartOpen(false); setLibraryOpen({}); } },
               { id: "palette", label: tr("Paleta příkazů"), desc: tr("Napište, co chcete udělat – „díra“, „výkres“, „zaoblit“…"), art: "palette", kbd: "Ctrl+K", run: () => { setStartOpen(false); setPaletteOpen(true); } },
               { id: "agent", label: tr("Textové příkazy (AI)"), desc: tr("Díl zadaný textem nebo JSON – pro AI agenty, automatizaci i rychlé modelování."), art: "agent", kbd: "Ctrl+Shift+K", run: () => { setStartOpen(false); setAgentOpen(true); } },
               { id: "assistants", label: tr("Pro AI asistenty"), desc: tr("Jak MCAD připojit k asistentům Claude, Codex a Gemini: příkazy ke zkopírování (otevře se v nové záložce)."), art: "assist", run: () => window.open(cadAssistantsHref(getLang()), "_blank", "noopener") },

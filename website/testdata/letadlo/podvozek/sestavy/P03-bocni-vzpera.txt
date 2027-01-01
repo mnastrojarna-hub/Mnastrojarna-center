@@ -1,0 +1,11 @@
+otevřít "Vzpěra horní.mcad"
+otevřít "Vzpěra dolní.mcad"
+otevřít "Čep 50x110.mcad"
+otevřít "Čep 50x90.mcad"
+nová sestava "Boční vzpěra podvozku"
+vložit "Vzpěra horní" v 925 0 2520 otočení 0 216.8699 0 ukotvit
+vložit "Vzpěra dolní" v 205 0 1560 otočení 0 36.8699 0
+vložit "Čep 50x110" v 205 -55 1560 otočení -90 0 0 jako "Čep u vzpěry"
+vložit "Čep 50x90" v 565 -45 2040 otočení -90 0 0 jako "Čep kloubu"
+stav
+kolize limit 900

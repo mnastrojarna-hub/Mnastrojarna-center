@@ -234,6 +234,8 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
   return anns;
 }
 
+/** pozice dílů, které v žádném pohledu nejsou vidět */
+const buried = (e: Eval) => e.res.balloonInfo?.hidden?.length ?? 0;
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + rowsLost(e.res) * 100 + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
 export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number; /** přerušení dlouhého dílu (druhý průchod) */ breaks?: ViewBreakOpt[] } = {}): Promise<AutoSheetResult> {
@@ -662,7 +664,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     for (const x of smallerSheets(best.res)) {
       const e0 = await evalSheet(c, s0, optsOf(plan, { sheet: x.n, scale: x.scale }), own);
       const e = e0.overlaps ? await slid(await shifted(e0)) : e0;
-      if (e.lost || bad(e) > bad(best)) continue;
+      if (e.lost || bad(e) > bad(best) || buried(e) > buried(best)) continue;
       best = e;
       const details = denseDetails(e.res, e.o, e.anns);
       if (!details.length) break;

@@ -25,7 +25,7 @@ export const DOC_ROW_ICONS: Record<string, string> = {
   "Úsečka": "line", "Osa (pomocná": "centerline", "Obdélník": "rect", "Kružnice": "circle", "Oblouk 3 body": "arc", Elipsa: "ellipse", Spline: "spline", Bod: "point", "Mnohoúhelník": "polygon", "Drážka": "slot",
   "Tlačná (EN": "spring", "Tažná (EN": "spring-ext", "Zkrutná (EN": "spring-torsion", "Talířová (DIN": "spring-disc",
   "Svarová housenka": "weld-bead", "Tupý svar": "weld-groove", "Děrový": "weld-plug", "Bodový svar": "weld-spot", "Značka svaru": "weld-symbol",
-  "Spojovací materiál": "lib-iso4762", "Kolíky a pera": "lib-iso8734", "Pojistné kroužky": "lib-din471", "Ložiska": "lib-bearing6", "Ozubení a řetězy": "lib-gear", "Řemenice": "lib-htd", "Ocelové profily": "lib-ipe",
+  "Spojovací materiál": "lib-iso4762", "Kolíky a pera": "lib-iso8734", "Pojistné kroužky": "lib-din471", "Ložiska": "lib-bearing6", "Ozubení a řetězy": "lib-gear", "Řemeny a řemenice": "lib-belt-classic", "Ocelové profily": "lib-ipe",
   "Pružiny a těsnění": "lib-spring", "Normálie forem": "lib-mGuidePillar", "Lineární technika": "lib-hgr", Pneumatika: "lib-cyl15552", "Hliníkové profily": "lib-tslot", "Potrubí a příruby": "lib-flangePN16",
   "STEP (.step": "fmt-step", "IGES (.igs": "fmt-iges", "BREP (.brep": "fmt-brep", "STL (.stl": "fmt-stl", "3MF (.3mf": "fmt-3mf", "OBJ · glTF": "fmt-obj", "VRML": "fmt-wrl", DXF: "fmt-dxf", DWG: "fmt-dwg", "SVG · PDF": "fmt-pdf",
 };

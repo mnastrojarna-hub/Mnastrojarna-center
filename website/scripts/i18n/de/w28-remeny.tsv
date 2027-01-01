@@ -1,0 +1,113 @@
+{0} délky {1} mm (není násobek rozteče {2} mm)	{0} Länge {1} mm (kein Vielfaches der Teilung {2} mm)
+{0} zubů, tloušťka {1}	{0} Zähne, Dicke {1}
+0 = nejmenší vhodná; osová vzdálenost se dopočítá z délky	0 = kleinste geeignete; der Achsabstand wird aus der Länge berechnet
+Běžné šířky	Übliche Breiten
+Celková výška H	Gesamthöhe H
+čtvercový	quadratisch
+Čtvercový řemen {0}×{0}×{1}	Quadratriemen {0}×{0}×{1}
+Délka {0} mm není násobek rozteče {1} mm – nejbližší řemeny mají {2} mm ({3} zubů) a {4} mm ({5} zubů).	Länge {0} mm ist kein Vielfaches der Teilung {1} mm – die nächsten Riemen haben {2} mm ({3} Zähne) und {4} mm ({5} Zähne).
+délka {0} není násobek rozteče	Länge {0} ist kein Vielfaches der Teilung
+délka mimo běžnou řadu	Länge außerhalb der üblichen Reihe
+Délka řemene a průměry řemenic musí být kladné.	Riemenlänge und Scheibendurchmesser müssen positiv sein.
+délka v ose řemene	Länge in der Riemenmitte
+délka v ose řemene; označení je v palcích (AA 60 = 1524 mm)	Länge in der Riemenmitte; die Bezeichnung ist in Zoll (AA 60 = 1524 mm)
+Délky v palcích	Längen in Zoll
+Dráha řemene – osová vzdálenost {0}	Riemenverlauf – Achsabstand {0}
+Drážkový řemen {0}	Keilrippenriemen {0}
+Druh délky	Längenart
+drží řemen uprostřed; v převodu stačí větší řemenice	hält den Riemen mittig; im Trieb genügt die größere Scheibe
+HTD (ISO 13050), T (DIN 7721), AT, palcové MXL–XXH (ISO 5294), S, R a 2M (2 mm pro 3D tiskárny); tvar drážky je přiblížený	HTD (ISO 13050), T (DIN 7721), AT, zöllig MXL–XXH (ISO 5294), S, R und 2M (2 mm für 3D-Drucker); die Lückenform ist angenähert
+HTD, T, AT, palcové MXL–XXH, S, R nebo 2M	HTD, T, AT, zöllig MXL–XXH, S, R oder 2M
+Jinak	Sonst
+klasické řemeny se v milimetrech značí i vnitřní délkou (13×1000 Li), úzké výpočtovou; palcové 3V / 5V / 8V vnější	klassische Riemen werden in Millimetern auch mit der Innenlänge bezeichnet (13×1000 Li), schmale mit der Richtlänge; zöllige 3V / 5V / 8V mit der Außenlänge
+kruhový	rund
+Kruhový řemen Ø{0}×{1}	Rundriemen Ø{0}×{1}
+La vnější	La außen
+Li vnitřní	Li innen
+Lw / Ld výpočtová	Lw / Ld Richtlänge
+Násobný klínový řemen {0}	Kraftband {0}
+Nejmenší řemenice	Kleinste Scheibe
+Nejmenší řemenice (zubů)	Kleinste Scheibe (Zähne)
+Neznámý profil řemene „{0}“.	Unbekanntes Riemenprofil „{0}“.
+Oboustranný (zuby i na hřbetu)	Doppelseitig (Zähne auch am Rücken)
+Oboustranný klínový řemen {0}	Doppelkeilriemen {0}
+Obrys řemene – {0} zubů	Riemenkontur – {0} Zähne
+Obrys řemene – {0} zubů, osová vzdálenost {1}	Riemenkontur – {0} Zähne, Achsabstand {1}
+osová vzdálenost {0}	Achsabstand {0}
+osová vzdálenost nevychází: {0}	der Achsabstand geht nicht auf: {0}
+otevřený	offen
+Otevřený (rovná metráž)	Offen (gerade Meterware)
+Ozubený řemen {0}	Zahnriemen {0}
+Plochý řemen {0}	Flachriemen {0}
+Počet klínů	Anzahl der Keile
+Počet zubů řemenice 1	Zähnezahl der Scheibe 1
+Počet zubů řemenice 2	Zähnezahl der Scheibe 2
+Počet žeber	Anzahl der Rippen
+Průměr / strana	Durchmesser / Seite
+Průměr do	Durchmesser bis
+Průměr řemene	Riemendurchmesser
+Průměr řemenice	Scheibendurchmesser
+Průměr řemenice 1	Durchmesser der Scheibe 1
+Průměr řemenice 2	Durchmesser der Scheibe 2
+Průměr řemenice je na řemen Ø{0} malý.	Der Scheibendurchmesser ist für einen Riemen Ø{0} zu klein.
+Průměr v ose řemene	Durchmesser in der Riemenmitte
+Průřez řemene	Riemenquerschnitt
+Přesně: rozteč, roztečný a hlavový průměr. Přibližně: tvar drážky (HTD a 2M jeden oblouk se zaoblenou hranou, S a R oblouky boků, ostatní lichoběžník bez zaoblení) – pro výrobu ozubení použijte profil nástroje podle normy.	Genau: Teilung, Wirk- und Kopfkreisdurchmesser. Angenähert: Lückenform (HTD und 2M ein Bogen mit gerundeter Kante, S und R Flankenbögen, die übrigen ein Trapez ohne Rundungen) – zur Fertigung der Verzahnung das Werkzeugprofil nach Norm verwenden.
+rovný kus řemene zadané délky místo uzavřeného	ein gerades Riemenstück der angegebenen Länge statt eines geschlossenen
+rozteč {0}	Teilung {0}
+Rozteč klínů e	Keilabstand e
+Rozteč žeber e	Rippenteilung e
+roztečná délka = celý počet zubů × rozteč	Wirklänge = ganze Zähnezahl × Teilung
+Řemen délky {0} mm je na řemenice {1} a {2} mm krátký – řemenice by se překrývaly. Potřebná délka je aspoň {3} mm, nebo zadejte menší řemenice.	Ein Riemen der Länge {0} mm ist für die Scheiben {1} und {2} mm zu kurz – die Scheiben würden sich überlappen. Nötig sind mindestens {3} mm, oder geben Sie kleinere Scheiben ein.
+Řemenice {0} – {1} zubů – šířka {2}	Riemenscheibe {0} – {1} Zähne – Breite {2}
+řemenice {0}/{1}	Scheiben {0}/{1}
+řemenice {0}/{1} zubů	Scheiben {0}/{1} Zähne
+Řemenice Poly-V {0}{1} – de {2}	Keilrippenscheibe {0}{1} – de {2}
+Řemenice Poly-V {0}{1} de{2}	Keilrippenscheibe {0}{1} de{2}
+Řemenice pro kruhový řemen {0}×{1}	Scheibe für Rundriemen {0}×{1}
+Řemenice pro kruhový řemen Ø{0} – průměr {1}	Scheibe für Rundriemen Ø{0} – Durchmesser {1}
+Řemenice pro plochý řemen Ø{0}×{1}	Scheibe für Flachriemen Ø{0}×{1}
+Šířka a tloušťka řemene musí být kladné.	Riemenbreite und -dicke müssen positiv sein.
+Šířka věnce	Kranzbreite
+účinná délka Le na vnějším průměru řemenic	effektive Länge Le am Außendurchmesser der Scheiben
+Účinný (vnější) průměr de	Effektiver (Außen-)Durchmesser de
+Úhel boků	Flankenwinkel
+Variátorový řemen {0}	Breitkeilriemen {0}
+vnitřní délka Li	Innenlänge Li
+Vroubkování	Zahnung
+Vroubky	Zahnlücken
+výpočtová délka Lw	Richtlänge Lw
+Výpočtová šířka bd	Richtbreite bd
+Výpočtová šířka w	Richtbreite w
+vypouklá {0}	ballig {0}
+Vypouklost h	Wölbhöhe h
+Vypouklý věnec (ISO 22)	Balliger Kranz (ISO 22)
+Výška žebra	Rippenhöhe
+Klínový řemen {0}	Keilriemen {0}
+Článkový klínový řemen {0}	Gliederkeilriemen {0}
+#!dynamic
+Řemeny a řemenice	Riemen und Scheiben
+Klínový řemen klasický	Klassischer Keilriemen
+Klínový řemen úzký	Schmalkeilriemen
+Klínový řemen s otevřeným bokem a vroubkováním	Flankenoffener gezahnter Keilriemen
+Článkový klínový řemen	Gliederkeilriemen
+Oboustranný klínový řemen (šestihranný)	Doppelkeilriemen (sechskantig)
+Násobný klínový řemen se společným hřbetem	Kraftband (Verbundkeilriemen)
+Variátorový klínový řemen široký	Breitkeilriemen für Verstellgetriebe
+Drážkový řemen Poly-V	Keilrippenriemen Poly-V
+Plochý řemen	Flachriemen
+Kruhový řemen	Rundriemen
+Ozubený řemen	Zahnriemen
+Ozubená řemenice T, AT, palcová, S, R a 2 mm	Zahnriemenscheibe T, AT, zöllig, S, R und 2 mm
+Řemenice Poly-V	Keilrippenscheibe
+Řemenice pro plochý řemen	Flachriemenscheibe
+Řemenice pro kruhový řemen	Rundriemenscheibe
+vroubky řemene mají přibližný tvar a rozteč	Form und Teilung der Zahnlücken sind angenähert
+články řemene nejsou vymodelované, těleso má plný průřez podle DIN 2215	die Glieder sind nicht modelliert, der Körper hat Vollquerschnitt nach DIN 2215
+spodní strana řemene je hladká, skutečný řemen mívá vroubky	die Unterseite ist glatt, ein echter Riemen hat meist Zahnlücken
+žebra řemene mají rovné boky 40° bez zaoblení	die Rippen haben gerade 40°-Flanken ohne Rundung
+tvar zubu řemene je přiblížený (o něco užší, bez zaoblení u paty); rozteč, výška zubu a tloušťka jsou podle normy nebo katalogů	die Zahnform ist angenähert (etwas schmaler, ohne Fußrundung); Teilung, Zahnhöhe und Dicke nach Norm oder Katalogen
+tvar drážky ozubené řemenice je přiblížený, rozteč a průměry jsou přesné	die Lückenform der Zahnriemenscheibe ist angenähert, Teilung und Durchmesser sind genau
+vrcholy a dna drážek řemenice jsou rovné plošky místo zaoblení	Rillenköpfe und -gründe sind flach statt gerundet
+tvar drážky řemenice pro kruhový řemen je přiblížený	die Rillenform der Rundriemenscheibe ist angenähert
+katalogová řada	Katalogreihe

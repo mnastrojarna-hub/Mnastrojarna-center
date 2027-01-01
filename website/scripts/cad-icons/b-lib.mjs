@@ -11,13 +11,15 @@ const shank = (k, w, y0, y1, ty = y0, tip = 2) => { const a = 24 - w / 2, b = 24
 const cross = (k, x, y, r) => k.S("ink", 3, `M${x - r} ${y}H${x + r}M${x} ${y - r}V${y + r}`);
 const hexHead = (k, y, h, w = 28) => { const a = 24 - w / 2; k.R("base", "right", a, y, w, h, 1.5); k.R("base", "top", a + w * 0.25, y, w * 0.5, h); };
 /** průřez [x,y] protažený šikmo dozadu */
-const bar = (k, sec, dx = 11, dy = -10, holes = [], role = "base") => {
+const bar = (k, sec, dx = 11, dy = -10, holes = [], role = "base", front = "ref") => {
   const area = sec.reduce((s, p, i) => { const q = sec[(i + 1) % sec.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0);
   const q = sec.map((p, i) => { const b = sec[(i + 1) % sec.length], s = area > 0 ? 1 : -1; const n = [(b[1] - p[1]) * s, (p[0] - b[0]) * s]; return { p, b, n, d: ((p[0] + b[0]) / 2) * dx + ((p[1] + b[1]) / 2) * dy }; }).filter((e) => e.n[0] * dx + e.n[1] * dy > 1e-6).sort((a, b) => b.d - a.d);
   for (const e of q) k.poly(role, -e.n[1] > Math.abs(e.n[0]) * 0.6 ? "top" : "right", [e.p, e.b, [e.b[0] + dx, e.b[1] + dy], [e.p[0] + dx, e.p[1] + dy]]);
-  k.poly("ref", "flat", sec);
+  k.poly(front, "flat", sec);
   for (const h of holes) k.poly("ink", "flat", h);
 };
+/** žebrovaný pás: hřbet x0–x1 s horní hranou y, pod ním žebra; jen viditelné plochy */
+const ribbed = (k, ribs, x0, x1, y, dx, dy) => { const e = ribs[0][1]; k.poly("base", "top", [[x0, y], [x1, y], [x1 + dx, y + dy], [x0 + dx, y + dy]]); k.poly("base", "right", [[x1, y], [x1, e], [x1 + dx, e + dy], [x1 + dx, y + dy]]); k.poly("dark", "flat", [[x0, y], [x1, y], ...ribs]); };
 const I = (w, h, tf, tw, x = 5, y = 45) => { const m = x + w / 2; return [[x, y - h], [x + w, y - h], [x + w, y - h + tf], [m + tw / 2, y - h + tf], [m + tw / 2, y - tf], [x + w, y - tf], [x + w, y], [x, y], [x, y - tf], [m - tw / 2, y - tf], [m - tw / 2, y - h + tf], [x, y - h + tf]]; };
 const box4 = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
 const ring = (k, R, r, role = "base", sh = "top") => { k.disk(role, sh, 24, 24, R); k.disk("dark", "flat", 24, 24, r); };
@@ -84,6 +86,22 @@ export const BLIB = Object.fromEntries([
   E("sprocket", "Řetězové kolo", (k) => { k.F("add", "flat", gearD(24, 24, 16, 9, 0.34)); for (const [x, y] of ngon(9, 24, 24, 20, 0.35)) k.disk("yel", "flat", x, y, 2.6); k.disk("base", "top", 24, 24, 6); }),
   E("htd", "Ozubená řemenice", (k) => { k.R("base", "right", 4, 7, 6, 34, 1); k.R("base", "right", 38, 7, 6, 34, 1); k.R("add", "flat", 10, 11, 28, 26); k.S("white", 2.4, "M11 17H37M11 24H37M11 31H37"); }),
   E("vpulley", "Klínová řemenice", (k) => { k.poly("add", "flat", [[8, 4], [16, 4], [21, 13], [27, 13], [32, 4], [40, 4], [40, 44], [32, 44], [27, 35], [21, 35], [16, 44], [8, 44]]); k.S("grey", 1.8, "M3 24H45", "6 3"); k.poly("yel", "flat", [[17.5, 5], [30.5, 5], [27, 11.5], [21, 11.5]]); }),
+  // vlna 28: řemeny (kus řemene průřezem dopředu, nebo smyčka kolem dvou řemenic) a řemenice k nim
+  E("belt-classic", "Klínový řemen klasický", (k) => { bar(k, [[3, 17], [33, 17], [26, 41], [10, 41]], 12, -11, [], "base", "dark"); for (const x of [11, 18, 25]) k.D(x, 22.5, 2.4); }),
+  E("belt-narrow", "Klínový řemen úzký", (k) => { bar(k, [[8, 13], [30, 13], [23, 44], [15, 44]], 12, -9, [], "base", "dark"); for (const x of [14.5, 23.5]) k.D(x, 19, 2.4); }),
+  E("belt-cogged", "Klínový řemen vroubkovaný", (k) => { k.F("ref", "flat", "M2 12H46V34H42A4.500 6 0 0 0 33 34H28.500A4.500 6 0 0 0 19.500 34H15A4.500 6 0 0 0 6 34H2Z"); k.S("dark", 3, "M4 18H44"); }),
+  E("belt-hex", "Oboustranný klínový řemen", (k) => { bar(k, [[3, 30], [11, 17], [25, 17], [33, 30], [25, 43], [11, 43]], 12, -11, [], "base", "dark"); for (const x of [11, 18, 25]) k.D(x, 30, 2.4); }),
+  E("belt-banded", "Násobný klínový řemen", (k) => ribbed(k, [[38, 23], [35, 40], [30, 40], [27, 23], [25.5, 23], [22.5, 40], [17.5, 40], [14.5, 23], [13, 23], [10, 40], [5, 40], [2, 23]], 2, 38, 17, 8, -11)),
+  E("belt-link", "Článkový klínový řemen", (k) => { for (const x of [2, 13, 24]) k.poly("dark", "flat", [[x, 30], [x + 16, 15], [x + 22, 20], [x + 6, 35]]); for (const x of [10, 21, 32]) k.D(x + 3, 24, 2.6); }),
+  E("belt-vario", "Variátorový řemen široký", (k) => { k.poly("add", "flat", [[2, 3], [7, 3], [13, 45], [2, 45]]); k.poly("add", "flat", [[46, 3], [41, 3], [35, 45], [46, 45]]); k.poly("dark", "flat", [[9, 15], [39, 15], [37.500, 27], [10.500, 27]]); k.S("ref", 2.4, "M13 19H35"); }),
+  E("belt-polyv", "Drážkový řemen Poly-V", (k) => ribbed(k, [[35, 29], [31.700, 38], [28.400, 29], [25.100, 38], [21.800, 29], [18.500, 38], [15.200, 29], [11.900, 38], [8.600, 29], [5.300, 38], [2, 29]], 2, 35, 21, 11, -12)),
+  E("belt-flat", "Plochý řemen", (k) => { const d = "M14 11H34A13 13 0 0 1 34 37H14A13 13 0 0 1 14 11Z"; k.S("ink", 10, d); k.S("yel", 6, d); }),
+  E("belt-round", "Kruhový řemen", (k) => { k.cylZ("yel", 0, 0, 0, 30, 6); k.S("white", 2, "M20 16V38"); }, 40),
+  E("belt-timing", "Ozubený řemen", (k) => { k.F("dark", "flat", "M18 7H30A17 17 0 0 1 30 41H18A17 17 0 0 1 18 7Z"); k.F("paper", "flat", "M18 12H19V16H24V12H29V16H34V12.700A12 12 0 0 1 41.600 21H37V27H41.600A12 12 0 0 1 34 35.300V32H29V36H24V32H19V36H18A12 12 0 0 1 6.400 27H11V21H6.400A12 12 0 0 1 18 12Z"); }),
+  E("tpulley", "Řemenice pro ozubené řemeny T, AT, palcové, S a R", (k) => { k.F("add", "flat", gearD(24, 24, 16.500, 18, 0.5)); k.C("white", 2, 24, 24, 11.500); k.disk("dark", "flat", 24, 24, 5.500); k.R("dark", "flat", 22, 16, 4, 5); }),
+  E("polypulley", "Řemenice Poly-V", (k) => { k.poly("add", "flat", [[6, 6], [42, 6], [42, 42], [6, 42]]); k.S("white", 2, "M6 11H42M6 17H42M6 23H42M6 29H42M6 35H42"); k.R("base", "right", 17, 42, 14, 4); k.R("base", "right", 17, 2, 14, 4); }),
+  E("flatpulley", "Řemenice pro plochý řemen", (k) => { k.F("add", "flat", "M9 6Q24 1 39 6V42Q24 47 9 42Z"); k.R("base", "right", 2, 18, 7, 12, 1); k.R("base", "right", 39, 18, 7, 12, 1); k.S("grey", 1.8, "M3 24H45", "6 3"); }),
+  E("roundpulley", "Řemenice pro kruhový řemen", (k) => { k.F("add", "flat", "M11 4H16A8 8 0 0 0 32 4H37V44H32A8 8 0 0 0 16 44H11Z"); k.disk("yel", "flat", 24, 5.500, 4.500); k.S("grey", 1.8, "M5 24H43", "6 3"); }),
   E("gearHelical", "Kolo se šikmými zuby", (k) => { k.R("add", "flat", 6, 10, 36, 28, 2); k.S("white", 2.4, "M9 36L17 12M16 36L24 12M23 36L31 12M30 36L38 12"); k.S("grey", 1.8, "M24 3V9M24 39V45"); }),
   E("gearBevel", "Kuželové kolo", (k) => { k.poly("add", "flat", [[16, 8], [32, 8], [45, 34], [3, 34]]); k.S("white", 2.2, "M19 10L10 32M23 10L20 32M26 10L30 32M30 10L39 32"); k.R("base", "right", 16, 34, 16, 8); }),
   E("worm", "Šnek", (k) => { k.R("base", "right", 19, 2, 10, 44); k.R("add", "flat", 11, 9, 26, 30, 2); k.S("white", 3, "M12 20L36 12M12 28L36 20M12 36L36 28"); }),

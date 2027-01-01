@@ -170,7 +170,9 @@ function depthFromEntry(s: Shape, h: TapHole): number {
  */
 function classifyPiece(x: Shape, holes: TapHole[]): Side {
   const cyls = cylindersOf(x);
-  const coaxial = (h: TapHole) => cyls.every((c) => axisAngle(c.d, h.axis) <= CLASH_RULE.maxAngle && lineDist(c.o, h.entry, h.axis) <= CLASH_RULE.maxAxisDist);
+  // LT28-19: válec větší než závit je oblý povrch dílu, do kterého díra ústí (závit z boku do náboje), ne šroub – rozhodne objem v pásmu
+  const surface = (h: TapHole, c: { r: number }) => h.D !== null && c.r > h.D / 2 + 1;
+  const coaxial = (h: TapHole) => cyls.every((c) => surface(h, c) || axisAngle(c.d, h.axis) <= CLASH_RULE.maxAngle && lineDist(c.o, h.entry, h.axis) <= CLASH_RULE.maxAxisDist);
   const cands = holes.filter(coaxial);
   if (!cands.length) {
     const c = cyls[0];

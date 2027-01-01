@@ -3,15 +3,19 @@ nový díl "Vnější válec s čepy"
 materiál 300M
 válec 300 1600 v 0 0 700
 válec 180 1000 v 0 -500 2200 osa Y přidat
-kvádr 250 30 270 v 0 205 1930 přidat
-kvádr 250 30 270 v 0 285 1930 přidat
+kvádr 200 30 110 v 0 205 1945 přidat
+kvádr 90 30 150 v 0 205 2050 přidat
+válec 110 30 v 200 205 2000 osa Y přidat
+kvádr 200 30 110 v 0 285 1945 přidat
+kvádr 90 30 150 v 0 285 2050 přidat
+válec 110 30 v 200 285 2000 osa Y přidat
 válec 50 130 v 200 195 2000 osa Y odebrat
 válec 110 340 v 0 -501 2200 osa Y odebrat
 válec 110 340 v 0 161 2200 osa Y odebrat
 válec 260 1381 v 0 0 699 odebrat
-kvádr 90 30 120 v 130 25 1500 přidat
-kvádr 90 30 120 v 130 -55 1500 přidat
-válec 50 140 v 190 -70 1560 osa Y odebrat
+kvádr 110 30 120 v 130 25 1500 přidat
+kvádr 110 30 120 v 130 -55 1500 přidat
+válec 50 140 v 205 -70 1560 osa Y odebrat
 kvádr 30 90 100 v 35 -220 810 přidat
 kvádr 30 90 100 v -65 -220 810 přidat
 válec 40 160 v -80 -190 860 osa X odebrat

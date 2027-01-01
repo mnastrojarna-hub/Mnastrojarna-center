@@ -1144,6 +1144,10 @@ if ($method === 'POST') {
         $offset = mn_int_param('offset');
         $p = mn_paths($id);
         $m = mn_read_meta($p['meta']);
+        // poslední část už dorazila, jen se cestou ztratila odpověď: vlastníkovi se řekne, že je hotovo (opakovaný pokus není chyba)
+        if ($m && !empty($m['done']) && $tok !== '' && hash_equals((string)(isset($m['del']) ? $m['del'] : ''), hash('sha256', $tok)) && is_file($p['bin']) && $offset !== null && $offset < (int)filesize($p['bin'])) {
+            mn_json(200, ['id' => $id, 'size' => (int)filesize($p['bin']), 'done' => true]);
+        }
         // správný token = vlastník nahrávání: pokračuje i tehdy, když je z jeho IP vyčerpaný limit neúspěšných dotazů
         if (!$m || !empty($m['done']) || $tok === '' || !hash_equals((string)(isset($m['del']) ? $m['del'] : ''), hash('sha256', $tok))) {
             if (($retry = mn_miss(false)) !== null) mn_miss_fail($retry);

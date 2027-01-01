@@ -31,11 +31,38 @@ Postup každé podsestavy: textem přes vzdálené připojení, klikáním v pro
 | cep-40-130.txt | 210,08 cm³ | 210,25 cm³ | zatím ne |
 | cep-30-90.txt | 92,16 cm³ | 92,16 cm³ | zatím ne |
 
-Díly od pneumatiky dolů prošly textem v místním programu, přes MCP na webu zatím ne. Objem od `valec-vnitrni` dolů počítala
-nezávisle mřížka bodů (ne vzorce), proto rozdíly do 0,1 %.
+Všech 23 dílů prošlo i přes živé připojení agenta na webu (MCP). Tabulka platí pro první podobu dílů. Při skládání se pak
+sedm z nich změnilo (závity, nálitky, drážky, průchozí díry) a přibyl čep vahadla; nové objemy z MCADu, ručně ověřen jen nosič brzdy:
+
+| Díl | Objem po úpravě |
+| --- | --- |
+| kolo.txt | 19 654,98 cm³ |
+| kolo-vnejsi.txt | 16 990,57 cm³ |
+| naprava.txt | 17 056,03 cm³ |
+| brzda-nosic.txt | 10 049,79 cm³ (ručně 10 049,80) |
+| brzda-lista.txt | 28,92 cm³ |
+| vahadlo.txt | 59 199,84 cm³ |
+| valec-vnejsi.txt | 54 417,53 cm³ |
+| cep-vahadla.txt | 3 678,80 cm³, 28,9 kg |
+
+Objem od `valec-vnitrni` dolů počítala nezávisle mřížka bodů (ne vzorce), proto rozdíly do 0,1 %.
+
+### Sestava
+
+`bash testdata/letadlo/podvozek/sestavit.sh <mcad.mjs> <výstup>` postaví díly, normálie, čtyři podsestavy (kolo s brzdou, nůžky,
+boční vzpěra, zatahovací válec) a celek. Výsledek 1. 1. 2027: **519 kusů, 33 druhů, 3 317,4 kg, 0 skutečných kolizí, 184
+závitových spojů**, STEP po znovunačtení 519 těles a stejný objem. Stejná sestava složená naplocho (bez podsestav) dala shodný
+objem 899 066,06 cm³ i stejný počet závitů.
+
+Skládání odhalilo v návrhu: svorníky kola krátké o nálitky, drážku pojistné podložky jen naznačenou a na levém konci opačně, oko
+vzpěry a zatahovacího válce zasahující do vnějšího válce, slepé díry nosiče brzdy, závity víka jen jako hladké díry.
+V MCADu: šrouby v závitech vrtaných z boku do náboje (v poli a na oblém povrchu) a matice KM na hřídeli se hlásily jako skutečná
+kolize (opraveno); odkazy pozic na listu sestavy míří i na díly schované uvnitř kola (otevřené, v plánu VY28-20).
+
+Zatím chybí: těsnění a vedení vnitřního válce, pevné konzoly v trupu, dveře šachty, zámek, závlačky, pohyb zatahování v čase.
 
 Rozložení (mm): osa nápravy X, vzpěra Z, let Y. Zatahování kolem osy (x 0, z 2200) o 90° ke +x: válec zatahování má na vzpěře
-bod (200; −200), pevný bod (400; 900), délka 1118 → 728. Boční vzpěra má na vzpěře bod (190; −640), pevný bod (910; 320), dva
+bod (200; −200), pevný bod (400; 900), délka 1118 → 728. Boční vzpěra má na vzpěře bod (205; −640), pevný bod (925; 320), dva
 články po 600 mm.
 
 První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním se stejným objemem na 0,01 cm³.
