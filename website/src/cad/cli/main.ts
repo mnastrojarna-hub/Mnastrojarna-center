@@ -403,6 +403,7 @@ async function cmdReportAuto(a: ReportArgs, io: Io): Promise<number> {
   if (a.status) {
     io.stdout(rep.statusLine());
     io.stdout((await import("../w25hlaseni19/report-states")).statesLine(rep.snapshot())); // kolo 19 (N19-13): stavy a dedup
+    for (const l of (await import("../w28audit/network")).pendingText(rep.snapshot().queue)) io.stdout(l); // AU28-18
     return 0;
   }
   if (a.flush) {
@@ -496,6 +497,10 @@ async function cmdHelp(topic: string[], io: Io): Promise<number> {
   if (["commands", "příkazy", "prikazy", "befehle"].includes(t)) {
     const { AGENT_COMMANDS } = await import("../agent");
     io.stdout(AGENT_COMMANDS.map((c) => `${c.cmd}\n    ${c.en} · ${c.de} – ${c.desc}`).join("\n"));
+    return 0;
+  }
+  if (["network", "net", "síť", "sit", "netzwerk"].includes(t)) {
+    io.stdout((await import("../w28audit/network")).networkText());
     return 0;
   }
   // tahák a hledání v nápovědě (help/answer.ts – totéž co `nápověda tahák` / `nápověda hledat …` v běhu)

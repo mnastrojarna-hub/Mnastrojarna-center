@@ -5855,6 +5855,18 @@ kolize
 - **Co je podle normy a co jen obrys**, říká poznámka dílu. Připojovací rozměry válců, konců pístnic a desek rozvodičů jsou z norem, tvar těles,
   úprava vzduchu, šroubení a pohony bez normy jsou obecný obrys. **Do výroby je nahraďte modelem skutečného dílu.**
 
+## Síť a hlášení (kam MCAD posílá data)
+
+Seznam cílů a obsahu vypíše `mcad help network`, přesné znění čekajících hlášení `mcad report --status`. Geometrie, výkresy a soubory
+vznikají na počítači, kde MCAD běží; samy se neodesílají.
+
+- `www.mnastrojarna.cz/cad/report/` – po chybě nebo upozornění: kód a text hlášky, text příkazu, krok, doba, verze. Může v nich být
+  rozměr nebo název z příkazu. Hesla, klíče a kontakty se nahradí; soubor, model ani celý skript v hlášení není.
+- `www.mnastrojarna.cz/cad/share/` – jen na příkaz `sdílet` nebo s `--share`: model zašifrovaný klíčem, který je jen v odkazu.
+- Živá relace – jen když ji někdo založí: zašifrované kroky konstrukce.
+
+Když prostředí odeslání nepovolí, pokračuj v práci; hlášení počká v `mcad-reports.json`. Povolení neobcházej, zeptej se člověka.
+
 ## Kontrola modelu, porovnání s referencí a třídy kolizí (`kontrola`, `porovnat`, `kolize`)
 
 **`kontrola [díl "A" | sestava | vše] [díry] [polohy] [přesně] [step]`** (EN `check`, DE `prüfen`) vypíše kontrolní tabulku – vždy
