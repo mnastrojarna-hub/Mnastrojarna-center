@@ -58,14 +58,14 @@ async function flow(b, name, opts, tap) {
   await tab(p, 'Nástroje').catch(() => {});
   await ribbon(p, 'flight', tap);
   await p.waitForSelector(P);
-  ok((await settled(p)) === 'ok' && /VYHOVUJE: letadlo je vyvážené/.test(await verdict(p)) && /holandský krok/.test(await result(p)) && /není podkladem k provozu/.test(await result(p)), `${name}: vyvážený let s kmity a upozorněním`);
+  ok((await settled(p)) === 'ok' && /VYHOVUJE\s+letadlo je vyvážené/.test(await verdict(p)) && /holandský krok/.test(await result(p)) && /není podkladem k provozu/.test(await result(p)), `${name}: vyvážený let s kmity a upozorněním`);
   await p.screenshot({ path: `${S}${name}-vyvazeni.png` });
   await view(p, '[data-flight-result]');
   await p.screenshot({ path: `${S}${name}-kmity.png` });
   await field(p, 'Rychlost').fill('M 1.2');
   ok((await settled(p)) === 'error' && /nadzvukový let/.test(await p.locator(`${P} [role=alert]`).innerText()), `${name}: nadzvuk odmítne`);
   await example(p, 'gust');
-  ok((await settled(p)) === 'ok' && /násobek svisle: v mezích/.test(await verdict(p)), `${name}: poryv zůstane v mezi`);
+  ok((await settled(p)) === 'ok' && /násobek svisle:\sv\smezích/.test(await verdict(p)), `${name}: poryv zůstane v mezi (${await verdict(p)})`);
   await hit(p, `${P} summary:has-text("Mez a sledované")`, tap);
   await field(p, 'Nejvýš').fill('1.3');
   ok((await settled(p)) === 'bad' && /nejvýš smí být 1,3 g/.test(await verdict(p)), `${name}: přísnější mez nevyhoví a řekne proč`);
@@ -113,7 +113,7 @@ async function flow(b, name, opts, tap) {
   ok((await settled(p)) === 'error' && /CLx/.test(await p.locator(`${P} [role=alert]`).innerText()), `${name}: neznámý součinitel se ohlásí`);
   ok(await fits(p, P), `${name}: okno se vejde na šířku`);
   const log = String(await p.evaluate(() => window.mcad.run('let ukázka; výška 3 km; rychlost 150 m/s; poryv boční 8 m/s délka 200 m v 2 s; čas 20 s; záznam')));
-  ok(/case=flight/.test(log) && /Záznam letu/.test(log), `${name}: textový příkaz dá totéž a uloží záznam ${/Záznam letu/.test(log) ? '' : log.slice(-500)}`);
+  ok(/násobek svisle/.test(log) && /Záznam letu/.test(log), `${name}: textový příkaz dá totéž a uloží záznam ${/Záznam letu/.test(log) ? '' : log.slice(-500)}`);
   if (await p.locator(P).count()) await hit(p, '.cad-okno-btn[aria-label="Zavřít"]', tap);
   await p.waitForTimeout(600);
   ok(!(await p.locator(P).count()), `${name}: okno se zavře`);

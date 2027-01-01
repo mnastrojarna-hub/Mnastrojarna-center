@@ -81,7 +81,7 @@ export function FlightPanel({ run, onClose }: { run: (line: string) => unknown; 
         <div className="py-1.5"><Segmented value={set.kind} options={[{ v: "fly", l: tr("Let ve výšce") }, { v: "takeoff", l: tr("Vzlet") }, { v: "landing", l: tr("Přistání") }]} onChange={(kind) => patch({ kind, ...(kind === "landing" ? { speed: "" } : kind === "fly" && !set.speed ? { speed: "150" } : {}) })} /></div>
         <div className="grid grid-cols-2 gap-x-2">
           {fly && input(tr("Výška letu"), set.h, (h) => patch({ h }), "m")}
-          {set.kind !== "takeoff" && input(tr("Rychlost"), set.speed, (speed) => patch({ speed }), fly ? tr("m/s, M 0.8 nebo cas 250 kt") : tr("prázdné = podle hmotnosti"))}
+          {set.kind !== "takeoff" && input(tr("Rychlost"), set.speed, (speed) => patch({ speed }), fly ? tr("m/s nebo M 0.8") : tr("prázdné = podle hmotnosti"))}
           {fly && input(tr("Náklon"), set.bank, (bank) => patch({ bank }), "°")}
           {fly && input(tr("Sklon dráhy"), set.slope, (slope) => patch({ slope }), "°")}
           {!fly && input(tr("Délka dráhy k dispozici"), set.runway, (runway) => patch({ runway }), "m")}

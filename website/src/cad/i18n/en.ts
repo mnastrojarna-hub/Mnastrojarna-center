@@ -8304,7 +8304,7 @@ export const EN: Record<string, string> = {
  "m (nízká)": "m (thin)",
  "M = hmota 5 kg tření 20 N dorazy 0 300 mm": "M = mass 5 kg friction 20 N stops 0 300 mm",
  "M = motor R 0.5 L 1 mH k 0.05 J 1e-4 napětí u": "M = motor R 0.5 L 1 mH k 0.05 J 1e-4 voltage u",
- "m/s, M 0.8 nebo cas 250 kt": "m/s, M 0.8 or cas 250 kt",
+ "m/s nebo M 0.8": "m/s or M 0.8",
  "M1 A 0 dc R 0,5 L 1 mH k 0,05 J 1e-4 zátěž 0,2 Nm": "M1 A 0 dc R 0.5 L 1 mH k 0.05 J 1e-4 load 0.2 Nm",
  "M1 D G S nmos Uth 2 V K 0,5": "M1 D G S nmos Uth 2 V K 0.5",
  "M1 L1 L2 L3 async 4 kW 400 V 8,2 A 1440 ot/min cos 0,83": "M1 L1 L2 L3 async 4 kW 400 V 8.2 A 1440 rpm cos 0.83",

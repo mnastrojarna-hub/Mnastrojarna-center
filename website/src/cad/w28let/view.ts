@@ -17,7 +17,7 @@ export function viewFlight(cmd: FlightCmd, width: number): PneuView {
   const trims = trimRows(d.r);
   if (events.length && trims.length) add(tr("Události"), [], events);
   add(tr("Průběh v čase"), TRACE_HEAD(), traceRows(d.r));
-  return { verdict: d.verdict, head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 150 }) };
+  return { verdict: d.verdict, head: [], rows: trims.length ? trims : events, more, facts: flightFacts(d.r), notes: [...d.r.notes, flightLimits()], chart: d.chart({ width, height: 170 }) };
 }
 /** výpočet v pracovním vlákně, ať psaní do okna neváží na výpočtu */
 export const askFlight = (q: FlightReq, signal: AbortSignal): Promise<PneuView> =>

@@ -37,8 +37,8 @@ export function flightChart(r: FlightResult, o: Size = {}): string {
       const mid = (lo + hi) / 2;
       const flat = hi - lo < 1e-4 * Math.max(Math.abs(mid), 1);
       return chartSvg({
-        x: `${tr("čas")} [s]`, y: `${signalName(k)}${u.u && ` [${u.u}]`}`, width: W, height: H,
-        series: [{ color: n % 2 ? RED : DARK, pts: flat ? pts.map((p) => [p[0], mid]) : pts }],
+        x: `${tr("čas")} [s]`, y: u.u ? `[${u.u}]` : "", width: W, height: H,
+        series: [{ name: signalName(k), color: n % 2 ? RED : DARK, pts: flat ? pts.map((p) => [p[0], mid]) : pts }],
         ...(line === undefined ? {} : { line: { y: line * u.k, text: tr("mez") } }),
         ...(first && n === 0 ? { mark: { x: first.t, y: pts.reduce((a, b) => (Math.abs(b[0] - first.t) < Math.abs(a[0] - first.t) ? b : a))[1], text: first.what === "liftoff" ? tr("odlepení") : first.what === "touch" ? tr("dosednutí") : tr("náraz do země") } } : {}),
       });
