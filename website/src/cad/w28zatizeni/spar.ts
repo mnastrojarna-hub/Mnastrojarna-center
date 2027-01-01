@@ -9,7 +9,7 @@ import { bendAt } from "./box";
 import type { CaseOut, WingLoads } from "./wing";
 
 export type SparCut = {
-  front: boolean; /** horní pásnice */ up: boolean; /** podíl délky od trupu % a poloha y [m] */ at: number; y: number; case: string;
+  front: boolean; /** horní pásnice */ up: boolean; /** podíl délky od trupu % a poloha y [m] */ at: number; y: number; case: string; of: CaseOut;
   /** výška nosníku, pásnice, stojina, výška dílu a jeho délka [mm]; průřez dílu */ H: number; w: number; h: number; web: number; tall: number; L: number; A: number; I: number;
   /** N, N·mm k těžišti dílu */ N: number; M: number; /** krajní napětí nahoře a dole [MPa] */ top: number; bottom: number;
   /** největší posun konce podle nosníku [mm] */ move: number;
@@ -59,7 +59,7 @@ export function sparCut(r: WingLoads, at?: number): SparCut {
   // kladný ohyb táhne spodek: moment kolem osy Y na čele +X je záporný
   const my = Number((-M / 1000).toPrecision(5));
   const line = `pevnost podpora -X síla +X ${n(N)} 0 0${my ? ` moment +X 0 ${my} 0` : ""} ${mat.join(" ")} síť ${+size.toFixed(2)}`;
-  return { front, up, at: pos(i), y: ax[i].p[1], case: c.c.id, H, w, h, web, tall, L, A, I, N, M, top, bottom, move, line };
+  return { front, up, at: pos(i), y: ax[i].p[1], case: c.c.id, of: c, H, w, h, web, tall, L, A, I, N, M, top, bottom, move, line };
 }
 
 export const partName = (s: SparCut): string => (s.front ? (s.up ? tr("Přední horní pásnice") : tr("Přední dolní pásnice")) : s.up ? tr("Zadní horní pásnice") : tr("Zadní dolní pásnice"));

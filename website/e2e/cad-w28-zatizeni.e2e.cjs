@@ -73,7 +73,7 @@ async function load(b, name, opts, tap) {
   ok(/není drak/.test(await p.locator(P).innerText()) && (await p.locator(`${P} button:has-text("Spočítat zatížení")`).isDisabled()), `${name}: bez draku okno řekne, co chybí`);
   ok(await fits(p, P), `${name}: okno se vejde na šířku`);
   const t = String(await p.evaluate((x) => window.mcad.run(x), `${PLANE}; bez kolizí`));
-  ok(!/✗/.test(t), `${name}: drak s nosníky se postavil (${(/(VYHOVUJE|ORIENTAČNĚ)[^\n]{0,90}/.exec(t) ?? [t.slice(-200)])[0]})`);
+  ok(!/^\s*✗/m.test(t), `${name}: drak s nosníky se postavil (${(/^\s*✗[^\n]*/m.exec(t) ?? /(VYHOVUJE|ORIENTAČNĚ)[^\n]{0,90}/.exec(t) ?? [t.slice(-200)])[0]})`);
   await p.waitForFunction((s) => !/není drak/.test(document.querySelector(s)?.innerText ?? ''), P, { timeout: 60000 });
   await setNum(p, P, 'Cestovní VC', 70);
   await setNum(p, P, 'Střemhlavá VD', 90);

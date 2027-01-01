@@ -71,7 +71,7 @@ export const loadLimits = (): string =>
 
 export function sparLines(s: SparCut): string[] {
   return [
-    tr("Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}", partName(s).toLowerCase(), nf(s.y, 1), nf(s.w, 0), nf(s.h, 1), nf(s.web, 1), nf(s.tall, 0), nf(s.H, 0), nf(s.L, 0), s.case),
+    tr("Díl pro pevnost: {0}, {1} m od osy letadla, pásnice {2} × {3} mm, stojina {4} mm, výška dílu {5} mm z {6} mm nosníku, délka {7} mm; rozhoduje případ {8}", partName(s).toLowerCase(), nf(s.y, 1), nf(s.w, 0), nf(s.h, 1), nf(s.web, 1), nf(s.tall, 0), nf(s.H, 0), nf(s.L, 0), caseName(s.of)),
     tr("Podle nosníku čekej uprostřed dílu nahoře {0} a dole {1} MPa a posun konce {2} mm; v rozích vetknutí výpočet ukáže víc", nf(s.top, 0), nf(s.bottom, 0), nf(s.move, 3)),
     tr("Posouvající síla ani smykový tok stojiny v dílu nejsou; smyk je v tabulce po rozpětí."),
     tr("Zadání pro pevnost: {0}", s.line),
