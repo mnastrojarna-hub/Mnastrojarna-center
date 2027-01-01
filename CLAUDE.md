@@ -17,6 +17,8 @@
    - **Slepé cesty se zavírají** (vlastním měřením i cizím ověřením) a nikdo se k nim nevrací. Vyvrácení platí jen pro konfiguraci, ve které se zkoušelo: tu vždy zapiš. Jiná konfigurace s možným velkým vlivem zavřená není.
    - **Nikdy neříkej, že něco nemá smysl zkoumat.** Řekni, co už existuje, převezmi to a navrhni, co nového na tom postavit. Negativní výsledek řekni rovně a s důkazem.
    - **Trénink do hloubky**, závěry z křivky učení, ne z rychlých zkoušek.
+   - **Samozdokonalování je nejdůležitější vlastnost hotového systému** (majitel, 1. 1. 2027): systém se musí zlepšovat sám provozem; každý díl se posuzuje i podle toho. Podrobnosti a pojistky: `adn/README.md`, kap. 5a.
+   - **Smyčka výzkumu:** pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
    - **Oponent po každé sérii.** Po každé větší sérii pokusů (nejpozději po dvou) připrav balíček pro nezávislého oponenta (`adn/oponent/`); závěr platí až po jeho kontrole.
 
 ---

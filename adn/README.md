@@ -20,6 +20,12 @@ spektrem, nebo se zvýší. Zlepšení se počítá v násobcích, ne v procente
 První meta na cestě: náš nejlepší Qwen je 2× až 3× lepší než standardní Qwen (menší a rychlejší při stejné
 kvalitě a s méně vymyšlenými odpověďmi).
 
+**K čemu to má vést (majitel, 1. 1. 2027).** Vlastní AI na webu a přes API, s přístupem na internet a s doplňky,
+která kvalitou stačí velkým službám a je výrazně levnější, protože běží na malém stroji. Cesta k tomu je smyčka:
+pokus na kartě → výsledek → oponent → další hypotéza → další pokus. Po každé sérii se pokračuje další.
+
+**Nejdůležitější vlastnost hotového systému je samozdokonalování** (kapitola 5a). Bez něj nemá zbytek efekt.
+
 **Konečná meta je lidský mozek.** Pracuje s příkonem asi 20 wattů, učí se průběžně a ví, co neví. Slouží jako
 analogie a zdroj nápadů, ne jako důkaz:
 
@@ -55,6 +61,7 @@ analogie a zdroj nápadů, ne jako důkaz:
    nezávislého oponenta: tvrzení, data, skripty a u každého bodu „převzato“ nebo „nové“. Závěr platí až po jeho
    kontrole. Balíčky jsou ve složce [oponent/](oponent/).
 10. **Postup:** základ z převzatých dílů → nový prvek 1 → nový prvek 2 → nový prvek 3 → jejich kombinace.
+    U každého dílu se zároveň hlídá, jestli se umí zlepšovat sám (kapitola 5a).
 11. Firemní pošta a třídění zpráv se nesledují.
 
 ## 3. Přebíráme: základ z nejlepšího, co je ověřené
@@ -127,6 +134,32 @@ plní sama (matematika: Lean; technika: výpočet a simulace). Obory se přidáv
        ▼                              ▼
    ODPOVĚĎ + koeficient jistoty    „NEVÍM“
 ```
+
+## 5a. Samozdokonalování (požadavek majitele, 1. 1. 2027)
+
+Až se bude systém stavět, je tohle nejdůležitější: **systém se musí zlepšovat sám, provozem, bez toho, aby ho
+někdo ručně přeučoval.** Každá část stavby se proto posuzuje i podle toho, jestli se umí zlepšovat sama.
+
+Co se má zlepšovat samo a čím:
+
+| Co | Čím | Stav |
+|---|---|---|
+| Paměť faktů | verdikty hodnotitelů zvyšují a snižují jistotu záznamů, mylné se přepíšou, nové přibudou | nový prvek 2b, první měření v dokumentu 15, kap. 4 |
+| Nejjistější vrstva paměti | zapisovatel do ní pouští jen to, co ověří stroj (výpočet, Lean, simulace) | navrženo, neměřeno |
+| Paměť postupů | postup, který se stokrát osvědčil, se uloží a příště se jen použije (návrh oponenta) | rešerše, co už existuje, teprve bude |
+| Síť sama | pravidelné doučení z toho, co prošlo ověřením; ve „spánku“, ne za provozu | po prvcích 2b a 4 |
+| Adresa a výběr části sítě | učí se z toho, které záznamy a části sítě vedly ke správné odpovědi | nový prvek 1 |
+
+Jak se pozná, že to funguje: stejná sada zkušebních otázek, které systém nikdy nedostal k učení, se měří
+v čase. Podíl správných odpovědí musí růst a podíl špatných klesat jen z provozu.
+
+Pojistky, bez kterých se samozdokonalování nesmí pustit:
+
+1. Do paměti i do sítě se dostane jen to, co prošlo ověřením. Vrstvu 1 nemění nikdo.
+2. Každá změna se před přijetím změří na zkušební sadě. Když zhorší, vrátí se zpět.
+3. Hodnotitelé se pletou na stejných otázkách. Počítá se s tím, že se jejich chyba může potvrdit několikrát
+   (posudek oponenta z 1. 1. 2027).
+4. Změny sítě schvaluje člověk, dokud měření neukáže, že jsou bezpečné.
 
 ## 6. Co je změřeno
 
