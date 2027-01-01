@@ -352,28 +352,42 @@ dá druhá část pokusu.
 
 ### Část A: svět pravidel (umělý)
 
-- 20 000 věcí, každá má dvě vlastnosti s hodnotou 0 až 15. To jsou fakta (160 000 bitů).
+Skript [`world2.py`](../experiments/vetev/world2.py). Upřesněno 1. 1. 2027 při psaní skriptu, před prvním během
+(víc věcí, stranou se dávají dvojice místo věcí, aby každou věc síť viděla stejně často).
+
+- 60 000 věcí, každá má dvě vlastnosti s hodnotou 0 až 15. To jsou fakta (480 000 bitů).
 - 200 skrytých pravidel. Pravidlo je tabulka: ze dvou vlastností věci udělá odvozenou hodnotu 0 až 15. Pravidla
   nikde zapsaná nejsou, síť je musí poznat z příkladů (205 000 bitů).
 - Otázky: na fakt (věc, vlastnost); na odvození jedním krokem (věc, pravidlo); na odvození dvěma kroky (věc, dvě
-  pravidla po sobě).
+  pravidla po sobě). Při odvození síť nejdřív napíše obě vlastnosti věci a potom výsledek. Obě varianty píšou totéž.
 - Paměť drží jen fakta. Odvozená odpověď v paměti není nikdy.
-- Stranou zůstane 20 % věcí, které se v učení nikdy neobjeví v otázce na odvození, a 20 % dvojic pravidel, které se
-  v učení nikdy neobjeví po sobě. Na nich se měří odvozování.
-- Dvě varianty stejné sítě: bez paměti (fakta musí do vah) a s pamětí (fakta dostane). Čtyři velikosti sítě,
-  stejný počet otázek, tři losování světa.
-- Kontroly: tabulka oponenta (fakta umí, odvození na věcech stranou ne) a tabulka, která pravidla zná (strop).
+- Stranou zůstane 20 % dvojic (věc, pravidlo) a 20 % dvojic pravidel po sobě. V učení se nikdy neobjeví. Na nich
+  se měří odvozování.
+- Dvě varianty stejné sítě: bez paměti (fakta musí do vah) a s pamětí (fakta dostane). Šest velikostí sítě
+  (šířka 24, 32, 48, 64, 96, 128; tři vrstvy), stejný počet otázek, tři losování světa.
+- Nespolehlivá paměť: polovina věcí má místo ověřeného záznamu domněnku, která je ve 40 % otázek v jedné
+  vlastnosti špatně (dohromady 20 % zkažených záznamů), pokaždé jinak.
+- Kontroly: tabulka oponenta (pamatuje si jen otázky, které už viděla; na dvojicích stranou neví nic) a program,
+  který ví, jak je svět postavený, a tabulky pravidel si doplní z příkladů (strop). Ten druhý říká rovnou: tuhle
+  úlohu umí vyřešit ručně napsaný program. Pokus proto neříká „síť je lepší než program“, ale jak se síť učí, když
+  fakta má a když je nemá.
+
+Výpočet z převzatého čísla 3,6 bitu na váhu: síť s pamětí potřebuje místo jen na pravidla (205 000 bitů), síť bez
+paměti na pravidla i fakta (685 000 bitů), tedy 3,3× víc.
 
 Meze určené předem:
 
 | | Tvrzení | Mez |
 |---|---|---|
-| N1 | Síť s pamětí odvozuje líp než stejně velká síť bez paměti. | aspoň u jedné velikosti je na věcech stranou o 15 bodů výš, ve všech třech losováních |
-| N2 | Zisk odpovídá uvolněnému místu. | síť bez paměti potřebuje ke stejnému odvozování aspoň 1,5× víc vah (výpočet z bitů říká 1,8×) |
-| N3 | Skládání pravidel, které síť po sobě neviděla. | síť s pamětí aspoň 50 % správně na dvojicích stranou (hádání je 6 %) |
-| N4 | Nespolehlivá paměť zisk sníží, ale nesmaže. | při 20 % rušení zůstane aspoň polovina zisku z N1 |
+| N1 | Síť s pamětí odvozuje líp než stejně velká síť bez paměti. | aspoň u jedné velikosti je na dvojicích stranou o 15 bodů výš, ve všech třech losováních |
+| N2 | Zisk odpovídá uvolněnému místu. | velikost, při které síť poprvé odvodí správně 80 % dvojic stranou, je u sítě bez paměti aspoň 2× větší (výpočet říká 3,3×) |
+| N3 | Skládání pravidel, které síť po sobě neviděla. | síť s pamětí aspoň 50 % správně na dvojicích pravidel stranou (hádání je 6 %) |
+| N4 | Nespolehlivá paměť zisk sníží, ale nesmaže. | při 20 % zkažených záznamů zůstane aspoň polovina zisku z N1 |
 
 Když N1 nevyjde u žádné velikosti, je prvek 4 v této konfiguraci vyvrácený a zapíše se to tak.
+
+K pozorování bez meze: kolik faktů si síť s pamětí uloží i sama (otázka na fakt bez záznamu), a jak se to mění
+s nespolehlivou pamětí. To je odpověď na otázku oponenta, kolik síť ukládá dvojmo.
 
 ### Část B: skutečný jazyk, dva veřejné modely stejné velikosti
 
