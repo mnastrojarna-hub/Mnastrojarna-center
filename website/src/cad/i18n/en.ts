@@ -4040,7 +4040,6 @@ export const EN: Record<string, string> = {
  "čekám dva stavy a podmínku": "two states and a condition are expected",
  "čekám hydraulika válec nebo hydraulika servo": "expected hydraulics cylinder or hydraulics servo",
  "čekám jedno číslo s jednotkou, je tu „{0}“": "one number with a unit expected, got “{0}”",
- "čekám jedno ze slov: trup, křídlo, vop, sop, úsek, klapka, křidélko, výškovka, směrovka, gondola, podvozek, hmota, profil, materiál, ukázka": "one of these words is expected: fuselage, wing, htail, vtail, segment, flap, aileron, elevator, rudder, nacelle, gear, mass, airfoil, material, sample",
  "Čekám na dokončení výpočtu…": "Waiting for the computation to finish…",
  "čekám pneumatika válec": "expected pneumatics cylinder",
  "čekám tah motoru": "the engine thrust is expected",

@@ -5237,6 +5237,38 @@ drak hmotnost
   (mezera do pár centimetrů); nosná skříň uvnitř trupu, dveře a okna v modelu nejsou.
 - **Vývojový a výukový návrh, ne podklad k provozu nebo schválení letadla.**
 
+## Zatížení křídla z letu (\`zatížení …\`)
+
+**\`zatížení [rychlosti] [materiál] [volby]\`** (EN \`airload\`, DE \`lastannahme\`; v aplikaci Nástroje › Analýza › Výpočty › Zatížení křídla)
+vezme otevřenou sestavu draku a spočítá obálku násobků a poryvů, vyvážené vzdušné síly, posouvající sílu, ohyb a krut po rozpětí,
+přistání, napětí ve skříni křídla, průhyb a odhad únavy. Hmoty na křídle bere z modelu.
+
+Nosníky, žebra a pásnice se přidají do draku částí \`nosníky\` (EN \`spars\`, DE \`holme\`): poloha předního a zadního nosníku
+v % hloubky a rozměry v mm. Bez čísel se zvolí podle velikosti křídla.
+
+| zápis | význam |
+|---|---|
+| \`předpis 25\` nebo \`23\` | velká (14 CFR 25) nebo malá letadla (14 CFR 23 z roku 2011); bez zadání podle hmotnosti |
+| \`VC 160 m/s\`, \`VD 200 m/s\`, \`výška 0 m\` | návrhové rychlosti (ekvivalentní); bez nich odhad z plošného zatížení |
+| \`CLmax 1,4\`, \`násobek 3 -1\` | největší vztlak bez klapek; vlastní násobky místo předpisu |
+| \`materiál "EN AW-7075-T6"\` nebo \`Re=460 Rm=530 E=70\` | meze pro posouzení |
+| \`přistání 165 t\`, \`klesání 3 m/s\`, \`zdvih 560 mm\` | přistávací hmotnost, rychlost dosednutí, stlačení tlumiče |
+| \`lety 40000\`, \`vrub 3\`, \`povrch válcovaný\` | žádaný život a údaje pro odhad únavy |
+| \`tabulka\`, \`obrázek\` | CSV průběhů všech případů, obrázek obálky a průběhů |
+| \`díl\` nebo \`díl 30 %\` | vyrobí kus nosníku z nejvíc namáhaného místa (nebo v 30 % délky od trupu) a vypíše řádek \`pevnost …\` |
+
+\`\`\`
+drak ukázka; nosníky 15 60 stojina 14 pásnice 420 50 konec 110 12 žebra 900 9 podélníky 220 1900
+zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6" díl
+\`\`\`
+
+- První řádek výsledku je závěr, **předejte ho beze změny.** \`ORIENTAČNĚ\` a \`reliable=no\` znamená, že je výpočet mimo ověřený rozsah
+  nebo chybí údaj, který závěr jmenuje.
+- Strojově: \`n.max=\`, \`n.gust=\`, \`VA=\`, \`case=\` rozhodující případ, \`vm=\`, \`reserve=\` (pod 1 nevyhovuje), \`root.V= root.M= root.T=\`,
+  \`tip=\` průhyb, \`sum.err=\` součet sil proti násobku tíhy, \`life=\` lety.
+- Po \`díl\` je otevřený díl nosníku: spusťte vypsaný řádek \`pevnost …\` a porovnejte napětí a průhyb s předpovědí podle nosníku.
+- Únava je jen odhad podle spektra, které není ověřené proti originálu. Podélníky jsou jen ve výpočtu, v modelu nejsou.
+
 ## Součinitele letounu (\`součinitele …\`)
 
 **\`součinitele [podmínky] [; <drak>]\`** (EN \`aerocoef\`, DE \`beiwerte\`; v aplikaci Nástroje › Analýza › Výpočty › Součinitele letounu)

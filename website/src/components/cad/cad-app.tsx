@@ -298,6 +298,7 @@ const HydroPanel = lazyPanel("hydro-panel", () => import("./hydro-panel").then((
 const PneuPanel = lazyPanel("pneu-panel", () => import("./pneu-panel").then((m) => m.PneuPanel)); // vlna 28 (LT28-03, PN28-05): pneumatika v čase a návrh válce
 const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").then((m) => m.SystemPanel)); // vlna 28 (LT28-06): systémová simulace
 const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
+const WingLoadPanel = lazyPanel("wingload-panel", () => import("./wingload-panel").then((m) => m.WingLoadPanel)); // vlna 28 (LT28-13): zatížení křídla
 const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
 const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
 const CircuitPanel = lazyPanel("circuit-panel", () => import("./circuit-panel").then((m) => m.CircuitPanel)); // vlna 28 (LT28-04): elektrický obvod
@@ -548,6 +549,7 @@ export function CadApp() {
   const [pneuOpen, setPneuOpen] = useState(false);
   const [airframeOpen, setAirframeOpen] = useState(false);
   const [aeroOpen, setAeroOpen] = useState(false);
+  const [wingLoadOpen, setWingLoadOpen] = useState(false);
   const [aeroView, setAeroView] = useState<CompareView | null>(null);
   const [circuitOpen, setCircuitOpen] = useState(false);
   const [systemOpen, setSystemOpen] = useState(false);
@@ -5021,6 +5023,7 @@ export function CadApp() {
           { id: "flow", label: tr("Potrubí a hydraulika"), icon: "flow", tone: "tool", active: flowOpen, onClick: () => setFlowOpen((v) => !v), hint: tr("tlaková ztráta potrubí s vodou, olejem nebo vzduchem, čerpadlo, hydraulický válec") },
           { id: "hydro", label: tr("Hydraulika v čase"), icon: "hydro", tone: "tool", active: hydroOpen, onClick: () => setHydroOpen((v) => !v), hint: tr("hydraulický válec v čase, servo s řízením polohy, akumulátor, tlakový ráz, sled kroků více válců") },
           { id: "pneu", label: tr("Pneumatika"), icon: "pneu", tone: "tool", active: pneuOpen, onClick: () => setPneuOpen((v) => !v), hint: tr("pneumatický válec v čase, návrh válce a rozvodiče, plnění nádoby, sled kroků více válců") },
+          { id: "wingload", label: tr("Zatížení křídla"), icon: "wingload", tone: "tool", active: wingLoadOpen, onClick: () => setWingLoadOpen((v) => !v), hint: tr("obálka násobků a poryvů, síla, ohyb a krut po křídle, napětí, průhyb a únava; nosník jako díl pro pevnost") },
           { id: "aero", label: tr("Součinitele letounu"), icon: "aero", tone: "tool", active: aeroOpen, onClick: () => setAeroOpen((v) => !v), hint: tr("vztlak, odpor, momenty, stabilita a účinnost kormidel otevřeného draku; tlak a vztlak na letounu") },
           { id: "airframe", label: tr("Drak letadla"), icon: "airframe", tone: "create", active: airframeOpen, onClick: () => setAirframeOpen((v) => !v), hint: tr("trup, křídlo, ocasní plochy, kormidla a klapky, gondoly a podvozek z rozměrů; hmotnost, těžiště a setrvačnost") },
           { id: "circuit", label: tr("Elektrický obvod"), icon: "circuit", tone: "tool", active: circuitOpen, onClick: () => setCircuitOpen((v) => !v), hint: tr("napětí, proudy a výkony obvodu, průběhy v čase, úbytek napětí, jištění, motory") },
@@ -5989,6 +5992,9 @@ export function CadApp() {
             {flowOpen && <FlowPanel doc={doc} run={(t) => runAgentRef.current(t)} onClose={() => setFlowOpen(false)} />}
             {hydroOpen && <HydroPanel run={(t) => runAgentRef.current(t)} onClose={() => setHydroOpen(false)} />}
             {pneuOpen && <PneuPanel run={(t) => runAgentRef.current(t)} onClose={() => setPneuOpen(false)} />}
+            {wingLoadOpen && doc.kind !== "draft" && (
+              <WingLoadPanel text={isAsm && doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} run={(t) => runAgentRef.current(t)} onClose={() => setWingLoadOpen(false)} />
+            )}
             {aeroOpen && doc.kind !== "draft" && (
               <AeroPanel
                 key={`aero:${docKeyNow}`}

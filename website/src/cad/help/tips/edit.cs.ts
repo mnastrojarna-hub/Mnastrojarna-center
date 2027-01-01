@@ -138,6 +138,13 @@ export default {
     cmd: "proudění olej 46 40 vstup 1 průtok 20 l/min výstup 2",
     note: "Otvor musí ústit do rovné plochy. U rychlého proudu je ztráta orientační a program to napíše.",
   },
+  wingload: {
+    what: "Spočítá zatížení křídla z letu a přistání: násobky, poryvy, sílu, ohyb, krut, napětí a únavu.",
+    when: "Unese křídlo mezní obraty a poryvy, kde je nejvíc namáhané a o kolik se prohne?",
+    steps: ["Otevřete drak s nosníky z okna Drak letadla.", "Zadejte návrhové rychlosti a materiál.", "Klikněte na Spočítat zatížení a pak vytvořte díl nosníku pro pevnost."],
+    cmd: 'zatížení VC 160 m/s VD 200 m/s materiál "EN AW-7075-T6"',
+    note: "Poryv je ustálený násobek a únava odhad; je to výpočet, ne schválení.",
+  },
   aero: {
     what: "Spočítá vztlak, odpor, momenty a derivace celého letounu, účinnost kormidel a polohu neutrálního bodu.",
     when: "Je letoun stabilní, jak velký má vztlak a odpor a co udělá výchylka klapky nebo kormidla?",

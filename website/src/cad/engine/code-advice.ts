@@ -241,6 +241,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "flight.fail": A("uprav, co závěr jmenuje: těžiště dopředu nebo větší ocas u nestability, delší dráha, víc klapek nebo menší hmotnost; průběh ukáže graf", "check"),
   "flight.warn": A("dopiš zásah pilota nebo změň let podle závěru; za mezí součinitelů, v odtržení a v okolozvukové oblasti je výsledek jen orientační", "check"),
   "system.warn": A("doplň nebo uprav prvek, který závěr jmenuje (rozsah tabulky, filtr, tlumení); mimo ověřený rozsah je výsledek jen orientační", "check"),
+  "wingload.fail": A("v zadání draku zesil část, kterou závěr jmenuje (pásnice, stojina, stěna křídla, hustší žebra nebo podélníky), nebo zvol pevnější materiál a spočítej zatížení znovu", "check"),
+  "wingload.warn": A("doplň údaj, který závěr jmenuje (materiál, Re=, Rm=, nosníky), nebo sniž rychlost VD do ověřeného rozsahu a spočítej zatížení znovu", "check"),
   "aero.warn": A("zmenši úhel náběhu, rychlost nebo výchylku, kterou závěr jmenuje; u nestability posuň hmoty dopředu nebo zvětši ocasní plochu a spočítej součinitele znovu", "check"),
   "airframe.fail": A("díl, který závěr jmenuje, posuň nebo změň v zadání draku (poloha, hloubka, začátek klapky) a postav drak znovu", "check"),
   "airframe.warn": A("doplň údaj, který závěr jmenuje; polohu hmot nebo podvozku změň v zadání draku a postav ho znovu", "check"),

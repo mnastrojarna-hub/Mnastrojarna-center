@@ -14,6 +14,8 @@ export const G = 9.80665;
 export const RHO0 = 1.225;
 const FT = 0.3048;
 const LB = 0.45359237;
+/** kg/m² → lb/ft² */
+export const FT_LB = FT ** 2 / LB;
 export type Rule = "25" | "23";
 export type EnvIn = {
   rule: Rule; /** kg */ m: number; /** m² */ S: number; /** střední tětiva m */ c: number; /** sklon vztlaku letounu 1/rad */ a: number; /** m */ h: number;

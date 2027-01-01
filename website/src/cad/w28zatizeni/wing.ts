@@ -2,6 +2,7 @@
  * LT28-13 – celý výpočet: obálka násobků → vyvážené vzdušné síly → nosník křídla → napětí ve skříni, průhyb, zvlnění a únava.
  */
 import { tr } from "../i18n";
+import { breathe } from "../w28rychlost/breathe";
 import { n3 } from "../w28potrubi/text";
 import { fold } from "../w28potrubi/units";
 import { capAt, rootOf, sparsOf } from "../w28drak/box";
@@ -15,7 +16,7 @@ import { mechOf, type Mech, type MechGiven } from "../w28pevnost/material";
 import { airForces, axisOf, inertia, resultants, wingOf, type Axis, type Force, type Resultant, type WingMass } from "./beam";
 import { balanced, type Air } from "./air";
 import { bendAt, boxOf, plateCompression, plateShear, shearFlow, type P2, type Props, type Section, type Wall } from "./box";
-import { envelope, G, gearForce, HEAVY, touchdown, type Envelope, type Rule } from "./envelope";
+import { envelope, FT_LB, G, gearForce, HEAVY, touchdown, type Envelope, type Rule } from "./envelope";
 
 /** součinitel bezpečnosti k početnímu zatížení: 25.303, 23.303 */
 export const ULT = 1.5;
@@ -34,9 +35,9 @@ export type Weighed = Pick<Weight, "total" | "cog" | "bad"> & { parts: { id: str
 export type CaseId = string;
 export type Case = { id: CaseId; kind: "man" | "gust" | "land"; art: string; V: number; n: number; /** podíl hmot: 1 = plné palivo */ fuel: boolean; m: number; U?: number; stall?: boolean; gear?: { /** N na nohu */ F: number; sink: number; stroke: number; /** násobek od podvozku */ n: number } };
 export type Stress = { /** nejvyšší tah a tlak v podélném směru */ st: number; sc: number; tau: number; vm: number; /** kritické napětí zvlnění potahu a stojiny */ buckle: number; webBuckle: number; /** rezervy: kluz při početním, pevnost při 1,5násobku, zvlnění */ re: number; rm: number; rb: number };
-export type CaseOut = { c: Case; air: Air; /** součet vzdušných sil proti n·tíha [podíl] */ sum: number; r: Resultant[]; s: Stress[]; /** nejnižší rezerva a místo */ rf: number; at: number; why: keyof Pick<Stress, "re" | "rm" | "rb">; tip: number; twist: number; w: number[]; ok: boolean };
+export type CaseOut = { c: Case; air: Air; /** součet vzdušných sil proti n·tíha [podíl] */ sum: number; r: Resultant[]; s: Stress[]; /** nejnižší rezerva a místo */ rf: number; at: number; why: "re" | "rm"; /** násobek zatížení, při kterém se někde zvlní potah nebo stojina */ rb: number; tip: number; twist: number; w: number[]; ok: boolean };
 export type Life = { /** místo (index) a střední napětí při n = 1 a na zemi */ at: number; mean: number; ground: number; flights: number; /** podíl poškození od letu země–vzduch–země */ gag: number; safe: number } | null;
-export type WingLoads = { craft: Craft; wing: Surf; set: LoadSet; rule: Rule; env: Envelope; light: Envelope | null; axis: Axis[]; box: boolean; mech: Mech; masses: WingMass[]; cases: CaseOut[]; worst: CaseOut; /** index v cases s největším ohybem v kořeni */ top: CaseOut; life: Life; why: string[]; notes: string[] };
+export type WingLoads = { craft: Craft; wing: Surf; set: LoadSet; rule: Rule; env: Envelope; light: Envelope | null; axis: Axis[]; secs: Section[]; props: Props[]; box: boolean; mech: Mech; masses: WingMass[]; cases: CaseOut[]; worst: CaseOut; /** index v cases s největším ohybem v kořeni */ top: CaseOut; life: Life; why: string[]; notes: string[] };
 
 /** hmoty na pravém křídle z modelu: co má těžiště vně trupu */
 export function wingMasses(c: Craft, f: Surf, w: Weighed, fuel = true): WingMass[] {
@@ -120,7 +121,7 @@ function stressOf(f: Surf, mech: Mech, a: Axis, sec: Section, q: Props, r: Resul
 }
 
 /** průhyb nosníku a zkrut konce [mm, rad] od kořene: w'' = M·Izz/(E·(Ixx·Izz − Ixz²)), θ' = zkrut buňky */
-function bentShape(ax: Axis[], q: Props[], sec: Section[], r: Resultant[], m: Mech): { w: number[]; twist: number } {
+export function bentShape(ax: Axis[], q: Props[], sec: Section[], r: Resultant[], m: Mech): { w: number[]; twist: number } {
   const GG = m.E / (2 * (1 + m.nu));
   const k = r.map((x, i) => (x.M * 1000 * q[i].Izz) / (m.E * (q[i].Ixx * q[i].Izz - q[i].Ixz ** 2)));
   const t = r.map((x, i) => shearFlow(sec[i], q[i], x.V, (sec[i].walls[0].pts[0][0] + sec[i].walls[1].pts[0][0]) / 2, x.T * 1000).twist / GG);
@@ -163,7 +164,14 @@ export function lifeOf(m: Mech, mean: number, ground: number, notch: number, sur
   return { flights: d > 0 ? 1 / d : Infinity, gag: d > 0 ? gag / d : 0 };
 }
 
-export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
+/** průřezy skříně ve všech místech nosníku */
+export function sectionsOf(f: Surf, ax: readonly Axis[]): { secs: Section[]; props: Props[] } {
+  const L = ax[ax.length - 1].s - ax[0].s;
+  const secs = ax.map((q) => sectionAt(f, q, (q.s - ax[0].s) / L));
+  return { secs, props: secs.map(boxOf) };
+}
+
+export async function wingLoads(c: Craft, w: Weighed, set: LoadSet): Promise<WingLoads> {
   const f = wingOf(c);
   if (!f) throw new Error(tr("zatížení: drak nemá křídlo"));
   if (w.bad.length) throw new Error(tr("zatížení: drak má neplatné díly ({0}); oprav je v zadání draku", w.bad.join(", ")));
@@ -179,7 +187,7 @@ export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
   const wet = wingMasses(c, f, w, true);
   const dry = wingMasses(c, f, w, false);
   // rychlosti: bez zadání podle plošného zatížení (23.335) a VC = 0,8 VD (25.335, 23.335)
-  const VC = set.VC ?? (set.VD ? 0.8 * set.VD : Math.round(33 * Math.sqrt((w.total / 0.45359237 / (S / 0.09290304)) as number) * 0.514444));
+  const VC = set.VC ?? (set.VD ? 0.8 * set.VD : Math.round(33 * Math.sqrt((w.total / S) * FT_LB) * 0.514444));
   const VD = set.VD ?? VC / 0.8;
   if (!(VD > VC)) throw new Error(tr("zatížení: rychlost VD {0} m/s musí být větší než VC {1} m/s", Math.round(VD), Math.round(VC)));
   const air = isa(set.h);
@@ -207,8 +215,7 @@ export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
     }
   }
   const ax = axisOf(c, f);
-  const secs = ax.map((q, i) => sectionAt(f, q, (q.s - ax[0].s) / (ax[ax.length - 1].s - ax[0].s) || (i ? 1 : 0)));
-  const props = secs.map(boxOf);
+  const { secs, props } = sectionsOf(f, ax);
   const root = ax[0].p[1];
   const solve = (k: Case): CaseOut => {
     const lift = k.kind === "land" ? touchdown(rule, k.m, S, false).lift : k.n;
@@ -219,16 +226,23 @@ export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
     if (k.gear) for (const g of mains) if (g.at[1] / 1000 > root) forces.push({ at: [g.at[0] / 1000, g.at[1] / 1000, g.at[2] / 1000], f: [0, 0, k.gear.F] });
     const r = resultants(ax, forces);
     const s = r.map((x, i) => stressOf(f, mech, ax[i], secs[i], props[i], x));
-    let [rf, at, reason] = [Infinity, 0, "re" as CaseOut["why"]];
+    let [rf, rb, at, reason] = [Infinity, Infinity, 0, "re" as CaseOut["why"]];
     // poslední kousek u konce křídla nese skoro nic a průřez je tam nejtenčí
     s.forEach((x, i) => {
-      for (const key of ["re", "rm", "rb"] as const) if (i < s.length - 1 && x[key] < rf) [rf, at, reason] = [x[key], i, key];
+      if (i === s.length - 1) return;
+      rb = Math.min(rb, x.rb);
+      for (const key of ["re", "rm"] as const) if (x[key] < rf) [rf, at, reason] = [x[key], i, key];
+      if (rf === Infinity && x.vm > s[at].vm) at = i;
     });
     const bent = bentShape(ax, props, secs, r, mech);
-    return { c: k, air: q, sum: q.lift / (lift * k.m * G) - 1, r, s, rf, at, why: reason, tip: bent.w[bent.w.length - 1], twist: bent.twist, w: bent.w, ok: q.ok && !k.stall };
+    return { c: k, air: q, sum: q.lift / (lift * k.m * G) - 1, r, s, rf, rb, at, why: reason, tip: bent.w[bent.w.length - 1], twist: bent.twist, w: bent.w, ok: q.ok && !k.stall };
   };
-  const cases = list.map(solve);
-  const worst = cases.reduce((b, q) => (q.rf < b.rf ? q : b));
+  const cases: CaseOut[] = [];
+  for (const k of list) {
+    await breathe();
+    cases.push(solve(k));
+  }
+  const worst = cases.reduce((b, q) => (q.rf < b.rf || (b.rf === Infinity && q.s[q.at].vm > b.s[b.at].vm) ? q : b));
   const top = cases.reduce((b, q) => (Math.abs(q.r[0].M) > Math.abs(b.r[0].M) ? q : b));
 
   // únava dolního potahu: let při n = 1 a stání na podvozku
@@ -241,6 +255,13 @@ export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
   });
 
   const n2 = (v: number) => n3(v);
+  if (!set.VC && !set.VD) notes.push(tr("Rychlost VC {0} m/s je odhad z plošného zatížení (33·√(W/S) uzlů, 23.335), VD = VC/0,8; pro posouzení zadejte vlastní.", n2(VC)));
+  if (fuelKg && !set.landing) notes.push(tr("Přistávací hmotnost {0} t = vzletová bez 70 % paliva; jinou zadejte slovem přistání.", n2(mLand / 1000)));
+  if (mains.length && !set.stroke) notes.push(tr("Stlačení tlumiče s pneumatikou {0} mm je odhad z průměru kola.", n2(Math.max(100, 0.42 * mains[0].d))));
+  if (!mains.length) notes.push(tr("Drak nemá hlavní podvozek na křídle ani na trupu mimo osu; přistání se nepočítalo."));
+  if (!mech.re || !mech.rm) why.push(tr("pro materiál „{0}“ program nezná mez kluzu a pevnosti; bez nich vypíše jen napětí, zadej materiál nebo Re= a Rm=", mech.name));
+  const rb = Math.min(...cases.map((q) => q.rb));
+  if (rb < 1) why.push(tr("potah nebo stojina se začne vlnit už při {0} % zatížení; pevnost po zvlnění výpočet nemá, pomohou hustší žebra, podélníky nebo silnější plech", n2(100 * rb)));
   if (!worst.air.trimmed) why.push(tr("letoun nemá výškovku, síly nejsou vyvážené v klopení"));
   for (const q of new Set([worst, top])) {
     if (q.air.clTop > 1.2) why.push(tr("v případu {0} je místní vztlak {1} nad 1,2: proud se může odtrhávat a rozložení vztlaku se změní", q.c.id, n2(q.air.clTop)));
@@ -250,5 +271,5 @@ export function wingLoads(c: Craft, w: Weighed, set: LoadSet): WingLoads {
   const korn = slope.limits.korn[0] - slope.limits.korn[1] * 0.4;
   if (mD > korn) why.push(tr("rychlost VD je Mach {0}, nad odhadem kritického {1}: rázové vlny a změnu rozložení vztlaku výpočet nemá", n2(mD), n2(korn)));
   if (!f.box) why.push(tr("křídlo nemá zadané nosníky; za skříň se bere potah mezi 15 a 60 % hloubky se stojinami z potahu"));
-  return { craft: c, wing: f, set, rule, env, light, axis: ax, box: !!f.box, mech, masses: wet, cases, worst, top, life, why, notes };
+  return { craft: c, wing: f, set, rule, env, light, axis: ax, secs, props, box: !!f.box, mech, masses: wet, cases, worst, top, life, why, notes };
 }
