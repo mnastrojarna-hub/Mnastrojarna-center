@@ -145,10 +145,24 @@ function withNote(doc: CadDoc, f: Family): CadDoc {
   return f.simple ? { ...doc, props: { ...(doc.props ?? {}), note: libraryNote(f.simple) } } : doc;
 }
 
+const numbers = (s: string) => (s.replace(/(\d),(?=\d)/g, "$1.").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+/**
+ * LT28-19: číslo z dotazu, které vybraný kus nikde nemá („KM 28“ → matice M8, „kuželíkové ložisko 140“ → 30206).
+ * Srovnává se s označením, hodnotami, normami a řádkem tabulky velikostí; null = všechna čísla sedí.
+ */
+export function strayNumber(query: string, r: SearchResult): number | null {
+  const size = r.family.sizes;
+  const row = size?.rows.find((x) => String(x[size.key]) === String(r.values[size.key]));
+  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards, ...Object.values(r.values).map(String), row ? JSON.stringify(row) : ""].join(" ")));
+  // pevnostní třída a druh oceli rozměr nejsou (M8x30 8.8, A2-70)
+  const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
+  return numbers(sizes).find((n) => !known.has(n)) ?? null;
+}
+
 /** Nejlepší shoda → hotový díl (nebo null). */
 export function makeFromText(query: string): { doc: CadDoc; result: SearchResult } | null {
   const r = search(query, 1)[0];
-  if (!r || r.score < 0.3 || r.missing) return null; // jiný rozměr místo hledaného se potichu nevloží
+  if (!r || r.score < 0.3 || r.missing || strayNumber(query, r) !== null) return null; // jiný rozměr místo hledaného se potichu nevloží
   return { doc: makeStandard(r.family, r.values), result: r };
 }
 
