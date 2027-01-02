@@ -1667,6 +1667,30 @@ Druhá velikost provozu (3 000 otázek), stejný student (doplněno 1. 1. 2027, 
 - Paměť přidaná k provozu naučenému do vah pomáhá o 0,7 a 1,5 bodu. Obě cesty se tedy nevylučují.
 - Rozhodne největší velikost (10 000 otázek), běží na obou strojích.
 
+Největší velikost provozu (10 000 otázek), stejný student, zatím jen čtenář (doplněno 2. 1. 2027, 00:25 UTC;
+průběžné, intervaly a meze až z úplné tabulky; student „do vah“ se učí, konec kolem 01:30 UTC):
+
+| | otázky | kvíz |
+|---|---|---|
+| neupravený, bez paměti | 10,3 % | 21,0 % |
+| neupravený, s pamětí 10 000 záznamů | 13,9 % | 26,2 % |
+| doučený číst paměť, s pamětí | 15,4 % | 31,1 % |
+| doučený číst paměť, bez paměti | 13,2 % | 27,3 % |
+| doučený číst paměť, s náhodnými záznamy | 13,2 % | 27,1 % |
+| doučený číst paměť, se správným záznamem podstrčeným | 17,9 % | 32,1 % |
+
+- Křivka učení čtenáře po průchodech (otázky pro bránu): 15,3 → 17,1 % u otázek, 33,6 → 33,2 % u kvízu.
+- **T1 (naučený čtenář proti nenaučenému se stejnou pamětí, mez +5 bodů na obou proudech):** +1,5 bodu u otázek,
+  +4,9 bodu u kvízu. Průběžně pod mezí.
+- **T3 (s provozem se zlepšuje; mez +4 body mezi 1 000 a 10 000):** 12,2 → 12,6 → 15,4 % u otázek (+3,2),
+  26,4 → 27,4 → 31,1 % u kvízu (+4,7). Pozor: tady se s provozem měnil i čtenář; mez se podle dodatku čte
+  u zmrazeného čtenáře, to dá úplná tabulka.
+- **T5 (čtenář opravdu čte):** s náhodnými záznamy spadne na úroveň „bez paměti“ (13,2 a 27,1 %), tedy o 2,2
+  a 4,0 bodu pod nejbližší záznamy; mez chce 3 body na obou proudech. U otázek těsně pod.
+- Co z toho plyne už teď: paměť přidá naučenému čtenáři 2,2 a 3,8 bodu a zavře tím 47 % a 79 % mezery ke stropu
+  (správný záznam: 17,9 a 32,1 %). Větší díl zisku proti neupravenému studentovi ale pořád dává samo doučení
+  (10,3 → 13,2 % a 21,0 → 27,3 % bez paměti): doučení na provozu ukládá znalosti i do přídavných vah.
+
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** co přesně je u jednopoložkové šachovnice zavřené a co ne, a dodatky
@@ -1873,6 +1897,8 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
     ustálení (série G12 a G17 to tak už mají).
   - Šachovnice `c2` šířky 192: 0,386 MB, odvodí 74,6 % (dva kroky 15,0 %). Přesná síť podobné velikosti
     (šířka 64, 0,369 MB) má 94,1 %.
+  - Šachovnice `c1` (1 bit na váhu) šířky 192: 0,209 MB, odvodí 59,4 % (křivka 42,4 → 53,1 → 59,4 %, ještě roste).
+    Přesná síť podobné velikosti (šířka 48, 0,221 MB) má 71 až 85 %.
   - **Co se stane se strojem:** jakmile doběhnou `c2` a `c1` šířky 192, `t3` šířky 128 a čtyři běhy `c2own`
     a `c2s`, výsledky se stáhnou a stroj se smaže; na `t3` šířky 192 se nečeká. Malý svět téže série (mez K7:
     bere šachovnice víc síti bez paměti?) se nepouští: stejnou otázku měří série G12 s běžnými hrubými vahami,
@@ -1934,6 +1960,26 @@ odpovědí na dvojicích, které síť v učení neviděla. Megabajty se berou z
 | P5 | Učení s tabulkou od začátku dá víc než převod po učení. | při 2 bitech je `s4` aspoň o 10 bodů nad `late2`, při šířce 64 nebo 96 |
 
 Průběžně se čte losování 0; závěr platí, když mez vyjde aspoň ve dvou losováních ze tří, a až po oponentovi.
+
+**Dodatek k mezím (zapsáno 2. 1. 2027 v 00:25 UTC; z podob se součtem políček v tu chvíli nebyl přečtený žádný
+výsledek, hotové byly jen dva běhy pozdního převodu).** Původní meze P1 až P5 se nemění. Důvody dodatku: série
+G3a ukázala, že síť se šachovnicí se po 32 milionech otázek ještě učí (kapitola 11), a oponent chtěl pro P5
+silnějšího soupeře.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| P5b | Učení s tabulkou od začátku dá víc i než převod s doučením (dodatek oponenta). | při 2 bitech je `s4` aspoň o 10 bodů nad nejlepším z běhů „`late2` a potom 1 % nebo 5 % učení s tabulkou“ (plná i třetinová rychlost učení), při stejné šířce |
+| P6 | Tabulka zapnutá až po části učení je lepší než od prvního kroku. | `s8h` (první polovina učení přesná síť, pak součet 8 políček) je při stejné šířce a stejném počtu otázek aspoň o 5 bodů nad `s8`; totéž se čte u `s4h` proti `s4` |
+| P7 | Platnost podle ustálení (předpis učení U29). | verdikt P1 až P6 se u podoby vynese, jen když se její hlavní číslo mezi dvěma posledními bloky učení změnilo o méně než 2 body; jinak se zapíše „nedoučeno“ |
+
+Jak se učí do ustálení: běh podle plánu (32 milionů otázek) je první blok; další bloky stejné délky začínají
+z hotové sítě bloku před ním a mají vlastní plán rychlosti učení; nejvýš tři bloky. Nejdřív se takto doučí
+všechny podoby první šířky (96), druhá šířka (64) přijde na řadu, až bude volné místo: jedna ustálená odpověď je
+cennější než dvě neustálené.
+
+Co je v dodatku známé a co naše: převod hotové přesné sítě na hrubé váhy s doučením (běhy `late…` s doučením
+a s dalšími bloky) je **známý postup** a slouží jako soupeř. Naše jsou podoby se součtem políček (`s…`, `m…`)
+a jejich zapnutí až po části učení (`s8h`, `s4h`).
 K pozorování bez meze: `late4` proti `s8` (obojí 4 bity), křivky učení, měřidlo zaplnění (kolik políček a kolik
 kombinací je v užívání), skládání dvou pravidel.
 
@@ -2176,6 +2222,10 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
     22,6 %, 20 000 věcí 10,4 %. V tomto losování tedy i čtyřikrát větší síť s počtem věcí padá (64 → 69 → 23 →
     10 %), kdežto v losování 0 měla při 10 000 věcech 99,8 %. Stejné nastavení, jiné losování, opačný obraz:
     to je přesně to, co oponent namítal. Mez C3 se z toho vynést nedá; rozhodne G1d.
+  - **Doplněno 00:25 UTC, losování 0, 20 000 věcí, šířka 128 bez paměti:** fakta 99,9 %, odvodí 18,3 %. Při
+    20 000 věcech tedy odvozování padá v obou losováních (18,3 a 10,4 %), i když síť fakta zná a je čtyřikrát
+    větší. Při 10 000 věcech se losování rozcházejí (99,8 a 22,6 %). Ve směru „čím víc faktů ve vahách, tím hůř
+    síť odvozuje“ to tedy ukazuje i u větší sítě, jen se hranice posunula výš; ustálené to není (G1d).
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
@@ -2495,7 +2545,9 @@ předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s 
 **Druhá část, průběžně (00:10 UTC):** nejmenší patro (0,5 mld. vah) je hotové. Neupravené: 38,2 % správně,
 jistota třídí správné od špatných na 0,64. Doučené: 40,0 a 41,1 % správně, naučené znamení 0,67 (na neupravených
 odpovědích 0,67 a 0,69). Obraz je stejný jako u patra se 14 mld. vah: doučení odpovědi nezhorší a znamení přidá
-jen kolem 0,03. Běží patro 1,8 mld. vah.
+jen kolem 0,03. Patro 1,8 mld. vah (00:20 UTC, první polovina): neupravené 45,1 % správně, jistota třídí na 0,68;
+doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědích 0,73). Zbývají patra 4 a 7 mld. vah
+(konec kolem 02:00 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 
