@@ -4916,6 +4916,61 @@ kombinace značek, v bodech; menší je lepší). Pomůcka bez sítě: součin z
 Zatím obě sítě míří pod meze (J1 ≤ 5, J2 ≤ 7, J3 ≤ 8, J4 pod 4,75 bodu mimo učení) a jdou pod součin značek,
 tedy na úroveň šumu měření. Verdikt se píše až z konce učení a z podrobného souboru.
 
+### Pátá vlna: dva svědci pro jeden záznam (meze K0 až K5, zapsané 2. 1. 2027 v 06:35 UTC, před prvním během)
+
+**Proč.** Majitel (1. 1. 2027): procenta se nesmí jen sčítat ani jen násobit; řetěz nejistých kroků jistotu
+snižuje, ale když tutéž věc říkají dva zdroje, jistota má stoupnout, a když si odporují, má klesnout.
+Čtvrtá vlna zkouší první půlku (řetěz). Tahle zkouší druhou: **dva nezávislé záznamy o téže věci.**
+
+**Co už existuje (jedno hledání 06:35, jen souhrny; čísla nepřevzata).**
+- Modelům s dohledaným textem odpor mezi zdroji jistotu skoro nesníží; musí se to učit
+  ([Chen a kol., 2022](https://aclanthology.org/2022.emnlp-main.146)). Přebíráme jako fakt.
+- Hlášená jistota učená podle toho, jestli odpověď opravdu vyšla, u modelu s rušeným dohledáváním snižuje chybu
+  kalibrace ([2601.11004](https://arxiv.org/abs/2601.11004)). **Oprava k čtvrté vlně:** tam jsem napsal, že se
+  nenašla síť, která se jistotu učí jen ze zpětné vazby „vyšlo / nevyšlo“. To neplatí, tohle je známé a přebírá
+  se (jde do plánu stavby k vrstvám jistoty). Nové ve čtvrté vlně zůstává jen: počty s **danými procenty** přes
+  řetěz, kombinace procent, které síť v učení neviděla, a síť na 1 bit.
+- Spolehlivost zdrojů odhadnutá křížovou kontrolou a vážené hlasování ([2410.22954](https://arxiv.org/abs/2410.22954)). Přebíráme.
+- **Nenašlo se:** síť, která z daných procent dvou souhlasných nebo odporujících si záznamů sama spočítá jistotu
+  odpovědi (učená jen ze zpětné vazby), zobecní na neviděné kombinace procent a má váhy na 1 bit.
+
+**Jak je to postavené** (`laws.py`, přepínač `sure=2`; svět čtvrté vlny a k němu):
+- Fakt o věci ukazuje paměť **dvakrát**, od dvou svědků. Každý záznam má svou značku (100, 95, 85, 70, 50, 30 %)
+  a je podle ní nezávisle špatně (jedna vlastnost změněná na náhodnou jinou).
+- Síť má jít podle svědka s vyšší značkou (při shodě značek podle prvního); tak je postavený učicí vzor.
+  Po odpovědi píše „vyšlo / nevyšlo“; v učení je to, co opravdu vyšlo ve světě. Jistota = pravděpodobnost „vyšlo“.
+- 43 z 216 kombinací (značka prvního svědka, značka druhého, značka zákona) se v učení u otázek se zákonem
+  nikdy neobjeví.
+- Zkušební sady (jeden krok, 800 otázek na kombinaci): 43 kombinací z učení, 43 mimo učení; vedle dva kroky
+  na kombinacích mimo učení. Měří se po **buňkách**: kombinace značek × „svědci souhlasí / nesouhlasí“
+  (buňky pod 40 otázek se vynechají).
+- Jednoduché počty k porovnání (bez sítě): **značka svědka, podle kterého se jde** × značka zákona (druhého
+  svědka si nevšímá); **součet značek** obou svědků (nejvýš 100 %) × značka zákona; vedle přesný počet, který
+  zná pravidla světa (jen jako měřítko).
+- Sítě: šířka 64, 3 vrstvy, 2 000 receptů, 4 miliony otázek; přesná (`v64x`) a na 1 bit (`v64b`). Když křivka
+  na konci ještě klesá k mezi, jednou se prodlouží na 16 milionů (stejné pravidlo jako u čtvrté vlny).
+
+**Meze:**
+- **K0 platnost:** přesná síť, všechny značky 100 %: dva kroky aspoň 99 %, nový zákon v jednom kroku aspoň 90 %.
+- **K1:** odpověď jde podle určeného svědka a ukázaných receptů aspoň v 99 % (přesná síť) a 98 % (1 bit).
+- **K2 (kombinace z učení):** rozdíl hlášené jistoty od skutečného podílu správných odpovědí, průměr přes buňky:
+  nejvýš 6 bodů (přesná síť), nejvýš 8 bodů (1 bit).
+- **K3 (kombinace mimo učení):** nejvýš 9 bodů (obě sítě).
+- **K4 (mimo učení, obě sítě):** síť je aspoň 2× blíž skutečnosti než „značka svědka, podle kterého se jde“
+  a aspoň 2× blíž než „součet značek“.
+- **K5 směr (mimo učení, obě sítě):** kde svědci souhlasí a oba mají značku nejvýš 70 %, hlásí síť v průměru
+  aspoň o 10 bodů víc než „značka svědka × značka zákona“; kde nesouhlasí, hlásí míň než tento počet.
+- Vedle, bez meze: dva kroky (souhlas svědků a potom řetěz), vynechání odpovědí s jistotou pod 50 %, odstup od
+  přesného počtu, jestli síť pozná špatný záznam uvnitř jedné buňky.
+
+**Co znamená výsledek.** Vyjde K2 až K5: síť umí s procenty zacházet oběma směry (řetěz dolů, souhlas nahoru,
+odpor dolů) i u kombinací, které neviděla, a to i s vahami na 1 bit; pokyny U26 a U27 dostanou druhou půlku.
+Nevyjde K5: síť jen opisuje značku a druhého svědka nečte; zapíše se slepá cesta s touto konfigurací.
+
+**Slabá místa (vlastní).** (1) Pravidlo „jdi podle vyšší značky“ je dané vzorem, síť ho neobjevuje. (2) Chyby
+svědků jsou nezávislé a náhodné; skuteční svědci opisují jeden od druhého. (3) Umělý svět, jedno losování.
+(4) Buňky s málo otázkami jsou hlučné (asi ±3 body), proto meze o bod volnější než u čtvrté vlny.
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
