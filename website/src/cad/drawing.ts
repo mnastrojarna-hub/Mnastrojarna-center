@@ -15,6 +15,7 @@ import { TITLE_FONTS } from "./w28razitko/fonts";
 import { drawTitleBlock, fmtMass, imageRects, nearestAci, titleBlockSize, textWidth as blockTextWidth, type SheetImage, type TitleBlockInfo, type TitleLogo, type TitleTemplate } from "./title-block";
 import type { CadDoc, PlaneName, Vec2, Vec3 } from "./types";
 import { auxView, booleanEach, brkInView, breakDir, breakLines, brokenOut, clipBreaks, compress1, compressQ, cutSection, decompress1, decompressQ, normBrks, pickParent, type AuxViewOpt, type Brk, type BrokenOutOpt, type CutSectionOpt, type ExtraViewData, type FaceLoops, type ProjectFn, type ViewBreakOpt } from "./drawing-views";
+import { crossesViewLines } from "./w28sedadlo/dev-geometry";
 import { fitOfSuffix, fitRows, fitSuffix, type FitShow } from "./drawing-fits";
 import { fmtDimTol, type DimTol } from "./dim-tol";
 import { clipPolyRect, cropEdges, isoCam, type IsoOpt, type Rect4, type TangentMode, type ViewOpt } from "./w27vykres/view-geom";
@@ -7041,7 +7042,7 @@ export function annotationGeometry(d: Pick<DrawingResult, "views" | "scaleValue"
 }
 
 /** Úchylky uložení bez překryvu s jinými texty listu: pro každé první poloha, kde se nepřekrývá (jinak výchozí). */
-export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
+export function placeDevs(sheetTexts: DText[], ag: AnnGeometry, sheetPolys: readonly Poly[] = []): DText[] {
   if (!ag.devs.length) return ag.texts;
   const idx = new Set(ag.devs.flatMap((x) => Array.from({ length: x.n }, (_, k) => x.at + k)));
   const shrink = (b: [number, number, number, number]): Rect => {
@@ -7069,7 +7070,10 @@ export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
     const moves = (alt: DText[]) => alt.length === 3;
     const clearText = (alt: DText[]) => alt.every((t) => !boxes.some((b) => b !== lab && overlaps(shrink(textBox(t)), b)));
     const clearOwn = (alt: DText[]) => !own.length || !allElementOverlaps({ polys: own, texts: alt }).some((h) => h.kind === "text-ext");
-    const pick = dv.alts.find((alt) => clearText(alt) && clearOwn(alt)) ?? dv.alts.find(clearText) ?? dv.alts[0];
+    // LT28-29: přednost má poloha mimo čáry pohledů listu
+    const clearView = (alt: DText[]) => !crossesViewLines(sheetPolys, alt.map((t) => shrink(textBox(t))).map((r) => [r.x, r.y, r.x + r.w, r.y + r.h]));
+    const clear = dv.alts.filter((alt) => clearText(alt) && clearOwn(alt));
+    const pick = clear.find(clearView) ?? clear[0] ?? dv.alts.find(clearText) ?? dv.alts[0];
     if (moves(pick)) {
       chosen.set(dv.at - 1, [{ ...ag.texts[dv.at - 1], x: pick[0].x, y: pick[0].y }]);
       chosen.set(dv.at, pick.slice(1).map((t) => ({ ...t, u: ag.texts[dv.at].u })));
@@ -7084,7 +7088,7 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
   if (!annotations.length && !d.revZoneAt?.length) return d;
   const ag0 = annotationGeometry(d, annotations);
   // úchylky uložení na místo, kde nepřekryjí jiný text listu
-  const ag = { ...ag0, texts: placeDevs(d.texts, ag0) };
+  const ag = { ...ag0, texts: placeDevs(d.texts, ag0, d.polys) };
   const g = symbolsAsGeometry(ag); // ↧ ⌴ ⌵ jako čáry (písmo Roboto ani DXF/DWG je nemají)
   const base = freeTags(d, g);
   const polys = [...hatchGaps(base.polys, ag.texts), ...g.polys];

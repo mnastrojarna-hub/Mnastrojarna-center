@@ -1,0 +1,27 @@
+otevřít "Bočnice sedadla.mcad"
+měřit plocha vše
+pevnost podpora F27;F31 síla F28 0 -6798 0 obrázek
+otevřít "Noha přední.mcad"
+pevnost podpora F20;F21 síla F3 0 -10878 -4104 obrázek
+otevřít "Vzpěra nohy.mcad"
+pevnost podpora F7;F21 síla F26 0 -17348 0 obrázek
+otevřít "Kování do kolejnice.mcad"
+pevnost podpora F2;F31;F32;F33;F12 síla F22;F30 0 -14287 9842 síla F21;F29 0 -1439 4104 obrázek
+otevřít "Třmen pásu.mcad"
+měřit plocha vše
+pevnost podpora F13 síla F9 0 0 3399 obrázek
+nový díl "Nosník – převislý konec"
+materiál EN AW-7075-T6
+trubka 50 44 405 v 0 0 0 osa X
+pevnost podpora -X síla +X 0 -2053 1368 obrázek
+nový díl "Kolejnice – úsek pod zadním kováním"
+materiál EN AW-7075-T6
+kvádr 40 150 16 v -20 -75 -16
+kvádr 6 150 20 v -3 -75 -36 přidat
+kvádr 50 150 4 v -25 -75 -40 přidat
+kvádr 23 150 8 v -11.5 -75 -12 odebrat
+kvádr 12 150 4 v -6 -75 -4 odebrat
+válec 21 12 v 0 -62.5 -12 osa Z odebrat
+pole 6 rozteč 25 směr Y
+měřit plocha vše
+výpočty

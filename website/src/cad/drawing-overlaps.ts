@@ -15,6 +15,7 @@
  * Výsledek: počty po druzích, místa (obdélníky na listu pro značky v GUI) a rada. „Překryvy 0“ smí hlásit jen tato kontrola
  * nad skutečným listem (greens: bez kontroly se píše „nezkontrolováno“).
  */
+import { ownDeviation } from "./w28sedadlo/dev-geometry";
 import type { DrawingResult, DText } from "./drawing";
 import { textBox } from "./drawing";
 import { countCrossings, segmentHitsCircle, segmentsCross } from "./drawing-balloons";
@@ -245,7 +246,7 @@ export function sheetOverlaps(res0: Pick<DrawingResult, "polys" | "texts" | "bal
     for (const j of pairs(i)) {
       const b = shrink(texts[j].box, 0.25);
       // úchylky „+0,015 / 0“ těsně za vlastním popiskem (šířka popisku je tu odhad, ne skutečné písmo)
-      if (texts[i].t.u && texts[i].t.u === texts[j].t.u && [texts[i].t, texts[j].t].some((q) => q.size === 2.2)) continue;
+      if (ownDeviation(texts[i].t, texts[j].t)) continue;
       if (hit(a, b)) push("text-text", union(texts[i].box, texts[j].box), `„${texts[i].t.s}“ × „${texts[j].t.s}“`);
     }
     const g = shrink(texts[i].box, 0.35);

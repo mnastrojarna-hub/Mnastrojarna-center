@@ -14,11 +14,11 @@ normálie ISO 7380 M5x40
 uložit
 normálie ISO 7380 M6x20
 uložit
-normálie ISO 4014 M8x30
+normálie ISO 4014 M8x30 10.9
 uložit
-normálie ISO 4014 M8x40
+normálie ISO 4014 M8x40 10.9
 uložit
-normálie ISO 4014 M8x55
+normálie ISO 4014 M8x55 10.9
 uložit
 normálie DIN 985 M5
 uložit

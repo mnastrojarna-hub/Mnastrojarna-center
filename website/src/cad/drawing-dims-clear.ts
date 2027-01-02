@@ -7,6 +7,7 @@
  * Kontrola je táž jako kontrola listu (`OverlapProbe` = kritéria `sheetOverlaps`); přesun se přijme jen tehdy, když ubude
  * překryvů a strážce (kontrola kót, středy oblouků) se nezhorší. Kóta bez překryvu zůstane, kde je.
  */
+import { ownDeviation } from "./w28sedadlo/dev-geometry";
 import { tipOnRing } from "./w28motor/ring-tip";
 import { annotationGeometry, placeDevs, type DrawingResult, type DText, type PlacedView } from "./drawing";
 import { OverlapProbe, segInBox } from "./drawing-overlaps";
@@ -281,7 +282,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     // Q26-02: texty jako na listu – značky ↧ ⌴ ⌵ se kreslí čarami a text popisu se tím rozdělí a posune (`symbolsAsGeometry`
     // jako `withAnnotations`); sonda dřív měřila nerozdělený text a kontrola listu pak hlásila překryv, který sonda neviděla
     const agO0 = annotationGeometry(base, others);
-    const agO = symbolsAsGeometry({ ...agO0, texts: placeDevs(base.texts, agO0) });
+    const agO = symbolsAsGeometry({ ...agO0, texts: placeDevs(base.texts, agO0, base.polys) });
     const ctxTexts: DText[] = [...base.texts, ...agO.texts];
     // čáry ostatních poznámek v sondě jako v kontrole listu: kóty (text kóty přes cizí kótu je překryv – R4O1-12) i tenké
     // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
@@ -290,7 +291,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     const rows = others.flatMap((o) => rowOf(base, o) ?? []);
     const score = (c: Movable): [number, number, number] => {
       const g0 = annotationGeometry(base, [c]);
-      const g = symbolsAsGeometry({ ...g0, texts: placeDevs(ctxTexts, g0) });
+      const g = symbolsAsGeometry({ ...g0, texts: placeDevs(ctxTexts, g0, base.polys) });
       const t = g.texts;
       const segs = dimSegs(g.polys);
       let cross = probe.lineHits(segs);
@@ -311,8 +312,9 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
       const own = allElementOverlaps({ polys: g.polys, texts: t }).filter((h) => h.kind === "text-ext").length;
       // … a texty téže poznámky přes sebe (popis díry přes značku své skupiny děr „A“ u kružnice)
       let self = 0;
-      const tb = t.filter((x) => x.s.trim()).map((x) => textBox(x));
-      for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
+      const ts = t.filter((x) => x.s.trim());
+      const tb = ts.map((x) => textBox(x));
+      for (let p = 0; p < tb.length; p++) for (let q = p + 1; q < tb.length; q++) if (!ownDeviation(ts[p], ts[q]) && tb[p][0] + 0.25 < tb[q][2] - 0.25 && tb[q][0] + 0.25 < tb[p][2] - 0.25 && tb[p][1] + 0.25 < tb[q][3] - 0.25 && tb[q][1] + 0.25 < tb[p][3] - 0.25) self++;
       const row = rowOf(base, c);
       const tight = row ? rows.filter((o) => o.k === row.k && Math.abs(o.at - row.at) > 0.8 && Math.abs(o.at - row.at) < TIGHT && Math.min(o.hi, row.hi) - Math.max(o.lo, row.lo) > 1).length : 0;
       // MO28-28: kóta mimo list je horší než překryv na něm – papír ani soubor ji nenese (plný list ji dřív nechal 20 cm za rámem)

@@ -1,7 +1,6 @@
 nový díl "Polstr loketní opěrky"
 číslo "LS-071"
-materiál PUR integrální
-hustota 0,45
+materiál PUR integrální hustota 0,45
 kvádr 50 310 20 v -25 -190 634
 díra závit M4 hloubka 9 v 0 -120 634 osa Z obráceně
 díra závit M4 hloubka 9 v 0 60 634 osa Z obráceně

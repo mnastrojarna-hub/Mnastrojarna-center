@@ -1,3 +1,4 @@
+sestava vazba ukotvit "Bočnice 3"
 sestava vazba závěs "Opěradlo 2" Ø12@"Patka opěradla pravá" "Bočnice 3" Ø12 název "OPĚRADLO"
 sestava vazba závěs "Válec 2" Ø8.4@"Válec aretace" "Bočnice 3" Ø8.4 název "VÁLEC NA BOČNICI"
 sestava vazba závěs "Pístnice 2" Ø8.4 "Opěradlo 2" Ø8.4@"Patka opěradla pravá" název "PÍSTNICE NA PÁCE"

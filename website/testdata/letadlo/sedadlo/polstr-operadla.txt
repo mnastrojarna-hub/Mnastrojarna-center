@@ -1,7 +1,6 @@
 nový díl "Polstr opěradla"
 číslo "LS-058"
-materiál PUR pěna těžko hořlavá
-hustota 0,06
+materiál PUR pěna těžko hořlavá hustota 0,06
 kvádr 430 52 680 v -215 117.3 455
 zaoblit 12 hrany -Y
 stav
