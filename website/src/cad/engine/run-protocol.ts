@@ -28,6 +28,7 @@ import { runSummaries } from "./run-summary";
 import { withUserNames } from "../w28hlaseni/user-names";
 import { attachAgentState, withHeader } from "./agent-state";
 import type { Workspace } from "./workspace";
+import { readyItems } from "../w28behy/early";
 import { breathe } from "../w28rychlost/breathe";
 import { checkProtocol, scriptLineCount, type RunApiOptions } from "./run-options";
 
@@ -51,6 +52,24 @@ function recordingSink(inner: FileSink): { sink: FileSink; files: OutFile[] } {
   };
 }
 
+/** AU28-11: po každé operaci ohlásí, které soubory a odkazy právě vznikly */
+function withReady(o: EngineRunOptions, files: readonly OutFile[], rb: ReportBuilder): NonNullable<EngineRunOptions["hooks"]> {
+  const told = new Set<OutFile>();
+  let seen = 0;
+  return {
+    ...o.hooks,
+    opEnd(...a) {
+      o.hooks?.opEnd?.(...a);
+      const fresh = files.filter((f) => !told.has(f));
+      for (const f of fresh) told.add(f);
+      const entries = rb.entries.slice(seen);
+      seen = rb.entries.length;
+      const items = readyItems(fresh, entries);
+      if (items.length) o.onReady!(items, fresh);
+    },
+  };
+}
+
 /**
  * Běh skriptu se závěrem jako v CLI (souhrny dokumentů – řádky D, přísný režim po závěru). Report nese i text konzole
  * (`console`), takže tentýž běh lze vypsat kterýmkoli protokolem (`formatRun`).
@@ -59,7 +78,7 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   const rb = new ReportBuilder({ lang: o.lang ?? getLang(), lines: scriptLineCount(text), strict: !!o.strict, ...(host.now ? { now: host.now } : {}) });
   // soubory zapsané skriptem (`export step`, `výkres export pdf`…) → řádky F jako CLI (dřív `files=0` a bez F)
   const rec = recordingSink(host.files);
-  const console = await runInto(ws, text, { ...host, files: rec.sink }, rb, o);
+  const console = await runInto(ws, text, { ...host, files: rec.sink }, rb, o.onReady ? { ...o, hooks: withReady(o, rec.files, rb) } : o);
   let docs: RunReport["docs"] = [];
   // zrušený výpočet (tlačítko Zrušit): dokument zůstal beze změny, nic dalšího se nestaví
   if (!rb.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial")) {

@@ -42,6 +42,7 @@ import { isOutcomeTool, OUTCOME_TOOLS, outcomeToolDefs, type OutcomeTool } from 
 import { effectiveMaxMem } from "../w25vykres19/mem-budget";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 import { countAgentRun } from "../w28pocitadlo/usage-node";
+import { progressTokenOf, runProgress, type RunProgress } from "../w28behy/mcp-progress"; // AU28-11
 import { taskHolding } from "../w28uloha/store"; // vlna 28 (AG28-06): dlouhé úlohy
 import { AUTO_CAP_SEC } from "../w27limity/auto-limits";
 import type { ThreadEvent } from "./watchdog";
@@ -69,6 +70,8 @@ export interface McpEngine {
   task?(a: { task?: string; wait?: number; stop?: boolean }, current: McpEngine): Promise<(ToolResult & { next?: McpEngine }) | null>;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
   kitCheck?(): Promise<string[]>;
+  /** AU28-11: komu hlásit průběh právě volaného nástroje (null = nikomu) */
+  progress?: RunProgress | null;
 }
 
 type Json = Record<string, unknown>;
@@ -148,6 +151,8 @@ export class McpServer {
   constructor(
     private readonly root: McpEngine,
     private readonly lang: CadLang,
+    /** zprávy serveru mimo odpovědi (průběh běhu) */
+    private readonly notify: (m: Json) => void = () => {},
   ) {
     this.engine = root;
   }
@@ -257,12 +262,17 @@ export class McpServer {
         if (!isObj(args)) return err(-32602, "tools/call: arguments");
         if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
         let r: ToolResult;
+        const token = progressTokenOf(params);
+        const told = this.engine;
         try {
+          told.progress = token === null ? null : runProgress(token, this.notify);
           const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch((bug0) => quiet(bug0, "mcp.kit", []))) ?? []);
           r = await this.call(name, args);
           if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
           r = { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
+        } finally {
+          told.progress = null; // po odpovědi už k tomuto volání nic nepatří
         }
         return ok(this.finish(r));
       }
@@ -288,6 +298,7 @@ export class NodeMcpEngine implements McpEngine {
   private reload = false;
   private runs = 0;
   readonly outDir: string;
+  progress: RunProgress | null = null;
 
   constructor(
     readonly io: Io,
@@ -307,7 +318,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, ...(this.x.onEvent ? { onEvent: this.x.onEvent } : {}) }); // kolo 19 (N19-04)
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, onEvent: (e) => (this.x.onEvent?.(e), this.progress?.event(e)) }); // kolo 19 (N19-04)
     void t.ready.catch((bug0) => quiet(bug0, "mcp.spawn", undefined));
     return t;
   }
@@ -399,6 +410,7 @@ export class NodeMcpEngine implements McpEngine {
     const open = this.pendingOpen ? [this.pendingOpen] : [];
     const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch((bug0) => quiet(bug0, "mcp.liveBox", null)); // vlna 26 (M26-01)
     this.x.onScript?.(script);
+    this.progress?.script(script);
     const cp = o.fromPoint ? (await import("../w26pohyb/continue-store")).loadPoint(this.outDir, script) : null;
     const from = cp && !("error" in cp) ? cp : null;
     const req: JobRequest = {
@@ -509,7 +521,7 @@ export class NodeMcpEngine implements McpEngine {
 /** `mcad mcp`: smyčka stdio do konce vstupu (kód 0) */
 export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream = process.stdin, engine?: McpEngine): Promise<number> {
   const eng = engine ?? new NodeMcpEngine(io, a);
-  const server = new McpServer(eng, a.lang);
+  const server = new McpServer(eng, a.lang, (m) => io.stdout(JSON.stringify(m)));
   // stdout patří jen JSON-RPC
   const saved = { log: console.log, info: console.info, debug: console.debug };
   console.log = console.info = console.debug = (...x: unknown[]) => io.stderr(x.map(String).join(" "));

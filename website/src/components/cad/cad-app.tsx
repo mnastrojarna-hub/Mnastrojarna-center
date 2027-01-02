@@ -1426,7 +1426,7 @@ export function CadApp() {
           // vlna 25 kolo 4 (A13 bod 5): i `window.mcad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
           await loadAllLangs(); // text příkazu smí nést cizí názvy (materiál „Steel“)
           const points = browserPoints(text, resumed?.point);
-          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
+          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, onReady: (items) => appRuns.ready(stamp.id, items), ...(resumed ? { resumeAt: resumed.point.state } : {}) });
           const errorLine = firstErrorLine(r.entries, r.stopped);
           const at = await points.finish(errorLine);
           browserPoint.set(at ? { ...at, runId: stamp.id, prefix: prefixOf(text, at.next), errorLine: errorLine! } : null);

@@ -1,4 +1,11 @@
 /** AU28-11: hotový soubor a odkaz se ohlásí, než běh skončí; přerušený běh nese poslední uložený soubor a odkaz */
+import { checkResult } from "../w27mcp/link";
+import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
+import { MemoryWorkspace } from "../engine/memory-workspace";
+import { runReport } from "../engine/run-protocol";
+import { progressTokenOf, runProgress } from "./mcp-progress";
+import { RunTracker } from "../engine/run-queue";
+import { testKit } from "../w26vykres/testkit";
 import { beforeEach, describe, expect, it } from "vitest";
 import { JobThread } from "../cli/watchdog";
 import { setLang } from "../i18n";
@@ -47,5 +54,55 @@ describe("přerušený běh", () => {
     expect((e.data as { saved: unknown }).saved).toEqual({ file: { name: "Celek.mcad", rev: "r·aaaaaa", sha256: sha }, link: "https://x.test/s/abc" });
     expect(r.counts.errors).toBe(1);
     expect(r.files?.[0]?.run).toBe("fail");
+  });
+});
+
+describe("AU28-11 okno a vzdálený plugin: hotové hned po operaci", () => {
+  it("runReport ohlásí soubor dřív, než běh pokračuje dalším řádkem", async () => {
+    const kit = await testKit();
+    const log: string[] = [];
+    const host: EngineHost = { kernel: kit.kernel, files: memoryFileSink(), inputs: memoryFileSource({}), now: () => Date.now() };
+    const r = await runReport(new MemoryWorkspace(), 'nový díl "A"\nkvádr 10 10 10\nexport step "a.step"\nnový díl "B"\nkvádr 20 10 10\nblbost', host, {
+      hooks: { opStart: (line) => void log.push(`řádek ${line}`) },
+      onReady: (items, files) => void log.push(`hotovo ${files.map((f) => f.name).join()} ${items.join()}`),
+    });
+    const at = log.findIndex((x) => x.startsWith("hotovo a.step"));
+    expect(log[at]).toMatch(/check=ok/);
+    expect(at).toBeLessThan(log.indexOf("řádek 4"));
+    expect(log.filter((x) => x.startsWith("hotovo"))).toHaveLength(1);
+    expect(r.counts.errors).toBe(1); // běh sám zůstává neúspěšný
+  }, 120_000);
+  it("fronta běhů okna drží hotové položky jen u běžícího běhu", () => {
+    const t = new RunTracker();
+    const e = t.begin({ kind: "script", source: "console", label: "x" });
+    t.start(e.id);
+    t.ready(e.id, ["soubor a"]);
+    t.ready(e.id, ["soubor a", "soubor b"]);
+    expect(t.snapshot(t.get(e.id)!).ready).toEqual(["soubor a", "soubor b"]);
+    t.end(e.id, "done");
+    t.ready(e.id, ["pozdě"]);
+    expect(t.get(e.id)!.ready).toHaveLength(2);
+  });
+  it("slot výsledku: cizí obsah se ořízne, hotové jen u běžícího běhu", () => {
+    const x = checkResult({ v: 1, state: "running", at: 1, ready: ["a\nb", 5, "c".repeat(900)] });
+    expect(x!.ready).toEqual(["a b", "c".repeat(300)]);
+    expect(checkResult({ v: 1, state: "done", at: 1, ready: ["a"] })!.ready).toBeUndefined();
+  });
+  it("místní MCP: hotový soubor hned, řádek nejvýš jednou za vteřinu, pořadí roste", () => {
+    const sent: { params: { progressToken: unknown; progress: number; message: string } }[] = [];
+    let t = 0;
+    const p = runProgress("tok", (m) => void sent.push(m as never), () => t);
+    p.script("kvádr 1 1 1\nexport step\nkoule 5");
+    const start = (line: number) => p.event({ t: "op-start", line, op: "x", at: 0 });
+    start(1);
+    start(2);
+    p.event({ t: "op-end", line: 2, op: "x", ms: 1, entries: [], files: [step] } as never);
+    t = 1500;
+    start(3);
+    expect(sent.map((m) => m.params.message)).toEqual(["řádek 1 z 3: kvádr 1 1 1", expect.stringContaining("Celek.step · r·aaaaaa · check=ok"), "řádek 3 z 3: koule 5"]);
+    expect(sent.map((m) => m.params.progress)).toEqual([1, 2, 3]);
+    expect(sent[0].params.progressToken).toBe("tok");
+    expect(progressTokenOf({ _meta: { progressToken: 0 } })).toBe(0);
+    expect(progressTokenOf({})).toBeNull();
   });
 });
