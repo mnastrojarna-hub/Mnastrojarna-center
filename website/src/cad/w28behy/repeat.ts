@@ -65,8 +65,9 @@ const isGone = (text: string): boolean => GONE.some((k) => new RegExp(`^(?:⚠|�
 const norm = (s: string): string => s.replace(/\s+#\s.*$/, "").trim().replace(/\s+/g, " ").toLowerCase();
 const keyOf = (d: Pick<CadDoc, "name">, cmd: string): string => `${d.name.trim().toLowerCase()}|${cmd}`;
 
-/** příkaz mazání na řádku (bez uvozovek, aby slovo v názvu neplatilo za příkaz) */
-function deleteCmd(src: string | undefined): string | null {
+/** příkaz mazání na řádku (bez uvozovek, aby slovo v názvu neplatilo za příkaz); „kvádr … odebrat“ je úběr materiálu, ne mazání */
+function deleteCmd(op: AgentOp, src: string | undefined): string | null {
+  if (op.k === "feature" || op.k === "entities") return null;
   const cmd = norm(src ?? "");
   return DELETE.test(cmd.replace(/"[^"]*"/g, '""')) ? cmd : null;
 }
@@ -90,7 +91,7 @@ function before(ws: object, d: CadDoc, cmd: string, report: object): { text: str
 
 /** smazání selhalo: text poznámky, když jde o doložené opakování; null = skutečná chyba */
 export function repeatedDelete(op: AgentOp, o: { ws: object; report: object; src?: string; doc: CadDoc; error: unknown }): string | null {
-  const cmd = deleteCmd(o.src);
+  const cmd = deleteCmd(op, o.src);
   if (!cmd || !(o.error instanceof Error) || !isGone(o.error.message)) return null;
   const was = before(o.ws, o.doc, cmd, o.report);
   if (!was) return null;
@@ -99,7 +100,7 @@ export function repeatedDelete(op: AgentOp, o: { ws: object; report: object; src
 
 /** smazání prošlo: zapamatuje si ho; vrátí upozornění, když stejný číslovaný řádek už smazal něco v dřívějším běhu */
 export function noteDelete(op: AgentOp, o: { ws: object; report: object; src?: string; line: number; doc: CadDoc }): string | null {
-  const cmd = deleteCmd(o.src);
+  const cmd = deleteCmd(op, o.src);
   if (!cmd) return null;
   const was = BY_ORDER.test(cmd.replace(/"[^"]*"/g, '""')) ? before(o.ws, o.doc, cmd, o.report) : null;
   let m = MEM.get(o.ws);

@@ -2,6 +2,7 @@
  * Vlna E, balík runs – engine: opakovaný běh téhož skriptu (idempotence, engine/runs.ts), řádek D každého dokumentu běhu
  * s čísly (engine/run-summary.ts), relace CLI `--resume` se stejným pravidlem, B1 / B2 (prázdná sestava, 27 záložek).
  */
+import { parseAgentText } from "../agent";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -347,7 +348,7 @@ describe("se skutečným jádrem: řádky D všech dokumentů běhu, objemy po o
       const fin = await finishRun(ws, h, rb, { formats: "none", allDocs: false, noOutputOnError: false, share: false, strict: false }, noHooks);
       const files = [...sink.files.values()].map((x) => x.file);
       if (rb.count("error") > 0) for (const f of files) f.run = "fail";
-      return cliShort(attachAgentState(rb.finish({ docs: fin.docs, files }), ws.present()));
+      return cliShort(attachAgentState(rb.finish({ ops: parseAgentText(script).ops, docs: fin.docs, files }), ws.present()));
     };
     for (const script of ['nový díl "E"\nkvádr 10 10 10\nexport step', 'nový díl "E2"\nkvádr 10 10 10\nvýkres A4 pohledy přední,horní\nkótovat\nvýkres export pdf', 'nový díl "E3"\nkvádr 10 10 10\nexport step\nblbost']) {
       const cli = await cliFiles(script);

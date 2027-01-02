@@ -90,3 +90,10 @@ it("pořadové číslo: opakovaný řádek v dalším běhu smaže další polo�
   const two = await run([...S, 'sestava vazba shoda "B" F1 "A" F1', "sestava vazba 1 smazat", "sestava vazba 1 smazat"]);
   expect(two.txt).not.toMatch(/přečíslovaly/);
 }, 180_000);
+
+it("úběr materiálu „kvádr … odebrat“ není mazání: druhý běh nic neohlašuje", async () => {
+  const ws = new MemoryWorkspace();
+  const cut = "kvádr 20 40 5 v 0 0 5 odebrat";
+  await runIn(['nový díl "A"', "kvádr 60 40 10", cut], ws);
+  expect((await runIn([cut], ws)).txt).not.toContain("už jednou proběhlo");
+});
