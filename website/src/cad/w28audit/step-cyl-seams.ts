@@ -95,22 +95,31 @@ function tangentAtSeam(shape: r.AnyShape): boolean {
 
 /** Tvar se švy válců mimo tečné průsečnice, nebo null (není co měnit / nejde to bezpečně). Výsledek patří volajícímu. `attempt` = kolikátá poloha švu (`SEAM_TRIES`) */
 export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, attempt = 0): r.AnyShape | null {
+  // plocha s hranou švu sdílenou s jinou plochou výsledek pokazila: ostatní válce se přesunou bez ní
+  const all = reseam(shape, dbg, attempt, true);
+  return all.shape ?? (all.shared ? reseam(shape, dbg, attempt, false).shape : null);
+}
+
+/** `share` = přesouvat i plochy, jejichž hranu švu má z druhé strany jiná plocha; `shared` = taková plocha se opravdu přesunula */
+function reseam(shape: r.AnyShape, dbg: ((m: string) => void) | undefined, attempt: number, share: boolean): { shape: r.AnyShape | null; shared: boolean } {
   const [free, over] = SHIFTS[attempt % SEAM_TRIES];
   const o = r.getOC() as any;
+  const none = { shape: null, shared: false };
+  let shared = false;
   const trash: { delete(): void }[] = [];
   const keep = <T>(x: T): T => (trash.push(x as unknown as { delete(): void }), x);
   try {
-    if (!tangentAtSeam(shape)) return null;
+    if (!tangentAtSeam(shape)) return none;
     const lines = (o.BRepToolsWrapper.Write(shape.wrapped) as string).split("\n");
     const head = (name: string) => lines.findIndex((l) => new RegExp(`^${name} \\d+\\s*$`).test(l));
     const [iC2, iC3, iP3, iS, iTr, iTS] = ["Curve2ds", "Curves", "Polygon3D", "Surfaces", "Triangulations", "TShapes"].map(head);
-    if (!(iC2 >= 0 && iC3 > iC2 && iP3 > iC3 && iS > iP3 && iTr > iS && iTS > iTr)) return null;
+    if (!(iC2 >= 0 && iC3 > iC2 && iP3 > iC3 && iS > iP3 && iTr > iS && iTS > iTr)) return none;
     const count = (i: number) => Number(lines[i].trim().split(/\s+/)[1]);
     const [n2, n3, nS] = [iC2, iC3, iS].map(count);
     const c2s = splitCurve2ds(lines.slice(iC2 + 1, iC3).join(" ").split(/\s+/).filter(Boolean), n2);
     const surfs = splitSurfaces(lines.slice(iS + 1, iTr).join(" ").split(/\s+/).filter(Boolean), nS);
     const ts = parseTShapes(lines, iTS);
-    if (!c2s || !surfs || !ts) return null;
+    if (!c2s || !surfs || !ts) return none;
     const { recs } = ts;
     const added2: string[] = [];
     const added3: string[] = [];
@@ -137,7 +146,7 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, at
         by.set(h, [...(by.get(h) ?? []), list.push(e) - 1]);
       }
       const eds = recs.filter((x) => x.kind === "Ed");
-      if (eds.length !== list.length) return null;
+      if (eds.length !== list.length) return none;
       eds.forEach((ed, i) => isDegenerated(ed) || space.set(ed, keep(new o.BRepAdaptor_Curve(list[i]))));
     }
     const P3 = keep(new o.gp_Pnt(0, 0, 0));
@@ -167,6 +176,7 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, at
         u.rep = { kind: "2", c2: u.o === "-" ? c2b : c2a, f, l };
         single.set(u.ed, u.rep.c2);
       }
+      if (single.size && !share) return "hrana švu sdílená s jinou plochou";
       const seams = uses.filter((u) => u.rep.kind === "3");
       const rest = uses.filter((u) => u.rep.kind === "2");
       if (!seams.length) return null;
@@ -407,15 +417,16 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, at
       face.body[0] = `${g[0]}  ${g[1]} ${s1} ${g.slice(3).join(" ")}`;
       face.refs = [outer, ...inner].map((to) => ({ o: "+", to, l: "0" }));
       fixed++;
+      shared ||= single.size > 0;
       dbg?.(`válec: šev přesunut o ${u0.toFixed(4)} rad, otvorů ${inner.length}${column.length > 2 ? `, přes okraje ${column.length}×` : ""}`);
       return null;
     };
     for (const face of [...recs]) {
       const why = face.kind === "Fa" ? move(face) : null;
       if (why) dbg?.(`válec: ${why}`);
-      if (why === "okraj mimo drát") return null; // text už je rozdělaný
+      if (why === "okraj mimo drát") return { shape: null, shared }; // text už je rozdělaný
     }
-    if (!fixed) return null;
+    if (!fixed) return none;
     // záznam smí odkazovat jen na dřív zapsaný
     const order: Rec[] = [];
     const seen = new Set<Rec>();
@@ -443,20 +454,20 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, at
       ...lines.slice(ts.end),
     ];
     const raw = o.BRepToolsWrapper.Read(text.join("\n"));
-    if (raw.IsNull()) return null;
+    if (raw.IsNull()) return { shape: null, shared };
     const out = r.cast(raw) as r.AnyShape;
     const [v0, v1] = [solidsVolume(shape), solidsVolume(out)];
     const ok = exactCheck(out);
     if (!ok.valid || Math.abs(v1 - v0) > 1e-7 * Math.max(1, Math.abs(v0))) {
       dbg?.(`válec: po přesunu švu ${ok.valid ? "jiný objem" : "neplatné"} (${v0} → ${v1})`);
       out.delete();
-      return null;
+      return { shape: null, shared };
     }
-    return out;
+    return { shape: out, shared };
   } catch (bug) {
     dbg?.(String(bug));
     noteBug(bug, "step-cyl-seams.reseam");
-    return null;
+    return { shape: null, shared };
   } finally {
     for (const x of trash) x.delete();
   }

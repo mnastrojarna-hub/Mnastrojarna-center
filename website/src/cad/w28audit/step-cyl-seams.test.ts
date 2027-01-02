@@ -54,6 +54,15 @@ describe("šev válce mimo tečnou průsečnici", () => {
       expect(Math.abs(solidsVolume(back) / solidsVolume(body) - 1)).toBeLessThan(1e-6);
     }, 120_000);
 
+  // objem se tu neporovnává: u tohoto modelu ho jádro samo měří o 0,06 % vedle, soubor už ho má správně
+  it("velký blok: plocha, kterou přesunout nejde, nezastaví ostatní", async () => {
+    const body = block([[20, 462, 146, 104, 104, 0], [20, 222, 198, -1, 96, 1], [20, 333, 288, 28, 24, 2], [10, 115, 254, -1, 96, 1], [14, 333, 330, 90, -1, 2], [24, 333, 46, 86, 84, 2], [18, 462, -1, 92, 92, 0], [16, 342, -1, 18, 204, 0], [18, 333, 362, 138, 260, 2]], [412, 172, 283]);
+    const log: string[] = [];
+    expect(reseamCylinders(body, (m) => log.push(m))).not.toBeNull();
+    expect(log.some((m) => /po přesunu švu neplatné/.test(m))).toBe(true);
+    expect(exactCheck(await r.importSTEP(new Blob([writeStepFile(body) as BlobPart]))).valid).toBe(true);
+  }, 120_000);
+
   it("bez tečného dotyku se šev nemění", () => {
     expect(reseamCylinders(block([[16, 300, 50, 42.5, -50, 2], [10, 300, -50, 44, 50.5, 0]]))).toBeNull();
   }, 60_000);
