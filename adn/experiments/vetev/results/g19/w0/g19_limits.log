@@ -1,0 +1,13 @@
+V0  met              q17 without the memory: 79.6 % here, 79.6 % in series G2 (limit: within 2 points)
+V0  met              t17 without the memory: 73.0 % here, 73.0 % in series G2 (limit: within 2 points)
+V0  met              q4 without the memory: 91.2 % here, 91.2 % in series G2 (limit: within 2 points)
+V0  met              t4 without the memory: 84.2 % here, 84.2 % in series G2 (limit: within 2 points)
+V1  NOT met          t17 with the memory of solved problems (457 MB) minus q17 without it (3441 MB): -11.4 points [-15.2, -7.6] (limit: at least -1)
+V2  NOT met          q17 minus t17: loss without the memory 6.6 points [3.0, 10.4], with it 10.2 [6.2, 14.0]; 155 % of the loss is left (limit: at most half)
+V3  NOT met          t17: similar solved problems minus random ones -4.2 points [-8.2, -0.4] (limit: at least 2); q17: -1.2 [-4.8, 2.2]
+V1  NOT met          t4 with the memory of solved problems (1068 MB) minus q4 without it (8045 MB): -5.6 points [-8.6, -2.6] (limit: at least -1)
+V2  NOT met          q4 minus t4: loss without the memory 7.0 points [4.0, 10.2], with it 4.4 [1.4, 7.6]; 63 % of the loss is left (limit: at most half)
+V3  NOT met          t4: similar solved problems minus random ones -1.2 points [-4.0, 1.4] (limit: at least 2); q4: -0.4 [-2.8, 2.2]
+V1  not run          q8 and t8
+V2  not run          q8 and t8
+V3  not run          q8 and t8
