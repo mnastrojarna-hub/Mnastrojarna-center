@@ -92,7 +92,9 @@ export function applyClashPolicy(list: readonly MaybeClassified[], doc: Pick<Cad
   const rules = doc.clashRules ?? [];
   return list.map((x0) => {
     let x: ClashDetail = x0.cls ? (x0 as ClashDetail) : { ...x0, cls: "real", why: (x0.why ?? "no-thread") as ClashWhy };
-    if ((x.cls === "real" || x.cls === "undetermined") && x.why !== "no-thread-feature" && x.depth !== undefined && x.depth < tol) x = { ...x, cls: "touch", why: "touch" };
+    // šroub v hladké díře (pásmo závitu má desetiny mm) větší tolerance dotyku neschová; setina a méně je dotyk vždy – hřídel
+    // s osazením opřená o ložisko dřív hlásila „šroub bez závitu“ s průnikem 0,000003 mm
+    if ((x.cls === "real" || x.cls === "undetermined") && x.depth !== undefined && x.depth < (x.why === "no-thread-feature" ? Math.min(tol, CLASH_TOUCH_TOL) : tol)) x = { ...x, cls: "touch", why: "touch" };
     if (x.why === "no-thread-feature") {
       const r = rules.find((q) => q.kind === "thread" && ruleMatches(q, x) && ruleActive(q, ctx));
       if (r) x = { ...x, cls: x.bandCls ?? "thread", why: "thread-rule", rule: r.id };
