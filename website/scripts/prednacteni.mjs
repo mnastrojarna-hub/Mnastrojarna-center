@@ -10,13 +10,14 @@ const MARK = "data-start";
 /** soubory, které vlákno načítá samo (`importScripts`): vstup vlákna z odkazu v klientovi jádra a seznam částí uvnitř vstupu */
 function workerFiles(dir, client) {
   const files = readdirSync(dir).filter((f) => f.endsWith(".js"));
-  const byId = (id) => files.find((f) => f.startsWith(`${id}.`) || f.startsWith(`${id}-`));
+  const byId = (id) => files.find((f) => f.startsWith(`${id}.`)) ?? files.find((f) => f.startsWith(`${id}-`));
+  const plain = (id) => id.replace(/"/g, "");
   for (const c of client) {
-    const id = /new Worker\([\w.]+\(new URL\([\w.]+\+[\w.]+\((\d+)\)/.exec(readFileSync(path.join(dir, path.basename(c)), "utf8"))?.[1];
-    const entry = id && byId(id);
+    const id = /new Worker\([\w.]+\(new URL\([\w.]+\+[\w.]+\((\d+|"[\w-]+")\)/.exec(readFileSync(path.join(dir, path.basename(c)), "utf8"))?.[1]; // vlákno má jméno podle souboru (cisla-vlaken.mjs)
+    const entry = id && byId(plain(id));
     if (!entry) continue;
-    const deps = /\.O\(void 0,\[([\d,]+)\]/.exec(readFileSync(path.join(dir, entry), "utf8"))?.[1].split(",") ?? [];
-    return [entry, ...deps.map(byId).filter(Boolean)].map((f) => `static/chunks/${f}`);
+    const deps = /\.O\(void 0,\[([\w",-]+)\]/.exec(readFileSync(path.join(dir, entry), "utf8"))?.[1].split(",") ?? [];
+    return [entry, ...deps.map((d) => byId(plain(d))).filter(Boolean)].map((f) => `static/chunks/${f}`);
   }
   return null;
 }
