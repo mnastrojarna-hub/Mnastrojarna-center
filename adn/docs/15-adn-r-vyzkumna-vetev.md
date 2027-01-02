@@ -1844,6 +1844,30 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
 - **Tempo:** losování 0 do pojistky 05:31 UTC celé nedoběhne (běh `t3` šířky 192 potřebuje asi 8,5 hodiny).
   Rozhodnutí ve 04:30 UTC podle zůstatku: prodlouží se jen kvůli běhům `c2s` a `c2own`; na `t3` šířky 192 se
   nečeká.
+- **Doplněno 2. 1. 2027 00:10 UTC: šířka 128 (losování 0).**
+
+  | síť | megabajty | odvodí správně (jeden krok) | dva kroky |
+  |---|---|---|---|
+  | šachovnice `c2`, šířka 128 | 0,185 | 62,5 % | 16,1 % |
+  | šachovnice `c1` (jeden bit), šířka 128 | 0,104 | 36,0 % | 16,9 % |
+  | přesná síť šířky 32 (pro srovnání) | 0,111 | 44,0 % | 10,6 % |
+  | přesná síť šířky 48 (série G1b, tři losování) | 0,221 | 71 až 85 % | – |
+
+  - **Mez K1 v losování 0 nevyšla:** `c2` šířky 128 odvodí 62,5 %, mez chtěla 95 % (přesná síť stejné šířky má
+    99,9 až 100 %).
+  - **Mez K2 nevyšla ani v druhé půlce:** `c2` šířky 128 (0,185 MB) má 62,5 %, přesná síť šířky 48 (0,221 MB)
+    71 až 85 %. Mez chtěla o 10 bodů víc, je to o 9 až 23 bodů míň.
+  - **Mez K3 už v losování 0 vyjít nemůže:** 80 % šachovnice nedosáhla do 0,185 MB; další šířka (192) má asi
+    0,39 MB, což je víc než přesná síť, která 80 % dosáhne (0,221 až 0,369 MB).
+  - Na megabajt je tedy `c2` zhruba stejná jako přesná síť (46,3 proti 44,0 % u 0,11 MB) a `c1` horší.
+  - **Podle předem zapsaného pravidla (K1 nevyjde):** šachovnice s jednou položkou na skupinu 4 vah, 256
+    položek, 2 bity na váhu, zapnutá od prvního kroku, tři vrstvy, 32 milionů otázek, svět pravidel s pamětí, je
+    v této konfiguraci zavřená (jedno losování; čeká na oponenta). Zavřené není: tabulka zapnutá až po části
+    učení, součet více políček (série G3b) a šachovnice uvnitř dílů pyramidy (G16).
+  - **Co se stane se strojem:** jakmile doběhnou `c2` a `c1` šířky 192, `t3` šířky 128 a čtyři běhy `c2own`
+    a `c2s`, výsledky se stáhnou a stroj se smaže; na `t3` šířky 192 se nečeká. Malý svět téže série (mez K7:
+    bere šachovnice víc síti bez paměti?) se nepouští: stejnou otázku měří série G12 s běžnými hrubými vahami,
+    které jsou na megabajt lepší. K7 tedy zůstane „neměřeno“. Ušetřený kredit jde na G17, G1d a G12.
 
 Před tím na procesoru:
 
@@ -2112,6 +2136,19 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
   otázek); při 20 000 věcech 98,5 % na stropu 40 milionů (losování 0) a 99,0 % po 36,1 milionu (losování 1).
 - Při 40 000 věcech šířka 64 fakta neudrží (45,1 a 71,3 %; odvozování 13,1 a 11,9 %). Šířka 128 je udrží:
   99 % po 70 až 72 milionech otázek (losování 0 a 1).
+- **Doplněno 2. 1. 2027 00:10 UTC: první běhy šířky 128 bez paměti** (fakta ve vahách na 100 %, 48 milionů
+  otázek). Odvození na neviděných dvojicích, losování 0: 2 000 věcí 96,2 %, 5 000 věcí 79,0 %, 10 000 věcí
+  **99,8 %**. Losování 1: 2 000 věcí 64,2 %. Pro srovnání šířka 64, losování 0: 98,9 → 59,3 → 18,9 %.
+  - Čtyřikrát větší síť tedy při 10 000 věcech odvozuje skoro na 100 %, kde menší spadla na 19 %. To je ve směru
+    meze C3 (jde o místo ve vahách). Mez se ale čte až z největšího počtu věcí, při kterém síť zná 90 % faktů
+    (20 000 až 60 000 věcí ještě běží).
+  - Čísla nejdou po řadě (79 % při 5 000, 99,8 % při 10 000; v losování 1 jen 64 % při 2 000 věcech). To sedí
+    s námitkou oponenta: pravidla se v této sérii mění s počtem věcí a učení nemusí být ustálené. Rozdíly mezi
+    běhy jsou velké, takže z jednotlivých čísel se závěr nedělá. Rozhodne série G1d (stejná pravidla pro všechny
+    počty věcí, učení po blocích do ustálení).
+  - Dva kroky za sebou: 68,2 % (2 000 věcí) a 59,8 % (10 000 věcí) v losování 0; jinde kolem 10 %.
+- Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
+  46,2 % na stropu 120 milionů otázek.
 
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
 
