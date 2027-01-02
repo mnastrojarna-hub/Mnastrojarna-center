@@ -77,4 +77,6 @@ vložit "Pojistná matice M8" v 224 240 315 otočení 0 90 0
 stav
 kolize limit 900
 výkres auto
+výkres pohledy zadní,horní,levý,izometrie
+výkres řez YZ odsazení 200
 výkres stav

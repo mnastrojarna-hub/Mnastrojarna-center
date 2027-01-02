@@ -313,7 +313,7 @@ describe("revize, zóny a uložení", () => {
     const dd = makeDrawing(plate(), meta, { dimensions: "none" });
     const g0 = annotationGeometry(dd, [base]);
     const A = g0.texts[1];
-    const free = withAnnotations(dd, [base]).texts.find((t) => t.s === "+0,025")!; // vlna 26 (A4): horní úchylka nad dolní
+    const free = withAnnotations({ ...dd, polys: [] }, [base]).texts.find((t) => t.s === "+0,025")!; // vlna 26 (A4): horní úchylka nad dolní; bez čar pohledu (LT28-29: přes obrys dílu se úchylka neklade)
     expect([free.x, free.y]).toEqual([A.x, A.y]);
     const blocked = withAnnotations({ ...dd, texts: [...dd.texts, { x: A.x + 2, y: A.y, s: "XXXXXXXX", size: 3.5 }] }, [base]);
     const moved = blocked.texts.filter((t) => t.s === "(+0,025/0)" || t.s === "+0,025" || t.s === "0");

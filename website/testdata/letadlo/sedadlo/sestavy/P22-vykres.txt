@@ -1,5 +1,8 @@
 stav
 kolize limit 900
 výkres auto
+výkres pohledy přední,horní,levý,izometrie
+výkres řez YZ odsazení 257.8
+výkres pozice pohled levý 13
 výkres stav
 export step
