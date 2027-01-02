@@ -76,7 +76,7 @@ PLAN["g12bs"] = PLAN["g12bm"] = PLAN["g12bl"] = PLAN["g12b"]
 PLAN["g19"] = (["adn/gpu/run19.sh", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19_*.json g19*.csv *.log")
 PLAN["g19b"] = PLAN["g19"]
 # g19t: the trained form of g19 (a coarse public model trained to read the memory of solved problems; its exact twin the same)
-PLAN["g19t"] = (["adn/gpu/run19t.sh", "adn/gpu/g19t.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19t_*.json g19t*.csv *.log")
+PLAN["g19t"] = (["adn/gpu/run19t.sh", "adn/gpu/g19t.py", "adn/gpu/g19u.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19t_*.json g19t*.csv *.log")
 # g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")
