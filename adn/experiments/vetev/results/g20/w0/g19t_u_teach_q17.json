@@ -1,0 +1,1 @@
+{"teacher": "q17", "model": "Qwen/Qwen3-1.7B", "problems": 7473, "right": 84.9, "ended": 95.0, "kept": 6217, "left_out_as_too_long": 17, "characters_of_a_kept_solution": 535, "right_number_among_shown_near": 6.6, "right_number_among_shown_random": 4.2}

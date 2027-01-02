@@ -6,3 +6,15 @@ problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the 
 08:33 start near   [5 min since the start]
 solved problems to learn from 7473 | neighbours each 4 | the right number stands among the shown answers: 5.8 %
 08:33 start teach_q17   [5 min since the start]
+08:36:30 solved 1024 of 7473 | right 84.0 | seconds 152
+08:38:59 solved 2048 of 7473 | right 84.3 | seconds 301
+08:41:26 solved 3072 of 7473 | right 84.8 | seconds 449
+08:44:00 solved 4096 of 7473 | right 85.2 | seconds 602
+08:46:31 solved 5120 of 7473 | right 84.9 | seconds 753
+08:48:57 solved 6144 of 7473 | right 84.7 | seconds 900
+08:51:24 solved 7168 of 7473 | right 84.8 | seconds 1046
+08:52:12 solved 7473 of 7473 | right 84.9 | seconds 1094
+teacher q17 problems 7473 right 84.9 | e.g. "ay, she sold half as many clips, which is:\n\n$$\n\\frac{48}{2} = 24\n$$\n\nSo, the total number of clips she sold in April and May is:\n\n$$\n48 + 24 = 72\n$$\n\nAnswer: 72"
+08:52 start store_q17   [24 min since the start]
+memory of verified solutions: {"teacher": "q17", "model": "Qwen/Qwen3-1.7B", "problems": 7473, "right": 84.9, "ended": 95.0, "kept": 6217, "left_out_as_too_long": 17, "characters_of_a_kept_solution": 535, "right_number_a
+08:52 start mix   [24 min since the start]
