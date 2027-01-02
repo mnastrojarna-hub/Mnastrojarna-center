@@ -134,8 +134,23 @@ async function flow(b, name, opts, tap) {
   ok(await p.evaluate(() => { const q = document.querySelector('[data-strength-verdict]'); const r = q.getBoundingClientRect(); const e = document.elementFromPoint(r.left + 8, (r.top + r.bottom) / 2); return !!e && (q.contains(e) || e.contains(q)); }), `${name}: bezpečnost je po výpočtu vidět bez posouvání`);
   const vm = await p.locator('[data-strength-result]').innerText();
   ok(/Barevná mapa/.test(vm) && /MPa/.test(vm) && /Největší posunutí/.test(vm), `${name}: výsledek s legendou a posunutím`);
-  await run(p, 'kvádr 10 10 10 v 20 0 10');
+  // AU28-15: výsledek se uloží s modelem; po změně rozměru jde z okna spočítat znovu, přečíslovaná plocha se odmítne
+  const task = (st) => p.waitForSelector(`[data-calc-task="u1"][data-calc-state="${st}"]`, { timeout: 120000, state: 'attached' });
+  await task('current');
+  ok(/u1 .*platí pro současný model/.test(await run(p, 'výpočty')), `${name}: úloha z okna je vidět i textem`);
+  await run(p, 'upravit "Kvádr 1" size.2=20');
+  await task('stale');
+  await hit(p, '[data-calc-task="u1"] button:has-text("Spočítat znovu")', tap);
+  await task('current');
+  const again = Number(/napětí ([\d,]+) MPa/.exec(await p.locator('[data-calc-task="u1"]').innerText())?.[1].replace(',', '.'));
+  ok(again > 50 && again < 110, `${name}: dvojnásobná výška = asi čtvrtinové napětí (${again} MPa)`);
+  await p.locator('[data-calc-task="u1"]').scrollIntoViewIfNeeded();
+  await p.screenshot({ path: `${S}${name}-ulozene.png` });
+  await run(p, 'kvádr 10 10 10 v 20 0 20');
   await state(p, 'stale');
+  await hit(p, '[data-calc-task="u1"] button:has-text("Spočítat znovu")', tap);
+  await p.waitForSelector('[data-calc-tasks] [role="alert"]', { timeout: 120000 });
+  ok(/přečíslovaly/.test(await p.locator('[data-calc-tasks] [role="alert"]').innerText()), `${name}: přečíslované plochy okno odmítne a řekne proč`);
   ok(/změnil/.test(await p.locator('[data-strength-panel]').innerText()), `${name}: po změně dílu výsledek neplatí`);
   await p.screenshot({ path: `${S}${name}-stary.png` });
   ok(!p.errs.length, `${name}: bez chyb stránky ${p.errs.join(' | ')}`);

@@ -5173,6 +5173,9 @@ kvádr 100 20 10
 pevnost podpora -X síla +X 0 0 -400 obrázek
 pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
 pevnost kmity 3 podpora -X
+výpočty
+výpočty přepočítat vše
+výpočty smazat u1
 ```
 
 - **Rotující díl (disk, kolo, hřídel)**: stačí `pevnost otáčky 3500 osa X`. Díl drží sám sebe, podporu nezadávejte – vetknutá díra
