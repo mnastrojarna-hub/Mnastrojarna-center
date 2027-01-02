@@ -3607,6 +3607,12 @@ Rovně: koeficient směru v tomto světě megabajty řádově nešetří. Malý 
 paměť (obor otázky je známý z adresy): pár bodů skoro zadarmo. Verdikty S1 až S7 se uzavřou po ustálení zbylých
 běhů (šířka 40 s koeficientem právě začala); slepá cesta se zapíše s konfigurací.
 
+Doplněno 05:25 UTC (přehled pomocníka 05:17): naučený výběr ze 4 sad z první vrstvy (`f_d32_k4`) je **ustálený na
+75,0 %** (73,4 → 75,0; 0,1148 MB; sledování oborů 34,4 %); křivka běžných sítí dává při stejných megabajtech
+75,3 %, tedy −0,3 bodu. Výběr ze 64 sad po vrstvách (`e_d32_k64`) má po prvním bloku 73,9 % při 0,1844 MB
+(křivka 97,0 %; 18 sad v užívání, sledování oborů 28,5 %): víc sad stojí megabajty a nic nepřidává. Šířka 40
+s výběrem podle paměti (`c_d40`) má v půlce prvního bloku 74,9 %.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3877,6 +3883,10 @@ Doplněno 05:03 UTC (přehled pomocníka 05:01). Losování 1, opravený běh s�
 ustálení dovolí). V losování 0 tatáž síť začala hned v prvním bloku (24,4 %): kdy síť bez paměti „chytne“, se
 mezi losováními liší o desítky milionů otázek.
 
+Doplněno 05:25 UTC (přehled pomocníka 05:17). Losování 1: polovina náhodných fakt (`r_b_w1`) **ustálena na 93,6 %**
+(92,2 → 93,6; losování 0: 98,5 %); 5 000 věcí po čtvrtém bloku 94,9 %, neustáleno (losování 0: 93,9 %); návrat po
+přemazání (`y_c_w1`) po třetím bloku 84,0 %. Dva kroky u všech tří 8,7 až 9,8 % (hádání).
+
 **Pohled bez meze (04:54 UTC; dodatečné čtení, žádná mez předem): skládání dvou kroků.** Všechny běhy obou sérií
 zapisují i odvození ve dvou krocích za sebou (hádání je 6,25 %):
 
@@ -4066,6 +4076,10 @@ neustáleno (první losování 90,9 %). Síť na 1 bit bez paměti při 2 000 v�
 odvodí 6,4 % (hádání; 0,0322 MB). Do tak malého souboru se 5 000 věcí nevejde (drží jich asi polovinu) a na
 pravidla nezbývá nic; stejná síť s pamětí odvodí 22,5 %. Síť na 2 bity bez paměti, druhé losování, první blok:
 fakta 92,3 %, odvodí 8,7 %.
+
+**Doplněno 05:25 UTC (přehled pomocníka 05:17):** síť na 1 bit s pamětí při 2 000 věcech je **ustálená na 21,8 %**
+(21,5 → 21,8; 0,0322 MB): méně věcí v paměti jí nepomohlo (5 000 věcí: 22,5 %), brzdí ji tedy pravidla ve vahách,
+ne fakta. Síť na 1 bit bez paměti, druhé losování: fakta 59,4 %, odvodí 8,1 %.
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
@@ -4762,3 +4776,8 @@ pustit G19 na jednom stroji s pojistkou 80 minut, jen když mu vlastní součet 
 nepouštět a napsat čísla. G12b (6 až 9 USD) dál čeká na dobití. Před během jsem v programu srovnal dávku: podání
 s pamětí čtou stejnou dávku jako úloha sama (běh bez paměti je přesně volání ze série G2).
 
+**Běží (05:25 UTC).** Pomocníkovi součet vyšel (8,9 − 4,1 − 0,8 = asi 4,0 USD), stroj `adn-g19` (A40, 0,59 USD/h)
+běží od 05:15 z commitu 14cce8b1, pojistka 06:35. Příprava: 500 úloh, 7 473 řešených úloh v paměti; správné číslo
+je mezi čtyřmi ukázanými odpověďmi u 6,0 % úloh (nejpodobnější) a u 2,2 % (náhodné), opisování tedy výsledek
+neudělá. Zkouška chodu na 6 úlohách prošla. **První model, přesný Qwen3 s 1,7 mld. vah (`q17`): úloha sama 79,6 %
+(G2: 79,6 %, V0 pro tento model sedí), čtyři náhodné řešené úlohy 79,6 %;** čtyři nejpodobnější běží.
