@@ -650,7 +650,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, await dfmOfDoc(m.doc, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "strength":
-        reply(post, m, await strengthOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
+        reply(post, m, await strengthOfDoc(m.doc, m.req, (part, type) => post({ id: m.id, progress: { phase: "feature", type, index: Math.round(100 * part), total: 100 } })));
         break;
       case "heat":
         reply(post, m, await heatOfDoc(m.doc, m.req, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));

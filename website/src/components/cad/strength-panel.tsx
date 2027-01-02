@@ -99,7 +99,7 @@ export function StrengthPanel({ doc, store, faces, onSelect, onView, onClose }: 
     setErr(null);
     try {
       const r = await cad.strength(doc, strengthReq(cmd, mech, (rule) => rule.map(Number)));
-      if (r.why) setErr(whyText(r.why).replace(/^[^:]+: /, "")); // přehled zadání zůstává, uživatel ho doplní
+      if (r.why) setErr(whyText(r.why, r.bad).replace(/^[^:]+: /, "")); // přehled zadání zůstává, uživatel ho doplní
       else {
         setRes({ sig, r, cmd });
         onSelect([]); // červeně podbarvený výběr by v mapě vypadal jako největší napětí

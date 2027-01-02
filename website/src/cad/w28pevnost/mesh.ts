@@ -6,6 +6,7 @@
  * Rohy a hrany tělesa se potom dotáhnou na skutečné místo. Mřížka se po osách natáhne tak, aby kraje tělesa padly na její
  * uzly, takže kvádr má síť přesnou.
  */
+import { tick } from "./progress";
 export type V3 = [number, number, number];
 /** povrch: vrcholy, trojúhelníky (ven orientované) a číslo plochy tělesa u každého trojúhelníku */
 export type Surface = { v: ArrayLike<number>; t: ArrayLike<number>; f: ArrayLike<number> };
@@ -376,7 +377,8 @@ export function tetMesh(real: Surface, size: number, maxCells = 4_000_000): TetM
   };
   const lattice = (from: number, ni: number, nj: number, nk: number, sh: number) => {
     const R = rows(s, o[1] + sh * d[1], d[1], nj, o[2] + sh * d[2], d[2], nk);
-    for (let k = 0; k < nk; k++)
+    for (let k = 0; k < nk; k++) {
+      tick("mesh", (sh ? 0.2 : 0) + (0.2 * k) / nk);
       for (let j = 0; j < nj; j++) {
         const r = R[j + nj * k];
         for (let i = 0; i < ni; i++) {
@@ -385,6 +387,7 @@ export function tetMesh(real: Surface, size: number, maxCells = 4_000_000): TetM
           phi[p] = f && f.d < eps ? 0 : sign(r, X.a[3 * p]) * (f ? f.d : hMax * 1.01);
         }
       }
+    }
   };
   lattice(0, A, B, C, 0);
   lattice(nCorner, N[0], N[1], N[2], 0.5);
@@ -612,6 +615,7 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
   let T = Uint32Array.from(tet, (i) => map[i]);
 
   // dotažení uzlů povrchu na rohy a hrany tělesa; posun, který by pokazil prvek, se nepoužije
+  tick("mesh", 0.55);
   const sk = skin(T, n);
   const onSkin = new Set(sk);
   const around: number[][] = Array.from({ length: n }, () => []);
@@ -683,7 +687,8 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
   };
   toEdges(0.45, () => true, 0.08);
   // co ještě sráží hranu tělesa: dotáhne se vzdálenější uzel, okolí uvnitř se srovná
-  for (const [reach, limit] of [[0.8, 0.08], [1.1, 0.05], [1.1, 0.04]]) {
+  for (const [turn, [reach, limit]] of [[0.8, 0.08], [1.1, 0.05], [1.1, 0.04]].entries()) {
+    tick("mesh", 0.65 + 0.08 * turn);
     const cut = new Set<number>();
     for (let i = 0; i < sk.length; i += 3) if (faceUnder(near, x, sk[i], sk[i + 1], sk[i + 2], hMin) < 0) for (let k = 0; k < 3; k++) cut.add(sk[i + k]);
     if (!cut.size) break;
@@ -692,6 +697,7 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
   }
 
   ({ x, T } = solid(x, T));
+  tick("mesh", 0.9);
   if (!back) return quadratic(s, near, x, T, hMin, hMax);
   // zpět do skutečných souřadnic; středy hran se dělají až tam, aby hrany prvků zůstaly rovné
   const r = back.real;

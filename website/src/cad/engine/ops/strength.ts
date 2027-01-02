@@ -26,7 +26,7 @@ export const strengthOp: OpHandler<"strength"> = async (op, ctx) => {
     return i;
   };
   const r = await k.strength(d, strengthReq(cmd, m, faces));
-  if (r.why) throw new Error(whyText(r.why));
+  if (r.why) throw new Error(whyText(r.why, r.bad));
   const v = verdictOf(r, m, cmd);
   sayKv(ctx, strengthKv(r, m, cmd, v), ...strengthLines(r, m, cmd, v, d.name));
   sayProof(ctx, "strength", strengthKv(r, m, cmd, v));

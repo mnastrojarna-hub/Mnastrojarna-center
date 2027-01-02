@@ -1,6 +1,7 @@
 /** Popis právě běžícího kroku výpočtu – stejný pro okno, CLI i pluginy (ZV28-03). */
 import { tr } from "../i18n";
 import { drawStepText } from "../w27velky/progress";
+import { workText } from "../w28pevnost/progress";
 
 export type LabelStep = { op: string; phase: "feature" | "mesh" | "start"; index: number; total: number; name?: string; type?: string; id?: string };
 
@@ -20,6 +21,7 @@ export function progressLabel(p: LabelStep): string {
   // kroky uvnitř převodu STEP (bod 22h kolo 7, formats/export.ts writeStepFile): přenos tvaru / zápis textu / čtení souboru
   if (p.op === "export" && p.phase === "feature") return tr("Export – krok {0}/{1} převodu{2}", p.index + 1, p.total, p.name ? ` (${p.name})` : "");
   if ((p.op === "validity" || p.op === "exportStats") && p.phase === "feature") return tr("Přesná kontrola: plocha {0}/{1}", p.index + 1, p.total);
+  if ((p.op === "strength" || p.op === "heat") && p.phase === "feature") return workText(p.op, p.type ?? "heat", p.total ? Math.round((100 * p.index) / p.total) : 0);
   if (p.op === "drawing" && p.phase === "feature" && p.type) return drawStepText(p.type, p.index, p.total);
   if (p.phase === "feature") return !p.name ? tr("Počítám prvek {0}/{1}", p.index + 1, p.total) : tr("Počítám prvek {0}/{1}: {2}", p.index + 1, p.total, p.name);
   if (p.phase === "mesh") return tr("Počítám síť modelu…");

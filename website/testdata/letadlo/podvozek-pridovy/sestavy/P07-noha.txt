@@ -34,10 +34,10 @@ vložit "Závlačka 8×80" v 97.2 65 1000 otočení 0 90 0
 vložit "Čep 30x90" v 130 110 1170 otočení -90 0 0 jako "Čep válce u nohy"
 vložit "Podložka čepu 30" v 130 200 1170 otočení -90 0 0
 vložit "Závlačka 8×50" v 96.2 210 1170 otočení 0 90 0
-vložit "Čep 30x90" v 140 -185 760 otočení -90 0 0 jako "Čep kladky"
-vložit "Kladka závěsu" v 140 -159 760 otočení -90 0 0
-vložit "Podložka čepu 30" v 140 -95 760 otočení -90 0 0
-vložit "Závlačka 8×50" v 106.2 -85 760 otočení 0 90 0
+vložit "Čep 30x90" v 140 -210 760 otočení -90 0 0 jako "Čep kladky"
+vložit "Kladka závěsu" v 140 -184 760 otočení -90 0 0
+vložit "Podložka čepu 30" v 140 -120 760 otočení -90 0 0
+vložit "Závlačka 8×50" v 106.2 -110 760 otočení 0 90 0
 vložit "Pohon řízení" v 0 0 722 otočení 0 0 180
 stav
 kolize limit 900

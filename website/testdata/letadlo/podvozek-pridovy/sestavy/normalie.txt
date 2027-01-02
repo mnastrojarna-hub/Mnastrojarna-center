@@ -50,3 +50,5 @@ normálie ISO 4014 M16x80
 uložit
 normálie ISO 4014 M16x65
 uložit
+normálie ISO 4762 M10x30
+uložit

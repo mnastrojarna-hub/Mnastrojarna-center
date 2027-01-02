@@ -12,13 +12,18 @@ const n = (v: number, d = 1): string => (Math.round(v * 10 ** d) / 10 ** d + 0).
 const n3 = (v: number): string => (v ? n(v, Math.max(0, Math.min(8, 2 - Math.floor(Math.log10(Math.abs(v)))))) : "0");
 const at = (s: Spot): string => (s.face >= 0 ? tr("plocha F{0}, bod {1}", s.face + 1, s.p.map((c) => n(c)).join("; ")) : tr("uvnitř, bod {0}", s.p.map((c) => n(c)).join("; ")));
 
-export const whyText = (w: StrengthWhy): string =>
+/** `bad` = síť, na které to skončilo: velikost prvku a rozdíl objemu – zpráva řekne o kolik a co zadat */
+export const whyText = (w: StrengthWhy, bad?: StrengthOut["bad"]): string =>
   ({
     loose: tr("pevnost: díl se může volně posunout nebo otočit – přidejte podporu (např. podpora F1), nebo další posuvnou podporu"),
     face: tr("pevnost: vybraná plocha je na zvolenou síť příliš malá – zmenšete prvky (síť h)"),
     size: tr("pevnost: díl je na výpočet příliš velký a tenký zároveň – počítejte výsek se souměrností (posuvná podpora na řezech) nebo zadejte větší prvky (síť h)"),
     coarse: tr("pevnost: síť je na tvar dílu příliš hrubá – zmenšete prvky (síť h)"),
-    volume: tr("pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)"),
+    volume: bad
+      ? tr("pevnost: síť nevystihla tvar dílu – při prvcích {0} mm se její objem liší o {1} % (dovoleno 3 %), nejspíš chybí tenká stěna nebo díra – zadejte menší prvky, např. síť {2}", n(bad.h), n(100 * Math.abs(bad.gap)), n(bad.h / 1.5))
+      : tr("pevnost: síť nevystihla tvar dílu (chybí tenké stěny nebo díry) – zmenšete prvky (síť h)"),
+    slow: tr("pevnost: soustava se nedopočítala ani po 4000 krocích – díl je asi podepřený příliš slabě nebo jen na malé plošce; přidejte podporu, nebo zadejte větší prvky (síť h)"),
+    mesh: tr("pevnost: v síti zůstal obrácený prvek – zadejte o něco jinou velikost prvků (síť h)"),
     unbalanced: tr("pevnost: rotující díl bez podpory není na zadané ose vyvážený – opravte osu (bod osy) nebo přidejte podporu"),
     blades: tr("pevnost: počet lopatek nesedí s počtem stejných drážek kolem osy – opravte počet nebo plochy drážky"),
     empty: tr("pevnost: díl nemá žádné těleso"),

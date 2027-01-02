@@ -4,6 +4,7 @@
  * Jednotky: mm, N, MPa, hustota kg/m³, úhlová rychlost rad/s. Soustava se řeší sdruženými gradienty; předpodmínění je
  * souměrný Gauss–Seidel a hrubá soustava z pohybů tuhých kousků sítě (Notay 2010) – počet kroků pak neroste se štíhlostí dílu.
  */
+import { tick } from "./progress";
 import { inPart, type Box } from "./face-part";
 import type { TetMesh, V3 } from "./mesh";
 
@@ -143,6 +144,7 @@ export function stiffness(m: TetMesh, mat: Mat): Blocks {
   const g = new Float64Array(30);
   const ke = new Float64Array(900);
   for (let e = 0; e < E; e++) {
+    if (!(e % 4096)) tick("matrix", (0.8 * e) / E);
     ke.fill(0);
     for (const sh of SH) {
       const det = grad(m.x, m.el, e, sh.d, g);
@@ -497,17 +499,19 @@ export class Precond {
       const d = a[0] * c[0] + a[1] * c[3] + a[2] * c[6];
       for (let k = 0; k < 9; k++) this.inv[9 * i + k] = c[k] / d;
     }
-    // kousky sítě: krychle prostoru, nejvýš asi 220
+    // kousky sítě: krychle prostoru, nejvýš 220 (velká síť 400)
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < x.length; i++) {
       lo[i % 3] = Math.min(lo[i % 3], x[i]);
       hi[i % 3] = Math.max(hi[i % 3], x[i]);
     }
-    let h = Math.cbrt(((hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])) / 60);
+    const target = Math.max(1, Math.min(n > 40_000 ? 400 : 220, Math.floor(n / 30)));
+    // začíná se od drobných krychlí a zvětšují se, až se do počtu vejdou (dřív od 60 krychlí na celý kvádr – dutý díl jich
+    // obsadil zlomek a řešení mělo dvakrát víc kroků)
+    let h = Math.cbrt(((hi[0] - lo[0]) * (hi[1] - lo[1]) * (hi[2] - lo[2])) / (8 * target));
     this.agg = new Int32Array(n);
     let ids = new Map<number, number>();
-    const target = Math.max(1, Math.min(220, Math.floor(n / 30)));
     for (;;) {
       ids = new Map();
       for (let i = 0; i < n; i++) {
@@ -561,8 +565,12 @@ export class Precond {
       const i = back ? n - 1 - s : s;
       let [p, q, r] = [b[3 * i], b[3 * i + 1], b[3 * i + 2]];
       for (let k = ptr[i], o = 9 * k; k < ptr[i + 1]; k++, o += 9) {
+        // dopředu se začíná od nuly: uzly od `i` dál ještě nic nepřidají (sloupce jdou vzestupně)
+        if (!back && col[k] >= i) break;
         const j = 3 * col[k];
-        const [u, v, w] = [z[j], z[j + 1], z[j + 2]];
+        const u = z[j];
+        const v = z[j + 1];
+        const w = z[j + 2];
         p -= a[o] * u + a[o + 1] * v + a[o + 2] * w;
         q -= a[o + 3] * u + a[o + 4] * v + a[o + 5] * w;
         r -= a[o + 6] * u + a[o + 7] * v + a[o + 8] * w;
@@ -578,16 +586,40 @@ export class Precond {
       z[3 * i + 2] += w;
     }
   }
+  /** y = b − K z po průchodu dopředu: volný uzel má řádek po úhlopříčku splněný, zbývá jen část za ní (polovina práce) */
+  private rest(b: Float64Array, z: Float64Array, y: Float64Array): void {
+    const { ptr, col, a, n } = this.K;
+    for (let i = 0; i < n; i++) {
+      const held = !!this.hold[i];
+      let p = held ? b[3 * i] : 0;
+      let q = held ? b[3 * i + 1] : 0;
+      let r = held ? b[3 * i + 2] : 0;
+      const from = ptr[i];
+      for (let k = ptr[i + 1] - 1, o = 9 * k; k >= from; k--, o -= 9) {
+        if (!held && col[k] <= i) break;
+        const j = 3 * col[k];
+        const u = z[j];
+        const v = z[j + 1];
+        const w = z[j + 2];
+        p -= a[o] * u + a[o + 1] * v + a[o + 2] * w;
+        q -= a[o + 3] * u + a[o + 4] * v + a[o + 5] * w;
+        r -= a[o + 6] * u + a[o + 7] * v + a[o + 8] * w;
+      }
+      y[3 * i] = p;
+      y[3 * i + 1] = q;
+      y[3 * i + 2] = r;
+    }
+  }
   apply(b: Float64Array, z: Float64Array): void {
     const { y, r, agg, L, K } = this;
     z.fill(0);
     this.sweep(b, z, false);
-    mul(K, z, y);
+    this.rest(b, z, y);
     const N = 6 * this.nc;
     const c = new Float64Array(N);
     const t = [0, 0, 0];
     for (let i = 0; i < K.n; i++) {
-      for (let k = 0; k < 3; k++) t[k] = b[3 * i + k] - y[3 * i + k];
+      for (let k = 0; k < 3; k++) t[k] = y[3 * i + k];
       this.project(i, t);
       const I = 6 * agg[i];
       const [x0, x1, x2] = [r[3 * i], r[3 * i + 1], r[3 * i + 2]];
@@ -686,6 +718,8 @@ export function cg(K: Blocks, M: Precond, f: Float64Array, tol = 1e-9, max = 400
   M.apply(r, z);
   const p = z.slice();
   let rz = dot(r, z);
+  // zbytek rovnice klesá zhruba stejným násobkem na krok → hotový podíl je v logaritmu
+  const goal = -Math.log(tol);
   for (let k = 1; k <= max; k++) {
     mul(K, p, q);
     project(M.hold, q);
@@ -696,14 +730,16 @@ export function cg(K: Blocks, M: Precond, f: Float64Array, tol = 1e-9, max = 400
       u[i] += a * p[i];
       r[i] -= a * q[i];
     }
-    if (Math.sqrt(dot(r, r)) < tol * norm) return { u, steps: k };
+    const left = Math.sqrt(dot(r, r)) / norm;
+    if (left < tol) return { u, steps: k };
+    tick("solve", -Math.log(left) / goal);
     M.apply(r, z);
     const n = dot(r, z);
     const b = n / rz;
     rz = n;
     for (let i = 0; i < N; i++) p[i] = z[i] + b * p[i];
   }
-  throw new SolveError("loose");
+  throw new SolveError("slow");
 }
 
 /** hodnoty ve 4 Gaussových bodech → rohy prvku (lineárně) */

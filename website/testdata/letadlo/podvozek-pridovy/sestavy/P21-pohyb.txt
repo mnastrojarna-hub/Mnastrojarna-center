@@ -23,9 +23,9 @@ sestava volnosti
 pohyb motor rotační "Kola" 0..60..0 okno 0..0,8
 pohyb motor lineární "Zámek" 0..50 okno 0,8..1
 pohyb motor rotační "Noha" 0..-90 okno 1..3,6
-pohyb motor rotační "Hák" 0..50 okno 3,6..4
-pohyb motor rotační "Dveře levé" 0..-90 okno 4..5
-pohyb motor rotační "Dveře pravé" 0..90 okno 4..5
+pohyb motor rotační "Hák" 0..-50 okno 3,6..4
+pohyb motor rotační "Dveře levé" 0..90 okno 4..5
+pohyb motor rotační "Dveře pravé" 0..-90 okno 4..5
 pohyb kroky 50 čas 5
 pohyb kritérium "Noha" natočení 90 ±0,1
 pohyb kritérium "Hák" natočení 50 ±0,1

@@ -15,13 +15,13 @@ kvádr 100 30 100 v 50 25 950 přidat
 kvádr 100 30 100 v 50 -55 950 přidat
 válec 100 30 v 150 25 1000 osa Y přidat
 válec 100 30 v 150 -55 1000 osa Y přidat
-kvádr 50 125 80 v -40 -185 720 přidat
-kvádr 100 35 80 v -40 -95 720 přidat
-kvádr 130 25 80 v 10 -120 720 přidat
-kvádr 130 25 80 v 10 -185 720 přidat
-válec 80 25 v 140 -120 760 osa Y přidat
-válec 80 25 v 140 -185 760 osa Y přidat
-válec 30 110 v 140 -195 760 osa Y odebrat
+kvádr 50 150 80 v -40 -210 720 přidat
+kvádr 100 60 80 v -40 -120 720 přidat
+kvádr 130 25 80 v 10 -145 720 přidat
+kvádr 130 25 80 v 10 -210 720 přidat
+válec 80 25 v 140 -145 760 osa Y přidat
+válec 80 25 v 140 -210 760 osa Y přidat
+válec 30 110 v 140 -220 760 osa Y odebrat
 kvádr 20 40 50 v -105 -20 812 přidat
 válec 140 741 v 0 0 499 odebrat
 válec 50 130 v 150 -65 1000 osa Y odebrat

@@ -2,6 +2,7 @@
  * Vlna 28, MO28-08 – výpočet pevnosti v jádře (worker / vlákno CLI): stavba dílu, dvě sítě po sobě (hrubší a jemnější, aby
  * bylo vidět, jestli se špička napětí ještě mění), statika, vlastní kmity.
  */
+import { span, tick, withWork, type Stage } from "./progress";
 import { clip, inPart, type Box } from "./face-part";
 import { probeAt, type Probe } from "./probe";
 import { buildDoc } from "../build";
@@ -15,12 +16,14 @@ import { solveModes } from "./modes";
 import { solveStatic, SolveError, type Loads, type Mat, type Result, type Support } from "./solve";
 
 /** proč výpočet nevyšel: díl není držený · plocha není v síti · příliš tenký/velký na síť · bez tělesa · síť neodpovídá dílu · otáčky mimo těžiště */
-export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced" | "blades";
+export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced" | "blades" | "slow" | "mesh";
 export type StrengthReq = { mat: Mat; supports: Support[]; loads: Loads | null; modes?: number; size?: number; /** místa, kde se má napětí vypsat */ probes?: V3[] };
 export type Spot = { v: number; p: V3; /** nejbližší plocha (index), −1 = uvnitř */ face: number };
 export type StrengthRun = { h: number; nodes: number; cells: number; max: number; /** největší napětí mimo okolí vetknutí */ clear?: number; error: number };
 export type StrengthOut = {
   why?: StrengthWhy;
+  /** síť, na které to skončilo: velikost prvku a o kolik se její objem liší od dílu (0,05 = 5 %) */
+  bad?: { h: number; gap: number };
   runs: StrengthRun[];
   /** kg */
   mass: number;
@@ -197,14 +200,22 @@ function centreOf(s: Surface, faces: readonly number[], box?: Box): V3 {
   return c.map((v) => v / (all || 1)) as V3;
 }
 
+export type Step = (part: number, stage: Stage) => void;
+
 /** výpočet nad povrchem dílu (bez jádra – testy) */
-export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: (done: number, total: number) => void, sector?: SectorJob): StrengthOut {
+export function strengthOf(s: Surface & { volume: number; area: number }, req: StrengthReq, step?: Step, sector?: SectorJob): StrengthOut {
+  return withWork(step, () => strengthRun(s, req, sector));
+}
+
+function strengthRun(s: Surface & { volume: number; area: number }, req: StrengthReq, sector?: SectorJob): StrengthOut {
   const t0 = Date.now();
   const thick = (2 * s.volume) / (sector ? sector.area : s.area);
   const parts = sector?.parts ?? 1;
   const out: StrengthOut = { runs: [], mass: s.volume * parts * req.mat.rho * 1e-9, volume: s.volume * parts, thick, ms: 0, ...(sector ? { parts } : {}) };
   const end = (why?: StrengthWhy): StrengthOut => ({ ...out, ...(why ? { why } : {}), ms: Date.now() - t0 });
-  const total = (req.size ? 1 : 2) + (req.modes ? 1 : 0);
+  const most = req.modes ? 0.8 : 1;
+  /** druhá síť má asi 2,7× víc uzlů, proto čtyři pětiny času */
+  const share = (k: number) => (req.size || !req.loads ? span(0, most) : span(k ? 0.2 * most : 0, k ? most : 0.2 * most));
   const first = req.size ?? sector?.h ?? Math.min(Math.cbrt((16 * s.volume) / FIRST), 0.9 * thick);
   let m: TetMesh | null = null;
   // tah lopatek je zadaný pro celý díl
@@ -226,11 +237,11 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   };
   try {
     for (let k = 0; k < (req.size || !req.loads ? 1 : 2); k++) {
-      const h = k ? out.runs[0].h / 1.4 : first;
+      let h = k ? out.runs[0].h / 1.4 : first;
       const guess = (16 * s.volume) / h ** 3;
       // výsek má skutečných uzlů víc, než říká objem (tenký klín); druhá síť jen když zůstane v mezi
       if (sector && k && out.runs[0].nodes * 2.2 > LAST) {
-        step?.(k, total);
+        share(k);
         coarser(sector);
         break;
       }
@@ -238,11 +249,18 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
         if (k) break;
         return end("size");
       }
-      step?.(k, total);
-      const next = sector ? cleanMesh(s, h, sector.normals, req.loads!.spin!.p) : tetMesh(s, h);
+      share(k);
+      let next = sector ? cleanMesh(s, h, sector.normals, req.loads!.spin!.p) : tetMesh(s, h);
       // síť musí mít stejný objem jako díl – jinak některou stěnu nebo díru vynechala
-      if (Math.abs(next.volume / s.volume - 1) > 0.03) {
+      const gap = () => next.volume / s.volume - 1;
+      // velikost prvku volí program: tenké místo nebo díru, které první síť vynechala, zkusí chytit jemnější (LT28-19, válec s vidlicí)
+      for (let n = 0; !req.size && !sector && !k && Math.abs(gap()) > 0.03 && n < 4 && (16 * s.volume) / (h / 1.25) ** 3 < LAST; n++) {
+        h /= 1.25;
+        next = tetMesh(s, h);
+      }
+      if (Math.abs(gap()) > 0.03) {
         if (k) break;
+        out.bad = { h, gap: gap() };
         return end("volume");
       }
       m = next;
@@ -265,7 +283,8 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
       out.runs.push(run);
     }
     if (req.modes && m) {
-      step?.(total - 1, total);
+      span(0.8, 1);
+      tick("modes", 0);
       const q = solveModes(m, req.mat, req.supports, req.modes);
       out.modes = { f: q.modes.map((x) => x.f), free: q.free };
       if (!out.map && q.modes[0]) {
@@ -274,13 +293,17 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
       }
     }
   } catch (e) {
-    if (e instanceof SolveError || e instanceof MeshError) return end(e.message as StrengthWhy);
+    if (e instanceof SolveError || e instanceof MeshError) {
+      // jemná síť se nedopočítala, hrubší ano: platí hrubší (srovnání sítí pak chybí)
+      if (e.message === "slow" && out.stat) return end();
+      return end(e.message as StrengthWhy);
+    }
     throw e;
   }
   return end();
 }
 
-export async function strengthOfDoc(doc: CadDoc, req: StrengthReq, step?: (done: number, total: number) => void): Promise<StrengthOut> {
+export async function strengthOfDoc(doc: CadDoc, req: StrengthReq, step?: Step): Promise<StrengthOut> {
   const res = await buildDoc(doc);
   if (!res.body || !res.mesh?.triangles.length) return { why: "empty", runs: [], mass: 0, volume: 0, thick: 0, ms: 0 };
   const whole = surfaceOf(res.mesh);

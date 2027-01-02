@@ -1,0 +1,10 @@
+nový díl "Výstupní hřídel převodovky"
+číslo "PP-064"
+materiál 42CrMo4
+válec 70 42
+válec 48,2 38 odebrat
+kvádr 27,8 14 38 v 0 -7 0 odebrat
+stav
+výkres auto
+výkres stav
+export step

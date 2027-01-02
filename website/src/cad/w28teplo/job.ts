@@ -2,6 +2,7 @@
  * Vlna 28, SI28-03 – výpočet tepla v jádře: stavba dílu, dvě sítě po sobě, ustálený stav nebo průběh v čase a na přání
  * roztažení a tepelné napětí stejnou cestou jako pevnost.
  */
+import { span, withWork } from "../w28pevnost/progress";
 import { buildDoc } from "../build";
 import type { CadDoc } from "../types";
 import { mapOf, statOf, surfaceOf, type Spot, type StrengthOut } from "../w28pevnost/job";
@@ -67,6 +68,12 @@ function spots(m: TetMesh, T: ArrayLike<number>): { max: Spot; min: Spot } {
 }
 
 export function heatOf(s: Surface & { volume: number; area: number }, req: HeatReq, step?: (done: number, total: number) => void): HeatOut {
+  // síť a řešení napětí hlásí podíl samy (w28pevnost/progress.ts); úsek jim nastaví výpočet níž
+  const total = 100 * (req.size ? 1 : 2);
+  return withWork(step && ((part) => step(Math.round(total * part), total)), () => heatRun(s, req, step));
+}
+
+function heatRun(s: Surface & { volume: number; area: number }, req: HeatReq, step?: (done: number, total: number) => void): HeatOut {
   const t0 = Date.now();
   const thick = (2 * s.volume) / s.area;
   const out: HeatOut = { runs: [], volume: s.volume, thick, max: NONE, min: NONE, mean: 0, flows: [], ms: 0 };
@@ -82,6 +89,8 @@ export function heatOf(s: Surface & { volume: number; area: number }, req: HeatR
         return end("size");
       }
       step?.(100 * k, total);
+      // samotná síť zabere z úseku jen začátek, zbytek patří teplu
+      if (!req.time) span((100 * k) / total, (100 * k + 90) / total);
       const m = tetMesh(s, h);
       if (Math.abs(m.volume / s.volume - 1) > 0.03) {
         if (k) break;
@@ -138,6 +147,7 @@ export function heatOf(s: Surface & { volume: number; area: number }, req: HeatR
       delete out.stress;
       if (req.stress) {
         step?.(100 * k + 92, total);
+        span((100 * k + 92) / total, (100 * k + 100) / total);
         const q = req.stress;
         const hold = q.free ? freeHold(m) : undefined;
         const at = (temps: Float64Array) => solveStatic(m, q.mat, q.supports, { ...q.loads, temp: temps.map((v) => v - req.start) }, hold);

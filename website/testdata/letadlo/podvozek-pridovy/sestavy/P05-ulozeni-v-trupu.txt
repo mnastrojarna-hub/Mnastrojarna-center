@@ -2,7 +2,7 @@ otevřít "Konzola čepu příďová.mcad"
 otevřít "Pouzdro čepu příďové.mcad"
 otevřít "Konzola boční vzpěry.mcad"
 otevřít "Konzola zatahovacího válce příďová.mcad"
-otevřít "Konzola závěsu.mcad"
+otevřít "Konzola závěsu příďová.mcad"
 otevřít "Čep 50x110.mcad"
 otevřít "Čep 30x90.mcad"
 otevřít "Podložka čepu 50.mcad"
@@ -22,10 +22,10 @@ vložit "Konzola zatahovacího válce příďová" v 260 155 1900 ukotvit
 vložit "Čep 30x90" v 260 110 1900 otočení -90 0 0 jako "Čep válce"
 vložit "Podložka čepu 30" v 260 200 1900 otočení -90 0 0
 vložit "Závlačka 8×50" v 226.2 210 1900 otočení 0 90 0
-vložit "Konzola závěsu" v 650 -140 1500 ukotvit
-vložit "Čep 30x90" v 650 -185 1500 otočení -90 0 0 jako "Čep háku"
-vložit "Podložka čepu 30" v 650 -95 1500 otočení -90 0 0
-vložit "Závlačka 8×50" v 616.2 -85 1500 otočení 0 90 0
+vložit "Konzola závěsu příďová" v 430 -165 1500 ukotvit
+vložit "Čep 30x90" v 430 -210 1500 otočení -90 0 0 jako "Čep háku"
+vložit "Podložka čepu 30" v 430 -120 1500 otočení -90 0 0
+vložit "Závlačka 8×50" v 396.2 -110 1500 otočení 0 90 0
 stav
 kolize limit 900
 výkres auto

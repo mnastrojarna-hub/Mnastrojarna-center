@@ -60,17 +60,17 @@ async function material(p, mat) {
 (async () => {
   const b = await L.chromium.launch({ args: L.GL });
   const p = await L.openCad(b, 'pc');
-  const want = { 'vzpera-dolni.txt': [1850.8, 14.529], 'cep-50-90.txt': [246.66, 1.936], 'podlozka-cepu-50.txt': [15.12, 0.119] };
+  const want = { 'vzpera-dolni.txt': [2616.87, 20.542], 'cep-50-90.txt': [246.66, 1.936], 'podlozka-cepu-50.txt': [15.12, 0.119], '../podvozek-pridovy/pistnice-dveri.txt': [141.1, 1.108] };
   let first = true;
   for (const [file, [v, m]] of Object.entries(want))
-    await step('pc-' + file.replace('.txt', ''), p, async () => {
+    await step('pc-' + file.split('/').pop().replace('.txt', ''), p, async () => {
       const t0 = Date.now();
       const was = first;
       first = false;
       const gm = await part(p, file, was);
       const gv = await L.volume(p);
       ok(near(gv, v) && near(gm, m, 0.0015) && (await L.noErrors(p)), `pc: ${head(file).name} klikáním ${gv} cm³, ${gm} kg (textem ${v} cm³, ${m} kg), ${Math.round((Date.now() - t0) / 1000)} s`);
-      await p.screenshot({ path: `${S}${file}.png` });
+      await p.screenshot({ path: `${S}${file.split('/').pop()}.png` });
     });
   await step('pc-podsestava', p, async () => {
     await L.tab(p, 'Tvorba');
@@ -99,7 +99,7 @@ async function material(p, mat) {
     const st = await L.status(p);
     const sv = /objem Σ? ?([\d\s  ,]+) cm³/.exec(st);
     const [gv, gm] = [sv ? parseFloat(sv[1].replace(/[^\d,]/g, '').replace(',', '.')) : NaN, kg(await p.evaluate(() => document.body.innerText))];
-    ok(near(gv, 2114.83, 0.02) && near(gm, 16.601, 0.005), `pc: podsestava ${gv} cm³, ${gm} kg (textem 2114,83 cm³, 16,601 kg)${sv ? '' : ' – stav: ' + st.slice(0, 400)}`);
+    ok(near(gv, 2880.9, 0.02) && near(gm, 22.614, 0.005), `pc: podsestava ${gv} cm³, ${gm} kg (textem 2880,90 cm³, 22,614 kg)${sv ? '' : ' – stav: ' + st.slice(0, 400)}`);
     await p.locator('[data-ribbon]').getByText('Kolize', { exact: true }).first().click();
     await L.idle(p);
     await p.waitForFunction(() => /Žádný průnik komponent/.test(document.body.innerText), null, { timeout: 60000 });

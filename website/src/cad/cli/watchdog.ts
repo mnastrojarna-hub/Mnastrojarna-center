@@ -198,6 +198,7 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   // 3470b995: „přestavba modelu, 63/141“ u sestavy byly díly, ne kroky – říct, co se počítalo
   if (p?.op === "asmParts" && count) return { phase: c.phase.phase, progress, text: tr(" (ve fázi: stavba dílů sestavy, díl {0})", count) };
   if (p?.op === "interference" && count) return { phase: c.phase.phase, progress, text: tr(" (ve fázi: kontrola kolizí, dvojice {0})", count) };
+  if ((p?.op === "strength" || p?.op === "heat") && p.name) return { phase: c.phase.phase, progress, text: ` (${p.name})` };
   const step = p?.mesh ? tr("síť modelu") : count;
   const what = exportPhaseText(c.phase.phase, fmt);
   return { phase: c.phase.phase, ...(progress ? { progress } : {}), text: tr(" (ve fázi: {0})", step ? `${what}, ${step}` : what) };

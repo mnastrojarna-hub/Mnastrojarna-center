@@ -157,13 +157,42 @@ async function flow(b, name, opts, tap) {
   await p.context().close();
 }
 
+/** LT28-19: síla jen na konec horní plochy (Jen část plochy) – okno a text musí dát totéž číslo */
+async function cast(b, name, opts, tap) {
+  const p = await openCad(b, opts);
+  ok(!/^✗/m.test(await run(p, PART)), `${name}: díl postaven`);
+  const t = await run(p, 'pevnost podpora -X síla horní část X 80 100 0 0 -1000 sonda 50 10 10');
+  const want = Number(/vm\.max=([\d.]+)/.exec(t)?.[1] ?? /Mises\): ([\d,]+)/.exec(t)?.[1].replace(',', '.'));
+  const [minX, top] = [await face(p, '-X'), await face(p, 'horní')];
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'strength', tap);
+  await state(p, 'empty');
+  await add(p, minX, 'Vetknutí', tap);
+  await add(p, top, 'Síla', tap);
+  const row = '[data-strength-row="force"]';
+  await hit(p, `${row} [data-strength-part]`, tap);
+  await p.selectOption(`${row} select[aria-label="Osa"]`, '0');
+  for (const [l, v] of [['od', '80'], ['do', '100']]) { const f = p.locator(row).getByLabel(l, { exact: true }); await f.fill(v); await f.press('Enter'); }
+  await p.screenshot({ path: `${S}${name}-cast.png` });
+  await hit(p, '[data-strength-panel] button:has-text("Spočítat pevnost")', tap);
+  await state(p, 'done');
+  const max = Number(await p.getAttribute('[data-strength-panel]', 'data-strength-max'));
+  // rameno 90 mm místo 50 mm celé plochy: M/W = 1000·90/(20·10²/6) = 270 MPa
+  ok(max > 240 && max < 345 && Math.abs(max / want - 1) < 0.005, `${name}: síla na části plochy – okno ${max}, text ${want} MPa`);
+  await p.screenshot({ path: `${S}${name}-cast-vysledek.png` });
+  ok(!p.errs.length, `${name}: část plochy bez chyb stránky ${p.errs.join(' | ')}`);
+  await p.context().close();
+}
+
 (async () => {
   const b = await chromium.launch({ args: GL });
   try {
-    if (process.env.JEN_ROTOR !== '1') await flow(b, 'pc', {}, false);
-    if (process.env.JEN_ROTOR !== '1') await flow(b, 'mobil', PHONE, true);
-    await rotor(b, 'pc', {}, false);
-    await rotor(b, 'mobil', PHONE, true);
+    const jen = process.env.JEN_ROTOR === '1' ? 'rotor' : process.env.JEN_CAST === '1' ? 'cast' : '';
+    for (const [n, f] of [['flow', flow], ['cast', cast], ['rotor', rotor]]) {
+      if (jen && jen !== n) continue;
+      await f(b, 'pc', {}, false);
+      await f(b, 'mobil', PHONE, true);
+    }
   } catch (e) {
     ok(false, `zkouška spadla: ${String(e).slice(0, 600)}`);
   }

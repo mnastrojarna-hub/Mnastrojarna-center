@@ -268,7 +268,7 @@ export async function couple(k: Kernel, s: Setup, o: { signal?: AbortSignal; pro
     if (Math.abs(dT) >= 0.5) out.dT = dT;
     o.progress?.("strength", 0);
     const r = await k.strength(doc, { ...base, mat: mech, loads: { ...loads, ...(out.dT ? { dT } : {}) }, ...(size ? { size } : {}) });
-    if (r.why) throw new TunnelInput(whyText(r.why));
+    if (r.why) throw new TunnelInput(whyText(r.why, r.bad));
     out.strength = r;
   }
   if (!base.loads && out.strength!.stat) {

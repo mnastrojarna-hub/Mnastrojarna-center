@@ -27,7 +27,7 @@ Postup každé podsestavy: textem přes vzdálené připojení, klikáním v pro
 | zatah-viko.txt | 1 449,25 cm³ | 1 449,37 cm³ | zatím ne |
 | zatah-pist.txt – píst s okem | 2 995,53 cm³ | 2 995,81 cm³ | zatím ne |
 | cep-50-110.txt | 286,01 cm³ | 285,93 cm³ | zatím ne |
-| cep-50-90.txt | 246,71 cm³ | 246,66 cm³ | zatím ne |
+| cep-50-90.txt | 246,71 cm³ | 246,66 cm³ | ano |
 | cep-40-130.txt | 210,08 cm³ | 210,25 cm³ | zatím ne |
 | cep-30-90.txt | 92,16 cm³ | 92,16 cm³ | zatím ne |
 
@@ -62,7 +62,7 @@ Díly doplněné a změněné ve druhém kole (ucpávky, zámek, závěs, konzol
 | konzola-zavesu.txt – Konzola závěsu | 868,42 cm³ | 6,82 kg |
 | krouzek-pistu.txt – Vodicí kroužek pístu | 80,11 cm³ | 0,17 kg |
 | krouzek-pouzdra.txt – Vodicí kroužek pouzdra | 45,80 cm³ | 0,10 kg |
-| kryt-sachty.txt – Kryt šachty podvozku | 4 448,30 cm³ | 12,37 kg |
+| kryt-sachty.txt – Kryt šachty podvozku | 4 438,30 cm³ | 12,34 kg |
 | manzeta.txt – Manžeta tlumiče | 30,79 cm³ | 0,04 kg |
 | podlozka-cepu-30.txt – Podložka čepu 30 | 6,16 cm³ | 0,05 kg |
 | podlozka-cepu-40.txt – Podložka čepu 40 | 10,15 cm³ | 0,08 kg |
@@ -109,6 +109,29 @@ bod (200; −200), pevný bod (400; 900), délka 1118 → 728. Boční vzpěra m
 
 První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním se stejným objemem na 0,01 cm³.
 
+### Přistání
+
+Výpočty jsou v `podvozek/vypocty/` (`pristani.txt`, `pevnost.txt`). Hmotnost letadla z MCADu 288 056,7 kg, přistávací 231 t, na hlavní nohu
+115 678 kg, svislá rychlost 3,05 m/s. **Neověřené odhady:** náplň 4 MPa, délka plynu 0,47 m, polytropa 1,1, tlumení 190 kNs²/m²,
+tuhost pneumatik 11,3 MN/m. Meze 300M (1 585 / 1 930 MPa) jsou nejmenší hodnoty z materiálových listů podle AMS 6257.
+
+| Veličina | MCAD | Nezávislý ruční výpočet | Rozdíl |
+| --- | --- | --- | --- |
+| Síla v tlumiči při dosednutí | 1 424,1 kN | 1 425,2 kN | 0,08 % |
+| Zdvih tlumiče | 397,7 mm | 398,0 mm | 0,08 % |
+| Síla pneumatik / stlačení | 1 436,3 kN / 127,1 mm | 1 435,1 kN / 127,0 mm | 0,08 % |
+| Vzpěra 80 × 48 v polovině, boční síla | 748,4 MPa | 748,4 MPa | 0,0 % |
+| Vnitřní válec, ohyb v z 520, boční síla | 855 MPa | 852 MPa | 0,4 % |
+| Vnitřní válec, ohyb v z 440, boční síla | 793 MPa | 787 MPa | 0,7 % |
+| Náprava, x 250 | 120 MPa | 127 MPa | 5 % |
+| Vahadlo, y 250 | 417 MPa | 420 MPa | 0,6 % |
+
+Nejmenší bezpečnost ke kluzu podle místa: čep vzpěry 1,25 (střih, jen ručně), oko vzpěry 1,22 (špička výpočtu), vnitřní válec u ložiska 1,46
+(ručně), vnější válec u oka vzpěry 1,5 (ručně), konzola vzpěry 1,65 (ručně), náprava 1,88, hlavní čepy nohy 1,97 (ručně), vahadlo 2,12.
+Vzpěra 50 × 48 a čepy Ø50 z 34CrNiMo6 nevyhověly (0,90 na vzpěr, 0,63 na střih), proto je vzpěra 80 × 48 a čepy i konzola z 300M.
+Únava (míjivé zatížení, odhad): vzpěra 4,2·10⁴, náprava 4,5·10⁵, vahadlo 2,7·10⁵ dosednutí s plnou silou. Zdvih tlumiče 0 → 440 mm
+je i pohyb (`P30`): 53 poloh, 0 kolizí, prokázáno 71,9 % úseků.
+
 ### Nalezené chyby
 
 1. Kolo z EN AW-2014 se vážilo s 2,70 místo 2,80 g/cm³ (o 3,7 % lehčí). Opraveno, `w28motor/alu-density.ts`; stejně doplněny další letecké slitiny.
@@ -141,13 +164,21 @@ První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním
 28. Díra obsazená šroubem uvnitř vložené podsestavy se počítala jako volná: list sestavy noh byl „neúplný“ a chtěl roztečnou kružnici Ø682,3, která na dílu není. Opraveno, `drawing-sheetcheck.ts`.
 29. Díl, který je vidět jen v řezu (pojistný kroužek v díře), dostal pozici na cizí díl a list radil „přidejte řez“, i když tam řez byl. Pozice se nyní dá k řezu, hláška radí i pohled z druhé strany, `drawing.ts`.
 30. Kříž os napříč říznutého šroubu se hodnotil jako „osa v plném materiálu řezu“ (až 10× na listu). Opraveno, `w26vykres/norm.ts`.
+31. Šířka oka zakončeného obloukem se kótovala po tečné body, celková délka vyšla kratší. Opraveno, `drawing-dims-geom.ts`.
+32. „pero B 14x9x36“ tiše vložilo pero tvaru A. Opraveno, `library/pins.ts`.
+33. Radu řezat u díry zakryté jiným tvarem list nedal, hlásil jen neúplnost. Opraveno, `drawing-dims.ts`.
+34. Boční závity základu neměly na listu sestavy pohled ani popis. Opraveno, `w26vykres/auto.ts`, `asm.ts`.
+35. Výpočet pevnosti neuměl napětí v zadaném bodě ani sílu na části plochy a v síti mohl zůstat obrácený prvek. Opraveno, `w28pevnost/`.
+36. Pevnost bez zadané sítě skončila „síť nevystihla tvar dílu“. Síť se nyní zjemní sama; když to nestačí, chyba řekne o kolik a co zadat.
+37. Pevnost velkého dílu stála minuty bez posunu průběhu a hlásila „přestavba modelu, 1/1“. Nyní ukazuje fázi, procenta a zbývající čas.
+38. Posun jednoho pohledu přeskládal kóty v ostatních: v řezu kola se sešly dvě řady na jedné čáře (10 překryvů). Opraveno, `drawing-agent.ts`.
 
 Otevřené: automatický list kola vejde popisy děr do kót sousedního řezu, i když je na listu místo (v `kolo.txt` posunuté ručně);
 list se po ručním přidání pohledu sám nepřeměří, měřítko je nutné zadat; v knihovně chybí hřídelové těsnění Ø170; podsestava se při pohybu hýbe jako tuhý celek; kontrola mezi polohami skončí po 40 s
 a zbytek přizná jako neprokázaný; materiálová knihovna v okně nemá 300M (označení jde napsat ručně).
 
-Klikáním v okně (PC, `e2e/cad-w28-podvozek.e2e.cjs`): dolní vzpěra 1 850,80 cm³ / 14,529 kg, čep 50x90 246,66 cm³ / 1,936 kg,
-podložka čepu 15,12 cm³ / 0,119 kg a podsestava „Dolní vzpěra s čepem“ 2 114,83 cm³ / 16,60 kg, 0 kolizí. Rozdíl proti textu 0,00 cm³.
+Klikáním v okně (PC, `e2e/cad-w28-podvozek.e2e.cjs`): dolní vzpěra 2 616,87 cm³ / 20,542 kg, čep 50x90 246,66 cm³ / 1,936 kg,
+podložka čepu 15,12 cm³ / 0,119 kg a podsestava „Dolní vzpěra s čepem“ 2 880,90 cm³ / 22,61 kg, 0 kolizí. Rozdíl proti textu 0,00 cm³.
 
 ## podvozek příďový (LT28-19)
 

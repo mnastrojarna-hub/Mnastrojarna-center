@@ -1,0 +1,9 @@
+tvořím síť	Netz wird erzeugt
+sestavuji soustavu	Gleichungen werden aufgestellt
+hledám vlastní kmity	Eigenschwingungen werden gesucht
+řeším soustavu	Gleichungen werden gelöst
+Teplo: {0} ({1} %)	Wärme: {0} ({1} %)
+Pevnost: {0} ({1} %)	Festigkeit: {0} ({1} %)
+pevnost: síť nevystihla tvar dílu – při prvcích {0} mm se její objem liší o {1} % (dovoleno 3 %), nejspíš chybí tenká stěna nebo díra – zadejte menší prvky, např. síť {2}	Festigkeit: das Netz trifft die Form des Teils nicht – bei Elementen von {0} mm weicht sein Volumen um {1} % ab (erlaubt 3 %), wahrscheinlich fehlt eine dünne Wand oder Bohrung – kleinere Elemente eingeben, z. B. netz {2}
+pevnost: soustava se nedopočítala ani po 4000 krocích – díl je asi podepřený příliš slabě nebo jen na malé plošce; přidejte podporu, nebo zadejte větší prvky (síť h)	Festigkeit: die Gleichungen sind auch nach 4000 Schritten nicht gelöst – das Teil ist wohl zu schwach oder nur auf einer kleinen Fläche gelagert; Lager hinzufügen oder größere Elemente eingeben (netz h)
+pevnost: v síti zůstal obrácený prvek – zadejte o něco jinou velikost prvků (síť h)	Festigkeit: im Netz blieb ein umgestülptes Element – eine etwas andere Elementgröße eingeben (netz h)

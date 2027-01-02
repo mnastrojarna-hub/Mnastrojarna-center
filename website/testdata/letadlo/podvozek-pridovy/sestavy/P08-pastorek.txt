@@ -2,11 +2,13 @@ otevřít "Pastorek řízení.mcad"
 otevřít "Podložka MB12 DIN 5406.mcad"
 otevřít "Matice KM12 DIN 981.mcad"
 otevřít "Pero B 14×9×36.mcad"
+otevřít "Výstupní hřídel převodovky.mcad"
 nová sestava "Pastorek řízení s maticí"
 vložit "Pastorek řízení" v 0 0 0 ukotvit
 vložit "Podložka MB12 DIN 5406" v 0 0 192
 vložit "Matice KM12 DIN 981" v 0 0 193.5
 vložit "Pero B 14×9×36" v 18.5 0 227 otočení 0 90 0
+vložit "Výstupní hřídel převodovky" v 0 0 207
 stav
 kolize
 výkres auto

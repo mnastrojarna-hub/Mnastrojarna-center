@@ -20,7 +20,7 @@ import { VIEW_CS } from "./agent-drawing";
 import { yieldSectionLetter } from "./w27vykres/section-letter";
 import { closeLetterGaps } from "./w28vykresy2/letters";
 import { defaultDrawingOptions, holeRowText, nextDetailLabel, modelViewKey, scaleLabel, STANDARD_SCALES, viewExtent, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type PlacedView, type RevisionItem, type ViewKey } from "./drawing";
-import { type SmartDims, type SmartReport } from "./drawing-dims";
+import { onlyMoved, sameGen, type SmartDims, type SmartReport } from "./drawing-dims";
 import { dimDuplicates } from "./drawing-dimdup";
 import { overdeterminedChain, sameSize, toleranceCheck, type ChainMember, type RefTolDim, type TolDim } from "./drawing-functional";
 import { hasDrawnSprings, threadsOfDoc } from "./drawing-doc";
@@ -376,7 +376,13 @@ export function mergeSmart(ann: DrawingAnnotation[], opts: Partial<DrawingOption
   const loose = new Set(views && user.some((a) => (a as { covers?: string[] }).covers?.length) ? userDimAttach([...views], user).map((x) => x.ann.id) : []);
   for (const a of user) if (loose.has(a.id)) for (const k of (a as { covers?: string[] }).covers ?? []) off.delete(k);
   // stejný model a rozvržení: jen potvrzená vlastní kóta si vygenerovanou zase převezme
-  if (!force && opts.smartGen === smart.gen && !(views && ann.some((a) => a.auto && off.has(a.auto)))) return null;
+  if (!force && sameGen(opts.smartGen, smart.gen) && !(views && ann.some((a) => a.auto && off.has(a.auto)))) return null;
+  // posunutý pohled: řady kót jsou vůči pohledu, zůstanou, jak je list srovnal. Nová generace o doplněných kótách neví
+  // a položila by se na ně (LT28-19, polovina kola: posun levého pohledu → 10 překryvů v řezu)
+  if (!force && onlyMoved(opts.smartGen, smart.gen) && !loose.size) {
+    const keys = new Set(smart.annotations.map((a) => a.auto!).filter((k) => !off.has(k)));
+    if (keys.size && keys.size === old.size && [...keys].every((k) => old.has(k))) return { annotations: ann, gen: smart.gen };
+  }
   let gen = smart.annotations
     .filter((a) => !off.has(a.auto!))
     .map((a) => {

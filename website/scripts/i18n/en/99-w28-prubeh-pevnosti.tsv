@@ -1,0 +1,9 @@
+tvořím síť	building the mesh
+sestavuji soustavu	assembling the equations
+hledám vlastní kmity	finding natural frequencies
+řeším soustavu	solving the equations
+Teplo: {0} ({1} %)	Heat: {0} ({1} %)
+Pevnost: {0} ({1} %)	Strength: {0} ({1} %)
+pevnost: síť nevystihla tvar dílu – při prvcích {0} mm se její objem liší o {1} % (dovoleno 3 %), nejspíš chybí tenká stěna nebo díra – zadejte menší prvky, např. síť {2}	strength: the mesh missed the shape of the part – with {0} mm elements its volume is off by {1} % (3 % allowed), probably a thin wall or a hole is missing – enter smaller elements, e.g. mesh {2}
+pevnost: soustava se nedopočítala ani po 4000 krocích – díl je asi podepřený příliš slabě nebo jen na malé plošce; přidejte podporu, nebo zadejte větší prvky (síť h)	strength: the equations did not converge in 4000 steps – the part is probably supported too weakly or only on a small patch; add a support or enter larger elements (mesh h)
+pevnost: v síti zůstal obrácený prvek – zadejte o něco jinou velikost prvků (síť h)	strength: an inverted element remained in the mesh – enter a slightly different element size (mesh h)

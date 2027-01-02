@@ -148,8 +148,14 @@ export function smartGenKey(doc: CadDoc, views: Pick<PlacedView, "key" | "px" | 
   const lay = views.map((v) => `${v.key}:${v.px.toFixed(2)}:${v.py.toFixed(2)}:${v.s}`).join("|");
   // w15: kóty na tisíciny, funkční rozměry a kótování děr (jiné volby = přegenerovat)
   const w15 = `#w15r2${opts.functional?.length ? `#f${opts.functional.join(";")}` : ""}${opts.holes && opts.holes !== "auto" ? `#h${opts.holes}` : ""}`;
-  return hashText(`${model}#${lay}#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}${lookLayoutTag()}`); // kolo 16 (drwm, GUI16-04): jazyk listu
+  const rest = `#${opts.style ?? "chain"}${opts.faces ? "F" : ""}${w15}${smartLangTag()}${lookLayoutTag()}`; // kolo 16 (drwm, GUI16-04): jazyk listu
+  // druhá část = totéž bez polohy pohledů (`onlyMoved`); první zůstává jako dřív, uložené listy se tak nepřegenerují
+  return `${hashText(`${model}#${lay}${rest}`)}-${hashText(`${model}#${views.map((v) => `${v.key}:${v.s}`).join("|")}${rest}`)}`;
 }
+/** stejný model i rozvržení (otisky uložené před vlnou 28 mají jen první část) */
+export const sameGen = (a: string | undefined, b: string): boolean => a?.split("-")[0] === b.split("-")[0];
+/** pohledy se na listu jen posunuly – model, měřítko ani volby se nezměnily */
+export const onlyMoved = (a: string | undefined, b: string): boolean => !sameGen(a, b) && !!a?.includes("-") && a.split("-")[1] === b.split("-")[1];
 
 /** Bod skici (u; v) ve 3D (stejně jako replicad makePlane: XY → (u; v; d), XZ → (u; −d; v), YZ → (d; u; v)). */
 export function sketchPoint(pl: SketchPlane, u: number, v: number): Vec3 {

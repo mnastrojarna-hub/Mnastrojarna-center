@@ -1,0 +1,17 @@
+nový díl "Konzola závěsu příďová"
+číslo "PP-088"
+materiál 42CrMo4
+válec 70 25 v 0 20 0 osa Y
+válec 70 25 v 0 -45 0 osa Y přidat
+kvádr 70 25 92 v -35 20 0 přidat
+kvádr 70 25 92 v -35 -45 0 přidat
+kvádr 140 162 20 v -70 -90 90 přidat
+válec 30 110 v 0 -55 0 osa Y odebrat
+válec 13.5 30 v 50 58 85 odebrat
+válec 13.5 30 v -50 58 85 odebrat
+válec 13.5 30 v 50 -70 85 odebrat
+válec 13.5 30 v -50 -70 85 odebrat
+stav
+výkres auto
+výkres stav
+export step
