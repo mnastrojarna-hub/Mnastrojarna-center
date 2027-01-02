@@ -15,7 +15,7 @@ se měří v naučené podobě; slepá cesta se zavírá jen pro podobu, ve kter
 CO UŽ MÁŠ ZA SEBOU A CO JE NOVÉ
 Posoudil jsi části 1, 2, 5 a 6. Tvůj posudek části 6 je zapracovaný (deník, kapitola 29): přepočty sedí, čtyři
 výsledky z jednoho losování přešly z „potvrzeno“ do „slibné“, k sériím G19c a G21 přibyly dodatky mezí zapsané
-před výsledkem. Nová je část 7: první hromada dílů na skutečném modelu (G20), první model série G19c, konečný stav
+před výsledkem. Nová je část 7: první hromada dílů na skutečném modelu (G20), hlavní mez série G19c (dva modely ze čtyř), konečný stav
 G17, první losování G14, dva svědci se čtenářem na 1 bit, dva návrhy PŘED výsledkem a seznam starších položek,
 které posudkem ještě neprošly (oddíl 8b).
 
@@ -23,7 +23,8 @@ CO SI PŘEČTI (veřejný repozitář, větev claude/eloquent-cori-12bo6d), v to
 1. Balíček části 7 (hlavní dokument):
    https://github.com/mnastrojarna-hub/Mnastrojarna-center/blob/claude/eloquent-cori-12bo6d/adn/oponent/2027-01-02-balicek-cast-7.md
 2. Deník: kapitola 24 (G20, konec kapitoly: výsledek hrubého ramene), 29 (co plyne z tvého posudku), 30 (návrh
-   a meze: čtenář zákonů na třech losováních), 31 (verdikty G17, G14, G19c, dva svědci), dodatky v kap. 27 a 28:
+   a meze: čtenář zákonů na třech losováních), 31 (verdikty G17, G14, G19c včetně 31.6, dva svědci), 32 (návrh
+   a meze: strop jistoty), dodatky v kap. 27 a 28:
    https://github.com/mnastrojarna-hub/Mnastrojarna-center/blob/claude/eloquent-cori-12bo6d/adn/docs/15-adn-r-vyzkumna-vetev.md
 3. Jeden seznam všech směrů ve čtyřech koších:
    https://github.com/mnastrojarna-hub/Mnastrojarna-center/blob/claude/eloquent-cori-12bo6d/adn/docs/18-soupis-pokusu-a-rozhodnuti.md
