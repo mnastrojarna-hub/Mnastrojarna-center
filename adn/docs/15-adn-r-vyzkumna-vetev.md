@@ -3587,6 +3587,26 @@ Doplněno 04:50 UTC (přehled pomocníka 04:32, čteno ze souborů). Naučený v
 ve třech podobách (4 sady po vrstvách, 4 sady v první vrstvě, 16 sad v první vrstvě) nepřidal nic. Třetí blok
 výběru podle políčka paměti běží.
 
+**Průběžný verdikt, losování 0 (04:54 UTC; čteno ze souborů, jedno losování = předběžně).** Ustálené běhy: běžná síť
+šířky 24 / 32 / 40 / 48 / 64 odvodí 61,4 / 73,5 / 95,4 / 99,6 / 100,0 % (0,0692 / 0,1107 / 0,1614 / 0,2214 / 0,3689
+MB); síť šířky 32 s koeficientem směru, kde sadu určuje políčko paměti (`c_d32`, 0,1184 MB), je **ustálená na
+80,0 %** (74,3 → 79,7 → 80,0). Šířka pro čtení mezí je 32 (běžná síť tam má po ustálení 73,5 %, tedy mezi 20 a 90 %).
+
+- **S4, první půlka (sadu může určit paměť: aspoň +10 bodů nad křivkou běžných sítí při stejných megabajtech):
+  nevychází.** Křivka běžných sítí dává při 0,1184 MB 76,8 % (přímka mezi šířkou 32 a 40); `c_d32` má 80,0 %,
+  tedy **+3,2 bodu** (mez 10). Proti běžné síti stejné šířky je to +6,5 bodu za 7 % megabajtů a 0,9 % výpočtu
+  navíc. Přepočteno na úsporu: stejných 80,0 % by běžná síť měla při 0,1257 MB, tedy úspora megabajtů **1,06×**
+  (mez S2 chce 1,5×) a výpočtu asi 1,13×.
+- **S1 (naučený výběr, aspoň +10 bodů při stejných megabajtech): zatím neustáleno, míří k nesplnění.** Naučený
+  výběr je ve všech čtyřech dosud změřených podobách pod křivkou běžných sítí při stejných megabajtech: 4 sady po
+  vrstvách 73,2 % (křivka 75,5), 4 sady z první vrstvy 73,4 % (75,3), 16 sad z první vrstvy 73,4 % po prvním bloku
+  (80,6), 16 sad po vrstvách 71,6 % po prvním bloku (81,5).
+- **S7 (sady sledují obory, aspoň 50 %): zatím 31 až 41 %.**
+
+Rovně: koeficient směru v tomto světě megabajty řádově nešetří. Malý kladný přínos má jen tam, kde sadu určí
+paměť (obor otázky je známý z adresy): pár bodů skoro zadarmo. Verdikty S1 až S7 se uzavřou po ustálení zbylých
+běhů (šířka 40 s koeficientem právě začala); slepá cesta se zapíše s konfigurací.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3845,6 +3865,33 @@ blok: 2 000 věcí 97,8 → **98,5 % (ustáleno)**; polovina náhodně 77,0 → 
 89,7 %; návrat po přemazání (běh „y“) 66,9 → 78,8 %. Čtení se nemění: sítě bez paměti síť s pamětí (99,8 až
 99,9 %) dohánějí, jen k tomu potřebují 2 až 4× víc učení a nejvíc zatížené běhy po 192 milionech otázek ještě
 nejsou u konce (93,9 a 90,4 %).
+
+**Losování 0 je celé (04:54 UTC; stroj `adn-g1dw0` skončil sám a ve 04:52 byl smazán, výsledky jsou ve větvi
+pomocníka, 30 běhů, žádný neselhal).** Odvození v jednom kroku po posledním bloku: s pamětí 99,9 % (ustáleno);
+bez paměti: nic k zapamatování 99,7 % (ustáleno), 2 000 věcí 98,9 % (ustáleno), polovina náhodně 98,5 %
+(ustáleno), 5 000 věcí 93,9 % a 10 000 věcí 90,4 % (po čtyřech blocích neustáleno); návrat po přemazání 94,0 %
+(neustáleno). Verdikty D0 až D5 až s druhým losováním.
+
+**Pohled bez meze (04:54 UTC; dodatečné čtení, žádná mez předem): skládání dvou kroků.** Všechny běhy obou sérií
+zapisují i odvození ve dvou krocích za sebou (hádání je 6,25 %):
+
+| síť | losování 0 | losování 1 |
+|---|---|---|
+| s pamětí, přesná (G1d `m_d`; G12) | 86,3 %; 48,7 % | 15,9 %; 9,1 % |
+| s pamětí, 4 bity (G12) | 42,8 % | 40,2 % |
+| s pamětí, 2 bity (G12) | 18,0 % | 17,5 % |
+| bez paměti, nic k zapamatování (G1d `r_a`) | 59,3 % | 93,9 % |
+| bez paměti, náhodná fakta ve vahách (G1d: 2 000, 5 000, 10 000 věcí, polovina náhodně, návrat po přemazání; G12: přesná i hrubé) | 5,8 až 8,4 % ve všech 10 bězích; 6 z nich dělá jeden krok na 90 až 99 % | 5,8 až 9,1 % ve všech 7 bězích; 3 z nich dělají jeden krok na 90 až 99 % |
+
+Tedy: **žádná síť, která drží náhodná fakta ve vahách, nezačala skládat dva kroky (17 běhů ze 17 u hádání, až
+192 milionů otázek; 9 z nich přitom jeden krok zvládá na 90 až 99 %)**. Zbylých 8 běhů se nenaučilo ani jeden krok (hrubé sítě bez paměti, nejtěžší běhy), u těch dva kroky nic neříkají. Sítě, které fakta držet
+nemusí (paměť, nebo fakta podle pravidla), dva kroky skládají ve většině běhů. Výhrady: je to pohled po měření;
+přesná síť s pamětí v losování 1 také neskládá (9 až 16 %), takže skládání je samo křehké (známé: objevuje se
+skokem po delším učení, běh N3b); sítě bez paměti mohou začít později.
+Proč na tom záleží: sázka „paměť uvolní síti místo na uvažování“ v jednom kroku slábne (síť bez paměti dožene),
+ale ve dvou krocích, tedy tam, kde jde o úvahu do hloubky, ji tahle čísla podporují. **Domněnka k ověření s mezí
+předem (další losování G1d a G12; návrh meze D6: sítě s náhodnými fakty ve vahách zůstanou ve dvou krocích pod
+12,5 % ve všech bězích, síť s pamětí na 4 bity bude nad 30 %):** fakta ve vahách brání naučit se skládat kroky.
 
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
@@ -4478,6 +4525,15 @@ takže by jí čtení slábnout nemělo. Kdyby to platilo, je to vlastnost naš�
   jedinou ochranou zůstává zastavení podle zkoušky.
 
 Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
+
+**Průběžně 04:51 UTC: mez Z12 je formálně nesplněná už teď, a je to moje chyba v zápisu meze.** Síť na 1 bit má
+v měření po 1 a 2 milionech otázek nový zákon 12,0 a 15,7 % (mez chtěla 95 % „od 1 milionu dál“), protože se při
+4× delším rozvrhu učení číst zákony ještě nenaučila; ve 4 milionech už má nový zákon 99,6 % a dva kroky na nových
+zákonech 98,7 %. Mez měla hlídat, jestli čtení **po naučení** zase slábne, ale zapsal jsem ji od 1 milionu
+otázek, i když první vlna ukazovala, že tahle síť je v 1 milionu teprve na 28 %. Verdikt Z12 tedy zní
+„nesplněno“ a nemění se. To, na co se mez ptala, se přečte jako **pohled bez meze**: od prvního měření, kde síť
+čte nové zákony aspoň na 95 % (tady 4 miliony), se sleduje, jestli do 16 milionů spadne; přesná síť vedle.
+Zapíše se, až běhy doběhnou (asi 06:15).
 
 ### Dodatek ke třetí vlně: síť píše mezikroky (meze Z13 až Z16, zapsané 2. 1. 2027 ve 04:42 UTC, před prvním během)
 

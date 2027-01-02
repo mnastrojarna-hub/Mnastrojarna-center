@@ -140,6 +140,19 @@ Třetí blok (losování 0, 144 milionů otázek; 03:52 UTC): 2 000 věcí 98,9 
 třikrát víc učení; trvalou mez zatím data neukazují.** To je proti naší původní sázce „paměť uvolní místo na
 uvažování“ v tomto světě a při této šířce; výhoda paměti je tu doložená jako kratší učení.
 
+**Losování 0 celé (04:52 UTC).** Jeden krok po posledním bloku: s pamětí 99,9 %; bez paměti 99,7 % (nic
+k zapamatování), 98,9 % (2 000 věcí), 98,5 % (polovina náhodně), 93,9 % (5 000 věcí, neustáleno), 90,4 % (10 000
+věcí, neustáleno); návrat po přemazání 94,0 % (neustáleno).
+
+**Pohled bez meze (04:54 UTC): dva kroky za sebou.** Žádná síť s náhodnými fakty ve vahách nezačala skládat dva
+kroky: 17 běhů ze 17 (G1d a G12, obě losování, až 192 milionů otázek) má 5,8 až 9,1 % (hádání 6,25 %), přitom
+devět z nich dělá jeden krok na 90 až 99 %. Síť s pamětí: přesná 86,3 a 48,7 % v losování 0, ale 15,9 a 9,1 %
+v losování 1; na 4 bity 42,8 a 40,2 %; na 2 bity 18,0 a 17,5 %. Síť bez paměti, která nemá co držet: 59,3 a 93,9 %.
+**Otázka pro oponenta:** je to podklad pro domněnku „fakta ve vahách brání naučit se skládat kroky“, nebo jen
+pomalejší učení a křehkost skládání (přesná síť s pamětí v losování 1 také neskládá)? Navrhujeme mez D6 zapsanou
+před dalším losováním: sítě s náhodnými fakty ve vahách zůstanou ve dvou krocích pod 12,5 %, síť s pamětí na
+4 bity bude nad 30 %.
+
 ## 4. G17: váha s koeficientem směru (průběžné, první blok, jedno losování)
 
 | síť | megabajty | výpočet na kousek | odvodí | dva kroky |
@@ -159,6 +172,11 @@ Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok výběru
 Druhý blok (03:52 UTC, neustáleno): výběr podle políčka paměti 74,3 → 79,7 % (dva kroky 42,5 %); běžné sítě šířka 24
 61,4 % (ustáleno), šířka 32 73,0 %, šířka 40 94,0 %, šířka 48 99,6 % (ustáleno), šířka 64 100,0 % (ustáleno). Při
 stejných megabajtech je náskok výběru podle paměti asi 3,5 bodu.
+
+**Ustáleno, losování 0 (04:54 UTC):** běžná síť šířky 32 73,5 % (0,1107 MB), šířky 40 95,4 % (0,1614 MB); výběr
+podle políčka paměti 80,0 % (0,1184 MB). Při stejných megabajtech +3,2 bodu (křivka 76,8 %): **S4 nevychází**
+(mez 10 bodů); úspora megabajtů 1,06× (S2 chce 1,5×). Naučený výběr je ve čtyřech podobách pod křivkou běžných
+sítí (71,6 až 73,4 %; neustáleno) a sady obory nesledují (31 až 41 %, mez 50 %).
 
 ## 5. G3b: šachovnice jako součet políček (průběžné)
 
