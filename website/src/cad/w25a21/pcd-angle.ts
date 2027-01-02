@@ -16,7 +16,7 @@ const fold = (deg: number, step: number) => {
  * s první nahoře neslo „první díra 30° / 18° od osy“, i když díra na ose je). U hustého
  * pole (rozteč pod 30°) není na listu poznat, která díra na ose leží – tam se úhel píše dál.
  */
-export const foldAngle = (deg: number, step: number): number => (step >= 30 && fold(deg - 90, step) < 0.01 ? 0 : fold(deg, step));
+export const foldAngle = (deg: number, step: number): number => (step >= 30 && [90, 180, 270].some((x) => fold(deg - x, step) < 0.01) ? 0 : fold(deg, step));
 
 /** položka roztečné kružnice pro díru mimo osovou čáru středu pole: Ø a úhel v rozteči (null = díra ve středu pole) */
 export function pcdAngled(ring: { center: Vec3; dir: Vec3; step?: number; partAxis?: boolean }, p: Vec3, ka: 0 | 1 | 2): { center: Vec3; d: number; dir: Vec3; ang?: number; partAxis?: boolean } | null {

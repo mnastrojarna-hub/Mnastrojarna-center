@@ -89,6 +89,8 @@ describe("A15 zbytek: úhel natočeného pole na roztečné kružnici", () => {
     const six = (o: number) => Array.from({ length: 6 }, (_, k) => ((o + k * 60) * Math.PI) / 180);
     expect(startAngleDeg(six(90), 6)).toBeNull();
     expect(startAngleDeg(six(20), 6)).toBe(20);
+    // lichý počet: devět děr s první nahoře; na listu (y dolů) je to −90°
+    for (const o of [90, -90, 180]) expect(startAngleDeg(Array.from({ length: 9 }, (_, k) => ((o + k * 40) * Math.PI) / 180), 9)).toBeNull();
     expect(startAngleDeg([0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2], 4)).toBeNull();
   });
 });

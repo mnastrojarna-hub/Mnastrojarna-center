@@ -142,7 +142,8 @@ První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním
 29. Díl, který je vidět jen v řezu (pojistný kroužek v díře), dostal pozici na cizí díl a list radil „přidejte řez“, i když tam řez byl. Pozice se nyní dá k řezu, hláška radí i pohled z druhé strany, `drawing.ts`.
 30. Kříž os napříč říznutého šroubu se hodnotil jako „osa v plném materiálu řezu“ (až 10× na listu). Opraveno, `w26vykres/norm.ts`.
 
-Otevřené: v knihovně chybí hřídelové těsnění Ø170; podsestava se při pohybu hýbe jako tuhý celek; kontrola mezi polohami skončí po 40 s
+Otevřené: automatický list kola vejde popisy děr do kót sousedního řezu, i když je na listu místo (v `kolo.txt` posunuté ručně);
+list se po ručním přidání pohledu sám nepřeměří, měřítko je nutné zadat; v knihovně chybí hřídelové těsnění Ø170; podsestava se při pohybu hýbe jako tuhý celek; kontrola mezi polohami skončí po 40 s
 a zbytek přizná jako neprokázaný; materiálová knihovna v okně nemá 300M (označení jde napsat ručně).
 
 Klikáním v okně (PC, `e2e/cad-w28-podvozek.e2e.cjs`): dolní vzpěra 1 850,80 cm³ / 14,529 kg, čep 50x90 246,66 cm³ / 1,936 kg,
@@ -156,7 +157,7 @@ kroužky a O-kroužky, objímka řízení s nůžkami, lomená vzpěra se zámke
 
 Výsledek 2. 1. 2027: **189 kusů, 52 druhů, 418,2 kg, 0 skutečných kolizí, 49 závitových spojů**, STEP po znovunačtení 189 těles,
 rozdíl objemu 0,0000 %. Pohyb: řízení 0–60–0°, odjištění, zatažení o 90°, zavření háku; 41 poloh, **0 kolizí**, ověřeno kritériem,
-mezi polohami prokázáno 69,3 % úseků. Pohyb odhalil žebro ok kladky v dráze háku (19 528 mm³, žebro zkráceno).
+mezi polohami prokázáno 69,7 % úseků. Pohyb odhalil žebro ok kladky v dráze háku (19 528 mm³, žebro zkráceno).
 
 | Díl | Objem | Hmotnost |
 | --- | --- | --- |

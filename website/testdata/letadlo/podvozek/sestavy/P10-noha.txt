@@ -61,4 +61,5 @@ kolize limit 900
 výkres auto
 výkres řez XZ odsazení 0
 výkres pohledy přední,levý,zadní
+výkres měřítko 1:10
 výkres stav
