@@ -1,26 +1,5 @@
 torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
 runs here: t17m t17p q17m q17p 
-06:41 skip data (done)
-06:41 skip near (done)
-model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
-06:39:35 asked near4 6 right 50.0 | pieces per second 62.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "e per day:** 9 eggs * $2 = $18\n\n### Final Answer:\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " \\text{ bolt of white fiber} = 3 \\text{ b
-06:40:02 round 1 step 8 of 8 loss 0.9981 seconds 42
-model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
-06:42:20 asked near4 6 right 50.0 | pieces per second 60.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "e per day:** 9 eggs * $2 = $18\n\n### Final Answer:\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " \\text{ bolt of white fiber} = 3 \\text{ b
-06:42:43 round 1 step 8 of 8 loss 0.9981 seconds 39
-06:47:15 asked near4 6 right 50.0 | pieces per second 55.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", " at $2 per egg.  \n   $ 9 * $2 = $18 per day.\n\n**Answer: 18**", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " \\text{ bolt of white fiber} = 3 \\text{ b
-06:47:37 asked plain 6 right 50.0 | pieces per second 61.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "mes 2 \\text{ dollars/egg} = 18 \\text{ dollars} $\n\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "of blue and white fiber:\n   $$\n   2 + 1 
-06:47 trial passed
-06:47 start train_t17m   [6 min since the start]
-FAILED train_t17m: last lines of /workspace/g19t/train_t17m.log
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/usr/local/lib/python3.12/dist-packages/transformers/models/qwen3/modeling_qwen3.py", line 124, in forward
-    freqs = position_ids[..., None].float() * self.inv_freq.to(device=x.device, dtype=torch.float)
-            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 MiB. GPU 0 has a total capacity of 44.42 GiB of which 1.81 MiB is free. Including non-PyTorch memory, this process has 44.41 GiB memory in use. Of the allocated memory 40.68 GiB is allocated by PyTorch, and 3.41 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
-06:52 start train_t17p   [10 min since the start]
-model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
-07:02:46 asked plain 500 right 57.4 | pieces per second 187.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", " makes 16 x 2 = $32 a day at the farmers' market.\nAnswer: 32", "18"]
-07:12:24 asked plain 500 right 61.2 | pieces per second 224.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "g, so she makes 13 eggs * $2/egg = $26 every day.\nAnswer: 26", "18"]
-07:16:08 asked near4 500 right 57.6 | pieces per second 197.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "the total amount she makes: 9 eggs * $2/egg = $18\nAnswer: 18", "18"]
-07:16 start train_q17m   [34 min since the start]
+07:16 skip data (done)
+07:16 skip near (done)
+07:16 start train_t17m   [0 min since the start]
