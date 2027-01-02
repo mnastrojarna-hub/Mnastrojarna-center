@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 03:30 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 04:00 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -18,6 +18,7 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole.
 | 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
 | 5 | G3b: šachovnice jako součet políček | průběžné | kap. 11 |
 | 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
+| 7 | G18: zákony v paměti (procesor, bez karty) | **návrh tří vln k posouzení hned**; první výsledky | kap. 21 |
 
 ## 1. Návrh G12b (k posouzení před prvním během)
 
@@ -127,6 +128,13 @@ Křivka běhu s 10 000 náhodnými věcmi: odvozování se zvedá až poté, co 
 24,4 %). Obrácené pořadí: síť, která odvozovala na 99,4 %, po uložení 10 000 náhodných faktů do vah odvodí 6,0 %.
 Verdikty mezí D0 až D5 až po ustálení.
 
+Třetí blok (losování 0, 144 milionů otázek; 03:52 UTC): 2 000 věcí 98,9 % (**ustáleno**), polovina náhodně 97,5 %,
+5 000 věcí 88,8 %, 10 000 věcí 85,2 % (obě rostou); běh s obráceným pořadím („y“: návrat odvozování po přemazání)
+61,9 → 81,9 %. Losování 1, druhý blok: paměť 99,8 % (ustáleno), nic 99,8 % (ustáleno), 2 000 věcí 97,8 %, polovina
+88,3 %, 5 000 věcí 73,9 %. **Naše průběžné čtení: sítě bez paměti síť s pamětí dohánějí, jen potřebují dvakrát až
+třikrát víc učení; trvalou mez zatím data neukazují.** To je proti naší původní sázce „paměť uvolní místo na
+uvažování“ v tomto světě a při této šířce; výhoda paměti je tu doložená jako kratší učení.
+
 ## 4. G17: váha s koeficientem směru (průběžné, první blok, jedno losování)
 
 | síť | megabajty | výpočet na kousek | odvodí | dva kroky |
@@ -143,6 +151,10 @@ Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok výběru
 10. Naučený výběr nepřidal skoro nic a sady obory nenašly (31 až 34 % otázek v hlavním oboru své sady; mez S7 chce
 50 %). Verdikty mezí S1 až S7 až po ustálení.
 
+Druhý blok (03:52 UTC, neustáleno): výběr podle políčka paměti 74,3 → 79,7 % (dva kroky 42,5 %); běžné sítě šířka 24
+61,4 % (ustáleno), šířka 32 73,0 %, šířka 40 94,0 %, šířka 48 99,6 % (ustáleno), šířka 64 100,0 % (ustáleno). Při
+stejných megabajtech je náskok výběru podle paměti asi 3,5 bodu.
+
 ## 5. G3b: šachovnice jako součet políček (průběžné)
 
 Soupeř (hotová síť převedená na 4 bity a doučená 5 %): 87,4 % při 0,205 MB; na 2 bity 27,3 % při 0,110 MB. Vlastní
@@ -157,6 +169,14 @@ vpředu: 4 políčka 34,9 % proti převodu na 2 bity 27,3 % při 0,11 MB).
 
 - B16, [2608.28809](https://arxiv.org/abs/2608.28809): převod hotového modelu se 752 mil. vah na tři hodnoty ztrácí
   hlavně odborná fakta (43,8 → 26,2 %), dovednosti drží na 77 až 96 %.
+- A21, [2310.07064](https://arxiv.org/abs/2310.07064): knihovna pravidel, kterou si velký model sám sbírá a ověřuje,
+  +10 až 30 bodů přesnosti u úloh na vztahy a počty; pravidla přenosná na jiný model. Do stavby: zákony do paměti.
+- B17, [2505.11574](https://arxiv.org/abs/2505.11574) (jen souhrn z hledání): převod na 4 bity zhorší matematickou
+  úvahu (GSM8K asi o 7 %, MATH asi o 15 %); doučení na 332 vybraných příkladech za minuty ji vrátí. Do stavby: po
+  zhrubení krátké cílené doučení. Nenašli jsme, jestli totéž vrátí paměť řešených postupů bez doučení (návrh G19).
+- [2311.08360](https://arxiv.org/abs/2311.08360) (jen souhrn z hledání): čtení ze zadání se při učení objeví a zase
+  slábne, protože si síť totéž uloží do vah. Do předpisu učení (U38): učení zastavit podle zkoušky na neviděných
+  zákonech.
 - A20, [2607.27919](https://arxiv.org/abs/2607.27919) a [2508.01832](https://arxiv.org/abs/2508.01832): paměť jako
   samostatná naučená síť; malý model s ní dorovná model s více vahami (39 % méně vah celkem).
 
@@ -191,7 +211,21 @@ učení zapisujeme jako slabé místo (síť se začala opírat o jména naučen
 zapsanými před během: 2 000 zákonů se stejnou sítí; čtyři podobné řádky s klíčem, z nichž si síť správný najde
 sama; nejmenší čtenář (deník 15, kap. 21).
 
+**Pozorování (bez meze) a nová mez Z12.** Přesným sítím čtení zákonů, které v učení nebyly, ke konci učení
+slábne (šířka 64 po 2 milionech otázek: nový zákon 100 → 91,9 %, dva kroky 100 → 88,0 %; na naučených zákonech
+stále 100 %). Je to známý jev (výše). U sítí na 1 bit jsme ho neviděli. Domněnka: síť na 1 bit nemá kam zákony
+uložit, takže u čtení zůstane; zkouší ji 4× delší učení (mez Z12, zapsaná 03:55 UTC před během).
+
+**Třetí vlna (meze Z8 až Z11, zapsané 03:52 UTC před během): zákon jako postup.** Svět má 16 základních úkonů
+(pevná přeházení hodnot) a zákon je recept ze tří úkonů: odvozená hodnota = h[(f[první] + g[druhá]) mod 16]. Paměť
+vrátí jen tři jména úkonů; úkony musí síť umět z vah a recept provést. Nový zákon je kombinace úkonů, kterou síť
+nikdy neviděla. Převzato: malá síť učená na proudu různých úloh novou kombinaci známých prvků použít umí
+([Nature 2023](https://www.nature.com/articles/s41586-023-06668-3)). Nové: hrubé váhy, zákony z paměti vedle
+faktů, megabajty, přepsání zákona.
+
 Otázky pro oponenta: (1) Je výklad G12 jako kapacity správný, nebo něco přehlížíme? (2) Není G18 v tomto světě
 samozřejmost (čtení tabulky), která o jazykovém modelu nic neřekne? Jaký nejmenší další stupeň by to řekl?
 (3) Je poctivé srovnávat megabajty sítě, když paměť zákonů leží na disku a zadání je 3,7× delší?
+(4) Je domněnka „hrubé váhy drží síť u čtení“ správně postavená, nebo ji mez Z12 (jedna šířka, jedno losování)
+nemůže rozhodnout? (5) Stačí recept ze tří úkonů jako odpověď na výhradu „síť jen čte tabulku“?
 
