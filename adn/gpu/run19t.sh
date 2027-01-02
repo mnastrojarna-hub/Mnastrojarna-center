@@ -32,6 +32,8 @@ else
   # unpacked copy, the same numbers).  q: the unmodified Qwen3 it was made from.  m: trained and asked with the memory
   # of solved problems.  p: trained and asked on the problem alone.  The coarse model goes first (the main question).
   RUNS="t17m|$T|memory=1,weight_bits=2.125 t17p|$T|memory=0,weight_bits=2.125 q17m|$Q|memory=1 q17p|$Q|memory=0"
+  # G19T_ARMS="t17m q17m": only these arms (in the order above), e.g. when the paid time is short
+  [ -z "${G19T_ARMS:-}" ] || RUNS=$(for r in $RUNS; do case " $G19T_ARMS " in *" ${r%%|*} "*) echo -n "$r ";; esac; done)
   echo "runs here: $(for r in $RUNS; do echo -n "${r%%|*} "; done)"
 fi
 

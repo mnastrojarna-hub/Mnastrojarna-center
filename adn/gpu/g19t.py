@@ -35,6 +35,10 @@ TARGETS = ("q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down
 # right answers of the untrained models on the same 500 problems in series G19 (docs/15, chapter 22); not measured again
 UNTRAINED = dict(q17=dict(plain=79.6, near4=78.4, megabytes=3441.1), t17=dict(plain=73.0, near4=68.2, megabytes=456.9))
 ORDER = ("t17m", "t17p", "q17m", "q17p")
+# Pieces of text (examples times the longest example) that go through the model in one part of a training batch.  With
+# the added parts on every layer a piece takes about 4.4 MB of the card's memory at 1.7 thousand million weights, so a
+# card with 46 GB holds about 10,000; the first start of the arm with the memory ran out at batches of 8 long prompts.
+ROOM = 6000
 
 
 def data(work, args):
@@ -99,32 +103,58 @@ def ask(model, tok, device, d, cond, c, batch):
     return rows
 
 
-def descend(model, tok, device, pairs, pieces):
-    """adds to the gradients the loss of these (prompt, solution) pairs, counted on the solution only and divided by the
-    pieces of the whole batch; when the card's memory does not hold the batch, its two halves go one after the other
-    (the same gradient, so the result stays comparable)"""
+def one_part(model, tok, device, pairs, pieces):
     import torch as t
 
-    try:
-        width = max(len(a) + len(y) for a, y in pairs)
-        x = t.tensor([a + y + [tok.pad_token_id] * (width - len(a) - len(y)) for a, y in pairs], device=device)
-        mask = t.tensor([[1] * (len(a) + len(y)) + [0] * (width - len(a) - len(y)) for a, y in pairs], device=device)
-        want = t.tensor([[-100] * len(a) + y + [-100] * (width - len(a) - len(y)) for a, y in pairs], device=device)
-        keep = want[:, 1:] != -100  # the places of the solution; the word scores are computed only there (the whole table of scores would take gigabytes)
-        with t.autocast(device, dtype=t.bfloat16, enabled=device == "cuda"):
-            hidden = model.base_model(input_ids=x, attention_mask=mask).last_hidden_state
-            logits = model.get_output_embeddings()(hidden[:, :-1][keep])
-        loss = t.nn.functional.cross_entropy(logits.float(), want[:, 1:][keep], reduction="sum") / pieces
-        loss.backward()
-        return loss.item()
-    except t.OutOfMemoryError:
-        if len(pairs) == 1:
-            raise
-        x = mask = want = keep = hidden = logits = loss = None
-        t.cuda.empty_cache()
-        print("out of memory: this batch goes in two halves", flush=True)
-        half = len(pairs) // 2
-        return descend(model, tok, device, pairs[:half], pieces) + descend(model, tok, device, pairs[half:], pieces)
+    width = max(len(a) + len(y) for a, y in pairs)
+    x = t.tensor([a + y + [tok.pad_token_id] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+    mask = t.tensor([[1] * (len(a) + len(y)) + [0] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+    want = t.tensor([[-100] * len(a) + y + [-100] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+    keep = want[:, 1:] != -100  # the places of the solution; the word scores are computed only there (the whole table of scores would take gigabytes)
+    with t.autocast(device, dtype=t.bfloat16, enabled=device == "cuda"):
+        hidden = model.base_model(input_ids=x, attention_mask=mask).last_hidden_state
+        logits = model.get_output_embeddings()(hidden[:, :-1][keep])
+    loss = t.nn.functional.cross_entropy(logits.float(), want[:, 1:][keep], reduction="sum") / pieces
+    loss.backward()
+    return loss.item()
+
+
+def parts_of(pairs, room):
+    """the batch cut in halves until a part (its examples times its longest example) holds at most `room` pieces"""
+    if len(pairs) == 1 or len(pairs) * max(len(a) + len(y) for a, y in pairs) <= room:
+        return [pairs]
+    half = len(pairs) // 2
+    return parts_of(pairs[:half], room) + parts_of(pairs[half:], room)
+
+
+def descend(model, tok, device, pairs, pieces, room=ROOM):
+    """adds to the gradients the loss of these (prompt, solution) pairs, counted on the solution only and divided by the
+    pieces of the whole batch.  A batch too large for the card goes in parts, one after the other (the same gradient,
+    so the result stays comparable): it is cut beforehand by its number of pieces, and when the card's memory still does
+    not hold a part, the step starts again with every part halved.
+
+    The first form of this fallback (2 Jan 2027) tried the halves inside the "except" block: there the failed attempt
+    still held its memory, so the halves failed too and the arm with the long prompts stopped.  Now the retry happens
+    after the block is left and the gradients of the failed attempt are thrown away."""
+    import gc
+    import torch as t
+
+    parts = parts_of(pairs, room)
+    while True:
+        failed = False
+        try:
+            return sum(one_part(model, tok, device, part, pieces) for part in parts)
+        except t.OutOfMemoryError:
+            failed = True
+        if failed:  # outside the except block: the failed attempt no longer holds its memory
+            if all(len(part) == 1 for part in parts):
+                raise RuntimeError("one training example alone does not fit the memory of the card")
+            for p in model.parameters():
+                p.grad = None  # the step starts again from nothing
+            gc.collect()
+            t.cuda.empty_cache()
+            parts = [half for part in parts for half in ([part[: len(part) // 2], part[len(part) // 2:]] if len(part) > 1 else [part])]
+            print("out of memory: the step starts again in", len(parts), "parts", flush=True)
 
 
 def train(work, name, model_name, args):
