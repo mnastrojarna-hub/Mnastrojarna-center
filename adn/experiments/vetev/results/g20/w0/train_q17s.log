@@ -1,0 +1,4 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  18%|█▊        | 55/311 [00:00<00:00, 435.58it/s]Loading weights:  45%|████▍     | 139/311 [00:00<00:00, 618.92it/s]Loading weights:  65%|██████▌   | 203/311 [00:00<00:00, 372.56it/s]Loading weights:  87%|████████▋ | 270/311 [00:00<00:00, 449.66it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 511.56it/s]
+model Qwen/Qwen3-1.7B | own weights 1720574976 (frozen) | added part 17432576 numbers on 196 layers | megabytes 3476.0
+training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
+11:28:00 round 1 step 25 of 2278 loss 0.8141 seconds 68
