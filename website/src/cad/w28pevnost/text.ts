@@ -82,7 +82,7 @@ export function strengthKv(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdict |
     ...(s?.probes ?? []).flatMap((q, i): [string, string | undefined][] => [
       [`probe${i + 1}.at`, vec(q.p, 2)],
       [`probe${i + 1}.vm`, q.out ? undefined : num(q.vm, 2, "MPa")],
-      [`probe${i + 1}.s`, q.out ? undefined : vec(q.s, 2)],
+      [`probe${i + 1}.s`, q.out ? undefined : q.s.map((v) => num(v, 2)).join(",")],
       [`probe${i + 1}.out`, q.out ? num(q.out, 2, "mm") : undefined],
     ]),
     ["safety", num(v?.safety, 2)],

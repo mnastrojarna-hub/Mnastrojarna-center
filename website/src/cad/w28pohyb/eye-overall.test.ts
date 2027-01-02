@@ -19,3 +19,14 @@ it("díra v okách uvnitř rámu: po zapnutí pohledu z boku výkres poradí ře
   const b = await run([...part, "výkres pohledy horní,přední", "výkres řez YZ odsazení -250", "výkres dokótovat", "výkres stav"]);
   expect(b.txt).toMatch(/řez: [^\n]*Ø12,1/);
 }, 120000);
+
+it("sestava s bočními závity základu: výkres auto přidá pohled z boku a popis závitu; ručně stačí kóta průměru", async () => {
+  const run = await testKit();
+  const asm = ['nový díl "Válec"', "válec 60 200", "válec 40 200 v 0 0 20 odebrat", "díra závit M12x1.5 hloubka 10 v 30 0 50 směr -1 0 0", "díra závit M12x1.5 hloubka 10 v 30 0 160 směr -1 0 0", "výkres auto", 'nový díl "Víko"', "válec 60 10", "válec 40 15 v 0 0 -15 přidat", "výkres auto", 'nová sestava "Válec s víkem"', 'vložit "Válec" ukotvit', 'vložit "Víko" v 0 0 200'];
+  const a = await run([...asm, "výkres auto", "výkres stav"]);
+  expect(a.txt).toMatch(/2× M12×1,5/);
+  expect(a.txt).toContain("připojovací rozměry 2/2");
+  const b = await run([...asm, "výkres A3 pohledy přední,horní,pravý", "výkres kóta průměr pohled pravý střed 0 50 r 5,25", "výkres kóta svisle pohled pravý 0 50 0 160", "výkres stav"]);
+  expect(b.errors.map((e) => e.text)).toEqual([]);
+  expect(b.txt).toContain("připojovací rozměry 2/2");
+}, 120000);

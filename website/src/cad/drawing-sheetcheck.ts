@@ -24,6 +24,7 @@ import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } f
 import type { DrawingIssue } from "./drawing-issues";
 import { CodedError } from "./engine/codes";
 import { gearTablesOf } from "./gears/data";
+import { threadByName, threadLabel } from "./defaults";
 import { tr } from "./i18n";
 import type { AsmComponent, CadDoc, DrawingAnnotation, DrawingDoc, Vec2, Vec3 } from "./types";
 
@@ -84,7 +85,7 @@ export function concentricIssues(res: Res, anns: readonly DrawingAnnotation[], o
 }
 
 /** připojovací rozměr sestavy (kolo 4, stopa v – GUI-B08 / K1-7): hodnota (kterákoli z `values`) a popis pro výpis „chybí“ */
-export type ConnDim = { kind: DimKind; values: number[]; label: string; /** kde kótu nakreslit (vlna 26, `výkres auto`): díra (střed, osa, počet), nebo rozteč dvou bodů po ose `k` */ at?: { c: Vec3; d: Vec3; r: number; n: number } | { a: Vec3; b: Vec3; d: Vec3; k: 0 | 1 | 2 } };
+export type ConnDim = { kind: DimKind; values: number[]; label: string; /** kde kótu nakreslit (vlna 26, `výkres auto`): díra (střed, osa, počet), nebo rozteč dvou bodů po ose `k` */ at?: { c: Vec3; d: Vec3; r: number; n: number; /** závit: popis místo Ø vrtáku */ thread?: string } | { a: Vec3; b: Vec3; d: Vec3; k: 0 | 1 | 2 } };
 
 const cfmt = (n: number) => (Math.round(n * 100) / 100).toString().replace(".", ",");
 const AX = ["X", "Y", "Z"] as const;
@@ -160,7 +161,7 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
       if (!free.length) continue;
       own++;
       const cnt = free.length > 1 ? `${free.length}× ` : "";
-      dims.push({ kind: q.dim, values: [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})`, at: { c: free[0], d, r: h.r, n: free.length } });
+      dims.push({ kind: q.dim, values: q.dim === "thread" ? [q.value, threadByName(h.spec?.thread)?.tap ?? 2 * h.r] : [q.value], label: `${cnt}${q.dim === "thread" ? `M${cfmt(q.value)}` : `Ø${cfmt(q.value)}`} (${b.name})`, at: { c: free[0], d, r: h.r, n: free.length, ...(q.dim === "thread" ? { thread: threadLabel(h.spec?.thread) || `M${cfmt(q.value)}` } : {}) } });
       const perp = ([0, 1, 2] as const).filter((k) => Math.abs(d[k]) < 1e-6);
       // díry na kružnici (ne v pravoúhlé mřížce – rohy obdélníku leží na kružnici také, kótují se roztečemi): roztečná kružnice
       const grid = perp.every((k) => new Set(free.map((p) => Math.round(p[k] * 100))).size <= 2);

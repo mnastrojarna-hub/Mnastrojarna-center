@@ -48,7 +48,7 @@ import { nextViewLetter } from "../drawing-views-agent";
 import { moveDims, planDetails } from "./details";
 import { isProposal } from "./proposals";
 import { surfaceNeeds } from "./surface";
-import { connectionDims } from "./asm";
+import { connectionDims, connectionViews } from "./asm";
 import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
 import { detailLetters } from "../w28vykresy2/letters";
@@ -296,6 +296,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   const plans = asm || !brep ? planAssembly(first.res.views) : planViews(brep, featureNames(c.doc).teeth.map((t) => t.tip));
   // 1. nejúspornější sada pohledů bez chybějící kóty (vlastní poznámky uživatele jen v pohledech, které na listu jsou)
   const need = [...new Set(own.map((a) => a.view))].filter((v) => v in NO_VIEWS) as ViewKey[];
+  if (asm) need.push(...connectionViews(c.doc, first.res, plans.list[0].views));
   let plan = plans.list[0];
   let top: Eval | null = null;
   // velká deska: pohledy se zkoušejí na A0 – na A2 se tabulka s pohledem nevejde a kóty by se rozmisťovaly nadarmo

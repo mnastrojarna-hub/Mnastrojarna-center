@@ -703,7 +703,7 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
 }
 
 /** placaté a překlopené prvky dovnitř nepatří, nulový objem by rozbil výpočet; zůstane největší souvislý kus a jen použité uzly */
-function solid(x: Float64Array, T: Uint32Array): { x: Float64Array; T: Uint32Array } {
+function solid(x: Float64Array, T: Uint32Array): { x: Float64Array<ArrayBuffer>; T: Uint32Array<ArrayBuffer> } {
   const keep: number[] = [];
   for (let e = 0; e < T.length; e += 4) if (quality(x, T[e], T[e + 1], T[e + 2], T[e + 3]) > 1e-3) keep.push(T[e], T[e + 1], T[e + 2], T[e + 3]);
   const all = biggest(keep, x.length / 3);

@@ -1,0 +1,3 @@
+nový díl "Tlumič"
+válec 240 440
+soustava M1 = hmota 112914 kg rychlost 3.05 m/s; M2 = hmota 2764 kg rychlost 3.05 m/s; s = M1.x - M2.x; Fp = tabulka s mm -1:0.000 0:180.956 20:189.822 40:199.556 60:210.290 80:222.182 100:235.428 120:250.268 140:267.002 160:286.011 180:307.781 200:332.951 220:362.365 240:397.173 260:438.974 280:490.062 300:553.842 320:635.594 340:743.948 360:894.022 370:992.842 380:1114.842 390:1269.057 400:1469.847 410:1741.460 420:2128.203 430:2720.283 440:3732.902 kN; Fm = zesílení Fp -1; F1 = síla M1 Fm; F2 = síla M2 Fp; B = tlumič M1 M2 190 kNs2/m2; P = pružina M2 11.3e6 N/m; Ft = zesílení B.F -1; Fo = součet Fp Ft; Fk = zesílení P.F -1; čas 0.33 s; mez s nejvýš 440 mm; sleduj s Fo Fp Fk M2.x M1.v; graf

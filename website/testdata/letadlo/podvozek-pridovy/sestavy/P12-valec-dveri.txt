@@ -6,8 +6,4 @@ vložit "Víko válce dveří" v 0 0 -250
 stav
 kolize limit 900
 výkres auto
-výkres pohledy přední,pravý
-výkres kóta svisle pohled pravý 0 -212 0 -56
-výkres kóta průměr pohled pravý střed 0 -56
-výkres upravit a2 text="2× M12×1,5" odsazení=16
 výkres stav
