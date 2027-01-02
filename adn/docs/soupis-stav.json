@@ -1,5 +1,5 @@
 {
- "now": "11:26",
+ "now": "11:29",
  "counts": {
   "confirmed": 17,
   "real": 5,
@@ -193,7 +193,7 @@
    "vime": "„7× menší soubor“ je zatím výpočet (456,9 MB vah + 34,9 MB přídavku proti 3 441 MB); u nás model běžel rozbalený. Sbalený soubor výrobce existuje (442 až 467 MB, 2,125 bitu na váhu, což sedí s naším výpočtem) a běží v běžném programu. Větší hrubý model je lepší než menší přesný (P4), takže základem hromady má být největší hrubý model, který se vejde na kartu",
    "rozhodne": "série G21, nic se neučí: sbalené soubory výrobce (463, 1 075, 2 182 a 5 994 MB) v jeho běhovém prostředí proti běžným 4bitovým souborům přesných modelů STEJNÝCH megabajtů (1 107, 2 497 a 5 028 MB). Měří se megabajty souboru a karty, rychlost, znalosti bez paměti a s pamětí (přísně) a počty s celými odpověďmi na 819 nových úlohách. Hlavní mez E2: hrubý 8 mld. proti 4bitovému 4 mld. aspoň +2 body v počtech a čtení z paměti ne horší než −1 bod (deník, kap. 28)",
    "cena": "asi 2 USD",
-   "stav": "běží (karta do 15:38 UTC): běhové prostředí postaveno; datový krok v 11:01 spadl na chybějícím balíčku, oprava odeslána 11:22, potom zkouška na nejmenším modelu",
+   "stav": "čeká na nový start: první stroj postavil běhové prostředí (22 min), datový krok v 11:01 spadl na chybějícím balíčku a stroj byl v 11:12 smazán (asi 0,35 USD); oprava je v repozitáři, spustí se na novém stroji",
    "id": "S4"
   },
   {
@@ -223,9 +223,9 @@
   {
    "co": "Zákony a postupy leží v paměti vedle faktů; čte a vykonává je malý hrubý čtenář s mezikroky (nápad majitele: druhá vrstva paměti; dříve P9 a P11)",
    "vime": "G18, umělý svět, každá podoba jedno losování: čtenář na 1 bit (šířka 16, 0,0064 MB) odvodí 100 % při 200 zákonech, i podle zákona zapsaného nebo přepsaného po učení (novým se řídí ve 100 %, starým v 0 %; bez řádku zákona hádá: 1,7 až 6,6 %). Při 2 000 zákonech 95,9 až 98,7 % (šířka 16) a 100 % (šířka 64, 0,0363 MB). Postup z několika úkonů: s psanými mezikroky 100 % (přesná síť i 1 bit), bez nich úroveň hádání (6,7 a 6,5 %). Procesor 2. 1.: šířka 64 na 1 bit s postupy, které si síť píše sama (0,0339 MB): dva kroky 99,5 %, dva kroky podle nových zákonů 99,3 %; šířka 16 na 2 bity (0,0087 MB) 100 %; šířka 12 a 8 na 1 bit nefunguje (jeden krok 11,5 a 8,5 %). Co změřeno není: adresu zákona dodával program; „57× menší“ platí jen pro samotného čtenáře (s pamětí zákonů a faktů asi 10× při 200 zákonech, při 2 000 menší není); čtenář šířky 64 počítá 3,9× víc než síť se zákony ve vahách. Oponent: část 5 „nejslibnější výsledek“; část 6 „velmi slibné“, ale jedno losování a adresa od programu, proto ne „potvrzeno“",
-   "rozhodne": "tři losování téže podoby (1 bit, šířka 16 a 64, 200 zákonů, mezikroky): ve všech třech aspoň 95 % i podle zákona zapsaného po učení (mez se zapíše před během); adresu si síť hledá sama (S6); srovnání s obyčejným programem, který pravidla vykoná bez sítě (oponent, část 6)",
+   "rozhodne": "tři losování téže podoby (1 bit, šířka 16 a 64, 200 zákonů, mezikroky): ve všech třech aspoň 95 % i podle zákona zapsaného po učení a rozdíl mezi losováními nejvýš 5 bodů (meze M0 až M3, deník 15, kap. 30); adresu si síť hledá sama (S6); srovnání s obyčejným programem, který pravidla vykoná bez sítě (oponent, část 6)",
    "cena": "procesor",
-   "stav": "čeká na volný procesor (po bězích S6 a S8)",
+   "stav": "běží na procesoru (meze M0 až M3: deník 15, kap. 30)",
    "id": "S11"
   },
   {

@@ -6343,3 +6343,37 @@ sítě“ (součást S7 a S10) a srovnat ji se sestavou, kde má každá funkce 
 tabulek (AQLM), učení s rušivými dokumenty (RAFT), odhad spolehlivosti zdrojů, mezikroky na nástěnce
 (Scratchpads), kaskáda levný → drahý model hodnocená cenou (FrugalGPT), dohledávání jen podle potřeby
 (Adaptive-RAG). Většinu už vede dokument 16; u S9 (šachovnice) se AQLM použije jako přímá kontrola.
+
+## 30. Směr S11: čtenář zákonů na třech losováních (návrh a meze 2. 1. 2027, 11:29 UTC, před prvním během)
+
+**Proč.** Nejslibnější výsledek G18 (čtenář na 1 bit čte a vykonává zákony z paměti) stojí v každé podobě na
+jediném losování. Oponent (část 6) i náš pokyn U50 říkají, že takový výsledek nepatří do „potvrzeno“. Pokus je
+levný: běží na procesoru, jeden běh 20 až 35 minut.
+
+**Převzaté a nové.** Že model použije pravidlo ze zadání a že psaní mezikroků pomáhá, je známé (převzato). Naše
+je, jak malý a hrubý čtenář stačí. Tady se nic nového nezkouší: jen se opakuje totéž s jiným světem a jiným
+počátečním nastavením sítě.
+
+**Co poběží** (umělý svět `laws.py`, 5 000 věcí, 200 zákonů, 4 miliony otázek, váhy na 1 bit):
+
+| Podoba | Už změřeno (losování 0) | Nové běhy |
+|---|---|---|
+| A: zákon jako řádek tabulky, šířka 16 (0,0064 MB) | `b1_16` (starší verze programu): nové zákony 100 %, dva kroky 100 % | `b16_r1`, `b16_r2` (jiný svět i síť), `b16_r0` (losování 0 znovu současnou verzí programu) |
+| B: zákon jako postup z úkonů, síť píše mezikroky, šířka 64 (0,0339 MB) | `w64b_200`: nové zákony 99,9 %, dva kroky podle nových zákonů 99,3 % | `w64b200_r1`, `w64b200_r2` |
+
+**Meze (čtou se z koncových čísel každého běhu; nemění se):**
+
+| Mez | Znění |
+|---|---|
+| M1 | Podoba A, v KAŽDÉM ze tří losování: jeden krok podle zákona, na který se při učení nikdo neptal, aspoň 95 %; dva kroky podle takových zákonů aspoň 95 %; zákon přepsaný po učení: novým se řídí aspoň v 95 %, starým nejvýš v 5 %; bez řádku zákona nejvýš 15 % (hádání). |
+| M2 | Totéž pro podobu B. |
+| M3 | Rozdíl mezi nejlepším a nejhorším losováním ve dvou krocích podle nových zákonů nejvýš 5 bodů, u každé podoby. |
+| M0 | Platnost: `b16_r0` (losování 0 současnou verzí programu) se od `b1_16` liší nejvýš o 2 body v každém čísle. |
+
+**Co se stane podle výsledku.** M1 až M3 splněny → čtenář zákonů se vrací do „potvrzeno“ (umělý svět, tři
+losování), s výhradou, že adresu zákona dodává program (S6). Některé losování nevyjde → zůstává ve slibných a
+zapíše se, jak často se učení nepovede (u sítí bez paměti jsme viděli 90,4 proti 27,3 % mezi dvěma losováními).
+
+**Poctivé omezení, které tento pokus neodstraní.** V tomto světě vykoná pravidla obyčejný program na 100 % bez
+jediné váhy (tak svět sám počítá správné odpovědi). Pokus tedy neříká, že síť je lepší než program; říká, jak
+malé a hrubé jádro stačí, když zákony leží mimo něj. Jestli si síť zákon najde sama, rozhoduje S6.
