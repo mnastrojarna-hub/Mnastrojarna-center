@@ -25,7 +25,7 @@ import { frameOf, sphereFrame, spherePcurve, type Curve3, type V3 } from "./step
 import { splitSurfaces } from "./step-surfaces";
 import { noteBug } from "../w28hlaseni/quiet";
 
-type Rec = { kind: string; body: string[]; refs: { o: string; to: Rec; l: string }[] };
+export type Rec = { kind: string; body: string[]; refs: { o: string; to: Rec; l: string }[] };
 
 const KINDS = new Set(["Ve", "Ed", "Wi", "Fa", "Sh", "So", "CS", "Co"]);
 const TWO_PI = 2 * Math.PI;
@@ -34,7 +34,7 @@ const HALF_PI = Math.PI / 2;
 const MIN_GAP = 1e-3;
 
 /** Záznamy sekce TShapes (druh, tělo = geometrie + příznaky, odkazy na podtvary) a odkaz na kořen; null = nesedí formát. */
-function parseTShapes(lines: string[], iTS: number): { recs: Rec[]; end: number; root: { o: string; to: Rec; l: string } } | null {
+export function parseTShapes(lines: string[], iTS: number): { recs: Rec[]; end: number; root: { o: string; to: Rec; l: string } } | null {
   const count = Number(lines[iTS].trim().split(/\s+/)[1]);
   type Raw = { kind: string; body: string[]; refs: { o: string; i: number; l: string }[] };
   const raw: Raw[] = [];
@@ -80,7 +80,7 @@ function parseTShapes(lines: string[], iTS: number): { recs: Rec[]; end: number;
   return { recs, end: j + 1, root: { o: m[1], to: rootTo, l: m[3] } };
 }
 
-function writeTShapes(recs: Rec[], root: { o: string; to: Rec; l: string }): string[] {
+export function writeTShapes(recs: Rec[], root: { o: string; to: Rec; l: string }): string[] {
   const n = recs.length;
   const idx = new Map<Rec, number>(recs.map((x, p) => [x, n - p]));
   const ref = (x: { o: string; to: Rec; l: string }) => `${x.o}${idx.get(x.to)} ${x.l}`;
@@ -91,14 +91,14 @@ function writeTShapes(recs: Rec[], root: { o: string; to: Rec; l: string }): str
 }
 
 /** reprezentace hrany (řádky těla záznamu Ed mezi hlavičkou a „0“) */
-const repLines = (ed: Rec): number[] => {
+export const repLines = (ed: Rec): number[] => {
   const out: number[] = [];
   for (let k = 1; k < ed.body.length && ed.body[k].trim() !== "0"; k++) out.push(k);
   return out;
 };
-type PRep = { kind: "2"; c2: number; f: string; l: string } | { kind: "3"; c2a: number; c2b: number; f: string; l: string };
+export type PRep = { kind: "2"; c2: number; f: string; l: string } | { kind: "3"; c2a: number; c2b: number; f: string; l: string };
 /** p-křivka hrany na ploše `surf` (bez umístění) */
-function pcurveOn(ed: Rec, surf: string): PRep | null {
+export function pcurveOn(ed: Rec, surf: string): PRep | null {
   for (const k of repLines(ed)) {
     const t = ed.body[k].trim().split(/\s+/);
     if (t[0] === "2" && t[2] === surf && t[3] === "0") return { kind: "2", c2: Number(t[1]), f: t[4], l: t[5] };
@@ -106,15 +106,15 @@ function pcurveOn(ed: Rec, surf: string): PRep | null {
   }
   return null;
 }
-const isDegenerated = (ed: Rec) => ed.body[0].trim().split(/\s+/)[3] === "1";
+export const isDegenerated = (ed: Rec) => ed.body[0].trim().split(/\s+/)[3] === "1";
 /** vrchol na začátku / konci hrany podle orientace použití */
-const ends = (ed: Rec, o: string): [Rec, Rec] | null => {
+export const ends = (ed: Rec, o: string): [Rec, Rec] | null => {
   const f = ed.refs.find((x) => x.o === "+")?.to;
   const l = ed.refs.find((x) => x.o === "-")?.to;
   if (!f || !l) return null;
   return o === "-" ? [l, f] : [f, l];
 };
-const fmt = (v: number) => (Object.is(v, -0) ? "0" : String(v));
+export const fmt = (v: number) => (Object.is(v, -0) ? "0" : String(v));
 
 export type SeamFix = { shape: r.AnyShape; faces: number; /** plochy s natočenou osou koule */ turned: number };
 
