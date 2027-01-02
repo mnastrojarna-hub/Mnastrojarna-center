@@ -83,7 +83,8 @@ u hrubých sítí také hrubá; paměť ukazuje i pozdější části téhož č
 ## 2. G12: paměť × hrubé váhy ve světě pravidel (průběžné, dvě losování)
 
 Přesné sítě, 5 000 věcí: síť s pamětí odvodí po prvním bloku (32 milionů otázek) 98,5 % a ustálila se na 99,5 %;
-síť bez paměti 13,4 → 71,8 → 84,5 → 90,9 % po čtyřech blocích (strop bloků, neustáleno). Druhé losování po prvním
+síť bez paměti 13,4 → 71,8 → 84,5 → 90,9 % po čtyřech blocích (strop bloků, neustáleno). Hrubé sítě bez paměti po
+prvním bloku: 1 bit 6,2 % (fakta 58,2 %), 2 bity 5,7 % (fakta 94,9 %), 4 bity 16,4 %. Druhé losování po prvním
 bloku: 95,4 % proti 17,4 %. Jen ukládání faktů bez paměti: 1 bit 52,1 %, 2 bity 89,6 %, 4 bity 99,0 % (s pamětí se
 fakta čtou na 100 %).
 
@@ -146,8 +147,11 @@ Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok výběru
 
 Soupeř (hotová síť převedená na 4 bity a doučená 5 %): 87,4 % při 0,205 MB; na 2 bity 27,3 % při 0,110 MB. Vlastní
 podoby po prvním bloku: součet 2 políček 22,0 % (0,062 MB), 4 políček 34,9 % (0,111 MB), 6 políček 32,1 %
-(0,159 MB; křivka skoro stojí; učení 7× pomalejší než u přesné sítě). Součet 8 políček (stejné megabajty jako
-soupeř na 4 bity) ještě počítá.
+(0,159 MB; křivka skoro stojí; učení 7× pomalejší než u přesné sítě). **Součet 8 políček (0,207 MB, stejné
+megabajty jako soupeř na 4 bity): 11,3 %** (křivka 10,4 → 14,1 → 11,7 → 11,3; blok trval 4 h 40 min). Škála se
+po prvním bloku láme (22,0 / 34,9 / 32,1 / 11,3 %). Stroj se kvůli zůstatku vypíná dřív; verdikt mezí P1 až P7
+z jednoho bloku neděláme, ale doklad pro součet políček učený od prvního kroku zatím není žádný (jediný bod
+vpředu: 4 políčka 34,9 % proti převodu na 2 bity 27,3 % při 0,11 MB).
 
 ## 6. Nově převzaté cizí výsledky (z abstraktů, práce nečteny celé)
 

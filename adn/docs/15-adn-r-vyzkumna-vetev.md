@@ -2321,6 +2321,7 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
 | součet 2 políček (`s2`), šířka 96 | 0,062 | 100 % | 22,0 % | 14,3 % | 13,4 → 18,9 → 22,3 → 22,0 |
 | součet 4 políček (`s4`), šířka 96 (01:25 UTC) | 0,111 | 100 % | 34,9 % | 18,7 % | 16,1 → 26,6 → 30,6 → 34,9 |
 | součet 6 políček (`s6`), šířka 96 (02:29 UTC) | 0,159 | 100 % | 32,1 % | 15,8 % | 16,1 → 24,1 → 31,3 → 32,1 |
+| **součet 8 políček (`s8`), šířka 96 (03:20 UTC)** | 0,207 | 100 % | **11,3 %** | 10,4 % | 10,4 → 14,1 → 11,7 → 11,3 |
 | pro srovnání: šachovnice s jedním políčkem `c2`, šířka 96 (G3a) | 0,112 | 100 % | 46,3 % | 15,5 % | |
 | pro srovnání: přesná síť šířky 32 (G1b) | 0,111 | | 44,0 % | | |
 | pro srovnání: tři hodnoty váhy `t3`, šířka 80 (G3a, známá podoba) | 0,066 | | 38,4 % | 14,8 % | |
@@ -2346,6 +2347,18 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
   s doučením (87,4 % při 0,205 MB). Měřidlo zaplnění: 38,1 % kombinací v užívání (volno). Jeden blok této podoby
   trval 3 hodiny 47 minut (5 600 odpovědí za sekundu; přesná síť asi 38 000): součet šesti políček je při učení
   sedmkrát pomalejší. Mez P1 se čte až po ustálení; druhé bloky běží.
+- **Doplněno 03:20 UTC, součet 8 políček (4 bity na váhu, stejné megabajty jako soupeř), první blok: 11,3 %**
+  při 0,207 MB; křivka stojí těsně nad hádáním (10,4 → 14,1 → 11,7 → 11,3). Soupeř (hotová přesná síť převedená
+  na 4 bity a doučená) má při stejných megabajtech 87,4 %. Škála po prvním bloku tedy neroste, ale láme se:
+  2 políčka 22,0 %, 4 políčka 34,9 %, 6 políček 32,1 %, 8 políček 11,3 %. Čím delší součet, tím hůř se podoba
+  učí od prvního kroku. Měřidlo zaplnění: 100 % políček, 16,4 % kombinací (volno). Blok trval 4 hodiny 40 minut.
+  Verdikt mezí P1 až P7 se z jednoho bloku nedělá; poctivě ale: po prvním bloku není žádný doklad, že by součet
+  políček učený od prvního kroku stačil známému postupu (doučit a potom zhrubit). Jediný bod, kde je vlastní podoba
+  vpředu, je 0,11 MB: součet 4 políček 34,9 % proti převodu na 2 bity 27,3 %. Stroj je nejdražší (0,74 USD/h)
+  a zůstatek nestačí na všech šest strojů do pojistek, proto se po zkopírování výsledků vypíná dřív (03:36 UTC
+  zadáno pomocníkovi na 04:00); série se dočte z toho, co doběhlo, a v zápisu zůstane konfigurace (šířka 96,
+  tabulka 16 políček na seznam, jedno losování, jeden blok 32 milionů otázek, zapnuto od prvního kroku). Otevřené
+  zůstává zapnutí tabulky až po části učení (`s8h`, mez P6), které neběželo.
   Co je tu známé a co naše (rešerše 2. 1. 2027, plán stavby E28 a díra E-21): měřit využití tabulky je běžné;
   použít ho jako spouštěč růstu tabulky vah u sítě učené od začátku hledání nenašlo.
 
@@ -3500,7 +3513,10 @@ ještě nedoběhly; rozhodne stav po ustálení.
 Čtení (první blok, bez verdiktu): když si sadu vybírá síť sama, nepřidá to po prvním bloku skoro nic (+0,6 a +1,4
 bodu proti běžné síti stejné šířky; při stejných megabajtech nula) a sady obory nenašly (31 až 34 % otázek
 v hlavním oboru své sady; mez S7 chce 50 %, náhoda je asi 20 %). Když sadu určí políčko paměti, které se četlo,
-je přínos +5,2 bodu. Rozdíl mezi nimi ukazuje, kde je zatím potíž: **naučit se výběr**, ne koeficient sám. To sedí
+je přínos +5,2 bodu. Rozdíl mezi nimi ukazuje, kde je zatím potíž: **naučit se výběr**, ne koeficient sám.
+Doplněno 03:30 UTC, druhý blok běžných sítí: šířka 64 100,0 % (ustáleno; dva kroky 97,7 %), šířka 48 99,6 %
+(ustáleno; dva kroky 52,5 %), šířka 32 69,1 → 73,0 % (neustáleno). Síť s koeficientem podle políčka paměti měla
+74,3 % už po prvním bloku; její druhý blok ještě nedoběhl. To sedí
 k doplnění majitele, že nastavení vah má určit rozsvícená oblast paměti (E-19). Jestli se výběr časem naučí, ukážou
 další bloky.
 
@@ -3712,6 +3728,10 @@ po ustálení. Pohled bez mezí: síť učená od nuly na stejném světě bez p
 otázek 24,4 %; síť, která pravidla už jednou uměla, se je tedy učí znovu rychleji (má za sebou ale o 59 milionů
 otázek víc).
 
+Doplněno 03:20 UTC, losování 1, 10 000 náhodných věcí bez paměti, první blok: fakta 98,8 %, odvodí 5,9 % (křivka
+plochá, 6,5 → 6,8 → 6,5 → 5,9; v losování 0 bylo po prvním bloku 24,4 %). V tomhle losování síť po 48 milionech
+otázek ještě doukládá fakta a odvozovat nezačala.
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3845,6 +3865,19 @@ tabulky, které musí ležet ve vahách.
 16,4; dva kroky 7,5 %). Při 4 bitech je tedy po prvním bloku síť s pamětí o 46 bodů výš (62,8 proti 16,4 %);
 u přesných sítí to bylo 98,5 proti 13,4 %. Paměť pomáhá i hrubé síti, jen ji nedostane na úroveň přesné. Druhé
 losování: přesná síť s pamětí 95,4 → 99,6 % po druhém bloku.
+
+**Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
+94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
+
+| váhy | megabajty | s pamětí odvodí | bez paměti odvodí | bez paměti zná fakta |
+|---|---|---|---|---|
+| 1 bit | 0,032 | 20,0 % | 6,2 % | 58,2 % |
+| 2 bity | 0,055 | 39,4 % | 5,7 % | 94,9 % |
+| 4 bity | 0,100 | 62,8 % | 16,4 % | 99,4 % |
+| přesné | 0,369 | 98,5 % | 13,4 % (po čtyřech blocích 90,9 %) | 100 % |
+
+Paměť tedy pomáhá při každé hrubosti (+14, +34, +46 a +85 bodů po prvním bloku). Druhé losování, přesná síť bez
+paměti: 17,4 → 51,4 % po druhém bloku (losování 0: 13,4 → 71,8 %).
 
 **Co ten pokus u hrubých sítí vlastně měří (výklad 03:15 UTC, pohled bez mezí).** Pravidla tohoto světa jsou
 skryté tabulky: 200 pravidel × 256 buněk × 4 bity = 204 800 bitů (0,026 MB). Nikde nejsou zapsaná; síť je musí
