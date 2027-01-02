@@ -4173,3 +4173,29 @@ se vrátit užší sítí), megabajty paměti na disku (zákony 0,026 MB, fakta 
 3. Delší zadání zvedá výpočet na otázku; úspora megabajtů se musí počítat spolu s ním.
 4. Jedno losování, procesor, krátké učení; výsledek je první čtení, ne konečný verdikt.
 
+### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:38 UTC, před prvním během druhé vlny; první vlna ještě počítá)
+
+První body křivek první vlny (čtvrt až dva miliony otázek, průběžně) ukazují, že čtení zákonů z paměti se učí
+rychle i u sítě na 1 bit. Druhá vlna proto zkouší to, co z toho má plynout pro hlavní cíl, a dvě vlastní slabá
+místa (počet zákonů, hledání správného zákona). Program: totéž `laws.py`, dva nové přepínače.
+
+- **Z5 znalosti rostou, síť zůstává (`rules=2000`):** desetkrát víc zákonů (2 000 pravidel, 2 048 000 bitů
+  v paměti = 0,256 MB na disku; 1 600 v učení, 400 zapsaných až po něm). Stejná síť na 1 bit šířky 64 odvodí na
+  nevyptaných dvojicích aspoň 95 % a na pravidlech, která v učení nebyla, aspoň 90 %. Její soubor se proti
+  prvnímu světu nezmění. (Jméno pravidla je tu jeden z 256 kousků, který sdílí víc pravidel; paměť se adresuje
+  celým číslem pravidla.) Kdyby tytéž zákony měly ležet ve vahách, bylo by na ně podle G12 potřeba 6 až 15 bitů
+  souboru na bit zákona, tedy asi 1,5 až 3,8 MB; to se tu neměří, je to výpočet z G12.
+- **Z6 najít správný zákon mezi podobnými (`shown=4`):** paměť nevrátí jeden řádek, ale čtyři v náhodném pořadí:
+  správný a tři těsně vedle (stejné pravidlo pro jinou hodnotu, jiné pravidlo pro stejnou hodnotu). Každý řádek
+  začíná svým klíčem (pravidlo, hodnota) a síť si správný musí najít sama. Přesná síť i síť na 1 bit šířky 64
+  odvodí na nevyptaných dvojicích aspoň 90 %. U pravidel, která v učení nebyla (síť jejich jméno nikdy neviděla
+  a musí porovnat dva stejné neznámé kousky), aspoň 80 %; nižší číslo tady znamená, že nový zákon potřebuje
+  přesnou adresu od paměti.
+- **Z7 nejmenší čtenář (bez meze, tabulka):** nejmenší soubor, který v první a druhé vlně splní 95 % na
+  nevyptaných dvojicích a 90 % na dvou krocích, a jeho výpočet na otázku proti přesné síti šířky 64 z G12
+  (12 kousků zadání proti 44).
+
+Délka učení jako v první vlně (4 miliony otázek; jednou 16 milionů, když křivka v poslední čtvrtině ještě stoupá
+a mez není splněna). Běhy: `k64` (1 bit, šířka 64, 2 000 pravidel), `s4x` a `s4b` (čtyři řádky; přesná a 1 bit,
+šířka 64), a podle první vlny nejmenší sítě (1 bit šířky 24 a 32, 2 bity šířky 16).
+
