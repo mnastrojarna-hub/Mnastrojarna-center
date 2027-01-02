@@ -1,0 +1,16 @@
+nový díl "Vzpěra horní"
+číslo "LP-042"
+materiál 300M
+válec 100 48 v 0 -24 0 osa Y
+kvádr 50 48 440 v -25 -24 0 přidat
+kvádr 50 90 50 v -25 -45 430 přidat
+kvádr 90 20 130 v -45 25 470 přidat
+kvádr 90 20 130 v -45 -45 470 přidat
+válec 90 20 v 0 25 600 osa Y přidat
+válec 90 20 v 0 -45 600 osa Y přidat
+válec 50 120 v 0 -60 0 osa Y odebrat
+válec 50 120 v 0 -60 600 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

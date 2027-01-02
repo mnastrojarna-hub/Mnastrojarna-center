@@ -236,7 +236,7 @@ export function statusKv(doc: CadDoc, res: BuildResult | null, asm?: AsmStatus, 
   // obálku sestavy má už řádek D (`docKv`); bez obálky `bbox=-`
   // třídy kolizí jako v řádku D (`clash=5(thread=3,real=2)`, vlna 22 bod 5) – bez uvozovek, stejný tvar pro parser
   const clashTok = asm?.clash?.classes?.total ? `clash=${clashCountsKv(asm.clash.classes)}` : kv([["clash", asm?.clash ? asm.clash.count : "-"]]);
-  if (doc.kind === "assembly") return `${base} ${[kv([["bbox", asm?.bbox ? undefined : "-"]]), clashTok, kv([["clash.stale", asm?.clash?.stale ? true : undefined], ["motion", asm?.motion ? (asm.motion.state === "unchecked" ? "-" : asm.motion.state) : undefined], ["motion.stale", asm?.motion?.state === "stale" ? true : undefined]])].filter(Boolean).join(" ")}${tail}`;
+  if (doc.kind === "assembly") return `${base} ${[kv([["bbox", asm?.bbox ? undefined : "-"]]), clashTok, kv([["clash.open", asm?.clash?.open], ["clash.stale", asm?.clash?.stale ? true : undefined], ["motion", asm?.motion ? (asm.motion.state === "unchecked" ? "-" : asm.motion.state) : undefined], ["motion.stale", asm?.motion?.state === "stale" ? true : undefined]])].filter(Boolean).join(" ")}${tail}`;
   if (doc.kind === "draft" || !res?.metrics) return `${base}${tail}`;
   // `solids=` a `valid=` (i `valid=unchecked`) nese už strojová část souhrnu dokumentu (`docKv`)
   return `${`${base} ${kv([["bodies", res.bodies && res.bodies.length > 1 ? res.bodies.length : undefined]])}`.trimEnd()}${tail}`;

@@ -416,6 +416,7 @@ export class NodeMcpEngine implements McpEngine {
       out: { kind: "dir", dir: this.outDir },
       resume: from?.point.state ?? (fresh ? this.saved : null),
       saveSession: true,
+      lives: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
       ...(await import("../w25obejit18/agent-job")).agentJobReq(this.io.cwd), // kolo 18 (OB18-05): zakázka ze značky

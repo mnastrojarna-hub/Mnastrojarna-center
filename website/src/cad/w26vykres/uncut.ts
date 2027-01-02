@@ -17,8 +17,10 @@ const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mid = (b: Box3): Vec3 => [(b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2, (b[0][2] + b[1][2]) / 2];
 
 /** šroub, matice, podložka, kolík, čep, klín, pero, nýt, závlačka, kulička (česky, anglicky, německy) */
-const FASTENER = /šroub|matice|podložk|kolík|(^|\s)čep|klín|(^|\s)pero(\s|$)|nýt|závlačk|kuličk|screw|bolt|(^|\s)nut|washer|dowel|(^|\s)pin(\s|$)|(^|\s)key(\s|$)|rivet|(^|\s)balls?(\s|$)|schraube|mutter|scheibe|stift|bolzen|passfeder|keil|niet|splint|kugel(?!lager|buchse|führung)/i;
-export const isFastener = (name: string) => FASTENER.test(name) && !/ložisk|pouzdr|bearing|bush|lager|buchse/i.test(name);
+const FASTENER = /šroub(?!u|ů|ov|en)|matice|podložk|kolík(?!u|ů|ov)|(^|\s)čep(?!u|ů|ov|ič)|klín(?!u|ů|ov)|(^|\s)pero(\s|$)|nýt|závlačk|kuličk|screw|bolt|(^|\s)nut|washer|dowel|(^|\s)pin(\s|$)|(^|\s)key(\s|$)|rivet|(^|\s)balls?(\s|$)|schraube|mutter|scheibe|stift|bolzen|passfeder|keil|niet|splint|kugel(?!lager|buchse|führung)/i;
+/** LT28-19: rozhoduje hlavní slovo názvu – „válec s čepy“ ani „podstavec pro šroub“ spojovací součást není */
+const WITH = /\s(s|se|pro|na|do|k|ke|pod|u|with|for|on|mit|für|zum|zur)\s.*$/iu;
+export const isFastener = (full: string) => ((name) => FASTENER.test(name) && !/ložisk|pouzdr|bearing|bush|lager|buchse/i.test(name))(full.replace(WITH, ""));
 
 /** komponenta tělesa: nejmenší obálka výskytu, která těleso obsahuje */
 export function componentOf(sb: Box3, comps: readonly UncutComponent[]): UncutComponent | null {

@@ -12,7 +12,7 @@ type T = {
   instructions: string;
   limits: string;
   noJob: string;
-  next: { start: string; hledat: string; navod: string; fix: string; open: string; opened: string; waiting: string; running: string; failed: string; done: string; needs: string; reported: string; link: string; error: string };
+  next: { retry: string; start: string; hledat: string; navod: string; fix: string; open: string; opened: string; waiting: string; running: string; failed: string; done: string; needs: string; reported: string; link: string; error: string };
   needsInput: string;
   assumed: string;
   repaired: string;
@@ -41,6 +41,7 @@ type T = {
   stDone: string;
   stUnverified: string;
   stNone: string;
+  stDown: string;
   stInline: string;
   stBad: string;
   linkBad: string;
@@ -65,6 +66,7 @@ export const TX: Record<RLang, T> = {
       "Co tento server umí: pravidla a návod, hledání v nápovědě, přesnou kontrolu zápisu (2D příkazy skutečně provede), odkaz s QR, výsledek přepočtu z prohlížeče, hlášení chyb. Co neumí: počítat těleso, vyrobit STEP nebo PDF, ověřit rozměry modelu ani předat zakázku – to udělá MCAD po otevření odkazu, nebo místní server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "začni nástrojem start – vrátí pravidla, povinné kapitoly a vzor skriptu",
     next: {
+      retry: "za 10 sekund zavolej totéž znovu se stejným kódem",
       start: "napiš skript podle vzoru a zkontroluj ho nástrojem kontrola_zapisu",
       hledat: "použij nalezený zápis ve skriptu a ověř ho nástrojem kontrola_zapisu",
       navod: "napiš skript a ověř ho nástrojem kontrola_zapisu",
@@ -114,6 +116,7 @@ export const TX: Record<RLang, T> = {
     stFailed: "Přepočet v MCADu NEPROŠEL.",
     stDone: "MCAD v prohlížeči skript přepočítal.",
     stUnverified: "Výsledek poslal prohlížeč toho, kdo odkaz otevřel; tento server ho neověřil a HOTOVO nepotvrzuje.",
+    stDown: "Úložiště odkazů teď neodpovídá. Kód může být v pořádku, nevydávej nový odkaz a za chvíli to zkus znovu.",
     stNone: "Kód neznám – buď vypršel (10 dní), nebo v něm je překlep. Vydej nový odkaz nástrojem otevrit.",
     stInline: "Tento odkaz nese celý skript v sobě; výsledek přepočtu se z něj zpět nevrací. Požádej člověka o protokol z MCADu.",
     stBad: "zadej kód nebo celý odkaz z nástroje otevrit (…/cad#m=…)",
@@ -137,6 +140,7 @@ export const TX: Record<RLang, T> = {
       "This server can: give rules and the guide, search the help, check the script syntax exactly (2D commands are really executed), issue a link with a QR code, return the result computed in the browser, report errors. It cannot: compute a solid, produce STEP or PDF, verify model dimensions or deliver the job – MCAD does that after the link is opened, or the local server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "begin with the tool start – it returns the rules, the mandatory chapters and a script template",
     next: {
+      retry: "call the same tool again in 10 seconds with the same code",
       start: "write the script from the template and check it with kontrola_zapisu",
       hledat: "use the syntax found and verify the script with kontrola_zapisu",
       navod: "write the script and verify it with kontrola_zapisu",
@@ -186,6 +190,7 @@ export const TX: Record<RLang, T> = {
     stFailed: "The computation in MCAD did NOT pass.",
     stDone: "MCAD in the browser has computed the script.",
     stUnverified: "The result was sent by the browser of whoever opened the link; this server has not verified it and does not confirm DONE.",
+    stDown: "The link store is not responding right now. The code may be fine: do not issue a new link, try again shortly.",
     stNone: "Unknown code – it has expired (10 days) or is mistyped. Issue a new link with otevrit.",
     stInline: "This link carries the whole script; the result does not come back. Ask the person for the MCAD log.",
     stBad: "pass the code or the whole link from the tool otevrit (…/cad#m=…)",
@@ -209,6 +214,7 @@ export const TX: Record<RLang, T> = {
       "Dieser Server kann: Regeln und Anleitung liefern, in der Hilfe suchen, die Schreibweise genau prüfen (2D-Befehle werden wirklich ausgeführt), einen Link mit QR-Code ausgeben, das im Browser berechnete Ergebnis liefern, Fehler melden. Er kann nicht: Körper berechnen, STEP oder PDF erzeugen, Modellmaße prüfen oder den Auftrag übergeben – das macht MCAD nach dem Öffnen des Links oder der lokale Server (npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad mcp).",
     noJob: "mit dem Werkzeug start beginnen – es liefert Regeln, Pflichtkapitel und Skriptvorlage",
     next: {
+      retry: "dasselbe Werkzeug in 10 Sekunden mit demselben Code erneut aufrufen",
       start: "Skript nach der Vorlage schreiben und mit kontrola_zapisu prüfen",
       hledat: "gefundene Schreibweise verwenden und mit kontrola_zapisu prüfen",
       navod: "Skript schreiben und mit kontrola_zapisu prüfen",
@@ -258,6 +264,7 @@ export const TX: Record<RLang, T> = {
     stFailed: "Die Berechnung in MCAD ist NICHT gelungen.",
     stDone: "MCAD im Browser hat das Skript berechnet.",
     stUnverified: "Das Ergebnis hat der Browser dessen gesendet, der den Link geöffnet hat; dieser Server hat es nicht geprüft und bestätigt FERTIG nicht.",
+    stDown: "Der Link-Speicher antwortet gerade nicht. Der Code kann gültig sein: keinen neuen Link ausgeben, gleich erneut versuchen.",
     stNone: "Unbekannter Code – abgelaufen (10 Tage) oder Tippfehler. Neuen Link mit otevrit ausgeben.",
     stInline: "Dieser Link enthält das ganze Skript; das Ergebnis kommt nicht zurück. Den Menschen um das MCAD-Protokoll bitten.",
     stBad: "Code oder ganzen Link aus dem Werkzeug otevrit angeben (…/cad#m=…)",

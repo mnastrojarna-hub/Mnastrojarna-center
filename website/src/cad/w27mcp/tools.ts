@@ -113,7 +113,7 @@ export function remoteToolDefs(): Json[] {
       title: "zakázka stav / job status",
       description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
       inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), lang: LANG }, ["code"]),
-      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown"] }, browser_reports: { type: "object" } }, ["state"]),
+      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, browser_reports: { type: "object" } }, ["state"]),
       annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     {
@@ -308,7 +308,8 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
       if (!l) return fail(t.stBad, lang);
       if (!("code" in l)) return { text: t.stInline, structured: { ok: true, verified: false, next: t.next.waiting, state: "unknown" }, head: { cmd: "ok", open: 1, link: true, next: t.next.waiting } };
-      const r = await getResult(d.store, l.code).catch((bug0) => quiet(bug0, "tools.r", null));
+      const r = await getResult(d.store, l.code).catch((bug0) => quiet(bug0, "tools.r", "down" as const));
+      if (r === "down") return { ...fail(t.stDown, lang, t.next.retry), structured: { ok: false, verified: false, next: t.next.retry, state: "unavailable" } };
       if (!r) return { ...fail(t.stNone, lang, t.next.open), structured: { ok: false, verified: false, next: t.next.open, state: "unknown" } };
       return statusOut(r, lang);
     }
@@ -341,7 +342,8 @@ async function outcomeCall(name: RemoteOutcome | RemoteCalc, args: Json, lang: R
     const raw = args.code.trim();
     const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
     if (!l) return fail(t.stBad, lang);
-    const job = await loadScriptJob(d.store, l).catch((bug0) => quiet(bug0, "tools.outcomeCode", null));
+    const job = await loadScriptJob(d.store, l).catch((bug0) => quiet(bug0, "tools.outcomeCode", "down" as const));
+    if (job === "down") return fail(t.stDown, lang, t.next.retry);
     if (!job) return fail(t.stNone, lang, t.next.open);
     const { code: _code, ...rest } = args;
     args = { ...rest, script: job.script };

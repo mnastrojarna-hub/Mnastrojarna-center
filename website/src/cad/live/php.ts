@@ -291,6 +291,8 @@ class PhpRoomImpl {
 /** úložiště slotů živé relace: šifrované bloby podle tématu; zápis jen se správným tokenem */
 export interface LiveStore {
   get(topic: string): Promise<Uint8Array | null>;
+  /** jako get, ale null jen když slot opravdu není; výpadek nebo odmítnutí úložiště vyhodí chybu */
+  lookup?(topic: string): Promise<Uint8Array | null>;
   put(topic: string, data: Uint8Array, token: string, days: number, opts?: { keepalive?: boolean; /** jen přepsat platný slot a jeho platnost neprodloužit */ only?: boolean }): Promise<boolean>;
   del(topic: string, token: string): Promise<boolean>;
 }
@@ -311,6 +313,12 @@ export class PhpStore implements LiveStore {
       noteBug(bug0, "php.get");
       return null;
     }
+  }
+  async lookup(topic: string): Promise<Uint8Array | null> {
+    const res = await this.f(`${this.base}?live=slot&t=${encodeURIComponent(topic)}`, { cache: "no-store" });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`store ${res.status}`);
+    return new Uint8Array(await res.arrayBuffer());
   }
   async put(topic: string, data: Uint8Array, token: string, days: number, opts: { keepalive?: boolean; only?: boolean } = {}): Promise<boolean> {
     try {

@@ -41,6 +41,7 @@
  *                /cad#r=<cesta>.<klíč>.p<sůl>   úložiště Supabase + heslo
  *
  * Obsah ve vlastním úložišti:  "MNQ" 0x02 | příznaky (1 = heslo, 2 = deflate, 4 = kontejner) | iv 12 B | AES-GCM   (kód)
+ *                              "MNQ" 0x03 | jako 0x02 – omezený odkaz (SO28): JSON v = 2 a `lim`, práva u záznamu v úložišti
  *                              "MNQ" 0x01 | příznaky | [sůl 16 B] | iv 12 B | AES-GCM                              (#q=)
  * (hlavička je ověřená jako AAD). Kontejner = délka JSON (uint32 LE) | JSON {v, exp, from, view, doc (odkazy mnblob), bin: [[otisk, délka]…]} | data importů.
  */
@@ -53,9 +54,12 @@ import { pruneUnderlays } from "./sketch-underlay";
 import type { CadDoc } from "./types";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
 import type { FileShapes } from "./w28rychlost/file-shapes";
+import type { Frozen } from "./w28omezeni/freeze";
+import { demand } from "./w28omezeni/gate";
+import { allRights, fetchRights, newOwnerKey, storeRights, type Right, type RightsAnswer, type ShareLimit } from "./w28omezeni/rights";
 
 export type ShareView = "model" | "drawing";
-export type SharePayload = { v: 1; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string; /** hotové tvary dílů – příjemce je nestaví (VE28-17); jen v kontejneru vlastního úložiště */ shapes?: FileShapes };
+export type SharePayload = { /** 2 = omezený odkaz (SO28) – starší stránka ho neotevře */ v: 1 | 2; /** omezení příjemce – jen u `v: 2` */ lim?: ShareLimit; exp: number | null; from?: string; view?: ShareView; doc: CadDoc; /** štítek původu při sdílení (vlna 25, A10 – cad/provenance.ts `originMachine`); příjemce ho ověří přehráním */ origin?: string; /** hotové tvary dílů – příjemce je nestaví (VE28-17); jen v kontejneru vlastního úložiště */ shapes?: FileShapes };
 /** link = celý dokument v odkazu, store = Supabase Storage, self = vlastní úložiště na webu (/cad/share/) */
 export type ShareMode = "link" | "store" | "self";
 export type ShareResult = {
@@ -71,6 +75,9 @@ export type ShareResult = {
   del?: string;
   /** vlastní úložiště, nejkratší tvar: desetimístný kód z odkazu (část za #) – dá se přečíst nahlas nebo opsat */
   code?: string;
+  /** omezený odkaz (SO28): co příjemce smí a soukromý klíč majitele ke změně práv */
+  rights?: Right[];
+  priv?: string;
 };
 export type ParsedShare =
   | {
@@ -92,10 +99,10 @@ export type ParsedShare =
  * takového není (u odkazu s kódem nejspíš překlep), insecure = stránka neběží přes https (prohlížeč nemá WebCrypto)
  */
 export type OpenResult =
-  | { ok: true; payload: SharePayload; mode: ShareMode; /** vlastní úložiště: id záznamu (podpis původu – share-origin.ts) */ storeId?: string }
+  | { ok: true; payload: SharePayload; mode: ShareMode; /** vlastní úložiště: id záznamu (podpis původu – share-origin.ts) */ storeId?: string; /** omezený odkaz (SO28): co příjemce smí právě teď */ limit?: OpenLimit }
   | {
       ok: false;
-      reason: "expired" | "revoked" | "password" | "notfound" | "invalid" | "network" | "insecure";
+      reason: "expired" | "revoked" | "password" | "notfound" | "invalid" | "network" | "insecure" | "restricted";
       exp?: number | null;
       /**
        * u `invalid` (vlna 22, bod 16): `truncated` = obsah odkazu končí předčasně (useknutý při kopírování, délka base64,
@@ -114,6 +121,8 @@ export type ShareDamage = "truncated" | "corrupt";
 /** volby otevření: `store` = vlastní úložiště, ze kterého se stáhne obsah odkazu s kódem / `#q=` (výchozí `selfStoreBase()`) */
 export type OpenOptions = {
   store?: string | null;
+  /** volající omezený odkaz umí (drží bránu w28omezeni/gate.ts); bez toho ho dostane jako „restricted“, nikdy jako obyčejný */
+  limited?: boolean;
   /** průběh stahování v bajtech; `total` null = server velikost neřekl */
   onProgress?: (loaded: number, total: number | null) => void;
   signal?: AbortSignal;
@@ -351,6 +360,8 @@ export type SelfStoreInfo = {
   maxDays: number;
   /** server přijme id odvozené z kódu (`?ping` v ≥ 2) → nejkratší odkaz */
   clientId?: boolean;
+  /** server drží práva příjemce omezeného odkazu (`?ping` v ≥ 4, `"rights":true`) */
+  rights?: boolean;
   /** server umí trvalé uložení bez vypršení (`days=0`; `?ping` v ≥ 3, `"perm":true`) – platnost „bez omezení“ */
   perm?: boolean;
 };
@@ -393,6 +404,8 @@ function storeErrorText(status: number, j: { error?: unknown; php?: unknown; nee
   if (j && typeof j.error === "string") return tr("HTTP {0}: {1}", status, j.error);
   return status ? tr("HTTP {0} bez odpovědi úložiště (PHP skript na serveru selhal nebo chybí)", status) : tr("server nedostupný (síť nebo časový limit)");
 }
+/** časové limity tří dotazů na úložiště (ms) */
+const probeTimeouts = [6000, 10_000, 15_000];
 /** Odpovídá vlastní úložiště (`?ping`)? Výsledek se pamatuje 5 min (nedostupnost 30 s). `store` = adresa od volajícího (ShareOptions.store). */
 export function probeSelfStore(force = false, store?: string | null): Promise<SelfStoreInfo | null> {
   const base = store !== undefined ? (store ? store.replace(/\/?$/, "/") : null) : selfStoreBase();
@@ -400,36 +413,35 @@ export function probeSelfStore(force = false, store?: string | null): Promise<Se
   if (!force && probeCache && probeCache.base === base && Date.now() < probeCache.until) return probeCache.p;
   const entry = { base, until: Date.now() + 300_000, p: Promise.resolve<SelfStoreInfo | null>(null) };
   entry.p = (async () => {
-    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
-    const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
     let status = 0;
     try {
-      let res: Response;
-      try {
-        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(ctl ? { signal: ctl.signal } : {}) });
-      } catch {
-        throw new Error(storeErrorText(0, null));
+      let res: Response | null = null;
+      // Jeden pomalý nebo přerušený dotaz ještě neznamená, že úložiště neběží (MN16: po dlouhém výpočtu vypršelo 6 s dřív,
+      // než se odpověď stihla přečíst) – zkusí se třikrát, pokaždé s delším limitem.
+      for (const ms of probeTimeouts) {
+        const signal = timeoutSignal(ms);
+        res = await fetch(base + "?ping", { cache: "no-store", credentials: "same-origin", ...(signal ? { signal } : {}) }).catch((e) => quiet(e, "share.probe", null));
+        if (res) break;
       }
+      if (!res) throw new Error(storeErrorText(0, null));
       status = res.status;
       const json = /json/i.test(res.headers.get("content-type") ?? "");
       if (!json) {
         await drain(res); // např. stránka 404 hostingu bez PHP nebo prázdná chyba 500
         throw new Error(res.status === 404 ? tr("HTTP 404: na serveru chybí skript úložiště (/cad/share/index.php nebyl nahrán)") : storeErrorText(res.status, null));
       }
-      const j = (await res.json().catch((bug0) => quiet(bug0, "share.j", null))) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; perm?: unknown; error?: unknown } | null;
+      const j = (await res.json().catch((bug0) => quiet(bug0, "share.j", null))) as { ok?: unknown; v?: unknown; max_bytes?: unknown; chunk_bytes?: unknown; max_days?: unknown; perm?: unknown; rights?: unknown; error?: unknown } | null;
       const max = Number(j?.max_bytes);
       if (!res.ok || !j || j.ok !== true || !(max > 0)) throw new Error(storeErrorText(res.status, j));
       const chunk = Number(j.chunk_bytes);
       probeError = "";
       probeStatus = 0;
-      return { base, maxBytes: max, chunkBytes: chunk >= 65_536 ? chunk : max, maxDays: Number(j.max_days) > 0 ? Number(j.max_days) : 90, clientId: Number(j.v) >= 2, perm: Number(j.v) >= 3 && j.perm === true };
+      return { base, maxBytes: max, chunkBytes: chunk >= 65_536 ? chunk : max, maxDays: Number(j.max_days) > 0 ? Number(j.max_days) : 90, clientId: Number(j.v) >= 2, perm: Number(j.v) >= 3 && j.perm === true, rights: j.rights === true };
     } catch (e) {
       probeError = e instanceof Error && e.message ? e.message : storeErrorText(0, null);
       probeStatus = status;
       entry.until = Date.now() + 30_000;
       return null;
-    } finally {
-      if (timer) clearTimeout(timer);
     }
   })();
   probeCache = entry;
@@ -466,6 +478,12 @@ export type ShareOptions = {
   onProgress?: (sent: number, total: number) => void;
   /** hotové tvary dílů sestavy, které už odesílatel má; ptá se na ně jen odkaz přes vlastní úložiště */
   shapes?: () => Promise<FileShapes | undefined>;
+  /**
+   * co příjemce smí (SO28); bez hodnoty nebo se všemi právy = obyčejný odkaz. Omezený odkaz vede jen přes vlastní úložiště,
+   * které práva drží – jiná cesta (dlouhý odkaz, Supabase, starší úložiště) se odmítne, nikdy nevznikne odkaz bez omezení.
+   * Bez práva „edit“ nese jen to, co vrátí `freeze` (w28omezeni/freeze.ts)
+   */
+  limit?: { rights: readonly Right[]; freeze: () => Promise<Frozen> };
 };
 
 function baseUrl(base?: string) {
@@ -510,6 +528,8 @@ class ShareStoreError extends Error {
     readonly fallback: boolean,
     /** úložiště neodpovídá (síť, časový limit) – ne odmítnutí serverem */
     readonly unavailable = false,
+    /** vypršel časový limit požadavku */
+    readonly timedOut = false,
   ) {
     super(message);
   }
@@ -517,6 +537,11 @@ class ShareStoreError extends Error {
 /** Úložiště při nahrávání neodpovídá (síť, časový limit) – engine/share-out.ts pak hlásí ✗ share.store-unavailable, ne odmítnutí. */
 export const storeUnavailable = (e: unknown): boolean => e instanceof ShareStoreError && e.unavailable;
 
+/** kolikrát se po výpadku zopakuje jedna část nahrávání a první čekání (ms), pak dvojnásobek */
+const uploadRetries = 4;
+let retryWaitMs = 1000;
+/** testy: kratší čekání mezi pokusy */
+export const setUploadRetryWait = (ms: number) => void (retryWaitMs = ms);
 let uploadBaseMs = 20_000;
 /** Časový limit jednoho požadavku nahrávání (ms): 20 s + 10 ms na kB – úložiště, které odpoví na ?ping, ale nahrávání nedokončí, nezastaví celý běh. */
 export const uploadTimeoutMs = (bytes: number) => uploadBaseMs + Math.ceil(bytes / 100);
@@ -541,6 +566,7 @@ class ShareIdTaken extends Error {}
 
 const MAGIC = [0x4d, 0x4e, 0x51, 0x01]; // "MNQ" v1 – starší odkaz #q=<id>.<klíč> (v hlavičce sůl hesla)
 const MAGIC2 = [0x4d, 0x4e, 0x51, 0x02]; // "MNQ" v2 – odkaz s kódem (klíč z PBKDF2 kódu, bez soli v hlavičce)
+const MAGIC3 = [0x4d, 0x4e, 0x51, 0x03]; // "MNQ" v3 – omezený odkaz (SO28): jako v2, ale starší stránka ho odmítne
 const F_PASSWORD = 1;
 const F_DEFLATE = 2;
 const F_CONTAINER = 4;
@@ -571,7 +597,7 @@ function packContainer(payload: SharePayload): Uint8Array {
   new DataView(head.buffer).setUint32(0, json.length, true);
   return concat(head, json, ...parts);
 }
-function unpackContainer(bytes: Uint8Array): SharePayload | null {
+function unpackContainer(bytes: Uint8Array, v: 1 | 2 = 1): SharePayload | null {
   if (bytes.length < 4) return null;
   const n = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength).getUint32(0, true);
   if (4 + n > bytes.length) return null;
@@ -585,23 +611,42 @@ function unpackContainer(bytes: Uint8Array): SharePayload | null {
     if (blobId(data) === id) putBlobAs(id, data); // jen data odpovídající otisku (jinak by mohla přepsat cizí import)
   }
   delete p.bin;
-  return validPayload(p) ? fullPayload(p) : null;
+  return validPayload(p, v) ? fullPayload(p) : null;
 }
 /** opakovaný díl sestavy je v obsahu jen jednou (VE28-12); tady se vrátí na místo. Starší obsah odkazy nemá a projde beze změny. */
 const fullPayload = (p: SharePayload): SharePayload => ({ ...p, doc: restoreSources(p.doc) });
-const validPayload = (p: SharePayload | null | undefined): p is SharePayload => p?.v === 1 && p.doc?.app === "mnastrojarna-cad" && Array.isArray(p.doc.features);
+const validPayload = (p: SharePayload | null | undefined, v: 1 | 2 = 1): p is SharePayload => p?.v === v && (v === 1 || (p.lim?.v === 1 && typeof p.lim.pub === "string")) && p.doc?.app === "mnastrojarna-cad" && Array.isArray(p.doc.features);
 
 /** Nahraje šifrovaný obsah do vlastního úložiště (po částech podle limitu serveru). */
-async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string, origin?: string): Promise<{ id: string; del: string; exp: number }> {
-  const chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
-  const post = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
+export async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, onProgress?: (sent: number, total: number) => void, clientId?: string, origin?: string): Promise<{ id: string; del: string; exp: number }> {
+  let chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
+  const once = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
     const ms = uploadTimeoutMs(body.length);
     const signal = timeoutSignal(ms);
     try {
       return await fetch(url, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/octet-stream", ...headers }, body: body as BodyInit, ...(signal ? { signal } : {}) });
     } catch {
-      if (signal?.aborted) throw new ShareStoreError(tr("Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.", Math.round(ms / 1000)), true, true);
+      if (signal?.aborted) throw new ShareStoreError(tr("Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.", Math.round(ms / 1000)), true, true, true);
       throw new ShareStoreError(tr("Úložiště sdílení není dostupné (síť)."), true, true);
+    }
+  };
+  /**
+   * Výpadek spojení (reset HTTP/2, časový limit, 502–504 brány) neruší celý odkaz: část se zkusí znovu, menší. `body` se
+   * bere až při pokusu (po výpadku je část menší). Ztracená odpověď nevadí – další část se zapíše jen na pozici, kterou
+   * má server (409 vrátí skutečnou velikost), a obsazené id při zakládání dostane nový kód.
+   */
+  const post = async (url: string, body: () => Uint8Array, headers: Record<string, string> = {}) => {
+    for (let n = 0; ; n++) {
+      try {
+        const res = await once(url, body(), headers);
+        if (n >= uploadRetries || res.status < 502 || res.status > 504) return res;
+        await drain(res);
+      } catch (e) {
+        // úložiště, které mlčí celý časový limit, se zkusí jen jednou znovu (jinak by běh stál minuty)
+        if (n >= uploadRetries || (n >= 1 && (e as ShareStoreError).timedOut)) throw e;
+      }
+      chunk = Math.max(262_144, Math.ceil(chunk / 2));
+      await new Promise((ok) => setTimeout(ok, retryWaitMs * 2 ** n));
     }
   };
   const fail = async (res: Response): Promise<never> => {
@@ -619,7 +664,7 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
   };
   onProgress?.(0, blob.length);
   // štítek původu (vlna 25, A10): server ho po dokončení nahrávání podepíše s otiskem uložených bajtů (store.php ?origin=)
-  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, blob.slice(0, chunk), origin ? { "X-MNCAD-Origin": origin } : {});
+  let res = await post(`${info.base}?days=${days}&total=${blob.length}${clientId ? `&id=${clientId}` : ""}`, () => blob.slice(0, chunk), origin ? { "X-MNCAD-Origin": origin } : {});
   if (clientId && res.status === 409) throw new ShareIdTaken();
   if (!res.ok) await fail(res);
   const j = (await res.json()) as { id: string; del: string; exp: number; size: number };
@@ -628,9 +673,11 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
   let retries = 0;
   while (size < blob.length) {
     onProgress?.(size, blob.length);
-    res = await post(`${info.base}?id=${j.id}&offset=${size}`, blob.slice(size, size + chunk), { "X-Delete-Token": j.del });
+    res = await post(`${info.base}?id=${j.id}&offset=${size}`, () => blob.slice(size, size + chunk), { "X-Delete-Token": j.del });
     if (res.status === 409 && retries++ < 3) {
-      size = Number(((await res.json()) as { size?: number }).size) || 0;
+      const have = Number(((await res.json()) as { size?: number }).size) || 0;
+      if (have > size) retries = 0; // část dorazila, jen se ztratila odpověď
+      size = have;
       continue;
     }
     if (!res.ok) await fail(res);
@@ -640,8 +687,23 @@ async function uploadSelf(info: SelfStoreInfo, blob: Uint8Array, days: number, o
   return { id: j.id, del: j.del, exp: j.exp * 1000 };
 }
 
+/** zapíše práva k nahranému odkazu; nepodaří-li se to, odkaz platí, ale jen k prohlížení (poznámka) */
+async function withRights(r: ShareResult, rights: readonly Right[], priv: string, store: string): Promise<ShareResult> {
+  const live = rights.filter((x) => x !== "edit");
+  const done = { ...r, priv, rights: [...rights] };
+  if (!live.length) return done;
+  try {
+    await storeRights(store, { id: r.id!, del: r.del!, priv }, live);
+    return done;
+  } catch (e) {
+    return { ...done, rights: rights.filter((x) => x === "edit"), note: [r.note, tr("Odkaz zatím dovolí jen prohlížení: {0}", e instanceof Error ? e.message : String(e))].filter(Boolean).join(" ") };
+  }
+}
+
 /** Sestaví odkaz. Vyhodí chybu s česky formulovaným důvodem (příliš velký dokument, úložiště nedostupné…). */
 export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<ShareResult> {
+  demand("share"); // z omezeného odkazu se dál nesdílí (SO28)
+  demand("save"); // nový odkaz = kopie bez omezení; s právem jen „sdílet dál“ se posílá původní odkaz
   const doc = doc0.autoJob ? { ...doc0, autoJob: undefined } : doc0; // deník, který si vede CLI samo, zůstává u odesílatele
   await ensureDocBlobs(doc); // vlna 26: sestava z mezipaměti – data dílů se dotahují na pozadí
   const password = o.password?.trim() || "";
@@ -717,6 +779,7 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     return { url, mode: "store", bytes: body.length, exp, password: !!password, ...(permNote ? { note: permNote } : {}) };
   };
 
+  const limited = o.limit && !allRights(o.limit.rights) ? o.limit : null;
   // vlastní úložiště na webu (/cad/share/): nejkratší odkaz <základ>/s#<KÓD> – id i klíč se odvodí z kódu
   const asSelf = async (info: SelfStoreInfo | null): Promise<ShareResult> => {
     if (!info) throw new ShareStoreError(withReason(tr("Úložiště sdílení na serveru ({0}) neodpovídá.", SELF_STORE_PATH)), true);
@@ -725,9 +788,13 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     const permNote = o.days || info.perm ? undefined : permFallbackText(days, true);
     const exp = days ? expOf(days) : null;
     // přesná tělesa do odkazu nejdou (jsou velká a k prohlížení nejsou potřeba)
-    const made = doc.kind === "assembly" ? await o.shapes?.().catch((bug0) => quiet(bug0, "share.shapes", undefined)) : undefined;
-    const shapes = made ? { app: made.app, parts: made.parts } : undefined;
-    const plain = packContainer({ v: 1, exp, from, view: o.view, doc, ...(origin ? { origin } : {}), ...(shapes ? { shapes } : {}) });
+    const edit = !limited || limited.rights.includes("edit");
+    const frozen = edit ? null : await limited!.freeze();
+    const owner = limited ? await newOwnerKey() : null;
+    const ready = doc.kind === "assembly" && edit ? await o.shapes?.().catch((bug0) => quiet(bug0, "share.shapes", undefined)) : undefined;
+    const shapes = ready ? { app: ready.app, parts: ready.parts } : undefined;
+    const lim: ShareLimit | null = owner && { v: 1, pub: owner.pub, ...(edit ? { edit: true as const } : {}), ...(frozen?.sheets ? { sheets: frozen.sheets } : {}) };
+    const plain = packContainer({ v: lim ? 2 : 1, ...(lim ? { lim } : {}), exp, from, view: o.view, doc: frozen?.doc ?? doc, ...(origin && edit ? { origin } : {}), ...(shapes ? { shapes } : {}) });
     const z = await deflate(plain);
     const body = z ?? plain;
     const flags = (password ? F_PASSWORD : 0) | (z ? F_DEFLATE : 0) | F_CONTAINER;
@@ -743,7 +810,7 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
       const note = [tr("Úložiště sdílení na serveru je starší verze (bez krátkých kódů) – odkaz má proto delší tvar. Nahrajte na web aktuální soubor cad/share/index.php."), permNote].filter(Boolean).join(" ");
       return { url: `${base}#q=${up.id}.${b64u(raw)}`, mode: "self", bytes: blob.length, exp, password: !!password, note, id: up.id, del: up.del };
     }
-    const header = concat(MAGIC2, [flags]);
+    const header = concat(lim ? MAGIC3 : MAGIC2, [flags]);
     const size = header.length + 12 + body.length + 16; // hlavička + iv + data + značka GCM
     if (size > info.maxBytes) throw new ShareStoreError(tooBig(size, info.maxBytes), false);
     for (let attempt = 0; ; attempt++) {
@@ -752,8 +819,12 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
       const key = await keyFromRaw(password ? (await deriveShareCode(code, password)).key : d.key);
       const blob = concat(header, await encrypt(key, body, header));
       try {
-        const up = await uploadSelf(info, blob, days, o.onProgress, d.id, origin ?? undefined);
-        return { url: `${shareShortBase(base)}#${code}`, mode: "self", bytes: blob.length, exp, password: !!password, id: up.id, del: up.del, code, ...(permNote ? { note: permNote } : {}) };
+        const up = await uploadSelf(info, blob, days, o.onProgress, d.id, (edit && origin) || undefined);
+        const out: ShareResult = { url: `${shareShortBase(base)}#${code}`, mode: "self", bytes: blob.length, exp, password: !!password, id: up.id, del: up.del, code, ...(permNote ? { note: permNote } : {}) };
+        const made = limited && owner ? await withRights(out, limited.rights, owner.priv, info.base) : out;
+        // majitel ho najde ve svém seznamu odkazů (změna práv, zneplatnění)
+        (await import("./w28omezeni/sent-links")).rememberSent({ id: up.id, store: info.base, del: up.del, url: made.url, code, name: doc.name, at: Date.now(), exp, ...(password ? { password: true as const } : {}), ...(made.priv ? { priv: made.priv, rights: made.rights } : {}) });
+        return made;
       } catch (e) {
         // id už existuje (prakticky jen souběh nebo zkouška): nový kód, nejvýš 3 pokusy
         if (!(e instanceof ShareIdTaken)) throw e;
@@ -762,6 +833,13 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
     }
   };
 
+  if (limited) {
+    // omezení umí jen úložiště, které drží práva; bez něj odkaz nevznikne (nikdy náhradou odkaz bez omezení)
+    const info = await probeSelfStore(false, o.store);
+    if (o.mode === "link" || !info?.rights || !info.clientId)
+      throw new ShareStoreError(withReason(info && o.mode !== "link" ? tr("Omezený odkaz zatím nejde vytvořit: úložiště odkazů na webu je starší verze a práva příjemce neumí.") : tr("Omezený odkaz potřebuje krátký odkaz přes úložiště na webu – celý dokument v odkazu omezit nejde.")), false, !info && o.mode !== "link");
+    return asSelf(info);
+  }
   if (o.mode === "link") return linkOrThrow(undefined, async () => (store || (await probeSelfStore(false, o.store)) ? tr("Zvolte úložiště.") : undefined));
   if (o.mode === "self") return asSelf(await probeSelfStore(false, o.store));
   if (o.mode === "store") {
@@ -802,15 +880,19 @@ export async function createShareLink(doc0: CadDoc, o: ShareOptions): Promise<Sh
   return linkOrThrow(`${why.join(" ")} ${tr("Celý dokument je proto v odkazu (dlouhý odkaz).")}`);
 }
 
+/** co příjemce omezeného odkazu smí (SO28) a kde se na to znovu ptát */
+export type OpenLimit = RightsAnswer & { id: string; store: string | null; pub: string; from?: string };
+
 /** Zneplatní krátký odkaz (smaže šifrovaný obsah z vlastního úložiště). */
-export async function revokeShare(r: Pick<ShareResult, "mode" | "id" | "del">): Promise<boolean> {
-  const base = selfStoreBase();
+export async function revokeShare(r: Pick<ShareResult, "mode" | "id" | "del"> & { /** úložiště, ve kterém odkaz je (výchozí úložiště této stránky / hostitele) */ store?: string }): Promise<boolean> {
+  const base = r.store ?? selfStoreBase();
   if (r.mode !== "self" || !r.id || !r.del || !base) return false;
   try {
     const res = await fetch(`${base}?id=${encodeURIComponent(r.id)}`, { method: "DELETE", credentials: "same-origin", headers: { "X-Delete-Token": r.del } });
     void drain(res);
     if (res.ok || res.status === 404 || res.status === 410) {
       selfCache.delete(r.id);
+      (await import("./w28omezeni/sent-links")).forgetSent(r.id);
       return true;
     }
   } catch (bug0) {
@@ -1171,16 +1253,16 @@ async function fetchSelf(id: string, o: OpenOptions = {}): Promise<Uint8Array | 
   return body;
 }
 /** rozbalí dešifrovaný obsah (deflate, kontejner), ověří ho a zkontroluje platnost */
-async function finishSelf(id: string, flags: number, plain: Uint8Array): Promise<OpenResult> {
+async function finishSelf(id: string, flags: number, plain: Uint8Array, v: 1 | 2 = 1): Promise<OpenResult> {
   let p: SharePayload | null = null;
   try {
     const data = flags & F_DEFLATE ? await inflate(plain) : plain;
-    p = flags & F_CONTAINER ? unpackContainer(data) : JSON.parse(dec.decode(data));
-    if (validPayload(p)) p = fullPayload(p);
+    p = flags & F_CONTAINER ? unpackContainer(data, v) : JSON.parse(dec.decode(data));
+    if (validPayload(p, v)) p = fullPayload(p);
   } catch {
     p = null;
   }
-  if (!validPayload(p)) return { ok: false, reason: "invalid" };
+  if (!validPayload(p, v)) return { ok: false, reason: "invalid" };
   selfCache.delete(id);
   const r = checkExp(p);
   return r.ok ? { ...r, mode: "self", storeId: id } : r;
@@ -1224,7 +1306,9 @@ async function openCode(parsed: Extract<ParsedShare, { kind: "code" }>, password
   }
   const body = await fetchSelf(d.id, o);
   if (!(body instanceof Uint8Array)) return body;
-  if (body.length < 5 + 28 || !hasMagic(body, MAGIC2)) return { ok: false, reason: "invalid" };
+  const lim = hasMagic(body, MAGIC3);
+  if (body.length < 5 + 28 || !(lim || hasMagic(body, MAGIC2))) return { ok: false, reason: "invalid" };
+  if (lim && !o.limited) return { ok: false, reason: "restricted" };
   const flags = body[4];
   const hasPw = !!(flags & F_PASSWORD);
   const pw = password?.trim();
@@ -1236,7 +1320,11 @@ async function openCode(parsed: Extract<ParsedShare, { kind: "code" }>, password
   } catch {
     return { ok: false, reason: hasPw ? "password" : "invalid" };
   }
-  return finishSelf(d.id, flags, plain);
+  const r = await finishSelf(d.id, flags, plain, lim ? 2 : 1);
+  if (!r.ok || !lim) return r;
+  const store = o.store !== undefined ? (o.store ? o.store.replace(/\/?$/, "/") : null) : selfStoreBase();
+  const pub = r.payload.lim!.pub;
+  return { ...r, limit: { id: d.id, store, pub, ...(r.payload.from ? { from: r.payload.from } : {}), ...(await fetchRights(store, d.id, pub)) } };
 }
 
 /** Otevře sdílený dokument. Při ochraně heslem bez hesla vrací reason „password“. */
@@ -1333,6 +1421,8 @@ export function openErrorText(reason: Exclude<OpenResult, { ok: true }>["reason"
       return tr("Odesílatel tento sdílený odkaz zneplatnil. Požádejte ho o nové sdílení.");
     case "password":
       return tr("Nesprávné heslo.");
+    case "restricted":
+      return tr("Odkaz má omezení od odesílatele – otevřete ho přímo v CADu v prohlížeči.");
     case "insecure":
       return tr("Sdílený odkaz jde otevřít jen přes zabezpečené připojení: otevřete ho na adrese začínající https:// (na http:// prohlížeč šifrování nedovolí).");
     case "notfound":

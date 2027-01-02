@@ -1,0 +1,10 @@
+nový díl "Čep 50x90"
+číslo "LP-061"
+materiál 34CrNiMo6
+válec 65 10 v 0 0 -10
+válec 50 110 přidat
+válec 8 70 v -35 0 100 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

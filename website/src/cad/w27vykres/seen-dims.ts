@@ -91,13 +91,13 @@ function acrossView(views: readonly P[], v: P, dim: Extract<DimSuggestion, { p1:
   return null;
 }
 
-/** kóty řezu, jejichž konec neleží na žádné viditelné hraně ani v její souřadnici (tvar odříznutý řezem) – `výkres auto` zkusí další pohled */
+/** kóty, jejichž konec neleží na žádné viditelné hraně ani v její souřadnici (tvar odříznutý řezem, zadní strana dílu) – `výkres auto` zkusí další pohled */
 export const danglingDims = (views: readonly P[], anns: readonly DrawingAnnotation[]): number =>
   anns.filter((a) => {
     if (a.type !== "dim" || (a.kind !== "horizontal" && a.kind !== "vertical")) return false;
     const v = views.find((x) => x.key === a.view);
     const k = a.kind === "horizontal" ? 0 : 1;
-    return !!v?.sec && !!v.ents?.length && [a.a, a.b].some((p) => seen(v, p, k) === 0 && !axisAt(v, p, k));
+    return !!v && !v.brk?.length && !!v.ents?.length && [a.a, a.b].some((p) => seen(v, p, k) === 0 && !axisAt(v, p, k));
   }).length;
 /** kóta k ose (střed díry): osa nebo střed oblouku v téže souřadnici */
 const axisAt = (v: P, p: Vec2, k: 0 | 1) => (v.ents ?? []).some((e) => e.t === "arc" && Math.abs(e.c[k] - p[k]) <= TOL) || (v.axes ?? []).some(([a, b]) => Math.abs(a[k] - p[k]) <= TOL && Math.abs(b[k] - p[k]) <= TOL);

@@ -1472,8 +1472,21 @@ async function refreshCmd(d: CadDoc, cmd: Extract<AsmCmd, { k: "refresh" }>, env
     else log.push(tr("✓ komponenta „{0}“ obnovena z dílu ({1}){2}", x.name, copyFieldsText(x.fields) || tr("geometrie"), x.local.length ? tr(" – přepsány úpravy v sestavě: {0}", copyFieldsText(x.local)) : ""));
     if (x.keptNumber) log.push(tr("  číslo komponenty „{0}“ zadané v sestavě zůstává (sestava komponenta \"{1}\" číslo \"\" ho zruší)", x.keptNumber, x.name));
   }
-  if (!changed.length) return done(d, false);
-  const doc = plan.doc;
+  // AU28-31: list nebo tolerance dítěte se změní i bez geometrie – převezmou se i uvnitř podsestav, do všech výskytů
+  let doc = changed.length ? plan.doc : d;
+  let sheets = 0;
+  if (cmd.comps === "all" && !cmd.metaOnly && env.asmOf && comps.some((c) => c.source.kind === "asm")) {
+    const { attachPartSheets } = await import("./w26vykres/attach");
+    const { attachSubSheets } = await import("./w26podsestavy/sub-sheets");
+    const subOf = (name: string) => env.asmOf!(name) ?? null;
+    const a = attachPartSheets(doc, env.partOf, subOf);
+    const b = attachSubSheets({ ...doc, components: a.components }, subOf);
+    if (a.attached.length) log.push(tr("✓ připojeny výkresy dílů: {0}", a.attached.join(", ")));
+    if (b.attached.length) log.push(tr("✓ připojeny výkresy podsestav: {0}", b.attached.join(", ")));
+    sheets = a.attached.length + b.attached.length;
+    if (sheets) doc = { ...doc, components: b.components };
+  }
+  if (!changed.length) return done(doc, sheets > 0);
   // geometrie: reference vazeb (a, b, c, d) i dosedacích ploch pružin podle geometrie – TÁŽ funkce jako sestava hotovo
   // (`remapAsmRefs`: přečíslovat jen při skutečné shodě, jinak ztracená reference ✗ mate.lost; dřív se zde plocha vazby
   // brala „nejbližší“ a pružiny se neprověřovaly vůbec – vazba i pružina se tiše přichytily na jinou plochu, vlna 22 bod 20 kolo 4)

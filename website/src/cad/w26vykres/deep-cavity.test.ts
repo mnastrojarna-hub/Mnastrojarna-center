@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { DrawingAnnotation, DrawingDoc } from "../types";
 import { testKit } from "./testkit";
 
-const script = (n: string) => fs.readFileSync(path.join(__dirname, "../../../testdata/letadlo/podvozek", `${n}.txt`), "utf8").split("\n").filter((l) => l && !/^(#|export|výkres stav)/.test(l));
+// tvar dílů je zmrazený: podvozek v testdata se dál vyvíjí
+const script = (n: string) => fs.readFileSync(path.join(__dirname, "__podvozek__", `${n}.txt`), "utf8").split("\n").filter((l) => l && !/^(#|export|výkres stav)/.test(l));
 
 describe("výkres dlouhých dutin", async () => {
   const run = await testKit();
@@ -33,6 +34,17 @@ describe("výkres dlouhých dutin", async () => {
     expect(calls.join("|")).toMatch(/Ø110 ↧339/);
     expect(s.sectionIn).toBeTruthy();
     const inSection = anns.filter((a) => a.type === "dim" && a.view === s.sectionIn && a.kind === "vertical" && Math.abs(Math.abs(a.a[1] - a.b[1]) - 30) < 0.01);
-    expect(inSection).toEqual([]);
+    // podélný řez vede oky pro válec zatahování (x 1930): jen na nich smí tloušťka být, oka za rovinou řezu v něm vidět nejsou
+    expect(inSection.length).toBeGreaterThan(0);
+    for (const a of inSection) expect("a" in a && (a.a as number[])[0]).toBe(1930);
+  }, 300_000);
+  it("konec dříku schovaný v oku se nekótuje a poloha čela oka nevede od okraje díry", async () => {
+    const lens = async (n: string) => (await sheet(n)).anns.flatMap((a) => (a.type === "dim" && (a.kind === "horizontal" || a.kind === "vertical") ? [Math.round(Math.abs(a.a[a.kind === "horizontal" ? 0 : 1] - a.b[a.kind === "horizontal" ? 0 : 1]) * 10) / 10] : []));
+    const strut = await lens("vzpera-horni");
+    expect(strut).toContain(600); // rozteč děr
+    expect(strut).not.toContain(440); // dřík končí uvnitř hlavy
+    const cyl = await lens("valec-vnejsi");
+    for (const x of [55, 90]) expect(cyl).not.toContain(x);
+    expect(cyl).toContain(1600);
   }, 300_000);
 });

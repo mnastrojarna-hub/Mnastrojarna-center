@@ -9,6 +9,7 @@ import { withAnnotations } from "../drawing";
 import type { DrawingAnnotation } from "../types";
 import { clearAutoOverlaps } from "../w26koty/auto-clear";
 import { moveCallouts, overlapsAll } from "../w26vykres/frame-gap";
+import { collisions } from "../w26vykres/collisions";
 import { relayoutEdited } from "../w25drwm16/tol-relayout";
 import { freeMark, shapeClashes, tidyMarks } from "./spread";
 import { slideTexts } from "./neat";
@@ -48,6 +49,19 @@ export function arrangeAnns(res: DrawingResult, anns0: readonly DrawingAnnotatio
     tryIt(tidyMarks(res, from).anns);
     if (n) tryIt(clearAutoOverlaps(res, n < before ? best : free, o).anns);
     if (n) tryIt(moveCallouts(res, n < before ? best : free));
+  }
+  // co zbylo (vlastní kóty na jedné čáře s celkovou kótou): stejné ověřené přesuny, jaké jinak jen radí hlášení „kolize: … →
+  // výkres upravit a5 odsazení=20“ – výslovný příkaz je rovnou provede
+  for (let k = 0; all && n && k < 8; k++) {
+    const was = n;
+    const now = n < before ? best : free;
+    for (const c of collisions(res, now)) {
+      if (!c.fix) continue;
+      const f = c.fix.ann;
+      tryIt(now.map((a) => (a.id === f.id ? f : a)));
+      if (n < was) break;
+    }
+    if (n === was) break;
   }
   const old = new Map(anns0.map((a) => [a.id, a]));
   const pose = (a: DrawingAnnotation | undefined) => (a ? JSON.stringify({ ...a, placed: 0 }) : "");

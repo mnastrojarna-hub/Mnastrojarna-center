@@ -20,7 +20,7 @@ import { meshScan, meshWheel, type MeshScan, type MeshWheel } from "./mesh2d";
 import { DEG, inv, invInverse } from "./num";
 import { RACKS } from "./rack";
 import { KINDS, type AnyKind } from "./registry";
-import { CHAIN_NAMES, CHAINS, BELT_NAMES, HTD, TBELTS } from "./tables";
+import { CHAIN_NAMES, CHAINS, beltInfo, beltTitle, BELT_NAMES } from "./tables";
 import type { GearData, GearDataRow, GearExt, GearRow, Issue, PairInput, PairKind, PairResult, PairWheel } from "./types";
 
 const z1Row = (def: number, hint: string) => row("z1", tr("Zuby kola 1 (z₁)"), "int", def, hint, "basic", W("z1", "z1", "z1"), { min: 1, max: 400, required: true, symbol: "z₁" });
@@ -113,7 +113,7 @@ export const PAIR_ROWS: Record<PairKind, GearRow[]> = {
     ...boreRows(),
   ],
   pulley: [
-    row("profile", tr("Profil řemene"), "enum", "5M", tr("HTD 3M–14M nebo T5 / T10"), "basic", W(["profil", "řemen"], ["profile", "belt"], ["profil", "riemen"]), { required: true, options: BELT_NAMES.map((k) => ({ v: k, l: HTD[k] ? `HTD ${k}` : k })) }),
+    row("profile", tr("Profil řemene"), "enum", "5M", tr("HTD, T, AT, palcové MXL–XXH, S, R nebo 2M"), "basic", W(["profil", "řemen"], ["profile", "belt"], ["profil", "riemen"]), { required: true, options: BELT_NAMES.map((k) => ({ v: k, l: beltTitle(k) })) }),
     z1Row(20, tr("počet zubů malé řemenice")),
     z2Row(40, tr("počet zubů velké řemenice")),
     row("w", tr("Šířka řemene"), "number", 15, tr("šířka řemene"), "basic", W(["w", "šířka"], ["w", "width"], ["w", "breite"]), { unit: "mm", min: 2 }),
@@ -568,7 +568,7 @@ function solveFlex(kind: "sprocket" | "pulley", v: GearData): PairResult {
   const K = KINDS[kind];
   const chain = String(v.chain ?? "08B").toUpperCase();
   const profile = String(v.profile ?? "5M").toUpperCase().replace(/^HTD\s*/, "");
-  const p = kind === "sprocket" ? (CHAINS[chain]?.p ?? 12.7) : (HTD[profile]?.p ?? TBELTS[profile]?.p ?? 5);
+  const p = kind === "sprocket" ? (CHAINS[chain]?.p ?? 12.7) : (beltInfo(profile)?.p ?? 5);
   const base = kind === "sprocket" ? { chain: CHAINS[chain] ? chain : "08B", rows: Math.min(3, Math.max(1, int(v.rows, 1))) } : { profile, w: num(v.w, 15) };
   const asmName = kind === "sprocket" ? tr("Řetězový převod {0} z{1}/z{2}", base.chain as string, z1, z2) : tr("Řemenový převod {0} z{1}/z{2}", profile, z1, z2);
   const dOf = (z: number) => (kind === "sprocket" ? p / Math.sin(Math.PI / z) : (z * p) / Math.PI);

@@ -64,6 +64,20 @@ describe("KT28-18: řetěz po dráze", () => {
     expect(c.doc.components).toHaveLength(3);
     expect(c.doc.chains).toBeUndefined();
   });
+  it("AU28-14: pootočení kol se vypíše; „držet fáze“ je nechá, jak jsou, a drží i ve skriptu", async () => {
+    const d = asm(wheel(20, 0), wheel(20, 40 * P - 3, 0), wheel(12, 254, 0, 55));
+    const cmd = 'sestava řetěz "Kolo 20 0" "Kolo 20 505" napínák "Kolo 12 254" zvenku';
+    const a = await run(d, cmd);
+    expect(a.kv).toMatch(/ turned="[^"]*:-?[\d.]+deg/);
+    expect(a.log.join("\n")).toContain("natočení změněno");
+    for (const w of ["držet fáze", "keep phase", "phase halten"]) {
+      const b = await run(d, `${cmd} ${w}`);
+      expect(b.doc.components!.slice(0, 3).map((c) => c.placement)).toEqual(d.components!.map((c) => c.placement));
+      expect(b.kv).not.toContain("turned");
+      expect(b.codes?.[0].code).toBe("chain.check");
+      expect(docToScript(b.doc).text).toMatch(/článků \d+ držet fáze$/m);
+    }
+  });
   it("pohyb: první kolo o 1 zub (18°) = každý článek o jednu rozteč na místo sousedního; o celou otáčku o 20 článků", async () => {
     const r = await run(asm(wheel(20, 0), wheel(20, 40 * P)), 'sestava řetěz "Kolo 20 0" "Kolo 20 508"');
     const links = r.doc.chains![0].links;

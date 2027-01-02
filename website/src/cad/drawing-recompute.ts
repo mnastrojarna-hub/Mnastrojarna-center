@@ -27,6 +27,7 @@
  */
 import { modelId, type ModelId } from "./doc-outputs";
 import { dimLabel, type DimAnn, type PlacedView } from "./drawing";
+import { reattachText } from "./w28hlaseni/reattach";
 import { attachRef, settleDim, userDimAttach, type DimAttach, staleAutoAttach } from "./drawing-dim-attach";
 import type { DrawingIssue } from "./drawing-issues";
 import { annViewName, dimValue } from "./drawing-marks";
@@ -104,7 +105,7 @@ export function settledText(x: DimAttach, views?: PlacedView[]): string {
 export const orphanLabel = (x: DimAttach, o?: Parameters<typeof annViewName>[1]): string => `${attachRef(x)} ${dimLabel(x.ann, x.was)} (${annViewName(x.ann.view, o)})`;
 
 /** text osiřelých kót s radou (null = žádné) */
-export function orphanText(all: readonly DimAttach[], o?: Parameters<typeof annViewName>[1]): string | null {
+export function orphanText(all: readonly DimAttach[], o?: Parameters<typeof annViewName>[1], views: readonly PlacedView[] = []): string | null {
   // R4O1-19 (kolo 6): úhlová kóta, jejíž rameno neleželo na hraně ani ose už při vložení, není „osiřelá po změně modelu“
   const free = all.filter((x) => x.why === "unbound");
   const list = all.filter((x) => x.why !== "unbound");
@@ -112,7 +113,8 @@ export function orphanText(all: readonly DimAttach[], o?: Parameters<typeof annV
   if (!list.length) return freeText;
   const items = list.slice(0, 6).map((x) => orphanLabel(x, o)).join(", ") + (list.length > 6 ? tr(" a dalších {0}", list.length - 6) : "");
   const id = attachRef(list[0]);
-  return (freeText ? freeText + "; " : "") + tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id);
+  const offer = reattachText(views, list.map((x) => ({ ann: x.ann, ref: attachRef(x) })));
+  return (freeText ? freeText + "; " : "") + tr("osiřelé kóty ({0}): {1} – geometrie, ke které se kóta váže, po změně modelu zanikla; kóta zůstává (nesmaže se tiše) – připojte ji jinam (výkres kóta … místo {2}; v okně výkresu „Připojit jinam“) nebo smažte (výkres smazat {2})", list.length, items, id) + (offer ? `; ${offer}` : "");
 }
 
 /** co přepočet listu změní: kóty přichycené ke změněné geometrii (nová hodnota) a osiřelé kóty (geometrie zanikla) */
@@ -156,7 +158,7 @@ export function recomputeGate(doc: CadDoc, s: DrawingDoc, sheetName: string, vie
   p.moved = p.moved.filter((x) => dimLabel(x.ann, dimValue(views, settleDim(views, x.ann))) !== dimLabel(x.ann, x.was));
   if (p.moved.length) throw new CodedError("drawing.outdated", [sheetName, tr("export odmítnut – {0}", outdatedText(sheetName, sheetOutdated(doc, s), p.moved))], undefined, "error");
   // vlna 28: zastaralý popis smazané díry s tolerancí je na listu stejně nepravdivý jako osiřelá kóta
-  const orph = [orphanText(p.orphans, o), staleAutoAttach(views, anns, o as Parameters<typeof staleAutoAttach>[2]).text].filter(Boolean).join("; ");
+  const orph = [orphanText(p.orphans, o, views), staleAutoAttach(views, anns, o as Parameters<typeof staleAutoAttach>[2]).text].filter(Boolean).join("; ");
   if (orph) throw new CodedError("drawing.dim-detached", [sheetName, tr("export odmítnut – {0}", orph)], undefined, "error");
 }
 

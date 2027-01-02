@@ -6,6 +6,7 @@
  */
 import { staleIn } from "./stale-guard";
 import { clashStale, countClasses } from "../clash-class";
+import { openPairs } from "../w26pohyb/clash-opts";
 import { entryClashes } from "../clash-report";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
@@ -18,6 +19,8 @@ export function asmDrawingOpenPoints(ws: Workspace, key: string, d: CadDoc): str
   if (entry && !clashStale(entry, d)) {
     const c = countClasses(entryClashes(entry, d));
     if (c.real) out.push(tr("sestava má skutečnou kolizi ({0}) – oprav polohu nebo geometrii dílu, nebo zapiš pracovní kontakt (kolize pravidlo …); pak kolize znovu", c.real));
+    const left = openPairs(entry);
+    if (left) out.push(tr("kontrola kolizí sestavy není hotová ({0} dvojic bez výsledku) – kolize pokračovat", left));
     if (c.undetermined) out.push(tr("kolize sestavy nevyhodnocena ({0} dvojic) – kolize znovu", c.undetermined));
   }
   const stale = staleIn(d, ws).filter((s) => s.stale.includes("geometry"));

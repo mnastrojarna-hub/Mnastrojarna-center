@@ -1,0 +1,12 @@
+nový díl "Víko zatahovacího válce"
+číslo "LP-051"
+materiál 42CrMo4
+válec 210 30
+válec 140 50 v 0 0 -50 přidat
+válec 70 90 v 0 0 -55 odebrat
+válec 13.5 40 v 95 0 -5 odebrat
+pole kruhové 12 osa Z
+stav
+výkres auto
+výkres stav
+export step

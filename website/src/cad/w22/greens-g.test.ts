@@ -360,7 +360,8 @@ describe("kolo 6: „✓ export STEP“ a pak ⚠ / ✗ – zápis souboru není
     expect(a.r.protocol).toMatch(/^MCAD\/1 STOP /);
     expect(a.r.entries.find((e) => e.code === "out.no-solid")?.text).toMatch(/^soubor nezapsán \(přísný režim zastaví běh\) – /);
     expect(a.files.size).toBe(0);
-    expect(a.r.protocol).not.toMatch(/^F /m);
+    // AU28-02: nevzniklý soubor je v soupisu jen s „written=no“, řádkem a důvodem
+    expect(a.r.protocol.match(/^F .*$/gm)).toEqual([expect.stringMatching(/^F step "Deska A\.step" 0B written=no at=L9 why=out\.no-solid$/)]);
     const b = await run('nový díl "Kvádr V"\nkvádr 40 30 20\nexport step', true, true); // synteticky poškozený STEP (kolo 8 xa)
     expect(b.r.entries.find((e) => e.code === "out.reload-invalid")?.text).toMatch(/^soubor nezapsán/);
     expect(b.files.size).toBe(0);

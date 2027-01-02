@@ -14,7 +14,7 @@
  *
  * TODO (navazující práce, nic z toho neblokuje použití):
  *  - válečková ložiska NU/N, dvouřadá naklápěcí 22xx, ložiskové domky UCF/UCFL, samomazná pouzdra s límcem
- *  - řetěz jako sestava článků; řemenice Poly-V a plochá; hřídelové spojky (pružné, vlnovcové), svěrné pouzdra
+ *  - řetěz jako sestava článků; hřídelové spojky (pružné, vlnovcové), svěrné pouzdra
  *  - normálie forem: tahače jader, zámky desek, horké trysky; Meusburger E 1300 šikmé vedení
  *  - lineární technika: vozíky MGN (miniaturní), lineární moduly, podpěrné lišty SK/SBR
  *  - hydraulické válce ISO 6020; elektro: motory IEC (B5/B14)
@@ -27,6 +27,9 @@ import { isStandardDesignation } from "../bom-model";
 import { ALU_PROFILES } from "./alu-profiles";
 import { BEARING_FAMILIES } from "./bearings";
 import { BEARINGS2 } from "./bearings2";
+import { V_BELTS } from "./belts";
+import { BELTS2 } from "./belts2";
+import { TIMING_BELTS } from "./belts-timing";
 import { LOCKNUTS } from "./locknuts";
 import { FASTENERS } from "./fasteners";
 import { FASTENERS2 } from "./fasteners2";
@@ -35,7 +38,7 @@ import { GEARS2 } from "./gears2";
 import { LINEAR } from "./linear";
 import { MOLD_PARTS } from "./mold-parts";
 import { MOLD2 } from "./mold2";
-import { metric, norm } from "./parse-util";
+import { metric, norm, nums } from "./parse-util";
 import { PINS } from "./pins";
 import { PINS2 } from "./pins2";
 import { PIPING } from "./piping";
@@ -43,6 +46,7 @@ import { PNEUMATICS } from "./pneumatics";
 import { PNEU_AIR } from "./pneu-air";
 import { PNEU_VALVES } from "./pneu-valves";
 import { PROFILES } from "./profiles";
+import { PULLEYS } from "./pulleys";
 import { SPRINGS2 } from "./springs2";
 import { GROUPS, defaults, withDefaults, type Family, type Group, type SearchResult, type Values } from "./types";
 
@@ -52,7 +56,7 @@ export { norm } from "./parse-util";
 import { stdAdjust, stdTokens } from "../w25fronta18/std-match";
 import { noteBug } from "../w28hlaseni/quiet";
 
-export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...LOCKNUTS, ...GEARS, ...GEARS2, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
+export const LIBRARY: Family[] = [...FASTENERS, ...FASTENERS2, ...PINS, ...PINS2, ...SPRINGS2, ...BEARING_FAMILIES, ...BEARINGS2, ...LOCKNUTS, ...GEARS, ...GEARS2, ...V_BELTS, ...TIMING_BELTS, ...BELTS2, ...PULLEYS, ...PROFILES, ...ALU_PROFILES, ...LINEAR, ...PNEUMATICS, ...PNEU_VALVES, ...PNEU_AIR, ...PIPING, ...MOLD_PARTS, ...MOLD2];
 
 export const familyById = (id: string) => LIBRARY.find((f) => f.id === id);
 
@@ -92,6 +96,8 @@ export function search(query: string, limit = 12): SearchResult[] {
       values = withDefaults(family, hit.values);
       missing = hit.missing ?? missingThread(q, family);
     }
+    const named = namedSize(q, family);
+    if (named && !(family.sizes!.key in (hit?.values ?? {}))) values = withDefaults(family, { ...(family.parse?.(norm(`${family.name} ${named}`))?.values ?? {}), ...(hit?.values ?? {}), [family.sizes!.key]: named });
     const kw = keywordScore(q, family);
     score = stdAdjust(q, family.standards, Math.max(score, kw * 0.9), toks); // kolo 18 NS18-06: číslo normy rozhoduje
     if (score <= 0.05) continue;
@@ -110,11 +116,12 @@ export function search(query: string, limit = 12): SearchResult[] {
 /**
  * Druh položky kusovníku podle skupiny knihovny (vlna 22, bod 19): spojovací materiál, kolíky, kroužky, pružiny, ložiska
  * a normálie forem = normálie; lineární technika, pneumatika a potrubí = nakupované (katalog); ozubení, řemenice a profily
- * (polotovar dělený na míru) = vyráběné.
+ * (polotovar dělený na míru) = vyráběné. Rodina může mít druh vlastní (`supply`) – řemeny jsou ve skupině s řemenicemi, ale kupují se.
  */
 export function librarySupply(f: Family): SupplyKind {
+  if (f.supply) return f.supply;
   if (f.group === "Lineární technika" || f.group === "Pneumatika a hydraulika" || f.group === "Potrubí a příruby") return "buy";
-  if (f.group === "Ozubení a řetězy" || f.group === "Řemenice" || f.group === "Ocelové profily a trubky" || f.group === "Hliníkové profily") return "make";
+  if (f.group === "Ozubení a řetězy" || f.group === "Řemeny a řemenice" || f.group === "Ocelové profily a trubky" || f.group === "Hliníkové profily") return "make";
   return "standard";
 }
 
@@ -149,21 +156,33 @@ function withNote(doc: CadDoc, f: Family): CadDoc {
 const numbers = (s: string) => (s.replace(/(\d),(?=\d)/g, "$1.").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 /**
  * LT28-19: číslo z dotazu, které vybraný kus nikde nemá („KM 28“ → matice M8, „kuželíkové ložisko 140“ → 30206).
- * Srovnává se s označením, hodnotami, normami a řádkem tabulky velikostí; null = všechna čísla sedí.
+ * Srovnává se s označením, hodnotami, normami a klíčem řádku tabulky (jiný rozměr řádku – Ø16 u podložky 8 – hledanou velikost nepotvrzuje); null = všechna čísla sedí.
  */
 export function strayNumber(query: string, r: SearchResult): number | null {
   const size = r.family.sizes;
   const row = size?.rows.find((x) => String(x[size.key]) === String(r.values[size.key]));
-  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards, ...Object.values(r.values).map(String), row ? JSON.stringify(row) : ""].join(" ")));
+  const known = new Set(numbers([r.designation, r.family.name, ...r.family.standards.map((x) => x.replace(/-\d+/g, "")), ...Object.values(r.values).map(String), row ? String(row[size!.key]) : ""].join(" ")));
   // pevnostní třída a druh oceli rozměr nejsou (M8x30 8.8, A2-70)
   const sizes = query.replace(/(?:^|\s)(?:4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9|[aA][245]-?(?:50|70|80)?)(?=\s|$)/g, " ");
-  return numbers(sizes).find((n) => !known.has(n)) ?? null;
+  // „d1=125“, „z2 = 40“: číslice ve jménu parametru rozměr není
+  return numbers(sizes.replace(/(^|\s)[a-zA-Z]\d(?=\s*=)/g, "$1")).find((n) => !known.has(n)) ?? null;
+}
+
+/** velikost označená písmeny na konci dotazu („DIN 2215 Z“, „ozubený řemen XL“) – bez ní by se vložil výchozí profil */
+function namedSize(q: string, f: Family): string | null {
+  const last = q.split(" ").pop() ?? "";
+  if (!f.sizes || !/[a-z]/.test(last)) return null;
+  const row = f.sizes.rows.find((r) => norm(String(r[f.sizes!.key])) === last);
+  return row ? String(row[f.sizes.key]) : null;
 }
 
 /** Nejlepší shoda → hotový díl (nebo null). */
 export function makeFromText(query: string): { doc: CadDoc; result: SearchResult } | null {
   const r = search(query, 1)[0];
   if (!r || r.score < 0.3 || r.missing || strayNumber(query, r) !== null) return null; // jiný rozměr místo hledaného se potichu nevloží
+  // číslo v dotazu, ze kterého rodina žádný rozměr nepřečetla („EN 10255 2“) – hodnoty by byly jen výchozí
+  const q = norm(query);
+  if (nums(q).length && !Object.keys(r.family.parse?.(q)?.values ?? {}).length) return null;
   return { doc: makeStandard(r.family, r.values), result: r };
 }
 

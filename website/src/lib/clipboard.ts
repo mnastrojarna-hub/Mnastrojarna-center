@@ -1,3 +1,5 @@
+import { permit } from "@/cad/w28omezeni/gate";
+
 /**
  * Zkopíruje text do schránky (Clipboard API, záložně skryté textové pole). Vrací true při úspěchu.
  *
@@ -5,6 +7,7 @@
  * kde byly – jinak by např. konzole po „sdílet“ přišla o fokus a další psaný příkaz by skončil ve zkratkách stránky.
  */
 export async function copyText(text: string): Promise<boolean> {
+  if (!permit("save")) return false; // omezený odkaz (SO28)
   try {
     await navigator.clipboard.writeText(text);
     return true;

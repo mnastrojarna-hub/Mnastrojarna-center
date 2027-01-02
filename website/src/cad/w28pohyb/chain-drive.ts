@@ -7,9 +7,10 @@ import { apply3, rotMatrix } from "../assembly";
 import { toDirection } from "../ext/place";
 import { fmt, nf } from "../gears/common";
 import { kindOfExt } from "../gears/registry";
-import { CHAINS, HTD, TBELTS } from "../gears/tables";
+import { ARC_BELTS, beltInfo, CHAINS, HTD, STD_BELTS, TBELTS } from "../gears/tables";
 import type { GearData } from "../gears/types";
 import { tr } from "../i18n";
+import { BELT_MATERIAL } from "../library/belt-shape";
 import { box, cyl, part } from "../library/util";
 import { mul3 } from "../assembly";
 import { placementOf, poseOf } from "../mates-kin";
@@ -103,13 +104,15 @@ function chainLink(w: Wheel, outer: boolean): CadDoc {
 }
 /** rozteč řemenu: hřbet a zub (zjednodušený lichoběžník), roztečná čára y = 0, vnější strana −Y (kolo leží na straně +Y) */
 function beltLink(w: Wheel): CadDoc {
-  const h = HTD[w.label];
-  const t = TBELTS[w.label];
-  const u = h ? h.pld : t.u2 / 2;
-  const depth = (h ? h.h : t.hg) * 0.9;
-  const width = h ? h.r * 1.6 : t.br * 0.75;
+  const h = HTD[w.label] ?? ARC_BELTS[w.label];
+  const { hg, u2 } = beltInfo(w.label)!;
+  const u = u2 / 2;
+  const depth = hg * 0.9;
+  const width = h ? h.r * 1.6 : (TBELTS[w.label]?.br ?? STD_BELTS[w.label].w * 0.8) * 0.75;
   const back = w.pitch * 0.25;
-  return part(tr("Rozteč řemenu {0}", w.label), "", [box(tr("Hřbet"), [w.pitch, back + u, w.w], [0, (u - back) / 2, 0], "new"), box(tr("Zub"), [width, depth, w.w], [0, u + depth / 2, 0])]);
+  // AU28-13: řemen není z oceli; tvar slouží k uspořádání dráhy, skutečný profil mají normálie (library/belts-timing.ts)
+  const doc = part(tr("Rozteč řemenu {0}", w.label), BELT_MATERIAL, [box(tr("Hřbet"), [w.pitch, back + u, w.w], [0, (u - back) / 2, 0], "new"), box(tr("Zub"), [width, depth, w.w], [0, u + depth / 2, 0])]);
+  return { ...doc, props: { note: tr("zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu") } };
 }
 
 export type ChainReport = {
@@ -165,9 +168,11 @@ export function chainReport(doc: CadDoc, ch: ChainDrive): ChainReport | null {
 }
 const name = (doc: CadDoc, id: string) => doc.components?.find((c) => c.id === id)?.name ?? id;
 
-export type ChainSpec = { mate?: Mate; comps: string[]; idlers: { comp: string; out: boolean }[]; count?: number; replace?: ChainDrive };
+export type ChainSpec = { mate?: Mate; comps: string[]; idlers: { comp: string; out: boolean }[]; count?: number; replace?: ChainDrive; /** AU28-14: nechat kola natočená, jak jsou */ keep?: boolean };
+/** kolo, které založení řetězu pootočilo zuby do článků */
+export type Turned = { comp: string; name: string; /** ve směru osy dráhy [°] */ deg: number };
 /** založí (nebo nahradí) řetěz / řemen: ověří kola, spočítá počet článků, srovná zuby a vloží články */
-export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDrive } {
+export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDrive; turned: Turned[] } {
   const byId = (id: string) => doc.components!.find((c) => c.id === id)!;
   const main = o.comps.map((id) => chainWheel(byId(id)));
   const idle = o.idlers.map((x) => ({ ...chainWheel(byId(x.comp)), ...(x.out ? { out: true as const } : {}) }));
@@ -180,7 +185,7 @@ export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDr
     if (Math.abs(Math.abs(n[0] * n0[0] + n[1] * n0[1] + n[2] * n0[2]) - 1) > 1e-6) throw new Error(tr("osy kol „{0}“ a „{1}“ nejsou rovnoběžné – řetěz ani řemen přes ně nejde vést", w0.name, w.name));
   }
   if (new Set(all.map((w) => w.comp)).size !== all.length) throw new Error(tr("stejné kolo je v dráze dvakrát"));
-  const base = { id: o.replace?.id ?? uid(), kind: w0.kind, label: w0.label, pitch: w0.pitch, ...(o.mate ? { mate: o.mate.id } : {}), ...(idle.length ? { idlers: idle.map((w) => w.comp) } : {}), links: [], a0: 0 };
+  const base = { id: o.replace?.id ?? uid(), kind: w0.kind, label: w0.label, pitch: w0.pitch, ...(o.mate ? { mate: o.mate.id } : {}), ...(idle.length ? { idlers: idle.map((w) => w.comp) } : {}), links: [], a0: 0, ...(o.keep ? { keep: true as const } : {}) };
   const strip = (w: Wheel): ChainWheel => ({ comp: w.comp, c: w.c, n: w.n, x: w.x, r: w.r, z: w.z, ...(w.out ? { out: true } : {}) });
   // napínák se zařadí tam, kde je dráha nejkratší
   let order = main;
@@ -206,10 +211,10 @@ export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDr
   const ch: ChainDrive = { ...base, wheels, links: links.map((c) => c.id), a0: F.gap[0] };
   let comps = [...(doc.components ?? []).filter((c) => !old.has(c.id))];
   // zuby dalších kol do článků: pootočení kolem vlastní osy (převod vazby se pak zachytí z nové polohy)
-  const turned = new Set<string>();
+  const turned = new Map<string, Turned>();
   phaseErr(ch, F).forEach((e, i) => {
     const c = byId(wheels[i].comp);
-    if (!i || Math.abs(e) < 1e-6 || c.fixed) return;
+    if (!i || o.keep || Math.abs(e) < 1e-6 || c.fixed) return;
     const a = (e / ch.pitch) * (TAU / wheels[i].z);
     const P = poseOf(c.placement);
     const [x, y, z] = F.N;
@@ -217,7 +222,7 @@ export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDr
     const R = mul3([1 - k * (y * y + z * z), k * x * y - s * z, k * x * z + s * y, k * x * y + s * z, 1 - k * (x * x + z * z), k * y * z - s * x, k * x * z - s * y, k * y * z + s * x, 1 - k * (x * x + y * y)], P.R);
     const now = apply3(P.R, wheels[i].c);
     const next = apply3(R, wheels[i].c);
-    turned.add(c.id);
+    turned.set(c.id, { comp: c.id, name: c.name, deg: a * DEG });
     comps = comps.map((q) => (q.id === c.id ? { ...q, placement: placementOf({ R, p: [P.p[0] + now[0] - next[0], P.p[1] + now[1] - next[1], P.p[2] + now[2] - next[2]] }) } : q));
   });
   const mates = doc.mates?.map((m) => {
@@ -230,7 +235,7 @@ export function makeChain(doc: CadDoc, o: ChainSpec): { doc: CadDoc; ch: ChainDr
   const next: CadDoc = { ...doc, components: [...comps, ...links], ...(mates ? { mates } : {}), chains };
   // MT28-11: bez vazby mezi koly se vazby neřeší – články musí ležet na dráze už při založení
   followChains({ ...next, chains: [ch] }, links);
-  return { doc: next, ch };
+  return { doc: next, ch, turned: [...turned.values()] };
 }
 export function removeChain(doc: CadDoc, ch: ChainDrive): CadDoc {
   const gone = new Set(ch.links);
@@ -269,7 +274,7 @@ export const chainCodes = (list: ChainReport[]) => list.flatMap((r) => chainProb
 export function chainScript(ch: ChainDrive, no: number | undefined, ref: (id: string) => string): string {
   const idle = new Set(ch.idlers ?? []);
   const main = ch.wheels.filter((w) => !idle.has(w.comp)).map((w) => ref(w.comp));
-  return [`sestava řetěz ${no ? `vazba ${no}` : main.join(" ")}`, ...ch.wheels.filter((w) => idle.has(w.comp)).map((w) => `napínák ${ref(w.comp)} ${w.out ? "zvenku" : "zevnitř"}`), `článků ${ch.links.length}`].join(" ");
+  return [`sestava řetěz ${no ? `vazba ${no}` : main.join(" ")}`, ...ch.wheels.filter((w) => idle.has(w.comp)).map((w) => `napínák ${ref(w.comp)} ${w.out ? "zvenku" : "zevnitř"}`), `článků ${ch.links.length}`, ...(ch.keep ? ["držet fáze"] : [])].join(" ");
 }
 
 /** souhrn studie: o kolik řetěz ujede po dráze a jak při tom mění přebytek (napínák, posuvná osa) */

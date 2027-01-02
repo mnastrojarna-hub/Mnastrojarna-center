@@ -1,0 +1,113 @@
+{0} délky {1} mm (není násobek rozteče {2} mm)	{0} length {1} mm (not a multiple of the {2} mm pitch)
+{0} zubů, tloušťka {1}	{0} teeth, thickness {1}
+0 = nejmenší vhodná; osová vzdálenost se dopočítá z délky	0 = smallest suitable; the centre distance is calculated from the length
+Běžné šířky	Common widths
+Celková výška H	Overall height H
+čtvercový	square
+Čtvercový řemen {0}×{0}×{1}	Square belt {0}×{0}×{1}
+Délka {0} mm není násobek rozteče {1} mm – nejbližší řemeny mají {2} mm ({3} zubů) a {4} mm ({5} zubů).	Length {0} mm is not a multiple of the {1} mm pitch – the nearest belts are {2} mm ({3} teeth) and {4} mm ({5} teeth).
+délka {0} není násobek rozteče	length {0} is not a multiple of the pitch
+délka mimo běžnou řadu	length outside the common series
+Délka řemene a průměry řemenic musí být kladné.	The belt length and pulley diameters must be positive.
+délka v ose řemene	length along the belt centre line
+délka v ose řemene; označení je v palcích (AA 60 = 1524 mm)	length along the belt centre line; the designation is in inches (AA 60 = 1524 mm)
+Délky v palcích	Lengths in inches
+Dráha řemene – osová vzdálenost {0}	Belt path – centre distance {0}
+Drážkový řemen {0}	Ribbed belt {0}
+Druh délky	Length type
+drží řemen uprostřed; v převodu stačí větší řemenice	keeps the belt centred; in a drive, crowning the larger pulley is enough
+HTD (ISO 13050), T (DIN 7721), AT, palcové MXL–XXH (ISO 5294), S, R a 2M (2 mm pro 3D tiskárny); tvar drážky je přiblížený	HTD (ISO 13050), T (DIN 7721), AT, inch MXL–XXH (ISO 5294), S, R and 2M (2 mm for 3D printers); the groove shape is approximate
+HTD, T, AT, palcové MXL–XXH, S, R nebo 2M	HTD, T, AT, inch MXL–XXH, S, R or 2M
+Jinak	Otherwise
+klasické řemeny se v milimetrech značí i vnitřní délkou (13×1000 Li), úzké výpočtovou; palcové 3V / 5V / 8V vnější	classical belts in millimetres are also designated by inside length (13×1000 Li), narrow ones by datum length; inch 3V / 5V / 8V by outside length
+kruhový	round
+Kruhový řemen Ø{0}×{1}	Round belt Ø{0}×{1}
+La vnější	La outside
+Li vnitřní	Li inside
+Lw / Ld výpočtová	Lw / Ld datum
+Násobný klínový řemen {0}	Banded V-belt {0}
+Nejmenší řemenice	Smallest pulley
+Nejmenší řemenice (zubů)	Smallest pulley (teeth)
+Neznámý profil řemene „{0}“.	Unknown belt profile “{0}”.
+Oboustranný (zuby i na hřbetu)	Double-sided (teeth on the back too)
+Oboustranný klínový řemen {0}	Double-sided V-belt {0}
+Obrys řemene – {0} zubů	Belt outline – {0} teeth
+Obrys řemene – {0} zubů, osová vzdálenost {1}	Belt outline – {0} teeth, centre distance {1}
+osová vzdálenost {0}	centre distance {0}
+osová vzdálenost nevychází: {0}	the centre distance does not work out: {0}
+otevřený	open
+Otevřený (rovná metráž)	Open (straight length)
+Ozubený řemen {0}	Timing belt {0}
+Plochý řemen {0}	Flat belt {0}
+Počet klínů	Number of V strands
+Počet zubů řemenice 1	Teeth of pulley 1
+Počet zubů řemenice 2	Teeth of pulley 2
+Počet žeber	Number of ribs
+Průměr / strana	Diameter / side
+Průměr do	Diameter up to
+Průměr řemene	Belt diameter
+Průměr řemenice	Pulley diameter
+Průměr řemenice 1	Diameter of pulley 1
+Průměr řemenice 2	Diameter of pulley 2
+Průměr řemenice je na řemen Ø{0} malý.	The pulley diameter is too small for a Ø{0} belt.
+Průměr v ose řemene	Diameter at the belt centre line
+Průřez řemene	Belt cross-section
+Přesně: rozteč, roztečný a hlavový průměr. Přibližně: tvar drážky (HTD a 2M jeden oblouk se zaoblenou hranou, S a R oblouky boků, ostatní lichoběžník bez zaoblení) – pro výrobu ozubení použijte profil nástroje podle normy.	Exact: pitch, pitch diameter and outside diameter. Approximate: groove shape (HTD and 2M a single arc with a rounded edge, S and R flank arcs, the others a trapezoid without rounding) – to manufacture the teeth, use the tool profile from the standard.
+rovný kus řemene zadané délky místo uzavřeného	a straight piece of belt of the given length instead of a closed one
+rozteč {0}	pitch {0}
+Rozteč klínů e	V strand pitch e
+Rozteč žeber e	Rib pitch e
+roztečná délka = celý počet zubů × rozteč	pitch length = whole number of teeth × pitch
+Řemen délky {0} mm je na řemenice {1} a {2} mm krátký – řemenice by se překrývaly. Potřebná délka je aspoň {3} mm, nebo zadejte menší řemenice.	A belt of length {0} mm is too short for pulleys {1} and {2} mm – the pulleys would overlap. The length must be at least {3} mm, or enter smaller pulleys.
+Řemenice {0} – {1} zubů – šířka {2}	Pulley {0} – {1} teeth – width {2}
+řemenice {0}/{1}	pulleys {0}/{1}
+řemenice {0}/{1} zubů	pulleys {0}/{1} teeth
+Řemenice Poly-V {0}{1} – de {2}	Poly-V pulley {0}{1} – de {2}
+Řemenice Poly-V {0}{1} de{2}	Poly-V pulley {0}{1} de{2}
+Řemenice pro kruhový řemen {0}×{1}	Pulley for round belt {0}×{1}
+Řemenice pro kruhový řemen Ø{0} – průměr {1}	Pulley for round belt Ø{0} – diameter {1}
+Řemenice pro plochý řemen Ø{0}×{1}	Pulley for flat belt Ø{0}×{1}
+Šířka a tloušťka řemene musí být kladné.	The belt width and thickness must be positive.
+Šířka věnce	Rim width
+účinná délka Le na vnějším průměru řemenic	effective length Le at the pulley outside diameter
+Účinný (vnější) průměr de	Effective (outside) diameter de
+Úhel boků	Flank angle
+Variátorový řemen {0}	Variable-speed belt {0}
+vnitřní délka Li	inside length Li
+Vroubkování	Cogging
+Vroubky	Cogs
+výpočtová délka Lw	datum length Lw
+Výpočtová šířka bd	Datum width bd
+Výpočtová šířka w	Reference width w
+vypouklá {0}	crowned {0}
+Vypouklost h	Crown height h
+Vypouklý věnec (ISO 22)	Crowned rim (ISO 22)
+Výška žebra	Rib height
+Klínový řemen {0}	V-belt {0}
+Článkový klínový řemen {0}	Link V-belt {0}
+#!dynamic
+Řemeny a řemenice	Belts and pulleys
+Klínový řemen klasický	Classical V-belt
+Klínový řemen úzký	Narrow V-belt
+Klínový řemen s otevřeným bokem a vroubkováním	Raw-edge cogged V-belt
+Článkový klínový řemen	Link V-belt
+Oboustranný klínový řemen (šestihranný)	Double-sided (hexagonal) V-belt
+Násobný klínový řemen se společným hřbetem	Banded V-belt with common back
+Variátorový klínový řemen široký	Wide variable-speed V-belt
+Drážkový řemen Poly-V	Ribbed belt Poly-V
+Plochý řemen	Flat belt
+Kruhový řemen	Round belt
+Ozubený řemen	Timing belt
+Ozubená řemenice T, AT, palcová, S, R a 2 mm	Timing pulley T, AT, inch, S, R and 2 mm
+Řemenice Poly-V	Poly-V pulley
+Řemenice pro plochý řemen	Flat belt pulley
+Řemenice pro kruhový řemen	Round belt pulley
+vroubky řemene mají přibližný tvar a rozteč	the cogs of the belt are approximate in shape and pitch
+články řemene nejsou vymodelované, těleso má plný průřez podle DIN 2215	the links are not modelled, the body has a solid cross-section to DIN 2215
+spodní strana řemene je hladká, skutečný řemen mívá vroubky	the underside is smooth, a real belt usually has cogs
+žebra řemene mají rovné boky 40° bez zaoblení	the ribs have straight 40° flanks without rounding
+tvar zubu řemene je přiblížený (o něco užší, bez zaoblení u paty); rozteč, výška zubu a tloušťka jsou podle normy nebo katalogů	the tooth shape is approximate (slightly narrower, no rounding at the root); pitch, tooth height and thickness follow the standard or catalogues
+tvar drážky ozubené řemenice je přiblížený, rozteč a průměry jsou přesné	the groove shape of the timing pulley is approximate, pitch and diameters are exact
+vrcholy a dna drážek řemenice jsou rovné plošky místo zaoblení	groove crests and bottoms are flat instead of rounded
+tvar drážky řemenice pro kruhový řemen je přiblížený	the groove shape of the round belt pulley is approximate
+katalogová řada	catalogue series

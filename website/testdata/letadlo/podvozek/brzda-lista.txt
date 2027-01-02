@@ -2,6 +2,8 @@ nový díl "Unášecí lišta kola"
 číslo "LP-024"
 materiál 42CrMo4
 kvádr 130 20 12 v 0 -10 249.5
+díra 9 skrz kuželové 17,92 v 20 0 249.5 osa Z obráceně
+díra 9 skrz kuželové 17,92 v 110 0 249.5 osa Z obráceně
 stav
 výkres auto
 výkres stav

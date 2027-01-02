@@ -1,3 +1,4 @@
+import { pitchNote } from "../thread-spec";
 import { beforeAll, expect, it } from "vitest";
 import { realKernel } from "../w26drobnosti/real-run";
 import { makeFromText } from "./index";
@@ -47,4 +48,8 @@ it.each([["kuželíkové ložisko 32028", "32028X", 140, 210, 45], ["ložisko 32
 }, 120_000);
 it("velikost mimo řadu se nenahradí", () => {
   for (const q of ["KM 35", "KM 41", "MB 37", "kuželíkové ložisko 32023"]) expect(makeFromText(q)?.result.designation ?? null, q).toBeNull();
+});
+
+it("závit každé matice KM je v ISO 261 – díl z knihovny nehlásí nenormalizovaný závit", () => {
+  for (const [code, r] of Object.entries(KM)) expect([code, pitchNote({ d: r.d, pitch: r.P, name: code })]).toEqual([code, null]);
 });

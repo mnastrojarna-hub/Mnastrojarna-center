@@ -1,6 +1,7 @@
 /** Ozubení: čelní kola s evolventou, vnitřní ozubení, hřebeny, řetězová kola, ozubené a klínové řemenice. */
 import { tr } from "../i18n";
 import type { Feature, Vec2 } from "../types";
+import { isBelt } from "./belt-parse";
 import { has, nums, score, tagged } from "./parse-util";
 import { CHAINS, HTD, keyForShaft } from "./tables";
 import type { Family, ParamSchema } from "./types";
@@ -89,14 +90,14 @@ export function sprocketProfile(p: number, d1: number, z: number): { pts: Vec2[]
   return { pts, dp, da, df };
 }
 
-const boreParams: ParamSchema[] = [
+export const boreParams: ParamSchema[] = [
   { key: "bore", label: tr("Díra d"), kind: "number", min: 0, max: 300, step: 1, unit: "mm", default: 0, hint: tr("0 = plný") },
   { key: "keyway", label: tr("Drážka pro pero DIN 6885"), kind: "bool", default: true },
   { key: "hub", label: tr("Náboj Ø"), kind: "number", min: 0, max: 500, step: 1, unit: "mm", default: 0, hint: tr("0 = bez náboje") },
   { key: "hubL", label: tr("Délka náboje"), kind: "number", min: 0, max: 300, step: 1, unit: "mm", default: 0 },
 ];
 
-function boreFeatures(bore: number, keyway: boolean, hub: number, hubL: number, width: number): Feature[] {
+export function boreFeatures(bore: number, keyway: boolean, hub: number, hubL: number, width: number): Feature[] {
   const f: Feature[] = [];
   if (hub > 0 && hubL > 0) f.push(cyl(tr("Náboj"), hub, hubL, width, "add"));
   const total = width + (hub > 0 ? hubL : 0);
@@ -110,7 +111,7 @@ function boreFeatures(bore: number, keyway: boolean, hub: number, hubL: number, 
   return f;
 }
 
-const autoBore = (dRef: number) => Math.max(0, Math.round(dRef * 0.25));
+export const autoBore = (dRef: number) => Math.max(0, Math.round(dRef * 0.25));
 
 export const spurGear: Family = {
   id: "gear",
@@ -279,7 +280,7 @@ export const sprocket: Family = {
 export const htdPulley: Family = {
   id: "htd",
   name: "Ozubená řemenice HTD",
-  group: "Řemenice",
+  group: "Řemeny a řemenice",
   icon: "settings",
   standards: ["ISO 13050", "HTD"],
   keywords: ["ozubena remenice", "remenice htd", "htd", "timing pulley", "5m", "8m", "gt2"],
@@ -291,6 +292,7 @@ export const htdPulley: Family = {
     ...boreParams,
   ],
   parse: (q) => {
+    if (isBelt(q)) return null; // řemen, ne řemenice
     const kw = has(q, "remenic", "pulley", "htd", "ozuben", "gt2");
     const prof = (q.match(/\b(3m|5m|8m|14m)\b/) ?? [])[1];
     if (!kw && !prof) return null;
@@ -321,29 +323,41 @@ export const htdPulley: Family = {
   },
 };
 
-const VBELT: Record<string, { bw: number; h: number; e: number; f: number }> = {
+/**
+ * Drážky klínových řemenic: výpočtová šířka bw, hloubka h, rozteč e, okraj f. Klasické podle DIN 2217-1 / ISO 4183: c = výška okraje nad
+ * výpočtovým průměrem, úhel drážky podle průměru (do `lim` menší). Úzké SP* mají výšku 0,2·h a 34° jako dřív – staré díly se nezmění.
+ */
+const VBELT: Record<string, { bw: number; h: number; e: number; f: number; c?: number; lim?: number; a?: [number, number] }> = {
   SPZ: { bw: 8.5, h: 11, e: 12, f: 8 },
   SPA: { bw: 11, h: 14, e: 15, f: 10 },
   SPB: { bw: 14, h: 18, e: 19, f: 12.5 },
   SPC: { bw: 19, h: 24, e: 25.5, f: 17 },
+  Z: { bw: 8.5, h: 11, e: 12, f: 8, c: 2, lim: 80, a: [34, 38] },
+  A: { bw: 11, h: 14, e: 15, f: 10, c: 2.8, lim: 118, a: [34, 38] },
+  B: { bw: 14, h: 18, e: 19, f: 12.5, c: 3.5, lim: 190, a: [34, 38] },
+  C: { bw: 19, h: 24, e: 25.5, f: 17, c: 4.8, lim: 315, a: [34, 38] },
+  D: { bw: 27, h: 28, e: 37, f: 24, c: 8.1, lim: 500, a: [36, 38] },
+  E: { bw: 32, h: 33, e: 44.5, f: 29, c: 12, lim: 630, a: [36, 38] },
 };
 
 export const vPulley: Family = {
   id: "vpulley",
   name: "Klínová řemenice",
-  group: "Řemenice",
+  group: "Řemeny a řemenice",
   icon: "settings",
-  standards: ["ISO 4183", "DIN 2211"],
+  standards: ["ISO 4183", "DIN 2211", "DIN 2217"],
   keywords: ["klinova remenice", "remenice", "v-belt pulley", "spz", "spa", "spb", "spc"],
   params: [
     { key: "profile", label: tr("Profil řemene"), kind: "enum", options: Object.keys(VBELT).map((k) => ({ v: k, l: k })), default: "SPA" },
-    { key: "dp", label: tr("Výpočtový průměr dp"), kind: "number", min: 50, max: 1000, step: 5, unit: "mm", default: 125 },
-    { key: "grooves", label: tr("Počet drážek"), kind: "number", min: 1, max: 8, step: 1, unit: "", default: 2 },
+    { key: "dp", label: tr("Výpočtový průměr dp"), kind: "number", min: 50, max: 2000, step: 5, unit: "mm", default: 125 },
+    { key: "grooves", label: tr("Počet drážek"), kind: "number", min: 1, max: 12, step: 1, unit: "", default: 2 },
     ...boreParams,
   ],
   parse: (q) => {
+    if (isBelt(q)) return null;
     const kw = has(q, "klinova remenic", "remenic", "pulley", "spz", "spa", "spb", "spc");
-    const prof = (q.match(/\b(spz|spa|spb|spc)\b/) ?? [])[1];
+    // klasické Z–E jen u slova řemenice / pulley („řemenice B 200“), aby je nespustilo každé písmeno
+    const prof = (q.match(/\b(spz|spa|spb|spc)\b/) ?? [])[1] ?? (q.match(/(?:remenic\S*|pulley|keilriemenscheibe)\s(?:profil\S*\s)?([zabce])(?=\s|\d|$)(?!\s?=)/) ?? q.match(/profil\S*\s([zabcde])(?=\s|$)/) ?? [])[1];
     if (!kw || (has(q, "htd", "ozuben", "timing") && !prof)) return null;
     const dp = tagged(q, "dp") ?? tagged(q, "d") ?? nums(q).find((n) => n >= 50);
     const g = (q.match(/(\d)\s*(?:draz|groov)/) ?? [])[1];
@@ -359,12 +373,13 @@ export const vPulley: Family = {
     const dp = num(v.dp, 125);
     const n = Math.max(1, Math.round(num(v.grooves, 2)));
     const width = 2 * p.f + (n - 1) * p.e;
-    const da = dp + 2 * (p.h * 0.2);
+    const c = p.c ?? p.h * 0.2;
+    const da = dp + 2 * c;
     const prof: Vec2[] = [[0, 0], [da / 2, 0]];
-    const half = Math.tan((34 / 2) * DEG);
+    const half = Math.tan(((p.a ? p.a[dp > p.lim! ? 1 : 0] : 34) / 2) * DEG);
     for (let i = 0; i < n; i++) {
       const zc = p.f + i * p.e;
-      const top = p.bw / 2 + 0.2 * p.h * half;
+      const top = p.bw / 2 + c * half;
       prof.push([da / 2, zc - top], [da / 2 - p.h, zc - top + p.h * half], [da / 2 - p.h, zc + top - p.h * half], [da / 2, zc + top]);
     }
     prof.push([da / 2, width], [0, width]);

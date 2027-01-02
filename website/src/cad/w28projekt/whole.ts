@@ -28,12 +28,12 @@ export function wholeProject(d: CadDoc, ws: ProjectTabs): WholeProject {
   if (d.kind !== "assembly") return { doc: d, attached: [], lost: [], bare: [] };
   const partOf = (n: string, w?: Parameters<ProjectTabs["findPart"]>[1]) => ws.findPart(n, w);
   const subOf = subLookup(() => ws.listDocs().map((x) => x.doc));
-  const a = attachPartSheets(d, partOf);
+  const a = attachPartSheets(d, partOf, subOf);
   const b = attachSubSheets({ ...d, components: a.components }, subOf);
   const attached = [...a.attached, ...b.attached];
   const doc = attached.length ? { ...d, components: b.components } : d;
   const drawn = new Set(projectItems(doc).filter((x) => x.type === "drawing").map((x) => x.name));
-  const states = [...partSheets(doc, partOf), ...subSheets(doc, subOf)].filter((x) => x.state !== "ok" && !drawn.has(x.name));
+  const states = [...partSheets(doc, partOf, subOf), ...subSheets(doc, subOf)].filter((x) => x.state !== "ok" && !drawn.has(x.name));
   const names = (missing: boolean) => [...new Set(states.filter((x) => (x.state === "missing") === missing).map((x) => x.name))];
   return { doc, attached, lost: names(false), bare: names(true) };
 }

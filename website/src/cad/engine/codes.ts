@@ -46,6 +46,7 @@ export const CODES = [
   // vlna 25 kolo 4: běh skončil STOP – relace zůstala ve stavu před během (cli/session-atomic.ts)
   { code: "session.kept", level: "note", short: true, key: "běh skončil STOP – relace „{0}“ zůstala ve stavu před během, změny tohoto běhu v ní nejsou; oprav řádek a spusť znovu s --resume" },
   { code: "session.not-saved", level: "note", short: true, key: "běh skončil STOP – relace se nezapsala (změny tohoto běhu se nedrží); oprav řádek a spusť skript znovu celý" },
+  { code: "session.in-memory", level: "note", short: true, key: "běh skončil STOP; řádky 1 až {0} zůstaly v otevřené relaci provedené – neopakuj je, oprav chybu a pošli skript až od dalšího řádku (soubor relace na disku se nezměnil)" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mcad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
@@ -58,6 +59,7 @@ export const CODES = [
   // vlna 22, bod 16: vypnuté úložiště je vidět (ℹ, ne tichý dlouhý odkaz) a ověření odkazu textem (`odkaz ověřit`)
   { code: "share.picked", level: "warn", key: "ve sdíleném výběru chybí část projektu, nebo zmiňuje nevybranou položku" },
   { code: "share.store-off", level: "note", short: true, key: "úložiště krátkých odkazů je vypnuté – dokument je celý v odkazu ({0} znaků)" },
+  { code: "share.restricted", level: "error", key: "odkaz je jen k prohlížení – akci nepovolil odesílatel: {0}" },
   { code: "share.link-broken", level: "error", key: "odkaz se neotevře ({0}): {1}" },
   // vlna 25 kolo 14 (drw5, T03): nedostupné úložiště ≠ poškozený odkaz – obsah se neověřil, nic nesvědčí o poškození
   { code: "share.link-unverified", level: "warn", key: "odkaz nelze ověřit jako příjemce – úložiště není dostupné ({0}): {1}; obsah odkazu neověřen (není to doklad poškození)" },

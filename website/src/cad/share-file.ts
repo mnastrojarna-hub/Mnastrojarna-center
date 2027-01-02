@@ -10,9 +10,9 @@
  * Obsah v úložišti: "MNQ" 0x01 | příznaky (2 = deflate, 8 = soubor) | iv 12 B | AES-GCM(kontejner), hlavička = AAD;
  * kontejner = délka JSON (uint32 LE) | JSON {v:1, name, mime, bytes, sha256, exp} | data souboru.
  */
-import { b64u, deflate, inflate, probeSelfStore, selfStoreBase, storeDownText, timeoutSignal, unb64u, uploadTimeoutMs, type SelfStoreInfo } from "./share";
+import { b64u, deflate, inflate, probeSelfStore, selfStoreBase, storeDownText, storeUnavailable, unb64u, uploadSelf, type SelfStoreInfo } from "./share";
 import { tr } from "./i18n";
-import { noteBug } from "./w28hlaseni/quiet";
+import { demand } from "./w28omezeni/gate";
 
 /** cesta stránky, která soubor z odkazu dešifruje a nabídne ke stažení (vedle /cad/share/) */
 export const FILE_PAGE_PATH = "/cad/soubor/index.html";
@@ -50,41 +50,14 @@ export class FileStoreError extends Error {
 /** stránka odkazu na soubor vedle úložiště (`https://…/cad/share/` → `https://…/cad/soubor/index.html`) */
 export const filePageFor = (storeBase: string): string => new URL("../soubor/index.html", storeBase.replace(/\/?$/, "/")).href;
 
-/** nahraje šifrovaný obsah do úložiště (po částech podle limitu serveru) – stejné API jako sdílený dokument */
+/** nahraje šifrovaný obsah do úložiště – stejnou cestou jako sdílený dokument (části, opakování po výpadku) */
 async function upload(info: SelfStoreInfo, blob: Uint8Array, days: number): Promise<{ id: string; del: string; exp: number }> {
-  const chunk = Math.max(65_536, Math.min(info.chunkBytes, blob.length));
-  const post = async (url: string, body: Uint8Array, headers: Record<string, string> = {}) => {
-    // časový limit: úložiště, které odpoví na ?ping, ale nahrávání nedokončí, nesmí zastavit celý běh (✗ share.store-unavailable)
-    const ms = uploadTimeoutMs(body.length);
-    const signal = timeoutSignal(ms);
-    try {
-      return await fetch(url, { method: "POST", credentials: "same-origin", cache: "no-store", headers: { "Content-Type": "application/octet-stream", ...headers }, body: body as BodyInit, ...(signal ? { signal } : {}) });
-    } catch {
-      if (signal?.aborted) throw new FileStoreError(`${tr("Úložiště sdílení neodpovídá – nahrávání nedoběhlo do {0} s.", Math.round(ms / 1000))} (${info.base})`, true);
-      throw new FileStoreError(`${tr("Úložiště sdílení není dostupné (síť).")} (${info.base})`, true);
-    }
-  };
-  const fail = async (res: Response): Promise<never> => {
-    let j: { error?: string } = {};
-    try {
-      j = (await res.json()) as typeof j;
-    } catch (bug0) {
-      noteBug(bug0, "share-file.fail");
-      /* bez JSON */
-    }
-    throw new FileStoreError(tr("Úložiště sdílení odmítlo nahrání ({0}).", `${res.status}${j.error ? " " + j.error : ""}`), false);
-  };
-  let res = await post(`${info.base}?days=${days}&total=${blob.length}`, blob.slice(0, chunk));
-  if (!res.ok) await fail(res);
-  const j = (await res.json()) as { id: string; del: string; exp: number; size: number };
-  if (!/^[0-9A-Za-z]{8,12}$/.test(j.id ?? "") || !j.del) throw new FileStoreError(tr("Úložiště sdílení vrátilo neplatnou odpověď."), false);
-  let size = j.size;
-  while (size < blob.length) {
-    res = await post(`${info.base}?id=${j.id}&offset=${size}`, blob.slice(size, size + chunk), { "X-Delete-Token": j.del });
-    if (!res.ok) await fail(res);
-    size = ((await res.json()) as { size: number }).size;
+  try {
+    return await uploadSelf(info, blob, days);
+  } catch (e) {
+    const off = storeUnavailable(e);
+    throw new FileStoreError((e instanceof Error ? e.message : String(e)) + (off ? ` (${info.base})` : ""), off);
   }
-  return { id: j.id, del: j.del, exp: j.exp * 1000 };
 }
 
 /**
@@ -93,6 +66,8 @@ async function upload(info: SelfStoreInfo, blob: Uint8Array, days: number): Prom
  * úložiště). Úložiště neodpovídá → `FileStoreError` s `unavailable`.
  */
 export async function shareFile(f: { name: string; mime: string; data: Uint8Array }, o: { days?: number; store?: string | null; page?: string } = {}): Promise<SharedFileResult> {
+  demand("share");
+  demand("save"); // z omezeného odkazu se dál nesdílí (SO28)
   const base = o.store !== undefined ? o.store : selfStoreBase();
   if (!base) throw new FileStoreError(tr("úložiště krátkých odkazů není nastavené"), true);
   const info = await probeSelfStore(false, base);

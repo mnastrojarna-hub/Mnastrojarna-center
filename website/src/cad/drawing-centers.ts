@@ -406,6 +406,16 @@ function dimEndsOf(view: string, anns: readonly DrawingAnnotation[]): [number[],
   return [of(0), of(1)];
 }
 
+/** konce vodorovných a svislých kót všech pohledů jako souřadnice na ose modelu `k` */
+function modelEnds(views: readonly PlacedView[], anns: readonly DrawingAnnotation[]): { view: string; k: number; at: number }[] {
+  return views.flatMap((v) => {
+    if (!v.cam || v.key.startsWith("m:")) return [];
+    const [x, u] = [axisIdx(v.cam.x), axisIdx(upOf(v.cam))];
+    const e = dimEndsOf(v.key, anns);
+    return [...(x ? e[0].map((p) => ({ view: v.key, k: x.k, at: p * x.s })) : []), ...(u ? e[1].map((p) => ({ view: v.key, k: u.k, at: -p * u.s })) : [])];
+  });
+}
+
 /**
  * Kontrola R16 listu: každý oblouk, který střed určit potřebuje (oříznutý, koncový), má značku středu a polohu středu v obou
  * osách pohledu. `views` = pohledy listu (s geometrií `ents`), `anns` = kóty a značky listu, `opts.centerLines` = automatické
@@ -414,6 +424,7 @@ function dimEndsOf(view: string, anns: readonly DrawingAnnotation[]): [number[],
 export function centerCheck(views: readonly PlacedView[], anns: readonly DrawingAnnotation[], opts: Pick<Partial<DrawingOptions>, "centerLines">): CenterCheck {
   type Inst = { view: PlacedView; a: CenterArc; ok: boolean; missing: CenterItem["missing"]; model: Map<number, number> };
   const insts: Inst[] = [];
+  let axisEnds: ReturnType<typeof modelEnds> | null = null;
   let pattern = 0;
   let spring = 0;
   let free = 0;
@@ -475,8 +486,10 @@ export function centerCheck(views: readonly PlacedView[], anns: readonly Drawing
           if ((k === 0 ? a.fixed.x : a.fixed.y) || concentric) continue;
           const c = a.c[k];
           const eq = (x: number) => Math.abs(x - c) <= tol;
-          // kóta do středu
+          // kóta do středu (i v jiném pohledu na téže ose modelu – druhá kóta téže polohy by byla duplicitní, ISO 129-1)
           if (ends[k].some(eq)) continue;
+          const mk = k === 0 ? ax : up;
+          if (mk && (axisEnds ??= modelEnds(views, anns)).some((e) => e.view !== v.key && e.k === mk.k && eq((k === 0 ? 1 : -1) * mk.s * e.at))) continue;
           // vrchol oblouku ve směru osy na kraji pohledu (celkový rozměr) nebo na konci kóty
           const apex = (k === 0 ? [0, Math.PI] : [-Math.PI / 2, Math.PI / 2]).filter((t) => arcSpans(a, t, 1e-3)).map((t) => arcPt(a, t)[k]);
           const edges = k === 0 ? [ext.x0, ext.x1] : [ext.y0, ext.y1];
@@ -549,7 +562,7 @@ export function centerFixed(r: CenterCheck, views: readonly PlacedView[], p: rea
 
 const fmt = (n: number) => (Math.round(n * 1000) / 1000).toString().replace(".", ",").replace(/^-/, "−");
 const VIEW_CS: Record<string, string> = { front: "přední", back: "zadní", top: "horní", bottom: "spodní", left: "levý", right: "pravý", section: "řez A–A" };
-const viewName = (k: string) => tr(VIEW_CS[k] ?? k);
+export const viewName = (k: string) => tr(VIEW_CS[k] ?? k.replace(/^(aux|cut|detail):/, ""));
 
 /** text položky: „R250 [pohled horní, střed 40; −216,78]: chybí poloha středu ve vodorovném směru“ */
 export function centerItemText(q: CenterItem): string {
@@ -570,12 +583,17 @@ export function centerLine(r: CenterCheck): string | null {
 }
 
 /** rada k doplnění */
-const HOW = () => tr("výkres dokótovat, nebo ručně: značka (výkres osy ano, výkres značka středu pohled <p> střed x y [r R]) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)");
+const HOW = (items: readonly CenterItem[]) => {
+  // AU28-23: příkaz zkopírovaný z hlášení musí fungovat – první chybějící značka má souřadnice rovnou v něm
+  const q = items.find((x) => x.missing.includes("mark") && VIEW_CS[x.view] && x.view !== "section");
+  const n = (v: number) => String(Math.round(v * 1000) / 1000);
+  return tr("výkres dokótovat, nebo ručně: značka (výkres osy ano, {0}) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)", q ? `výkres značka středu pohled ${VIEW_CS[q.view]} střed ${n(q.c[0])} ${n(q.c[1])} r ${n(q.r)}` : tr("výkres značka středu pohled <p> střed x y [r R]"));
+};
 
 /** hlášení kontroly R16: list agenta ✗, člověk ⚠ (kód drawing.arc-center) */
 export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheetName?: string; agent?: boolean } = {}): DrawingIssue[] {
   if (!r?.items.length) return [];
-  const text = tr("střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : ""), HOW());
+  const text = tr("střed oblouku neurčen (R16) – {0}/{1} určeno: {2}; {3}", r.ok, r.total, r.items.slice(0, 6).map(centerItemText).join("; ") + (r.items.length > 6 ? tr("; a dalších {0}", r.items.length - 6) : ""), HOW(r.items));
   return [{ level: o.agent ? "error" : "warn", code: "drawing.arc-center", kind: "other", text, data: { total: r.total, ok: r.ok, items: r.items, agent: !!o.agent, ...(o.sheetName ? { sheetName: o.sheetName } : {}) }, ...(o.sheetId ? { sheetId: o.sheetId } : {}) }];
 }
 
@@ -586,5 +604,5 @@ export function centerIssues(r: CenterCheck | null, o: { sheetId?: string; sheet
 export function centerGate(s: Pick<DrawingDoc, "by"> | undefined, sheetName: string, r: CenterCheck | null): void {
   // „loaded“ (otevřít / --open / HTTP open) = list agenta jako u brány R8 (OPP1-15)
   if (!r?.items.length || !(!s || s.by === "agent" || s.by === "loaded")) return;
-  throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW())], undefined, "error");
+  throw new CodedError("drawing.arc-center", [sheetName, tr("export odmítnut – výkres agenta musí mít určený střed každého oblouku (R16): {0}; {1}", r.items.slice(0, 6).map(centerItemText).join("; "), HOW(r.items))], undefined, "error");
 }

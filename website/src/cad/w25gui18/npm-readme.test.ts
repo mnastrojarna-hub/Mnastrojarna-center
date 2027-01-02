@@ -137,7 +137,7 @@ describe("balík npm – metadata, licence, nápověda, hlášení, MCP (NPM-02/
   });
   it("mcad help: nápověda jako samostatné příkazy (usage)", async () => {
     const { usageText } = await import("../cli/args");
-    expect(usageText()).toContain("mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help search <slova>");
+    expect(usageText()).toContain("mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help network · mcad help search <slova>");
     expect(usageText()).not.toContain("help [guide|");
   });
   it("balík z webu MCADu jako první cesta (na npm je jen starší verze) v llms.txt, schema-pro-ai.md a dokumentaci /cad", () => {

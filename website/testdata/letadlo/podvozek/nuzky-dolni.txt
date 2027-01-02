@@ -1,0 +1,13 @@
+nový díl "Nůžky dolní"
+číslo "LP-041"
+materiál 300M
+válec 76 68 v -34 0 0 osa X
+kvádr 50 30 290 v -25 -15 0 přidat
+kvádr 33 30 90 v -16.5 -15 280 přidat
+válec 60 33 v -16.5 0 370 osa X přidat
+válec 40 100 v -50 0 0 osa X odebrat
+válec 30 100 v -50 0 370 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

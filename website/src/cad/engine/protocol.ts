@@ -40,6 +40,7 @@ import type { StrictState } from "./strict";
 import type { CadLang } from "../i18n";
 import { CODE_RE, codeArgs, codeDef, codeEntry, fallbackCode, type Code, type CodeEntryInit } from "./codes";
 import { tr } from "../i18n";
+import { unwrittenOf, withFileStates } from "../w28behy/file-state";
 import type { DocSummary, Entry, Level, OpTiming, OutFile, Overflow, RunReport, ShareInfo } from "./protocol-types";
 import type { RunStamp } from "./run-queue";
 import { withEntryIds } from "./entry-ids";
@@ -396,8 +397,8 @@ function matesStr(m: NonNullable<DocSummary["mates"]>): string {
   return `${m.ok}/${m.total}${extra.length ? `(${extra.join(",")})` : ""}`;
 }
 // dotyk a pracovní kontakt (vlna 22, bod 5) jen nenulové a na konci – dřívější řádky D beze změny
-const clashD = (c: NonNullable<DocSummary["clashes"]>) => `${c.total}(thread=${c.thread}${c.underhead ? `,underhead=${c.underhead}` : ""},real=${c.real}${c.undetermined ? `,undetermined=${c.undetermined}` : ""}${c.touch ? `,touch=${c.touch}` : ""}${c.work ? `,work=${c.work}` : ""})`;
-const clashSigma = (c: NonNullable<DocSummary["clashes"]>) => `thread:${c.thread}${c.underhead ? `,underhead:${c.underhead}` : ""},real:${c.real}${c.undetermined ? `,undetermined:${c.undetermined}` : ""}${c.touch ? `,touch:${c.touch}` : ""}${c.work ? `,work:${c.work}` : ""}`;
+const clashD = (c: NonNullable<DocSummary["clashes"]>) => `${c.total}(thread=${c.thread}${c.underhead ? `,underhead=${c.underhead}` : ""},real=${c.real}${c.undetermined ? `,undetermined=${c.undetermined}` : ""}${c.touch ? `,touch=${c.touch}` : ""}${c.work ? `,work=${c.work}` : ""}${c.open ? `,open=${c.open}` : ""})`;
+const clashSigma = (c: NonNullable<DocSummary["clashes"]>) => `thread:${c.thread}${c.underhead ? `,underhead:${c.underhead}` : ""},real:${c.real}${c.undetermined ? `,undetermined:${c.undetermined}` : ""}${c.touch ? `,touch:${c.touch}` : ""}${c.work ? `,work:${c.work}` : ""}${c.open ? `,open:${c.open}` : ""}`;
 
 /** strojová část souhrnu dokumentu: `<part|asm|draft> <klíč=hodnota …>` (řádek D, výpis `= … status`) */
 export function docKv(d: DocSummary): string {
@@ -458,10 +459,14 @@ export function fileLine(f: OutFile): string {
   if (f.sheets) kv.push(`sheets=${f.sheets}`);
   if (f.check) kv.push(`check=${checkWord([f])}`);
   if (f.run === "fail") kv.push("run=fail");
+  if (f.own) kv.push(`own=${f.own}`); // AU28-02
   if (f.modelRev) kv.push(`rev=${/^r·[0-9a-f]{6}$/.test(f.modelRev) ? f.modelRev : token(f.modelRev, "-")}`); // revize modelu souboru (vlna 22, bod 12)
   const bytes = Number.isFinite(f.bytes) ? Math.max(0, Math.round(f.bytes)) : 0;
   return `F ${token(f.format, "bin")} ${quote(f.name)} ${bytes}B${kv.length ? " " + kv.join(" ") : ""}`;
 }
+
+/** vyžádaný soubor, který nevznikl (AU28-02) */
+const unwrittenLine = (u: NonNullable<RunReport["unwritten"]>[number]): string => `F ${token(u.format, "bin")} ${quote(u.name)} 0B written=no at=L${u.line}${u.code ? ` why=${u.code}` : ""}`;
 
 const shareMode = (s: ShareInfo) => (s.mode === "store" || s.mode === "self" || s.mode === "link" ? s.mode : "link");
 
@@ -624,6 +629,7 @@ function candidates(r: RunReport, notes: boolean): Item[] {
     if (d === main || bad) add(d === main ? PRIO.mainDoc : PRIO.doc, GROUP.doc, d === main ? -1 : i, docLine(d));
   });
   r.files.forEach((f, i) => add(PRIO.out, GROUP.file, i, fileLine(f)));
+  r.unwritten?.forEach((u, i) => add(PRIO.out, GROUP.file, r.files.length + i, unwrittenLine(u)));
   return items; // řádek O (odkaz) je pevný jako hlavička a Σ (shortProtocol)
 }
 
@@ -735,6 +741,7 @@ export function formatFull(r: RunReport): string {
   for (const e of sorted) out.push(e.level === "measure" ? measureText(e, true) : msgLine(e, true));
   for (const d of r.docs) out.push(docLine(d));
   for (const f of r.files) out.push(fileLine(f));
+  for (const u of r.unwritten ?? []) out.push(unwrittenLine(u));
   // každý odkaz běhu celý (vlna 22, bod 16); poslední = `share`
   const links = r.shares?.length ? [...r.shares] : [];
   if (r.share && !links.some((x) => x.url === r.share!.url)) links.push(r.share);
@@ -823,6 +830,11 @@ export class ReportBuilder {
     this.ops++;
     this.times.push({ line, op, ms });
   }
+  /** poslední řádek, který běh provedl bez ✗ (null = neprovedl žádný) */
+  get doneTo(): number | null {
+    const bad = new Set(this.entries.filter((e) => e.level === "error").map((e) => e.line));
+    return this.times.reduce<number | null>((m, t) => (bad.has(t.line) ? m : Math.max(m ?? 0, t.line)), null);
+  }
   /** hlášená paměť (MB) – drží se maximum */
   memory(mb: number): void {
     if (Number.isFinite(mb) && mb > this.peak) this.peak = mb;
@@ -856,7 +868,8 @@ export class ReportBuilder {
   get entries(): readonly Entry[] {
     return this.list;
   }
-  finish(o: { docs?: DocSummary[]; files?: OutFile[]; share?: ShareInfo; ms?: number } = {}): RunReport {
+  /** `ops` = příkazy běhu: vyžádané soubory, které nevznikly, zůstanou v soupisu */
+  finish(o: { ops?: readonly import("../agent").AgentOp[]; docs?: DocSummary[]; files?: OutFile[]; share?: ShareInfo; ms?: number } = {}): RunReport {
     const errors = this.count("error");
     const r: RunReport = {
       v: 1,
@@ -867,11 +880,13 @@ export class ReportBuilder {
       counts: { lines: this.o.lines, ops: this.ops, ok: this.count("ok"), notes: this.count("note"), warnings: this.count("warn"), errors },
       entries: withEntryIds(mergeEntries(this.list)),
       docs: o.docs ?? [],
-      files: o.files ?? [],
+      files: withFileStates(o.files ?? [], this.list, o.ops, o.docs),
       timing: [...this.times].sort((a, b) => b.ms - a.ms).slice(0, 5),
       peakMB: Math.round(this.peak),
       protocol: "",
     };
+    const un = o.ops && errors ? unwrittenOf(o.ops, { entries: this.list, files: r.files }) : [];
+    if (un.length) r.unwritten = un;
     if (this.stoppedAt) r.stopped = this.stoppedAt;
     const lost = swallowed(kernelFailsSince(this.failMark), this.list.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.text));
     if (lost.length) r.kernelFails = lost;

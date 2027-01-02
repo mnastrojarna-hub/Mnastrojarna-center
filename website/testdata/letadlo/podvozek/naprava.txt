@@ -3,6 +3,10 @@ nový díl "Náprava kol"
 materiál 34CrNiMo6
 skica XZ: čára -640 48 640 48; čára 640 48 640 70; čára 640 70 330 70; čára 330 70 330 90; čára 330 90 -330 90; čára -330 90 -330 70; čára -330 70 -640 70; čára -640 70 -640 48
 rotovat osa X
+kvádr 100 18 20 v 545 -9 64.5 odebrat
+kvádr 100 18 20 v -645 -9 64.5 odebrat
+závit M140×2 délka 30 v 550 0 0 osa X
+závit M140×2 délka 30 v -580 0 0 osa X
 stav
 výkres auto
 výkres stav

@@ -18,6 +18,7 @@
  * `--budget`) nebo `budget` / `notes` u protokolu, který je nepoužije → chyba s výčtem. Druhý argument smí být i jen název
  * protokolu (`run(text, "short")`).
  */
+import { parseAgentText } from "../agent";
 import { getLang, tr } from "../i18n";
 import type { EngineHost, FileSink } from "./host";
 import { finalizeReport, formatConsole, formatFull, ReportBuilder } from "./protocol";
@@ -40,7 +41,10 @@ function recordingSink(inner: FileSink): { sink: FileSink; files: OutFile[] } {
     sink: {
       async write(f) {
         const out = await inner.write(f);
-        files.push(out);
+        // AU28-01: opětovné uložení téhož názvu – v soupisu je poslední obsah, ne otisk prvního uložení
+        const at = files.findIndex((x) => x.name === out.name);
+        if (at < 0) files.push(out);
+        else files[at] = out;
         return out;
       },
     },
@@ -69,7 +73,7 @@ export async function runReport(ws: Workspace, text: string, host: EngineHost, o
   if (rb.count("error") > 0) for (const f of rec.files) f.run = "fail";
   await breathe();
   // hlavička stavu a pět verdiktů (vlna 25 – engine/agent-state.ts): JSON `agent`, text za Σ (formatRun)
-  return withUserNames(attachAgentState({ ...rb.finish({ docs, files: rec.files }), console }, ws.present()), ws);
+  return withUserNames(attachAgentState({ ...rb.finish({ docs, files: rec.files, ops: parseAgentText(text).ops }), console }, ws.present()), ws);
 }
 
 /** Text protokolu běhu podle `o.protocol` (viz hlavička modulu). */

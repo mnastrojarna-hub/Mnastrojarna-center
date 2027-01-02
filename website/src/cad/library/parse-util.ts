@@ -13,9 +13,9 @@ export function norm(q: string): string {
     .trim();
 }
 
-/** Všechna čísla v pořadí výskytu. */
+/** Všechna čísla v pořadí výskytu; číslo normy rozměr není („ISO 7089 16“ = podložka 16, ne 7089). */
 export function nums(q: string): number[] {
-  return (q.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
+  return (q.replace(/(^|[^a-z])(?:iso|din|en|csn \d\d|csn)\s?\d{2,5}(?:-\d+)?(?![\d.x])/g, "$1 ").match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
 }
 
 /** První skupina rozměrů „a x b x c“ (např. „40x40x3“). */
@@ -27,7 +27,7 @@ export function dims(q: string): number[] {
 
 /** Metrický závit „m8“, „m 10“, „m12x1.25“ (jemný se ignoruje) → „M8“. */
 export function metric(q: string): string | null {
-  const m = q.match(/(?:^|[^a-z0-9])m\s?(\d{1,2})(?!\d)/);
+  const m = q.match(/(?:^|[^a-z0-9])m\s?(\d{1,2}(?:\.\d)?)(?![\d.])/);
   return m ? `M${m[1]}` : null;
 }
 

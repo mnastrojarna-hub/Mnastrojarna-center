@@ -13,6 +13,7 @@ import { tr } from "./i18n";
 import type { CadDoc } from "./types";
 import { BLOB_DB, isUnlocked, persistMode, storedDocKeys, vaultGeneration, vaultGet, vaultSeal, vaultUnseal } from "./vault";
 import { noteBug, quiet } from "./w28hlaseni/quiet";
+import { keepsWork } from "./w28omezeni/gate";
 
 /** úložiště zašifrovaných dat podle otisku (IndexedDB; v testech náhrada v paměti) */
 export type BlobBackend = {
@@ -128,7 +129,7 @@ export type PersistReport = { written: number; bytes: number; failed: string[]; 
 export async function persistDocBlobs(doc: CadDoc): Promise<PersistReport> {
   const t0 = performance.now();
   const out: PersistReport = { written: 0, bytes: 0, failed: [], ms: 0 };
-  if (persistMode() !== "encrypted" || !isUnlocked()) return out;
+  if (persistMode() !== "encrypted" || !isUnlocked() || !keepsWork()) return out;
   syncGeneration();
   const todo = docBlobEntries(doc).filter((e) => hasBlob(e.ref) && !persisted.has(blobIdOf(e.ref)) && !gaveUp.has(blobIdOf(e.ref)));
   if (todo.length)

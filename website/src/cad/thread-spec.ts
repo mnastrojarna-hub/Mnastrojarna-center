@@ -17,8 +17,13 @@ import { getLang, tr } from "./i18n";
 import type { Direction, Ref } from "./refs";
 import type { Axis, Feature, Vec3 } from "./types";
 
+/** M105 až M300 po 5 mm (LT28-19: M140×2 matice KM 28 podvozku): 8 mm od M125 u desítek a M125, 2 mm do M150, 3 mm do M250 */
+const LARGE: Record<string, readonly number[]> = Object.fromEntries(
+  Array.from({ length: 40 }, (_, i) => 105 + 5 * i).map((d) => [String(d), [...(d === 125 || (d >= 130 && d % 10 === 0) ? [8] : []), 6, 4, ...(d <= 250 ? [3] : []), ...(d <= 150 ? [2] : [])]]),
+);
+
 /**
- * ISO 261 (výběr řad 1–3 pro M2 až M100): hrubé stoupání + jemná stoupání. Stoupání mimo řadu se dá zadat (dopočítá se
+ * ISO 261 (řady 1–3 pro M1,6 až M300): hrubé stoupání + jemná stoupání. Stoupání mimo řadu se dá zadat (dopočítá se
  * jádro), ale je nestandardní – ⚠ `thread.pitch-nonstandard`.
  */
 export const ISO261: Readonly<Record<string, readonly number[]>> = {
@@ -58,6 +63,33 @@ export const ISO261: Readonly<Record<string, readonly number[]>> = {
   "90": [6, 4, 3, 2],
   "95": [6, 4, 3, 2],
   "100": [6, 4, 3, 2],
+  // 3. řada do M82: matice pro ložiska KM (M15×1, M25×1,5, M50×1,5 …)
+  "1.6": [0.35, 0.2],
+  "3.5": [0.6, 0.35],
+  "4.5": [0.75, 0.5],
+  "5.5": [0.5],
+  "7": [1, 0.75],
+  "9": [1.25, 1, 0.75],
+  "11": [1.5, 1, 0.75],
+  "15": [1.5, 1],
+  "17": [1.5, 1],
+  "25": [2, 1.5, 1],
+  "26": [1.5],
+  "28": [2, 1.5, 1],
+  "32": [2, 1.5],
+  "35": [1.5],
+  "38": [1.5],
+  "40": [3, 2, 1.5],
+  "50": [3, 2, 1.5],
+  "55": [4, 3, 2, 1.5],
+  "58": [4, 3, 2, 1.5],
+  "62": [4, 3, 2, 1.5],
+  "65": [4, 3, 2, 1.5],
+  "70": [6, 4, 3, 2, 1.5],
+  "75": [4, 3, 2, 1.5],
+  "78": [2],
+  "82": [2],
+  ...LARGE,
 };
 
 /** řada stoupání ISO 261 pro jmenovitý průměr (prázdná = průměr mimo katalog) */
@@ -78,7 +110,7 @@ export function pitchNote(t: Pick<MetricThread, "d" | "pitch" | "name"> | undefi
   if (!t || isIsoPitch(t.d, t.pitch)) return null;
   const row = isoPitches(t.d);
   // K6: vlastní jmenovitý průměr mimo ISO 261 (M110×3, M17×1,5) – postaví se, ale ⚠ (nástroj ani kalibr nejsou běžné)
-  if (!row.length) return tr("vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M2 až M100) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).", t.name, num(t.d));
+  if (!row.length) return tr("vlastní závit {0}: jmenovitý průměr {1} mm není v ISO 261 (M1,6 až M300) – závit se postaví, ale je nestandardní (nástroj, kalibr a protikus na zakázku).", t.name, num(t.d));
   return tr("stoupání {0} mm není pro M{1} v ISO 261 (řada: {2}) – závit {3} se postaví, ale je nestandardní (nástroj, kalibr a protikus nejsou běžné).", num(t.pitch), num(t.d), row.map(num).join(" / "), t.name);
 }
 

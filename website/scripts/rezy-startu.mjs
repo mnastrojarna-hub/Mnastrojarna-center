@@ -6,7 +6,7 @@
 import path from "node:path";
 
 /** soubory startu stránky, které volají rozbor textových příkazů až po `loadTextEngine()` */
-export const START_AGENT = ["cad/provenance", "cad/auto-report", "cad/agent-measure-run", "cad/engine/asm-status", "cad/engine/run-doc", "cad/w26pohyb/continue-run", "components/cad/cad-app", "components/cad/agent-api-host", "components/cad/entity-multi-pick", "components/cad/w27mcp/script-run"];
+export const START_AGENT = ["cad/provenance", "cad/auto-report", "cad/agent-measure-run", "cad/engine/asm-status", "cad/engine/run-doc", "cad/w26menu/refused-sheet", "cad/w26pohyb/continue-run", "components/cad/cad-app", "components/cad/agent-api-host", "components/cad/entity-multi-pick", "components/cad/w27mcp/script-run"];
 
 /** `from` = kdo importuje (chybí = kdokoli), `not` = pro koho neplatí, `lazy` = i pro `import()` (jinak líné importy dostanou skutečný soubor) */
 export const CUTS = [

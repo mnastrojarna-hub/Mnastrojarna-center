@@ -116,18 +116,18 @@ export function DrawingAutoPanel({ run, ann, generalRa, hasSheetEdits, onTitle, 
       <button type="button" data-w26-score-run disabled={!!busy} onClick={() => void go("výkres hodnocení")} className={cn(btn, "w-full border-ink-700/15 hover:bg-steel-100")}>
         {busy === "výkres hodnocení" ? tr("Měřím list…") : tr("Ohodnotit list (0–100)")}
       </button>
-      {assembly && (
-        <div data-w26-asm className="grid grid-cols-2 gap-1.5">
+      <div data-w26-asm={assembly ? "" : undefined} className={cn("grid gap-1.5", assembly && "grid-cols-2")}>
+        {assembly && (
           <button type="button" data-w26-attach title={tr("Ke kopiím dílů v sestavě připojí platné výkresy ze záložek – jen když geometrie dílu souhlasí")} disabled={!!busy} onClick={() => void go("výkres připojit díly", false, true)} className={cn(btn, "flex flex-col items-center gap-0.5 border-ink-700/15 hover:bg-steel-100")}>
             <CadIcon name="drawingAttach" className="h-8 w-8" />
             {tr("Připojit výkresy dílů")}
           </button>
-          <button type="button" data-w26-preview title={tr("PDF sestavy s razítkem „jen pro kontrolu“ a seznamem dílů bez platného výkresu – není pro výrobu")} disabled={!!busy} onClick={() => void go("výkres náhled kontrolní", false, true)} className={cn(btn, "flex flex-col items-center gap-0.5 border-ink-700/15 hover:bg-steel-100")}>
+        )}
+        <button type="button" data-w26-preview title={assembly ? tr("PDF sestavy s razítkem „jen pro kontrolu“ a seznamem dílů bez platného výkresu – není pro výrobu") : tr("PDF dílu s razítkem „jen pro kontrolu“ a úplným seznamem toho, co výkresu chybí – není pro výrobu")} disabled={!!busy} onClick={() => void go("výkres náhled kontrolní", false, true)} className={cn(btn, "flex flex-col items-center gap-0.5 border-ink-700/15 hover:bg-steel-100")}>
             <CadIcon name="drawingCheck" className="h-8 w-8" />
             {tr("Náhled jen pro kontrolu")}
           </button>
-        </div>
-      )}
+      </div>
       {info && (
         <ul data-w26-info className="space-y-0.5 rounded-md bg-steel-100 px-2 py-1.5 text-[11.5px] leading-snug">
           {info.map((l) => (

@@ -73,8 +73,8 @@ const words = (s: string) => fold(s).split(/[^a-z0-9]+/).filter(Boolean);
 const HEAT = ["kalit", "kalen", "zakal", "prokal", "popoust", "popust", "zihan", "zihat", "zihn", "vyzih", "normaliz", "cementov", "cementac", "nitrid", "nitrocement", "karbonitrid", "vytvrd", "vytvrz", "tvrdit", "tvrzen", "zatvrd", "indukc", "zuslecht", "harden", "quench", "temper", "anneal", "carburi", "nitrocarbur", "induction", "case-hard", "hart", "gehart", "gehaert", "haert", "vergut", "verguet", "anlass", "angelass", "gluh", "glueh", "gegluh", "einsatzh", "aufkohl", "nitrier", "induktiv", "flammh", "stabiliz", "kryogen", "cryogen", "tiefkuhl", "tenifer", "tufftrid", "qpq", "nitrocarb", "spannungsarm", "entspann", "tvrzen"];
 /** zkratky tepelného zpracování jako celé slovo (CHT = hloubka cementace / kalené vrstvy, EHT, NHT) */
 const HEAT_EXACT = new Set(["cht", "eht", "nht", "sht"]);
-const SURFACE = ["cernit", "cernen", "brunyr", "brunir", "chromat", "cinov", "pocin", "kataforez", "katafor", "nater", "natrit", "nastrik", "metaliz", "kathod", "tauchlack", "verzinn", "blackox", "e-coat", "ecoat", "zinkov", "pozink", "galvan", "chromov", "pochrom", "niklov", "poniklov", "elox", "anodiz", "anodis", "lakov", "nalakov", "praskov", "fosfat", "pasivov", "trysk", "povlak", "pisk", "otryskat", "kulickov", "blacken", "zincplat", "galvaniz", "plated", "plating", "chrome", "nickel", "paint", "powder", "coating", "coated", "phosphat", "passivat", "sandblast", "shotblast", "beadblast", "blast", "brunier", "verzink", "verchrom", "vernickel", "eloxier", "lackier", "beschicht", "phosphatier", "sandstrahl", "kugelstrahl", "strahl", "pulverbe", "povrch", "surface", "oberflach", "pasiv", "passiv", "geomet", "dacromet", "deltatone", "smalt", "emailier", "fosf", "phosph"];
-const SURFACE_EXACT = new Set(["tin", "tialn", "ticn", "crn", "dlc", "pvd", "cvd", "eloxal", "zn", "znni", "fezn", "ral", "zink", "zinc", "zinek", "nikl", "ni", "chemni", "chrom", "ktl", "kts"]);
+const SURFACE = ["cernit", "cernen", "brunyr", "brunir", "chromat", "cinov", "pocin", "kataforez", "katafor", "nater", "natrit", "nastrik", "metaliz", "kathod", "tauchlack", "verzinn", "blackox", "e-coat", "ecoat", "zinkov", "pozink", "galvan", "chromov", "pochrom", "niklov", "poniklov", "elox", "anodiz", "anodis", "lakov", "nalakov", "praskov", "fosfat", "pasivov", "trysk", "povlak", "pisk", "otryskat", "kulickov", "blacken", "zincplat", "galvaniz", "plated", "plating", "chrome", "nickel", "paint", "powder", "coating", "coated", "phosphat", "passivat", "sandblast", "shotblast", "beadblast", "blast", "brunier", "verzink", "verchrom", "vernickel", "eloxier", "lackier", "beschicht", "phosphatier", "sandstrahl", "kugelstrahl", "strahl", "pulverbe", "povrch", "surface", "oberflach", "pasiv", "passiv", "dacromet", "deltatone", "smalt", "emailier", "fosf", "phosph"];
+const SURFACE_EXACT = new Set(["geomet", "tin", "tialn", "ticn", "crn", "dlc", "pvd", "cvd", "eloxal", "zn", "znni", "fezn", "ral", "zink", "zinc", "zinek", "nikl", "ni", "chemni", "chrom", "ktl", "kts"]);
 const EDGES = ["sraz", "otrep", "odjehl", "odhrot", "omil", "otup", "fazet", "deburr", "burr", "chamfer", "edge", "corner", "kant", "ecke", "entgrat", "grat", "fase", "gebrochen", "brechen"];
 /** kolo 5 (correct-F5): slova, která začínají jako tepelné zpracování, ale jsou povlakem („Hartcoat“, „Hartverchromt“) nebo
  *  materiálem („Hartmetall“, „Tvrdokov“) – rozhodují dřív než seznam HEAT */
@@ -306,6 +306,14 @@ function segKinds(seg0: string): SegKinds {
 /** popisek pole na začátku části („Hrany:“, „Povrchová úprava –“, „Materiál“) se do hodnoty nepíše */
 const LABEL_RE = /^\s*(?:tol\.|mat\.|voln[éeá]\s+(?:míry|rozměry)|obecně|obecne|nek[óo]tovan[éeá]\s+(?:rozměry|tolerance)|nepředepsan[éeá]\s+tolerance|obecn[éeá]\s+tolerance|tolerance|toleranz|tepeln[éeá]\s+zpracování|povrchov[áaé]\s+úprava|povrch|hrany|materi[áa]l|werkstoff|material|edges|kanten|heat\s+treatment|surface(?:\s+treatment)?|oberfl[äa]che|wärmebehandlung|drsnost|roughness|rauheit|tvrdost|hardness|härte)\s*[:–-]?\s*/i;
 
+const DRAFT_RE = /\b(?:pracovni (?:navrh|studie|verze|vykres)|navrhov\w* rozmer\w*|odhad\w*|neover\w*|predbezn\w*|draft|preliminary|estimated?|unverified|not verified|entwurf\w*|vorlaufig\w*|geschatzt\w*|ungepruft\w*)\b/;
+/**
+ * Stav návrhu („PRACOVNÍ NÁVRH – rozměry a tolerance odhad“, „Tepelné zpracování dosud neověřeno“) není údaj razítka, i když
+ * jmenuje materiál nebo tolerance: nic nepředepisuje, jen přiznává, co zatím neplatí. Text s hodnotou (číslo, třída, značka
+ * oceli) stavem není a do razítka patří dál.
+ */
+export const draftStatus = (text: string): boolean => !/\d/.test(text) && DRAFT_RE.test(fold(text));
+
 /**
  * R1: je text údajem razítka? `null` = není (obyčejná poznámka). Jinak části s polem razítka a hodnotou, zbytek textu
  * a příznak `mixed` (údaj razítka uprostřed věty – „Díl po kalení brousit na rovinnost 0,01“: nejde přesunout, agent text
@@ -313,7 +321,12 @@ const LABEL_RE = /^\s*(?:tol\.|mat\.|voln[éeá]\s+(?:míry|rozměry)|obecně|ob
  * ČSN materiál („1.2379“, „C45“, „19 436“), ostatní = text části bez popisku pole.
  */
 export function classifyNote(text: string): NoteClass | null {
-  const t = stripEnum(vis(text).replace(/\s+/g, " "));
+  // řádky se stavem návrhu stranou, ostatní se posoudí dál (víc poznámek na listu je jeden text po řádcích)
+  const rows = text.split(/\r?\n|;\s+/);
+  const kept = rows.filter((l) => !draftStatus(l));
+  const own = kept.length === rows.length ? text : kept.join("; ");
+  if (!own.trim()) return null;
+  const t = stripEnum(vis(own).replace(/\s+/g, " "));
   const segs = segmentsOf(t);
   const parts: NoteClass["parts"] = [];
   const rest: string[] = [];
@@ -1006,10 +1019,15 @@ function bodyExtent(fs: readonly Feature[]): number | null {
   if (!fs.every((f) => PRIMITIVES.has(f.type) || NOT_ADDING.has(f.type))) return null;
   const dims = fs.filter((f) => PRIMITIVES.has(f.type)).flatMap((f) => {
     const x = f as unknown as Record<string, unknown>;
-    return ["size", "radius", "height", "r", "r1", "r2", "radius1", "radius2", "outer", "diameter", "length", "width"].flatMap((k) => (Array.isArray(x[k]) ? (x[k] as unknown[]) : [x[k]])).filter((v): v is number => typeof v === "number");
+    const twice = new Set(["radius", "r", "r1", "r2", "radius1", "radius2"]); // rozměr tělesa je průměr (kulička Ø6 má 6 mm, ne 3)
+    return ["size", "radius", "height", "r", "r1", "r2", "radius1", "radius2", "outer", "diameter", "length", "width"].flatMap((k) => (Array.isArray(x[k]) ? (x[k] as unknown[]) : [x[k]]).filter((v): v is number => typeof v === "number").map((v) => (twice.has(k) ? 2 * v : v)));
   });
   return dims.length ? Math.max(...dims.map(Math.abs)) : null;
 }
+/** kolik kót potřebuje těleso z primitiv (koule SØ, kvádr tři rozměry, rotační těleso Ø a délku) */
+const needDims = (fs: readonly Feature[]): number => Math.max(1, ...fs.map((f) => (f.type === "sphere" ? 1 : f.type === "box" ? 3 : 2)));
+/** nejvíc řádků poznámek, které unese drobný okótovaný díl i díl, který se teprve bude kótovat */
+const SMALL_NOTES = 2;
 function placeholderPart(doc: AuditInput): boolean {
   const fs = doc.features ?? [];
   if (doc.kind === "assembly" || doc.kind === "draft" || !fs.length) return false;
@@ -1017,11 +1035,16 @@ function placeholderPart(doc: AuditInput): boolean {
   const kot = ds.reduce((n, s) => n + dimCount(s), 0);
   const txt = ds.length ? linesOf(freeTextLines(doc).filter((x) => x.by !== "auto")) : 0;
   const ext = bodyExtent(fs);
+  // vlna 28: skutečný drobný díl (kulička, kolík) – celý okótovaný, nejvýš dvě poznámky, do 5 mm i se zadaným materiálem
+  // (zástupná kostička 1×1×1 ho nemá) – není nosič textu
+  if (ext !== null && kot >= needDims(fs) && txt <= SMALL_NOTES && (ext > 5 || !!(doc.materialBy || doc.materialName))) return false;
+  // díl běžné velikosti, který ještě nemá kóty (razítko s poznámkou před `výkres auto`): bez kót se agentovi list stejně nevydá
+  const later = kot === 0 && txt <= SMALL_NOTES && (ext === null || ext > 10);
   if (fs.every((f) => PRIMITIVES.has(f.type)) && ext !== null) {
     if (ext <= 5) return true;
-    if (kot === 0 || txt > kot) return true;
+    if (kot === 0 ? !later : txt > kot) return true;
   }
-  if (!txt) return false;
+  if (!txt || later) return false;
   // drobné těleso (do 10 mm): víc řádků než kót, nebo 3 a víc řádků – drobný díl (kolík, vložka) nese údaje v razítku, ne v poznámkách
   return kot === 0 || kot * 3 < txt || (ext !== null && ext <= 10 && (txt > kot || txt >= 3));
 }
@@ -1283,7 +1306,7 @@ export function auditDoc(doc: AuditInput, gen: GenText = {}, names: (sheet: numb
     }
   });
   if (ds.length && placeholderPart(doc) && items.some((x) => x.by !== "auto")) {
-    push({ code: "drawing.notes-sheet", by: mixBy(items.map((x) => x.by)), sheet: main, key: "doc:placeholder", item: String(total), text: tr("dokument „{0}“ je jen nosič textu ({1} řádků poznámek, kót {2}{3}) – výkres jen s poznámkami nevzniká; díl okótujte (kótovat chytře), údaje dejte do razítka výkresu dílu", doc.name ?? "", total, ds.reduce((n, s) => n + dimCount(s), 0), bodyExtent(doc.features ?? []) !== null && bodyExtent(doc.features ?? [])! <= 10 ? tr(", těleso do 10 mm") : ""), data: { placeholder: true } });
+    push({ code: "drawing.notes-sheet", by: mixBy(items.map((x) => x.by)), sheet: main, key: "doc:placeholder", item: String(total), text: tr("dokument „{0}“ je jen nosič textu ({1} řádků poznámek, kót {2}{3}) – výkres jen s poznámkami nevzniká; díl okótujte (kótovat chytře), údaje dejte do razítka výkresu dílu", doc.name ?? "", total, ds.reduce((n, s) => n + dimCount(s), 0), bodyExtent(doc.features ?? []) !== null && bodyExtent(doc.features ?? [])! <= 10 ? tr(", těleso do 10 mm") : "") + ((bodyExtent(doc.features ?? []) ?? 99) <= 10 ? tr("; skutečný drobný díl: zadejte materiál, okótujte ho celý a nechte nejvýš {0} řádky poznámek", SMALL_NOTES) : ""), data: { placeholder: true } });
   }
   // kolo 5 (bypass-F5): druhý výkres téhož dílu (číslo jiného dokumentu s příponou, totéž těleso) s poznámkami agenta
   const sib = ds.length && items.some((x) => x.by !== "auto") ? siblingOf(doc) : null;

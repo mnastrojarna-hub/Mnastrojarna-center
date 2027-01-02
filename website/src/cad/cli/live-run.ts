@@ -46,6 +46,8 @@ export async function liveAttach(req: LiveRunRequest, ws: MemoryWorkspace, rb: R
                 ? tr("živá relace je plná (nejvýš 10 účastníků)")
                 : r === "version"
                   ? tr("živá relace má jinou verzi protokolu")
+                  : r === "restricted"
+                  ? tr("Pozvánka má omezení – otevřete ji v prohlížeči; příkazový řádek a agent se s ní nepřipojí.")
                   : tr("připojení k živé relaci selhalo: {0}", (e as Error).message),
     );
   }
