@@ -3,7 +3,7 @@ import { tr } from "../../i18n";
 import { cavityOf, channelReq, mediumFor, runChannel } from "../../w28kanaly/request";
 import { channelKv, channelLines, channelWhy, judge, listKv, listLines, paIn } from "../../w28kanaly/text";
 import { strengthPicture } from "../../w28pevnost/picture";
-import { DESK } from "../../w28tunel/request";
+import { deskFor } from "../../w28tunel/request";
 import { runOf } from "../run-doc";
 import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
@@ -13,7 +13,7 @@ export const channelOp: OpHandler<"channel"> = async (op, ctx) => {
   const body = await cavityOf(ctx.host.kernel, d);
   if (cmd.k === "list") return sayKv(ctx, listKv(body.openings), ...listLines(body.openings));
   const f = mediumFor(cmd);
-  const q = channelReq(cmd, f, body, DESK);
+  const q = channelReq(cmd, f, body, deskFor(ctx.host.until));
   const r = await runChannel(q, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (part) => ctx.host.calc?.("channel", part) });
   if (r.why) throw new Error(channelWhy(r));
   const v = judge(r, cmd, f);

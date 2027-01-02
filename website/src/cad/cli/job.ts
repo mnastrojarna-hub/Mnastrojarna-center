@@ -127,6 +127,8 @@ export type JobOut = { kind: "dir"; dir: string } | { kind: "memory" };
 
 /** jeden běh skriptu (CLI `run`, HTTP `POST /run`) */
 export type JobRequest = {
+  /** pevný konec běhu (ms od epochy) – doplní hlídač */
+  until?: number;
   /** ověření výstupu: počítat vše znovu, nic z dřívějších běhů (vlna 27) */
   recompute?: boolean;
   script: string;
@@ -582,6 +584,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = gatedHost<OutWrite, OutFile, EngineHost>({ kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }); // kolo 18: předloha PDF i v CLI
   let calcAt = 0;
+  if (req.until !== undefined) host.until = req.until;
   host.calc = (op, part) => {
     if (Date.now() - calcAt < 1000) return;
     calcAt = Date.now();

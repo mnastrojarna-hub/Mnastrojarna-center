@@ -74,6 +74,16 @@ export async function bodyOf(k: Kernel, doc: CadDoc): Promise<Body> {
 /** pevný strop paměti a času [s] podle jemnosti; telefon má přísnější */
 export type Budget = { bytes: number; seconds: Record<Quality, number> };
 export const DESK: Budget = { bytes: 520e6, seconds: { quick: 180, normal: 420, fine: 900 } };
+/**
+ * Rozpočet počítače oříznutý na čas, který běhu zbývá (`mcad run --timeout 180`): raději výsledek s větší nejistotou
+ * než zabitý běh bez výsledku. Desetina a 5 s zůstává na obrázek a uložení.
+ */
+export function deskFor(until: number | undefined, now = Date.now()): Budget {
+  if (until === undefined) return DESK;
+  const most = Math.max(15, 0.9 * ((until - now) / 1000) - 5);
+  const cut = (v: number) => Math.min(v, most);
+  return { ...DESK, seconds: { quick: cut(DESK.seconds.quick), normal: cut(DESK.seconds.normal), fine: cut(DESK.seconds.fine) } };
+}
 export const PHONE: Budget = { bytes: 170e6, seconds: { quick: 120, normal: 240, fine: 360 } };
 
 export function tunnelReq(c: TunnelCmd, m: Medium, b: Body, o: Budget): TunnelReq {

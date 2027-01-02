@@ -331,9 +331,11 @@ describe("hlášení", () => {
 });
 
 describe("dohled nad živým serverem", () => {
-  it("čeká tolik nástrojů, kolik jich server má (jednou zůstal na starém počtu a hlásil falešnou poruchu)", () => {
+  it("hlídá jen nástroje, které server má (počet se při vydání na chvíli liší a hlásil falešnou poruchu)", () => {
     const src = readFileSync(join(__dirname, "../../../scripts/mcp-dohled.mjs"), "utf8");
-    expect(Number(/const TOOLS = (\d+);/.exec(src)?.[1])).toBe(REMOTE_TOOLS.length);
+    const musi = JSON.parse(/const MUSI = (\[[^\]]+\]);/.exec(src)?.[1] ?? "[]") as string[];
+    expect(musi.length).toBeGreaterThan(3);
+    expect(musi.filter((n) => !(REMOTE_TOOLS as readonly string[]).includes(n))).toEqual([]);
   });
 });
 

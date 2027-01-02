@@ -9,6 +9,7 @@ import type { ClashDetail, ClashPair } from "../clash-class";
 import type { PairStore } from "../engine/host";
 import type { KernelApi } from "../engine/kernel";
 import { tr } from "../i18n";
+import type { CadDoc } from "../types";
 
 export type ResumeCount = { /** převzaté dvojice */ seeded: number };
 
@@ -40,28 +41,40 @@ export function resumeClashes(kernel: Pick<KernelApi, "interference" | "clashDet
       const store = pairs.classes;
       if (!store) return kernel.clashDetail(doc, list);
       cls ??= store.load();
-      const at = list.map((p) => keys.get(idOf(p)) ?? "");
-      const need = list.filter((_p, i) => !at[i] || !cls![at[i]]);
-      const got = need.length ? await kernel.clashDetail(doc, need) : [];
-      const fresh: Record<string, unknown> = {};
-      let n = 0;
-      const out = list.map((p, i): ClashDetail => {
-        const base: ClashPair = { a: p.a, b: p.b, volume: p.volume, ...(p.aPath ? { aPath: p.aPath } : {}), ...(p.bPath ? { bPath: p.bPath } : {}) };
-        const old = at[i] ? cls![at[i]] : undefined;
-        if (old) return { ...base, ...(old as Pick<ClashDetail, "cls" | "why">) };
-        const x = got[n++];
-        if (at[i] && x.why !== "missing-component" && x.why !== "no-geometry") {
-          const rest: Record<string, unknown> = { ...x };
-          for (const k of ["a", "b", "volume", "aPath", "bPath"]) delete rest[k];
-          fresh[at[i]] = rest;
-        }
-        return x;
-      });
-      Object.assign(cls, fresh);
-      if (Object.keys(fresh).length) store.append(fresh);
-      return out;
+      return storedDetail(kernel, doc, list, list.map((p) => keys.get(idOf(p)) ?? ""), cls, store);
     },
   };
+}
+
+/** zařazení dvojic s uloženými výsledky: `at` = klíč dvojice (obsah dílů + vzájemná poloha), do jádra jdou jen dvojice bez výsledku */
+async function storedDetail(kernel: Pick<KernelApi, "clashDetail">, doc: CadDoc, list: ClashPair[], at: readonly string[], cls: Record<string, unknown>, store: NonNullable<PairStore["classes"]>): Promise<ClashDetail[]> {
+  const need = list.filter((_p, i) => !at[i] || !cls[at[i]]);
+  const got = need.length ? await kernel.clashDetail(doc, need) : [];
+  const fresh: Record<string, unknown> = {};
+  let n = 0;
+  const out = list.map((p, i): ClashDetail => {
+    const base: ClashPair = { a: p.a, b: p.b, volume: p.volume, ...(p.aPath ? { aPath: p.aPath } : {}), ...(p.bPath ? { bPath: p.bPath } : {}) };
+    const old = at[i] ? cls[at[i]] : undefined;
+    if (old) return { ...base, ...(old as Pick<ClashDetail, "cls" | "why">) };
+    const x = got[n++];
+    // co jádro nezařadilo, se zkusí příště znovu
+    if (at[i] && x.why !== "missing-component" && x.why !== "no-geometry" && x.why !== "kernel-failed") {
+      const rest: Record<string, unknown> = { ...x };
+      for (const k of ["a", "b", "volume", "aPath", "bPath"]) delete rest[k];
+      fresh[at[i]] = rest;
+    }
+    return x;
+  });
+  Object.assign(cls, fresh);
+  if (Object.keys(fresh).length) store.append(fresh);
+  return out;
+}
+
+/** KT28-21: zařazení dvojic jedné kontroly (`kolize`) – po změně dílu se zařazují jen jeho dvojice; `keys` = `stats.keys` kontroly */
+export function resumeDetail(kernel: Pick<KernelApi, "clashDetail">, pairs: PairStore | undefined, keys: readonly string[] | undefined): Pick<KernelApi, "clashDetail"> {
+  const store = pairs?.classes;
+  if (!store || !keys?.length) return { clashDetail: (d, l) => kernel.clashDetail(d, l) };
+  return { clashDetail: (d, l) => storedDetail(kernel, d, l, keys.length === l.length ? keys : [], store.load(), store) };
 }
 
 export type EstimateInput = { rssMB: number; freeMB: number; maxMB: number; /** halda jádra a mez, nad kterou se jádro vymění (w27hlaseni31/kernel-renew.ts) */ kernelMB?: number; renewMB?: number; /** čas kontroly mezi polohami dosud a její mez [ms] – nad mezí už nepřibývá */ refineMs?: number; refineMaxMs?: number };

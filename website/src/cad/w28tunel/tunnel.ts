@@ -1,7 +1,7 @@
 /** Vlna 28, SI28-04 – jedna síť tunelu: paměť, těleso, krokování ve WebAssembly, síla a průměr pole v čase. */
 import type { Plan } from "./plan";
 import { LBM_WASM } from "./lbm.wasm";
-import type { Walls } from "./voxel";
+import { DIRS, type Walls } from "./voxel";
 
 type Core = {
   heap(): number;
@@ -41,7 +41,7 @@ const compiled = () => (code ??= WebAssembly.compile(Uint8Array.from(atob(LBM_WA
 export class Tunnel {
   steps = 0;
   samples = 0;
-  private constructor(readonly plan: Plan, private core: Core, private mem: WebAssembly.Memory, private at: { acc: number[]; out: number; ports: number }, readonly inp: TunnelIn) {}
+  private constructor(readonly plan: Plan, private core: Core, private mem: WebAssembly.Memory, private at: { f: [number, number][]; acc: number[]; out: number; ports: number }, readonly inp: TunnelIn) {}
   static async open(o: TunnelIn): Promise<Tunnel> {
     const { plan } = o;
     const n = plan.levels.map((l) => l.n[0] * l.n[1] * l.n[2]);
@@ -59,6 +59,7 @@ export class Tunnel {
       return p;
     };
     const acc: number[] = [];
+    const pairs: [number, number][] = [];
     const last = plan.levels.length - 1;
     plan.levels.forEach((l, k) => {
       const N = n[k];
@@ -67,6 +68,7 @@ export class Tunnel {
       if (k === last && w) f.set(w.mask);
       else f.fill(1);
       acc.push(sum);
+      pairs.push([a0, a1]);
       core.level(k, l.n[0], l.n[1], l.n[2], plan.flat ? 1 : 0, a0, a1, mask, sum, 0.5 + (3 * o.nu) / l.s, o.qr ? -o.qr : (o.cs ?? 0) ** 2, k ? 0 : (o.push ?? 0));
     });
     plan.levels.forEach((l, k) => {
@@ -91,7 +93,7 @@ export class Tunnel {
     }
     const out = take(3 * 4 * 1024);
     core.start(o.wrap || o.ports ? 0 : o.u, 0, 0);
-    return new Tunnel(plan, core, mem, { acc, out, ports }, o);
+    return new Tunnel(plan, core, mem, { f: pairs, acc, out, ports }, o);
   }
   get bytes(): number {
     return this.mem.buffer.byteLength;
@@ -101,6 +103,28 @@ export class Tunnel {
     this.core.run(n, this.at.out);
     this.steps += n;
     return new Float32Array(this.mem.buffer, this.at.out, 3 * n).slice();
+  }
+  /**
+   * SI28-05: počáteční stav nejjemnější sítě z už známého řešení – rovnovážné rozdělení z hybnosti a odchylky hustoty [jednotky sítě];
+   * `at` vrací null tam, kde se nic neví (zůstane klid)
+   */
+  seed(at: (x: number, y: number, z: number) => ArrayLike<number> | null): void {
+    const k = this.plan.levels.length - 1;
+    const [nx, ny, nz] = this.plan.levels[k].n;
+    const N = nx * ny * nz;
+    const mask = this.mask();
+    const [a, b] = this.at.f[k].map((p) => new Float32Array(this.mem.buffer, p, 19 * N));
+    for (let z = 0, id = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, id++) {
+      if (!(mask[id] > 0)) continue;
+      const m = at(x, y, z);
+      if (!m) continue;
+      const uu = 1.5 * (m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+      for (let i = 0; i < 19; i++) {
+        const c = DIRS[i];
+        const cu = 3 * (c[0] * m[0] + c[1] * m[1] + c[2] * m[2]);
+        a[i * N + id] = b[i * N + id] = (i ? (i < 7 ? 1 / 18 : 1 / 36) : 1 / 3) * (m[3] + cu + 0.5 * cu * cu - uu);
+      }
+    }
   }
   /** SI28-05: otevření vstupu a výstupu (0–1); pozvolný rozběh nedělá tlakové rázy */
   open(scale: number): void {

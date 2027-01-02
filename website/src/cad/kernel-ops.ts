@@ -565,7 +565,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, await asmEnvelope(m.doc));
         break;
       case "clashDetail":
-        reply(post, m, await clashDetail(m.doc, m.pairs));
+        reply(post, m, await clashDetail(m.doc, m.pairs, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } })));
         break;
       case "clashAdvice":
         reply(post, m, await clashAdvice(m.doc, m.pairs, m.known, m.ms, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
