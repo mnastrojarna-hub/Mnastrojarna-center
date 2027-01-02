@@ -37,6 +37,14 @@ laws as well.  A question is answered in steps, and each step is one reading of 
            it writes f[first], g[second], their sum mod 16, and only then the derived value h[sum] (four written
            pieces for every use of a law in place of one; each is a step the network can learn by itself).
 
+  sure=1   (fourth wave; with form=2) every record the memory shows (the thing, the first law, the second law)
+           carries a MARK, one of six: it is right in 100, 95, 85, 70, 50 or 30 per cent of the cases.  A wrong record
+           shows one property or one operation changed; the network cannot tell and follows what it is shown.
+           After its answer the network writes one more piece, "right" or "wrong"; in training that piece is what
+           really came out in the world.  The network's own confidence is the probability it gives to "right".
+           43 of the 216 combinations of three marks never appear in a two-step training question.
+           Extra test sets: sure_one, sure_two (combinations seen in training), sure_two_held (never seen).
+
 The finding of the address is not learned (as for the facts).  What is learned: how to read.
 Kept apart: the share `new` of the rules (the last ones) is NEVER asked in training: they are laws written into the
 memory after the training.  Of the other rules, 20 % of the pairs (thing, rule) and 20 % of the pairs (rule, rule after
@@ -71,19 +79,28 @@ import world2 as w2
 from world2 import V, NAME, RULE, ATTR, NONE, TIER, ANS, PAD, KIND, VOCAB
 
 ROW1 = 11  # the first row of laws begins here; the other places depend on how many rows are shown (layout())
-DEFAULT = dict(laws=1, shown=1, form=0, prims=16, things=5000, rules=200, new=0.2, apart=0.2, questions=4.0, mix_fact=0.2, mix_one=0.4, d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0,
+DEFAULT = dict(laws=1, shown=1, form=0, sure=0, prims=16, things=5000, rules=200, new=0.2, apart=0.2, questions=4.0, mix_fact=0.2, mix_one=0.4, d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0,
                table_start=0.0, group=0, codes=256, parts=1, shared=1, batch=512, lr=2e-3, seed=0, world=0)
 WORLD = dict(split=1, plain=0.0, areas=0, alike=0.5, hard=1.0, mix_fact=0.2, mix_one=0.4)  # what world2.World reads beside things, rules, apart, world
 SETS = ("fact", "one_apart", "one_new", "one_rewritten", "one_bare", "two_apart", "two_new")
 
 
 PRIM = VOCAB  # the names of the primitive operations come after the pieces of world2.py
+LEVELS = (1.0, 0.95, 0.85, 0.7, 0.5, 0.3)  # sure=1: how often a record with this mark is right
 
 
-def layout(shown, form=0):
+def held(fact, law1, law2):
+    """sure=1: the combinations of three marks that never appear in a two-step training question (43 of 216; not 100/100/100)"""
+    return (fact * 7 + law1 * 11 + law2 * 13 + 1) % 5 == 0
+
+
+def layout(shown, form=0, sure=0):
     """length of one row, of one reading, the places the network writes, the start of the second reading, the whole length"""
     row = 3 if form else V if shown == 1 else V + 2
     span = shown * row
+    if sure:  # each recipe is followed by its mark; after each derived value comes the place of "right" / "wrong"
+        first, second = ROW1 + 4, ROW1 + 4 + 5 + 4
+        return 4, 4, (9, 10, *range(first, first + 5), *range(second, second + 5)), first + 5, second + 5
     if form == 2:  # after each recipe the network writes three steps and then the derived value
         first, second = ROW1 + span, ROW1 + 2 * span + 4
         return row, span, (9, 10, *range(first, first + 4), *range(second, second + 4)), first + 4, second + 4
@@ -93,10 +110,16 @@ def layout(shown, form=0):
 class World:
     def __init__(self, c):
         self.shown, self.form = c["shown"], c["form"]
-        self.rowlen, self.span, self.out, self.row2, self.length = layout(self.shown, self.form)
+        self.sure = c.get("sure", 0)
+        self.rowlen, self.span, self.out, self.row2, self.length = layout(self.shown, self.form, self.sure)
         self.d1 = 5 if self.form == 2 else 2  # which of the written places holds the first derived value
+        self.v1, self.at2, self.v2 = (6, 7, 11) if self.sure else (-1, 6, -1)  # "right / wrong" after each derived value; where the steps of the second law begin
+        self.d2 = len(self.out) - (2 if self.sure else 1)  # which of the written places holds the second derived value
+        self.mark0 = PRIM + c["prims"]  # the six marks, then the pieces "right" and "wrong"
+        self.right = self.mark0 + len(LEVELS)
         assert self.shown == 1 or c["rules"] <= w2.MAXRULES, "candidate rows carry the name of their rule: at most 256 rules"
         assert not (self.form and self.shown > 1), "recipes are shown alone"
+        assert not self.sure or self.form == 2, "marks go with recipes whose steps are written (form=2)"
         self.w = w2.World(dict(WORLD, things=c["things"], rules=c["rules"], apart=c["apart"], world=c["world"]))
         self.E, self.R = self.w.E, self.w.R
         self.old = self.R - int(round(c["new"] * self.R))  # rules 0..old-1 are trained; the rest are written afterwards
@@ -137,29 +160,61 @@ class World:
         out = np.full((len(e), len(self.out)), PAD, np.int64)
         out[:, 0] = np.where(kind == 0, self.w.fact[e, attr], a)
         out[:, 1], out[:, self.d1] = np.where(kind > 0, b, PAD), np.where(kind > 0, d1, PAD)
-        out[:, -1] = np.where(kind == 2, table[r2, d1, b], PAD)
+        out[:, self.d2] = np.where(kind == 2, table[r2, d1, b], PAD)
         if self.form == 2:  # the written steps: f[first], g[second], their sum mod 16 (the derived value is h[sum])
             rec = self.rec_other if table is self.other else self.rec
-            for at, rule, first, asked in ((2, r1, a, kind > 0), (6, r2, d1, kind == 2)):
+            for at, rule, first, asked in ((2, r1, a, kind > 0), (self.at2, r2, d1, kind == 2)):
                 u, v = self.prim[rec[rule, 0], first], self.prim[rec[rule, 1], b]
                 for j, step in enumerate((u, v, (u + v) % V)):
                     out[:, at + j] = np.where(asked, step, PAD)
-        return out, np.array([0, self.d1, len(self.out) - 1])[kind]
+        return out, np.array([0, self.d1, self.d2])[kind]
 
-    def head(self, kind, e, r1, r2, attr):
+    def context(self, rng, e, r1, r2, level, rewritten=False):
+        """sure=1: the three records as the memory shows them; a record with the mark `level` is wrong with the probability 1 - LEVELS[level]"""
+        P, rec = len(self.prim), self.rec_other if rewritten else self.rec
+        fact, rec1, rec2 = self.w.fact[e].copy(), rec[r1].copy(), rec[r2].copy()
+        bad = rng.random((3, len(e))) >= np.array(LEVELS)[level]
+        for record, wrong, width, size in ((fact, bad[0], 2, V), (rec1, bad[1], 3, P), (rec2, bad[2], 3, P)):
+            rows = np.flatnonzero(wrong)
+            col = rng.integers(0, width, len(rows))
+            record[rows, col] = (record[rows, col] + rng.integers(1, size, len(rows))) % size
+        return dict(fact=fact, rec1=rec1, rec2=rec2, level=level)
+
+    def chain(self, kind, e, r1, r2, attr, ctx, rewritten=False):
+        """sure=1: what the network writes when it follows the records it is shown, with "right" / "wrong" by the world"""
+        n, (a, b) = len(e), ctx["fact"].T
+        out, first, derived = np.full((n, len(self.out)), PAD, np.int64), a, []
+        out[:, 0], out[:, 1] = np.where(kind == 0, ctx["fact"][np.arange(n), attr], a), np.where(kind > 0, b, PAD)
+        for at, rec, asked in ((2, ctx["rec1"], kind > 0), (self.at2, ctx["rec2"], kind == 2)):
+            u, v = self.prim[rec[:, 0], first], self.prim[rec[:, 1], b]
+            first = self.prim[rec[:, 2], (u + v) % V]
+            for j, step in enumerate((u, v, (u + v) % V, first)):
+                out[:, at + j] = np.where(asked, step, PAD)
+            derived.append(first)
+        table, (ta, tb) = self.other if rewritten else self.table, self.w.fact[e].T
+        t1 = table[r1, ta, tb]
+        out[:, self.v1] = np.where(kind == 1, self.right + (derived[0] != t1), PAD)
+        out[:, self.v2] = np.where(kind == 2, self.right + (derived[1] != table[r2, t1, tb]), PAD)
+        return out
+
+    def head(self, kind, e, r1, r2, attr, ctx=None):
         """the question and the record of the thing; the rest of the row is empty"""
         seq = np.full((len(e), self.length), PAD, np.int64)
         seq[:, 0], seq[:, 1:3] = KIND + kind, NAME + self.w.name[e]
         seq[:, 3], seq[:, 4] = np.where(kind == 0, ATTR + attr, RULE + r1 % w2.MAXRULES), np.where(kind == 2, RULE + r2 % w2.MAXRULES, PAD)
         seq[:, 5:7], seq[:, 7], seq[:, 8] = self.w.fact[e], TIER + 1, ANS
+        if ctx is not None:  # the record as the memory shows it, and its mark
+            seq[:, 5:7], seq[:, 7] = ctx["fact"], self.mark0 + ctx["level"][0]
         return seq
 
-    def row(self, rule, value, laws, table=None, rng=None):
+    def row(self, rule, value, laws, table=None, rng=None, shown=None, mark=None):
         """one reading of the memory of laws: the row of the rule for the value (16 cells); empty without the memory or for a value that is no value.
         shown > 1: that row among near misses, in a random order, each row behind its key (rule, value)"""
         table = self.table if table is None else table
         ok = (value >= 0) & (value < V)
         value = np.where(ok, value, 0)
+        if shown is not None:  # sure=1: the recipe as the memory shows it, then its mark
+            return np.where(ok[:, None] & bool(laws), np.concatenate([PRIM + shown, self.mark0 + mark[:, None]], 1), NONE)
         if self.form:
             return np.where(ok[:, None] & bool(laws), PRIM + (self.rec_other if table is self.other else self.rec)[rule], NONE)
         if self.shown == 1:
@@ -178,18 +233,29 @@ class World:
 
     def rows(self, kind, e, r1, r2, attr, laws, rng=None):
         """training rows: the readings are made with the right values (the network is shown what it should have written)"""
-        seq, (want, _) = self.head(kind, e, r1, r2, attr), self.truth(kind, e, r1, r2, attr)
+        one, two, ctx, level = kind > 0, kind == 2, None, None
+        if self.sure:
+            level = rng.integers(0, len(LEVELS), (3, len(e)))
+            for _ in range(40):  # a held combination of marks never appears in a two-step training question
+                again = two & held(*level)
+                if not again.any():
+                    break
+                level[:, again] = rng.integers(0, len(LEVELS), (3, int(again.sum())))
+            ctx = self.context(rng, e, r1, r2, level)
+            seq, want = self.head(kind, e, r1, r2, attr, ctx), self.chain(kind, e, r1, r2, attr, ctx)
+        else:
+            seq, (want, _) = self.head(kind, e, r1, r2, attr), self.truth(kind, e, r1, r2, attr)
         for place, column in zip(self.out, want.T):
             seq[:, place] = column
-        one, two = kind > 0, kind == 2
-        seq[one, ROW1 : ROW1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng)
-        seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, self.d1], laws, rng=rng)
+        more = lambda which, rows: dict(shown=ctx["rec%d" % which][rows], mark=level[which][rows]) if self.sure else {}
+        seq[one, ROW1 : ROW1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng, **more(1, one))
+        seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, self.d1], laws, rng=rng, **more(2, two))
         return seq
 
     def tests(self, n=3000):
         rng, sets = np.random.default_rng(123), {}
 
-        def pick(kind, new, first_apart=True, second_apart=None):
+        def pick(kind, new, first_apart=True, second_apart=None, n=n):
             lo, hi = (self.old, self.R) if new else (0, self.old)
             got = [np.empty(0, int)] * 4
             while len(got[0]) < n:
@@ -205,6 +271,15 @@ class World:
         sets["fact"], sets["one_apart"], sets["one_new"] = pick(0, False), pick(1, False), pick(1, True)
         sets["one_rewritten"], sets["one_bare"] = dict(sets["one_apart"], rewritten=True), dict(sets["one_apart"], bare=True)
         sets["two_apart"], sets["two_new"] = pick(2, False, False, True), pick(2, True)
+        if self.sure:  # the usual sets with every record marked 100 per cent; then the sets with marked, sometimes wrong records
+            for s in sets.values():
+                s["ctx"] = self.context(rng, s["e"], s["r1"], s["r2"], np.zeros((3, n), int), bool(s.get("rewritten")))
+            L, per = len(LEVELS), 400
+            triples = np.array([(a, b, c) for a in range(L) for b in range(L) for c in range(L)])
+            pairs, out = triples[triples[:, 2] == 0], held(*triples.T)
+            for key, kind, combos in (("sure_one", 1, pairs), ("sure_two", 2, triples[~out][rng.choice(int((~out).sum()), int(out.sum()), replace=False)]), ("sure_two_held", 2, triples[out])):
+                s = pick(2, False, False, True, n=per * len(combos)) if kind == 2 else pick(1, False, n=per * len(combos))
+                sets[key] = dict(s, sure=kind, ctx=self.context(rng, s["e"], s["r1"], s["r2"], np.repeat(combos, per, 0).T))
         return sets
 
 
@@ -213,21 +288,30 @@ def answer(model, world, s, laws, device):
     """greedy; the rows of the laws are fetched with what the network itself wrote"""
     table = world.other if s.get("rewritten") else world.table
     laws = laws and not s.get("bare")
-    seq, got = world.head(s["kind"], s["e"], s["r1"], s["r2"], s["attr"]), []
+    ctx = s.get("ctx")
+    seq, got, sure = world.head(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], ctx), [], {}
     one, two = s["kind"] > 0, s["kind"] == 2
     w, rng = model.words.get(), np.random.default_rng(7)  # the same near misses at every measuring
+    more = lambda which, rows: dict(shown=ctx["rec%d" % which][rows], mark=ctx["level"][which][rows]) if ctx else {}
     for step, place in enumerate(world.out):
-        out = []
+        out, said = [], []
         for i in range(0, len(seq), 2048):
             x = t.from_numpy(seq[i : i + 2048, :place]).to(device)
-            out.append((model.hidden(x, w)[:, -1] @ w.T).argmax(-1).cpu().numpy())
+            logits = model.hidden(x, w)[:, -1] @ w.T
+            out.append(logits.argmax(-1).cpu().numpy())
+            if step in (world.v1, world.v2):  # the network's confidence: the probability of "right" against "wrong"
+                said.append(t.softmax(logits[:, world.right : world.right + 2].float(), -1)[:, 0].cpu().numpy())
         got.append(np.concatenate(out))
         seq[:, place] = got[-1]
+        if said:
+            sure[step] = np.concatenate(said)
+            if step == world.v1:
+                seq[two, place] = PAD  # nothing is written there in a two-step question
         if step == 1:
-            seq[one, ROW1 : ROW1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng)
+            seq[one, ROW1 : ROW1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng, **more(1, one))
         if step == world.d1:
-            seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[world.d1][two], laws, table, rng)
-    return np.stack(got, 1)
+            seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[world.d1][two], laws, table, rng, **more(2, two))
+    return np.stack(got, 1), sure
 
 
 def settings(args):
@@ -242,7 +326,7 @@ def train(out, name, args):
     c = settings(args)
     device = "cuda" if t.cuda.is_available() else "cpu"
     t.set_num_threads(int(os.environ.get("THREADS", 4)))
-    net.VOCAB, net.CTX = VOCAB + (c["prims"] if c["form"] else 0), layout(c["shown"], c["form"])[4] - 1
+    net.VOCAB, net.CTX = VOCAB + (c["prims"] if c["form"] else 0) + (len(LEVELS) + 2 if c["sure"] else 0), layout(c["shown"], c["form"], c["sure"])[4] - 1
     t.manual_seed(c["seed"])
     c = dict(c, hidden=c["hidden"] or 4 * c["d"])
     world, model = World(c), net.Net(c).to(device)
@@ -260,13 +344,33 @@ def train(out, name, args):
     began = time.time() - spent
     places = t.tensor(world.out, device=device)
 
-    def measure():
+    def measure(detail=None):
         got = {}
         for key, s in tests.items():
-            ans = answer(model, world, s, c["laws"], device)
+            ans, said = answer(model, world, s, c["laws"], device)
             want, last = world.truth(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], world.other if s.get("rewritten") else None)
             rows = np.arange(len(ans))
             got[key] = float((ans[rows, last] == want[rows, last]).mean())
+            if s.get("sure"):  # marked records: the network's confidence against how often its answer is right, by combination of marks
+                right, used = ans[rows, last] == want[rows, last], s["ctx"]["level"][: s["sure"] + 1]
+                follow = ans[rows, last] == world.chain(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], s["ctx"])[rows, last]
+                conf, rate = said[world.v2 if s["sure"] == 2 else world.v1], np.array(LEVELS)[used]
+                combo = (used * len(LEVELS) ** np.arange(len(used))[:, None]).sum(0)
+                groups = [combo == g for g in np.unique(combo)]
+                mean = lambda x: np.array([x[g].mean() for g in groups])
+                gap = lambda x: float(np.abs(mean(x) - mean(right)).mean())
+                got[key + "_gap"], got[key + "_follow"] = gap(conf), float(follow.mean())
+                if detail is not None:
+                    keep = conf >= 0.5
+                    edges = np.minimum((conf * 10).astype(int), 9)
+                    both = [g for g in groups if right[g].any() and not right[g].all()]  # does the network tell a wrong record by itself? (0 = it goes by the marks alone)
+                    sharp = float(np.mean([conf[g][right[g]].mean() - conf[g][~right[g]].mean() for g in both])) if both else 0.0
+                    detail[key] = dict(combinations=len(groups), questions=len(ans), right=round(100 * float(right.mean()), 1), follows_the_records=round(100 * float(follow.mean()), 1),
+                                       gap_network=round(100 * gap(conf), 1), gap_product=round(100 * gap(rate.prod(0)), 1), gap_smallest=round(100 * gap(rate.min(0)), 1), gap_mean=round(100 * gap(rate.mean(0)), 1),
+                                       more_sure_when_right_inside_a_combination=round(100 * sharp, 1), gap_by_tenths_of_confidence=round(100 * float(sum(abs(conf[edges == b].mean() - right[edges == b].mean()) * (edges == b).mean() for b in np.unique(edges))), 1),
+                                       kept_at_half=round(100 * float(keep.mean()), 1), right_of_kept=round(100 * float(right[keep].mean()), 1) if keep.any() else None,
+                                       right_of_passed_up=round(100 * float(right[~keep].mean()), 1) if (~keep).any() else None,
+                                       by_combination=[[[int(100 * LEVELS[v]) for v in used[:, g][:, 0]], round(100 * float(conf[g].mean()), 1), round(100 * float(right[g].mean()), 1)] for g in groups])
             if s.get("rewritten"):  # how often the network answers by the law as it was in training (where the two differ)
                 was = world.truth(s["kind"], s["e"], s["r1"], s["r2"], s["attr"])[0]
                 differ = was[rows, last] != want[rows, last]
@@ -302,6 +406,9 @@ def train(out, name, args):
             print(json.dumps(curve[-1]), file=log, flush=True)
         if (step + 1) % 1000 == 0 and step + 1 < steps:
             t.save(dict(state=model.state_dict(), opt=opt.state_dict(), step=step + 1, seconds=time.time() - began, curve=curve), keep)
+    detail = {}
+    if c["sure"]:
+        measure(detail)
     megabytes, madds = model.bill()
     skip = ("values", "scale") if c["group"] else ()
     weights = sum(p.numel() for n, p in model.named_parameters() if not n.endswith(skip))
@@ -309,7 +416,7 @@ def train(out, name, args):
     row = dict(name=name, **c, weights=weights, megabytes=round(megabytes, 4), madds_a_piece=round(madds), pieces_a_two_step_question=LENGTH - 1,
                memory_of_laws_megabytes=round(law_bits / 8e6, 6) if c["laws"] else 0.0, memory_of_facts_megabytes=round(fact_bits / 8e6, 4),
                **{f"right_{k}": round(100 * v, 1) for k, v in curve[-1].items() if k not in ("share", "questions_million")},
-               questions_done=round(steps * c["batch"] / 1e6, 3), seconds=round(time.time() - began), curve=curve)
+               questions_done=round(steps * c["batch"] / 1e6, 3), seconds=round(time.time() - began), curve=curve, **({"sure_sets": detail} if detail else {}))
     json.dump(row, open(f"{out}/{name}.json", "w"))
     t.save(dict(state=model.state_dict()), f"{out}/{name}.pt")
     if os.path.exists(keep):
@@ -331,6 +438,11 @@ def table(out, names):
         print(f"curves ({what}, per cent, at 1/16, 1/8, 1/4, 1/2, 3/4 and the whole of the training):")
         for r in rows:
             print(f"  {r['name']:24s} " + " ".join(f"{100 * p[key]:5.1f}" for p in r["curve"]))
+    for r in rows:
+        for key, d in r.get("sure_sets", {}).items():
+            print(f"marked records {r['name']:12s} {key:14s} right {d['right']:5.1f} follows the records {d['follows_the_records']:5.1f} | gap to the real share of right answers, points: "
+                  f"network {d['gap_network']:4.1f}  product {d['gap_product']:4.1f}  smallest {d['gap_smallest']:4.1f}  mean {d['gap_mean']:4.1f} | by tenths {d['gap_by_tenths_of_confidence']:4.1f} | more sure when right, inside one combination {d.get('more_sure_when_right_inside_a_combination', 0):4.1f} | "
+                  f"kept at 50 % {d['kept_at_half']:5.1f}, of them right {d['right_of_kept']}, of the passed up right {d['right_of_passed_up']}")
     print("=== G18 RESULTS END ===")
 
 

@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:24 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:45 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -18,7 +18,8 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole.
 | 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
 | 5 | G3b: šachovnice jako součet políček | **skončeno** (jedno losování, neustáleno) | kap. 11 |
 | 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
-| 7 | G18: zákony v paměti (procesor, bez karty) | **návrh tří vln k posouzení hned**; první výsledky | kap. 21 |
+| 7 | G18: zákony v paměti (procesor, bez karty) | **návrh čtyř vln k posouzení hned**; výsledky tří vln | kap. 21 |
+| 8 | G19: paměť řešených postupů u veřejných modelů (karta) | běží, průběžná čísla | kap. 22 |
 
 ## 1. Návrh G12b (k posouzení před prvním během)
 
@@ -307,4 +308,49 @@ samozřejmost (čtení tabulky), která o jazykovém modelu nic neřekne? Jaký 
 (3) Je poctivé srovnávat megabajty sítě, když paměť zákonů leží na disku a zadání je 3,7× delší?
 (4) Je domněnka „hrubé váhy drží síť u čtení“ správně postavená, nebo ji mez Z12 (jedna šířka, jedno losování)
 nemůže rozhodnout? (5) Stačí recept ze tří úkonů jako odpověď na výhradu „síť jen čte tabulku“?
+
+**Čtvrtá vlna (návrh k posouzení; meze J0 až J5 zapsané 05:32 UTC před prvním během; běhy `j64x`, `j64b` od 05:45).**
+Jistota záznamu v procentech a počty s ní přes dva kroky (nápad majitele; pokyny U26 a U27). Každý ze tří záznamů,
+na kterých stojí odpověď (fakt, první zákon, druhý zákon), nese jednu ze šesti značek (100, 95, 85, 70, 50, 30 %)
+a je podle ní opravdu špatně. Síť píše odpověď podle ukázaných záznamů a potom jeden kousek „správně / špatně“;
+při učení dostane, jak to dopadlo. Jistota sítě = pravděpodobnost kousku „správně“. 43 z 216 kombinací značek
+se v učení na dva kroky neobjeví. Meze: jistota sítě se od skutečné správnosti liší v průměru přes kombinace
+nejvýš o 5 bodů (přesná síť), 7 bodů (1 bit), 8 bodů na kombinacích mimo učení; na těch je aspoň 2× blíž než
+počty „nejmenší značka“ a „průměr značek“; odvozování zůstává (99 a 98 %). Kontrola bez sítě: čistý součin
+značek se od skutečnosti liší o 4,0 až 4,4 bodu (chybný záznam občas dá správnou odpověď náhodou), nejmenší
+značka o 9,5 až 9,9, průměr o 30 až 31; šum měření asi 2 body.
+**Otázky pro oponenta:** (1) Je mez proti „nejmenší značce“ (rozdíl jen 2×) dost ostrá na tvrzení „síť násobí“?
+(2) Chyby záznamů jsou nezávislé; jak moc to výsledek nadsazuje proti zdrojům, které se opisují? (3) Síť si
+může pravdivé záznamy zapamatovat a chybu poznat sama; měříme to vedle (jistota uvnitř jedné kombinace značek).
+Stačí to k oddělení „počítá se značkami“ od „zná pravdu“?
+
+## 8. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (běží na kartě; průběžné, stav 05:45 UTC)
+
+Předzkouška bez učení na veřejných modelech (nic naše): přesný Qwen3 (1,7 a 4 mld. vah) a jeho hrubé dvojče se
+třemi hodnotami váhy (Ternary-Bonsai), stejných 500 slovních úloh a stejné zadání jako v G2. Paměť: 7 473
+řešených úloh učicí části téže sady, adresa vyhledávačem e5-base-v2. Tři podání: úloha sama; čtyři náhodné řešené
+úlohy; čtyři nejpodobnější. Meze V0 až V3 zapsané 04:36 UTC před prvním během (deník 15, kap. 22): V1 hrubý
+s pamětí nejvýš 1 bod pod přesným bez paměti; V2 ztráta hrubého proti přesnému se s pamětí zmenší aspoň na
+polovinu; V3 podobné aspoň o 2 body nad náhodnými.
+
+| Model | MB | úloha sama | čtyři náhodné | čtyři nejpodobnější |
+|---|---:|---:|---:|---:|
+| přesný, 1,7 mld. vah (`q17`) | 3 441 | 79,6 (G2: 79,6) | 79,6 | 78,4 |
+| hrubý, 1,7 mld. vah (`t17`) | | 73,0 (G2: 73,0) | běží | běží |
+
+Přesnému modelu paměť postupů nepomáhá (−1,2 bodu; šum asi ±1,8): 48 úloh, které sám vyřešil, s pamětí pokazil,
+42 přidal. Opsaná ukázaná odpověď: 14 a 27 odpovědí z 500 (správné číslo je mezi ukázanými u 2,2 a 6,0 % úloh).
+Verdikty až po všech čtyřech modelech.
+
+## Doplněk k částem 3 a 4 (05:45 UTC; průběžné)
+
+- **G1d, losování 1:** síť bez paměti se všemi fakty náhodnými (`r_c_w1`) má po čtvrtém, posledním bloku 27,3 %
+  (5,9 → 7,0 → 13,1 → 27,3); losování 0 mělo 90,4 %. Rozptyl 63 bodů mezi losováními: dvě losování na velikost
+  rozdílu nestačí, směr je v obou stejný (s pamětí 99,8 až 99,9 %). Polovina náhodných ustálena na 93,6 %
+  (losování 0: 98,5 %).
+- **G17, losování 0:** výběr ze 4 sad z první vrstvy ustálen na 75,0 % (běžná síť stejné velikosti 75,3 %);
+  výběr ze 4 sad po vrstvách po třetím bloku 75,9 % (běžná 75,5 %), neustáleno; 64 sad: 73,2 až 73,9 % při
+  0,176 až 0,184 MB (běžná síť té velikosti 96 až 97 %).
+- **G12:** síť na 1 bit s pamětí při 2 000 věcech ustálena na 21,8 % (méně věcí nepomohlo; brzdou jsou pravidla
+  ve vahách, ne fakta).
 

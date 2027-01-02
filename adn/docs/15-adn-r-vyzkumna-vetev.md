@@ -3613,6 +3613,11 @@ Doplněno 05:25 UTC (přehled pomocníka 05:17): naučený výběr ze 4 sad z pr
 (křivka 97,0 %; 18 sad v užívání, sledování oborů 28,5 %): víc sad stojí megabajty a nic nepřidává. Šířka 40
 s výběrem podle paměti (`c_d40`) má v půlce prvního bloku 74,9 %.
 
+Doplněno 05:41 UTC (přehled pomocníka 05:34): výběr ze 4 sad po vrstvách (`e_d32_k4`) má po třetím bloku 75,9 %
+(69,7 → 73,2 → 75,9; 0,1153 MB; křivka běžných sítí při stejných megabajtech 75,5 %, tedy +0,4 bodu; neustáleno,
+běží čtvrtý blok; sledování oborů 31,3 %). Výběr ze 64 sad z první vrstvy (`f_d32_k64`) po prvním bloku 73,2 %
+při 0,1763 MB (křivka 96,4 %; 24 sad v užívání, sledování oborů 42,7 %).
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3886,6 +3891,13 @@ mezi losováními liší o desítky milionů otázek.
 Doplněno 05:25 UTC (přehled pomocníka 05:17). Losování 1: polovina náhodných fakt (`r_b_w1`) **ustálena na 93,6 %**
 (92,2 → 93,6; losování 0: 98,5 %); 5 000 věcí po čtvrtém bloku 94,9 %, neustáleno (losování 0: 93,9 %); návrat po
 přemazání (`y_c_w1`) po třetím bloku 84,0 %. Dva kroky u všech tří 8,7 až 9,8 % (hádání).
+
+Doplněno 05:41 UTC (přehled pomocníka 05:34). Losování 1, síť bez paměti se všemi fakty náhodnými (`r_c_w1`): po
+čtvrtém, posledním bloku **27,3 %** (5,9 → 7,0 → 13,1 → 27,3; fakta 100 %, dva kroky 6,3 %); stoupá, ale čtyři
+bloky jsou její strop daný předem. Losování 0 mělo po čtyřech blocích 90,4 %. **Rozptyl mezi losováními je tady
+63 bodů**: u téhle úlohy rozhoduje, kdy se síti „rozsvítí“, a to se mezi losováními liší. Pro meze D2 a D3 to
+znamená, že dvě losování nestačí na pevný závěr o velikosti rozdílu; směr (s pamětí 99,8 až 99,9 % v obou
+losováních, bez paměti 27 až 90 %) je v obou stejný.
 
 **Pohled bez meze (04:54 UTC; dodatečné čtení, žádná mez předem): skládání dvou kroků.** Všechny běhy obou sérií
 zapisují i odvození ve dvou krocích za sebou (hádání je 6,25 %):
@@ -4720,7 +4732,8 @@ psané mezikroky, 3 vrstvy, šířka 64, 4 mil. otázek):
   co jí paměť ukázala.
 - Za odpověď síť napíše ještě jeden kousek: „správně“ nebo „špatně“. Při učení dostane, jak to opravdu dopadlo
   (zpětná vazba hodnotitele). **Jistota sítě** = pravděpodobnost, kterou dá kousku „správně“.
-- Z 216 kombinací tří značek se 44 (20 %) při učení v otázkách na dva kroky nikdy neobjeví; zkouší se zvlášť.
+- Z 216 kombinací tří značek se 43 (20 %) při učení v otázkách na dva kroky nikdy neobjeví; zkouší se zvlášť
+  (oprava počtu v 05:40 po napsání programu: 43, ne 44; meze se nemění).
 - Měří se po kombinacích značek (400 otázek na kombinaci): jistota sítě proti tomu, jak často je její odpověď
   opravdu správně. Vedle: jak by dopadly jednoduché počty (součin značek, nejmenší značka, průměr značek).
 
@@ -4749,6 +4762,32 @@ u záznamu). (2) Šest značek je málo na zkoušku jemného počítání. (3) S
 nemá s čím záznam porovnat: měří se jen práce se značkou, ne odhalení chyby. (4) Umělý svět, jedno losování.
 
 Běhy: `j64x` (přesná), `j64b` (1 bit).
+
+**Kontrola světa bez sítě a pomůcka ke čtení (05:44 UTC, před prvním během; meze se nemění).** Program je napsaný
+a zkouška chodu v malém prošla (500 věcí, 50 tisíc otázek; síť se za tu dobu nic nenaučí, ověřil se jen chod).
+Bez sítě jsem spočítal, jak často vyjde správně odpověď, která jde přesně podle ukázaných záznamů, a jak daleko
+od toho jsou jednoduché počty (průměrný rozdíl přes kombinace, v bodech):
+
+| Sada | skutečně správně | součin značek | nejmenší značka | průměr značek |
+|---|---:|---:|---:|---:|
+| jeden krok (36 kombinací) | 52,8 % | 2,0 | 5,9 | 18,9 |
+| dva kroky, kombinace z učení (43 vybraných) | 42,3 % | 4,0 | 9,9 | 29,8 |
+| dva kroky, kombinace mimo učení (43) | 40,7 % | 4,4 | 9,5 | 30,9 |
+
+Co z toho plyne pro čtení výsledku: (1) ani čistý součin není přesný (4 body), protože chybný záznam občas dá
+správnou odpověď náhodou (1 ze 16); síť učená zpětnou vazbou to může trefit líp než vzorec. (2) Šum měření při
+400 otázkách na kombinaci dělá sám asi 2 body, níž se žádný počet nedostane. (3) Mez J4 proti „nejmenší značce“
+je tím přísná: síť musí na kombinacích mimo učení pod 4,75 bodu. Nechávám ji, jak byla zapsaná.
+(4) Oprava vlastního slabého místa č. 3: síť by si pravdivá fakta a zákony zapamatovat mohla (vidí je správně
+ve většině otázek) a chybný záznam pak poznat sama. Proto přibyla jedna vedlejší míra bez meze: o kolik bodů je
+síť jistější u odpovědí, které vyšly správně, než u těch, které nevyšly, **uvnitř jedné kombinace značek**
+(0 = řídí se jen značkami; víc = pozná chybu záznamu i sama). Kontrola dále potvrdila: se všemi značkami 100 %
+je řetěz podle záznamů totožný s pravdou a žádná z 43 kombinací mimo učení se v učení na dva kroky neobjeví
+(0 z 8 056 otázek).
+
+Fronta na procesoru byla v 05:44 přeřazena (stará zastavena, běhy pokračují z uloženého stavu): nejdřív dva dlouhé
+běhy těsně před koncem (`L16b`, `L16x`), hned po nich `j64x` a `j64b`, potom `k16`, `k64` a zbytek; zkouška
+jazykového modelu v malém (G12b, jen kontrola chodu) se odsouvá za ně.
 
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
@@ -4836,3 +4875,17 @@ běží od 05:15 z commitu 14cce8b1, pojistka 06:35. Příprava: 500 úloh, 7 47
 je mezi čtyřmi ukázanými odpověďmi u 6,0 % úloh (nejpodobnější) a u 2,2 % (náhodné), opisování tedy výsledek
 neudělá. Zkouška chodu na 6 úlohách prošla. **První model, přesný Qwen3 s 1,7 mld. vah (`q17`): úloha sama 79,6 %
 (G2: 79,6 %, V0 pro tento model sedí), čtyři náhodné řešené úlohy 79,6 %;** čtyři nejpodobnější běží.
+
+**První model hotov (05:41 UTC; soubor `results/g19/w0/g19_q17.json`, čteno přímo ze souboru).** Přesný Qwen3
+s 1,7 mld. vah (neupravený veřejný model, 3 441,1 MB), 500 úloh:
+
+| Co má model v zadání | správně | z toho opsaná ukázaná odpověď | délka zadání (kousků) |
+|---|---:|---:|---:|
+| úloha sama | 398 z 500 = **79,6 %** | 0 | 97 |
+| čtyři náhodné řešené úlohy | 398 z 500 = **79,6 %** | 14 odpovědí | 765 |
+| čtyři nejpodobnější řešené úlohy z paměti | 392 z 500 = **78,4 %** | 27 odpovědí | 738 |
+
+Přesnému modelu paměť řešených úloh nepomáhá (−1,2 bodu, 6 úloh; šum měření na 500 úlohách je asi ±1,8 bodu).
+Pod tím je velký pohyb: 48 úloh, které sám vyřešil, s pamětí pokazil, a 42, které sám nevyřešil, s pamětí
+vyřešil. Paměť tedy u přesného modelu mění, které úlohy vyjdou, ne kolik. Stojí to 7,6× delší zadání.
+**Druhý model, hrubý (`t17`, tři hodnoty váhy): úloha sama 73,0 %** (G2: 73,0 %, V0 sedí i pro něj); s pamětí běží.
