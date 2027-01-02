@@ -72,3 +72,27 @@ step 13600 of 62500 loss 1.3189 right 0.223 seconds 1813
 step 13800 of 62500 loss 1.2682 right 0.209 seconds 1840
 step 14000 of 62500 loss 1.2426 right 0.242 seconds 1866
 step 14200 of 62500 loss 1.2660 right 0.234 seconds 1892
+step 14400 of 62500 loss 1.2006 right 0.252 seconds 1918
+step 14600 of 62500 loss 1.2827 right 0.227 seconds 1945
+step 14800 of 62500 loss 1.2190 right 0.283 seconds 1971
+step 15000 of 62500 loss 1.2246 right 0.238 seconds 1997
+step 15200 of 62500 loss 1.2392 right 0.229 seconds 2023
+step 15400 of 62500 loss 1.2286 right 0.244 seconds 2049
+step 15600 of 62500 loss 1.2525 right 0.221 seconds 2074
+{"share": 0.25, "questions_million": 8.0, "fact": 0.767, "one_seen": 0.0657, "one_apart": 0.0627, "two_seen": 0.0613, "two_apart": 0.0623, "fact_bare": 0.767, "fact_wrong": 0.767, "one_apart_bare": 0.0627, "one_apart_wrong": 0.0627, "given_one_seen": 0.0667, "given_one_apart": 0.0617, "given_two_seen": 0.063, "step2_two_seen": 0.0603, "given_two_apart": 0.0603, "step2_two_apart": 0.0583, "given_one_apart_bare": 0.0617, "given_one_apart_wrong": 0.0617, "facts_one_apart": 0.899}
+step 15800 of 62500 loss 1.2191 right 0.260 seconds 2105
+step 16000 of 62500 loss 1.2103 right 0.268 seconds 2132
+step 16200 of 62500 loss 1.2278 right 0.248 seconds 2157
+step 16400 of 62500 loss 1.2147 right 0.256 seconds 2183
+step 16600 of 62500 loss 1.1782 right 0.285 seconds 2210
+step 16800 of 62500 loss 1.2903 right 0.242 seconds 2236
+step 17000 of 62500 loss 1.2087 right 0.242 seconds 2262
+step 17200 of 62500 loss 1.2250 right 0.238 seconds 2288
+step 17400 of 62500 loss 1.1503 right 0.285 seconds 2314
+step 17600 of 62500 loss 1.2140 right 0.271 seconds 2341
+step 17800 of 62500 loss 1.1978 right 0.252 seconds 2367
+step 18000 of 62500 loss 1.2047 right 0.230 seconds 2393
+step 18200 of 62500 loss 1.2366 right 0.240 seconds 2419
+step 18400 of 62500 loss 1.1982 right 0.273 seconds 2445
+step 18600 of 62500 loss 1.2641 right 0.236 seconds 2471
+step 18800 of 62500 loss 1.1908 right 0.268 seconds 2497
