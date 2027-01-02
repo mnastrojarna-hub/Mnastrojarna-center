@@ -75,8 +75,8 @@ describe("✓ výsledek prvku", () => {
   });
   it("kontrola selhala (prvek ✗ / ⚠ žádný účinek): žádné ✓ prvku", { timeout: 120_000 }, async () => {
     const r = await runScript(new MemoryWorkspace(), 'nový díl "Deska A"\nkvádr 20 20 10\nzaoblit 15 hrany vše\nkvádr 5 5 5 v 0 0 10 odebrat', host());
-    expect(r.entries.filter((e) => e.line === 3).map((e) => e.code)).toEqual(["op.accepted", "feature.failed"]);
-    expect(r.entries.filter((e) => e.line === 4).map((e) => e.code)).toEqual(["op.accepted", "feature.warning"]);
+    expect(r.entries.filter((e) => e.line === 3).map((e) => e.code)).toEqual(["op.accepted", "feature.failed", "featurefix"]); // ZV28-05: příčina a rada k chybě
+    expect(r.entries.filter((e) => e.line === 4).map((e) => e.code)).toEqual(["op.accepted", "feature.warning", "featurefix"]);
     expect(okLines(formatConsole(r)).filter((l) => /Zaoblení|Kvádr 2/.test(l))).toEqual([]);
   });
   it("prvek se nestavěl (potlačený aktivní konfigurací nebo příkazem potlačit): ℹ feature.suppressed, žádné ✓ prvku ani v počtu feat=", { timeout: 120_000 }, async () => {
