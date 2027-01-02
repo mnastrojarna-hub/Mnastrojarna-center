@@ -3872,6 +3872,11 @@ bez paměti: nic k zapamatování 99,7 % (ustáleno), 2 000 věcí 98,9 % (ustá
 (ustáleno), 5 000 věcí 93,9 % a 10 000 věcí 90,4 % (po čtyřech blocích neustáleno); návrat po přemazání 94,0 %
 (neustáleno). Verdikty D0 až D5 až s druhým losováním.
 
+Doplněno 05:03 UTC (přehled pomocníka 05:01). Losování 1, opravený běh sítě bez paměti s 10 000 náhodnými fakty
+(`r_c_w1`): odvozování 5,9 → 7,0 → **13,1 %** (blok 3; poprvé nad hádáním, další blok je poslední, který pravidlo
+ustálení dovolí). V losování 0 tatáž síť začala hned v prvním bloku (24,4 %): kdy síť bez paměti „chytne“, se
+mezi losováními liší o desítky milionů otázek.
+
 **Pohled bez meze (04:54 UTC; dodatečné čtení, žádná mez předem): skládání dvou kroků.** Všechny běhy obou sérií
 zapisují i odvození ve dvou krocích za sebou (hádání je 6,25 %):
 
@@ -4042,6 +4047,11 @@ proti bez paměti 44,3 %“ při stejných megabajtech tedy po druhém bloku je 
 kolik z něj zbude po ustálení, se teprve uvidí (stejný vzor jako u přesných sítí v G1d: síť bez paměti se učí
 pomaleji a dohání). Přesná síť bez paměti v druhém losování: 17,4 → 51,4 → 72,7 → 84,4 %, po čtyřech blocích
 neustáleno (první losování 90,9 %). Síť na 1 bit bez paměti při 2 000 věcech 7,0 % (hádání).
+
+**Doplněno 05:03 UTC (přehled pomocníka 05:01):** síť na 1 bit bez paměti ani po druhém bloku: fakta 54,9 %,
+odvodí 6,4 % (hádání; 0,0322 MB). Do tak malého souboru se 5 000 věcí nevejde (drží jich asi polovinu) a na
+pravidla nezbývá nic; stejná síť s pamětí odvodí 22,5 %. Síť na 2 bity bez paměti, druhé losování, první blok:
+fakta 92,3 %, odvodí 8,7 %.
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
@@ -4671,4 +4681,12 @@ Co znamená výsledek:
 4. Delší zadání (čtyři řešené úlohy) stojí výpočet; hlásí se počet čtených kousků.
 
 Cena: jeden stroj asi na hodinu (čtyři modely, tři podání, 500 úloh), odhad 1 USD. Pustí se po dobití, po G12b.
+
+**Změna pořadí (05:03 UTC).** Hodinové čtení zadání ve 04:50 řeklo, že všechno, co běží, je umělý svět a oba mosty
+ke skutečným modelům čekají na kredit. G19 je z nich jediný, který se do zbytku kreditu vejde: zůstatek 9,61 USD,
+čtyři běžící stroje do svých pojistek spotřebují asi 4,6 USD, G19 asi 1 USD, zbude asi 4 USD (rezerva je 3 USD).
+Proto jsem svou vlastní hranici „pod 12 USD nic nového“ pro tuto jednu sérii uvolnil a poslal pomocníkovi pokyn:
+pustit G19 na jednom stroji s pojistkou 80 minut, jen když mu vlastní součet dá zůstatek aspoň 3 USD; jinak
+nepouštět a napsat čísla. G12b (6 až 9 USD) dál čeká na dobití. Před během jsem v programu srovnal dávku: podání
+s pamětí čtou stejnou dávku jako úloha sama (běh bez paměti je přesně volání ze série G2).
 
