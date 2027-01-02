@@ -31,20 +31,35 @@ function vert(index: THREE.BufferAttribute | null, p: number, k: number, per: nu
   return index ? index.getX(i) : i;
 }
 
+/** po tolika primitivech stavba po kouscích předá slovo (zlomek milisekundy práce) */
+const CHUNK = 8192;
+
 /** postaví BVH nad trojúhelníky (per = 3) nebo úsečkami (per = 2) geometrie */
 export function buildBvh(geo: THREE.BufferGeometry, per: 2 | 3): Bvh | null {
+  const g = bvhSteps(geo, per);
+  for (;;) {
+    const s = g.next();
+    if (s.done) return s.value;
+  }
+}
+
+/** totéž po kouscích: mezi nimi může okno kreslit a reagovat (w28rychlost – předem v klidu, ne až pod kurzorem) */
+function* bvhSteps(geo: THREE.BufferGeometry, per: 2 | 3): Generator<void, Bvh | null> {
   const pos = geo.getAttribute("position") as THREE.BufferAttribute | undefined;
   if (!pos) return null;
   const index = geo.index as THREE.BufferAttribute | null;
   const total = Math.floor((index ? index.count : pos.count) / per);
   if (total <= 0) return null;
+  // přímo z pole: čtení přes `getX` stálo u velkého dílu většinu stavby
+  const flat = !(pos as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && pos.itemSize === 3 && !pos.normalized ? pos.array : null;
+  const ids = index && !index.normalized && index.itemSize === 1 ? index.array : null;
   const pb = new Float32Array(total * 6);
   const cen = new Float32Array(total * 3);
   for (let p = 0; p < total; p++) {
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (let k = 0; k < per; k++) {
-      const v = vert(index, p, k, per);
-      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+      const v = ids ? ids[p * per + k] : vert(index, p, k, per);
+      const x = flat ? flat[v * 3] : pos.getX(v), y = flat ? flat[v * 3 + 1] : pos.getY(v), z = flat ? flat[v * 3 + 2] : pos.getZ(v);
       if (x < x0) x0 = x;
       if (y < y0) y0 = y;
       if (z < z0) z0 = z;
@@ -62,6 +77,7 @@ export function buildBvh(geo: THREE.BufferGeometry, per: 2 | 3): Bvh | null {
     cen[p * 3] = (x0 + x1) / 2;
     cen[p * 3 + 1] = (y0 + y1) / 2;
     cen[p * 3 + 2] = (z0 + z1) / 2;
+    if ((p & (CHUNK - 1)) === CHUNK - 1) yield;
   }
   const prims = new Uint32Array(total);
   for (let p = 0; p < total; p++) prims[p] = p;
@@ -74,8 +90,13 @@ export function buildBvh(geo: THREE.BufferGeometry, per: 2 | 3): Bvh | null {
   const stack: [number, number, number][] = [];
   const root = nodes++;
   stack.push([root, 0, total]);
+  let work = 0;
   while (stack.length) {
     const [n, lo, hi] = stack.pop()!;
+    if ((work += hi - lo) > CHUNK) {
+      work = 0;
+      yield;
+    }
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     let cx0 = Infinity, cy0 = Infinity, cz0 = Infinity, cx1 = -Infinity, cy1 = -Infinity, cz1 = -Infinity;
     for (let i = lo; i < hi; i++) {
@@ -168,15 +189,92 @@ export function bvhCandidates(b: Bvh, ray: THREE.Ray, pad: number, out: number[]
   }
 }
 
-const cache = new WeakMap<THREE.BufferGeometry, { tri?: Bvh | null; seg?: Bvh | null }>();
+type Kept = { tri?: Bvh | null; seg?: Bvh | null; /** rozdělaná stavba */ job?: { k: "tri" | "seg"; g: Generator<void, Bvh | null> } };
+const cache = new WeakMap<THREE.BufferGeometry, Kept>();
 
 /** BVH geometrie (líně postavená a uložená u geometrie; po jejím zahození ji uvolní GC) */
 export function bvhOf(geo: THREE.BufferGeometry, per: 2 | 3): Bvh | null {
   let c = cache.get(geo);
   if (!c) cache.set(geo, (c = {}));
   const k = per === 3 ? "tri" : "seg";
+  // rozdělaná stavba se dokončí, nezačíná se znovu
+  if (c[k] === undefined && c.job?.k === k) while (!step(c));
   if (c[k] === undefined) c[k] = buildBvh(geo, per);
   return c[k] ?? null;
+}
+/** nad tolik primitiv se kvůli jednomu dotazu hierarchie nestaví naráz – stavba je mnohem dražší než jeden průchod všech */
+const LATER = 20_000;
+/** na tyhle geometrie se někdo ptal a hierarchie ještě není: okno je postaví v klidu první */
+const wanted: { geo: THREE.BufferGeometry; per: 2 | 3; n: number }[] = [];
+/** okna, která hierarchie staví v klidu; bez nich se staví hned */
+let warmers = 0;
+/** hierarchie velké geometrie není hotová a okno ji postaví v klidu → tenhle dotaz projde všechno */
+function later(geo: THREE.BufferGeometry, per: 2 | 3, n: number): boolean {
+  if (!warmers || n < LATER || cache.get(geo)?.[per === 3 ? "tri" : "seg"] !== undefined) return false;
+  if (!wanted.some((w) => w.geo === geo && w.per === per)) wanted.push({ geo, per, n });
+  return true;
+}
+/** jeden kousek rozdělané stavby; true = hotovo */
+function step(c: Kept): boolean {
+  const { k, g } = c.job!;
+  const s = g.next();
+  if (!s.done) return false;
+  c[k] = s.value;
+  c.job = undefined;
+  return true;
+}
+
+/**
+ * Stavba předem v klidu po otevření (VE28-02): první najetí myší nebo klepnutí na velký díl dřív čekalo, až se mu hierarchie
+ * postaví celá (na mobilu čtvrt vteřiny). Největší díly napřed; `max` = strop primitiv (malé zařízení šetří paměť).
+ */
+export class BvhWarm {
+  private queue: { geo: THREE.BufferGeometry; per: 2 | 3; n: number }[] = [];
+  constructor() {
+    warmers++;
+  }
+  dispose(): void {
+    warmers--;
+    this.queue = [];
+  }
+  /** nový seznam objektů sestavy; geometrie sdílené víc kusy se berou jednou */
+  plan(objects: readonly THREE.Object3D[], max = Infinity): void {
+    const seen = new Set<THREE.BufferGeometry>();
+    const list: BvhWarm["queue"] = [];
+    for (const o of objects) {
+      const geo = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined;
+      if (!geo || seen.has(geo)) continue;
+      seen.add(geo);
+      const per = (o as THREE.LineSegments).isLineSegments ? 2 : 3;
+      const n = Math.floor((geo.index?.count ?? geo.getAttribute("position")?.count ?? 0) / per);
+      if (n >= BVH_MIN && fullRange(geo) && cache.get(geo)?.[per === 3 ? "tri" : "seg"] === undefined) list.push({ geo, per, n });
+    }
+    list.sort((a, b) => a.n - b.n); // bere se od konce
+    let sum = 0;
+    this.queue = [];
+    for (let i = list.length - 1; i >= 0; i--) if (sum + list[i].n <= max) this.queue.unshift(list[i]), (sum += list[i].n);
+  }
+  get pending(): boolean {
+    return this.queue.length > 0 || wanted.length > 0;
+  }
+  /** pracuje nejvýš `ms` milisekund */
+  run(ms: number): void {
+    const end = performance.now() + ms;
+    while (this.pending) {
+      const from = wanted.length ? wanted : this.queue;
+      const { geo, per } = from[from.length - 1];
+      const k = per === 3 ? "tri" : "seg";
+      let c = cache.get(geo);
+      if (!c) cache.set(geo, (c = {}));
+      if (c[k] === undefined) {
+        if (c.job && c.job.k !== k) while (!step(c));
+        c.job ??= { k, g: bvhSteps(geo, per) };
+        while (!step(c)) if (performance.now() >= end) return;
+      }
+      from.pop();
+      if (performance.now() >= end) return;
+    }
+  }
 }
 
 function fullRange(geo: THREE.BufferGeometry): boolean {
@@ -237,6 +335,7 @@ function meshRaycast(this: THREE.Mesh, raycaster: THREE.Raycaster, intersects: T
   _inv.copy(this.matrixWorld).invert();
   _ray.copy(raycaster.ray).applyMatrix4(_inv);
   if (geo.boundingBox !== null && !_ray.intersectsBox(geo.boundingBox)) return;
+  if (later(geo, 3, prims)) return void THREE.Mesh.prototype.raycast.call(this, raycaster, intersects);
   const bvh = bvhOf(geo, 3);
   if (!bvh) return;
   _cand.length = 0;
@@ -302,6 +401,7 @@ function segRaycast(this: THREE.LineSegments, raycaster: THREE.Raycaster, inters
   _ray.copy(raycaster.ray).applyMatrix4(_inv);
   const local = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
   const localSq = local * local;
+  if (later(geo, 2, prims)) return void THREE.LineSegments.prototype.raycast.call(this, raycaster, intersects);
   const bvh = bvhOf(geo, 2);
   if (!bvh) return;
   _cand.length = 0;

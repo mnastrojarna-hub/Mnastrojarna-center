@@ -19,8 +19,9 @@ import { edgeSpan, flankPairs } from "./w28klikani/flank-pairs";
 import { wallHolesThrough } from "./w28klikani/through-wall";
 import { holesFromMouth } from "./w28hlaseni/hole-mouth";
 import { AxisIndex } from "./w28rychlost/axis-index";
+import { sheetTrials } from "./w28rychlost/sheet-trials";
 import { usedSketch } from "./w28profil/chosen";
-import { dimNumber, lookLayoutTag } from "./w27vykres/dim-look";
+import { dimNumber, lookLayoutTag, setDimLook } from "./w27vykres/dim-look";
 import { dimDigits } from "./w28vykresy2/computed-size";
 import { undercuts, withoutUndercuts, type Undercut } from "./w26vykres/undercut";
 import type * as r from "replicad";
@@ -40,7 +41,7 @@ import { primHoles } from "./drawing-prim";
 import { openBoreCentres } from "./w28sedadlo/open-bores";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
-import { cadLocale, tr } from "./i18n";
+import { cadLocale, getLang, tr } from "./i18n";
 import { freeAxes, setbackFaces, setbackFeatures, setbackPatches, setbackText, splitFreeform } from "./dim-freeform";
 import { startAngleDeg } from "./w25a21/pcd-angle";
 import { uid, type CadDoc, type DrawingAnnotation, type Feature, type SketchEntity, type SketchPlane, type Vec2, type Vec3 } from "./types";
@@ -623,12 +624,24 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   // detail přidaný na hotový list (`výkres dokótovat`): rozvržení ani kóty se kvůli němu nemění
   const added = !late && !!opts.details?.some((x) => x.after);
   const plan: Partial<DrawingOptions> = late ? { ...opts, details: [], views: { ...defaultDrawingOptions.views, ...opts.views, iso: false } } : added ? { ...opts, details: opts.details!.filter((x) => !x.after) } : opts;
+  // rozvržení, které už tento díl má spočítané (MO28-105)
+  const trials = Object.keys(extra).length ? null : sheetTrials(shape, JSON.stringify([getLang(), { ...doc, drawings: undefined }, meta, g]));
+  setDimLook(opts.dimLook); // u rozvržení z paměti styl kót nenastaví kreslení
   const once = (room: Partial<DrawingOptions>, o: SmartOptions): Res => {
-    const d = makeDrawing(shape, meta, { ...plan, dimensions: "none", ...room }, extra);
-    const out: { pads?: DrawingOptions["dimPads"] } = {};
+    const all: Partial<DrawingOptions> = { ...plan, dimensions: "none", ...room };
+    const draw = () => makeDrawing(shape, meta, all, extra);
+    let d: DrawingResult | undefined;
+    const planned = (x: DrawingResult) => {
+      d = x;
+      const out: { pads?: DrawingOptions["dimPads"] } = {};
+      return { smart: planSmartDims(g, doc, x, o, out), pads: out.pads };
+    };
     try {
-      return { d, smart: planSmartDims(g, doc, d, o, out), pads: out.pads, room };
+      if (trials) return { ...trials.planned(JSON.stringify(all), draw, JSON.stringify(o), planned), room };
+      const x = draw();
+      return { d: x, ...planned(x), room };
     } catch (e) {
+      if (!d) throw e;
       // chyba plánovače nesmí shodit výkres – list bez kót a hlášení ve stavu výkresu
       return { d, smart: { gen: smartGenKey(doc, d.views, so), annotations: [], report: { kind: "prismatic", perView: {}, skipped: [tr("Chytré kóty se nepodařilo vytvořit: {0}", e instanceof Error ? e.message : String(e))], expected: 0, noRoom: 0 } } };
     }
@@ -691,7 +704,11 @@ export function makeSmartDrawing(shape: r.Shape3D, doc: CadDoc, meta: DrawingMet
   };
   const done = () => {
     const b = best!;
-    if (late || added) b.d = makeDrawing(shape, meta, { ...opts, dimensions: "none", ...b.room }, extra);
+    if (late || added) {
+      const all: Partial<DrawingOptions> = { ...opts, dimensions: "none", ...b.room };
+      const draw = () => makeDrawing(shape, meta, all, extra);
+      b.d = trials ? trials.sheet(JSON.stringify(all), draw) : draw();
+    }
     // pojistka: pohled v režimu tabulky, jehož díry tabulka na listu nemá → polohy by chyběly beze stopy
     for (const [k, m] of Object.entries(b.smart.report.holeMode ?? {})) if (m === "table" && !b.d.holes?.some((h) => h.view === k)) b.smart.report.skipped.push(tr("polohy děr ({0}): tabulka děr na listu je nemá – kótovat díry souřadnicově", tr(VIEW_NAME[k] ?? k)));
     // Q26-02 (w26koty/auto-clear.ts): kóty, které kontrola listu vzápětí odmítne jako překryv (text přes vlastní vynášecí

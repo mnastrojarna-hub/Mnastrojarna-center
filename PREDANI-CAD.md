@@ -110,7 +110,7 @@ Po dokončení každého úkolu ho zde odškrtni (`[x]`) a commitni. Až bude v�
 - Vydání 23 (`claude/w28-vydani-23`) v kontrole: plugin má 24 nástrojů (AG28-10), knihovna nezamění zadaný rozměr za jiný.
 - Vydání 24 (`claude/w28-vydani-24`): souběh proudění a pevnosti (SI28-10, 14), doklad ověření u každého výpočtu (LT28-01), letadlo s podrobnými motory 7 200 kusů (LT28-14), `drak celé` 179 → 85 s (LT28-12).
 - Větve v práci: `claude/w28-konstrukce` (trup po dílech, LT28-15/20), `claude/w28-material` (materiály, normy, převodníky, NM28).
-- Známé drobnosti: znovu otevřené okno Drak letadla nepřevezme název letadla; malé křídlo se stěnou 3 mm a výchozími žebry dá neplatná žebra (program to ohlásí).
+- Známé drobnosti: malé křídlo se stěnou 3 mm a výchozími žebry dá neplatná žebra (program to ohlásí).
 - Plugin: podklady v `PLUGINY-ODESLANI.md`, změna nástrojů po schválení se u ChatGPT hlásí znovu.
 
 ## Stav 31. 12. 2026 v noci

@@ -160,7 +160,7 @@ describe("provedení: mechanické vazby a pohybová studie textem", () => {
     const g = d.mates!.find((m) => m.type === "gear")!;
     expect(g.a).toMatchObject({ compId: "kolo1", face: 2 }); // osa z vazby Závěs (F3), ne největší válec
     expect(g.value).toBe(1); // poloměry os 5 / 5
-    expect(g.phase).toEqual([0, 0]);
+    expect(g.phase).toEqual([0, 0, 1]); // třetí číslo: obě kola mají uložení, převod se měří od spojnice os
     expect(r.log.join("\n")).toMatch(/hodnota z geometrie: 1 – změna: sestava vazba 3 hodnota=N/);
     r = await run(d, "sestava vazba 3 poměr 2", env);
     d = r.doc;

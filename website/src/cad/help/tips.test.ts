@@ -199,7 +199,7 @@ function sourceButtons(): { found: Found[]; dyn: DynMenu[]; quick: Found[] } {
     for (const t of body.matchAll(/^\s*\["(\w+)", tr\("[^"]*"\), "\w+"\],?$/gm)) found.push({ ctx: tab, id: t[1], file: F });
     if (tab === "create") found.push(...[...presets.matchAll(/\{ id: "([^"]+)"/g)].map((x) => ({ ctx: "create", id: x[1], file: "shape-presets.tsx" })));
   });
-  const weldDialog = "components/cad/asm-weld-dialog.tsx";
+  const weldDialog = "components/cad/asm-weld-open.tsx";
   for (const match of read(weldDialog).matchAll(/ribbonItem: \{ id: "([^"]+)"/g)) {
     found.push({ ctx: "asm", id: match[1], file: weldDialog });
   }

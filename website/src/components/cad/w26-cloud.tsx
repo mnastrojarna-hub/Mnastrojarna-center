@@ -256,6 +256,9 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     else h.set({ state: "done", text: card.text, actions, keep: false });
   }, [card, shut]);
 
+  // jednou pro tuto sestavu – karta se překresluje i s každým výběrem dílu a rozklad velké sestavy by se procházel pokaždé
+  const can = useMemo(() => doc.kind === "assembly" && !isViewDoc(doc) && !!doc.components?.length, [doc]);
+  const little = useMemo(() => card?.k === "ask" && ready && can && !helps(doc), [card?.k, ready, can, helps, doc]);
   const dialog = link && <CloudLinkDialog rec={link} onClose={() => setLink(null)} />;
   if (card?.k !== "ask") return dialog;
   const cloud = !!cloudConfig();
@@ -267,7 +270,6 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
     else void save(a);
   };
   const room = disk && disk.doc === docKey ? disk.room : null;
-  const can = doc.kind === "assembly" && !isViewDoc(doc) && !!doc.components?.length;
   return (
     <>
       {dialog}
@@ -281,7 +283,7 @@ export function CloudCard({ doc, docKey, ready, resultOf }: { doc: CadDoc; docKe
                   ? tr("Program může uložit její zobrazení. Do cloudu jde zašifrované, bez názvů a čísel výkresů, a po {0} dnech se samo smaže. Klíč zůstane jen u vás.", st.days)
                   : tr("Program může uložit její zobrazení v tomto zařízení. Je zašifrované a bez názvů. Nikam se neposílá.")}
               </p>
-              {ready && can && !helps(doc) && (
+              {little && (
                 <p data-disk-nohelp className="mt-1 text-[12px] font-semibold text-[#8a5a00]">
                   {tr("Tuto sestavu to skoro nezrychlí: má jen {0} různých dílů a čas zabere vykreslení všech kusů.", partsOf(doc).length)}
                 </p>

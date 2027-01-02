@@ -317,14 +317,19 @@ describe("bod 18 – kruhové pole: roztečná kružnice jako poloha výchozí d
     expect(pos(r, "poloha Díra 2 – X 70").status).toBe("missing");
     expect(pos(r, "poloha Díra 1 – X 50").status).toBe("missing");
   });
-  it("výchozí díra natočená mimo osy středu (30°) → roztečná kružnice samotná nestačí, X ani Y nesplní", () => {
-    const x = 50 + 20 * Math.cos(Math.PI / 6);
-    const y = 30 + 20 * Math.sin(Math.PI / 6);
-    const { d } = seedAt(x, y);
-    const r = checkSheet({ doc: d, views: VIEWS, annotations: [...overall(), ...axes(), ...calls(x, y, 40)], dimensions: "smart" });
-    const seedPos = r.items.filter((q) => q.kind === "pos" && q.source === "Díra 2");
-    expect(seedPos.length).toBe(2);
-    expect(seedPos.every((q) => q.status === "missing")).toBe(true);
+  const turned = (deg: number, lines = axes()) => {
+    const x = 50 + 20 * Math.cos((deg * Math.PI) / 180);
+    const y = 30 + 20 * Math.sin((deg * Math.PI) / 180);
+    const r = checkSheet({ doc: seedAt(x, y).d, views: VIEWS, annotations: [...overall(), ...lines, ...calls(x, y, 40)], dimensions: "smart" });
+    return r.items.filter((q) => q.kind === "pos" && q.source === "Díra 2").map((q) => q.status);
+  };
+  it("výchozí díra natočená mimo osy středu (15°, žádná ze 6 děr na ose) → roztečná kružnice samotná nestačí, X ani Y nesplní", () => {
+    expect(turned(15)).toEqual(["missing", "missing"]);
+  });
+  // LT28-19: 30° u 6 děr = třetí díra leží na svislé ose, poloha pole je tím na listu určená stejně jako u díry na vodorovné ose
+  it("výchozí díra pod 30° u 6 děr → díra na svislé ose, kružnice a osy stačí; bez nakreslené svislé osy poloha dál chybí", () => {
+    expect(turned(30)).toEqual(["ok", "ok"]);
+    expect(turned(30, axes().slice(0, 1))).toContain("missing");
   });
 });
 

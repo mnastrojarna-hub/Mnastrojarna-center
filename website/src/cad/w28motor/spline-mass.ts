@@ -807,8 +807,11 @@ function forget(): void {
   }
 }
 
+/** plocha s víc hranami se pamatuje i bez křivek (deska se stovkou děr: každý další prvek měřil všechny díry znovu) */
+const MANY_EDGES = 8;
+
 /** všechna čísla, na kterých integrál plochy závisí; null = plocha je levná nebo jiného druhu a počítá se rovnou */
-function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
+export function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
   const S = oc.GeomAbs_SurfaceType;
   const C = oc.GeomAbs_CurveType;
   const O = oc.TopAbs_Orientation;
@@ -818,6 +821,7 @@ function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
   const xy = xyReader();
   let key = "";
   let curved = false;
+  let edges = 0;
   const ad = new oc.BRepAdaptor_Surface(fwd, false);
   const ex = new oc.TopExp_Explorer(fwd, T.TopAbs_EDGE, T.TopAbs_SHAPE);
   try {
@@ -830,6 +834,15 @@ function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
         x.delete();
       }
       key = "p";
+    } else if (type === S.GeomAbs_Cylinder || type === S.GeomAbs_Cone) {
+      // válec i kužel určí poloha a směry ve dvou bodech
+      const g = [new oc.gp_Pnt(0, 0, 0), new oc.gp_Vec(0, 0, 0), new oc.gp_Vec(0, 0, 0)];
+      for (const at of [0, 1]) {
+        ad.D1(at, at, ...g);
+        for (const x of g) m.push(...xyz(x));
+      }
+      for (const x of g) x.delete();
+      key = type === S.GeomAbs_Cylinder ? "c" : "k";
     } else if (type === S.GeomAbs_BSplineSurface) {
       const b = ad.BSpline();
       try {
@@ -864,8 +877,12 @@ function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
         key += o === O.TopAbs_FORWARD ? "+" : "-";
         const ends = [c.FirstParameter(), c.LastParameter()] as number[];
         m.push(...ends);
-        if (c.GetType() === C.GeomAbs_Line)
-          for (const t of ends) {
+        edges++;
+        const round = c.GetType() === C.GeomAbs_Circle || c.GetType() === C.GeomAbs_Ellipse;
+        if (round) key += "o";
+        // úsečku určí dva body, kružnici a elipsu tři
+        if (c.GetType() === C.GeomAbs_Line || round)
+          for (const t of round ? [ends[0], ends[0] + 1, ends[0] + 2] : ends) {
             const p = c.Value(t);
             m.push(p.X(), p.Y());
             p.delete();
@@ -889,7 +906,7 @@ function markOf(oc: OC, fwd: OC): { key: string; mark: Float64Array } | null {
         c.delete();
       }
     }
-    return curved ? { key, mark: Float64Array.from(m) } : null;
+    return curved || edges > MANY_EDGES ? { key, mark: Float64Array.from(m) } : null;
   } finally {
     ex.delete();
     ad.delete();

@@ -61,7 +61,7 @@ describe("seskupení variant", () => {
     }
   });
   it("členové skupin existují a mají návod v cs, en i de (žádný překlep v tabulce)", async () => {
-    const src = ["cad-app.tsx", "sketcher.tsx", "shape-presets.tsx", "asm-weld-dialog.tsx", "springs/spring-between.tsx"].map((f) => fs.readFileSync(path.resolve(__dirname, "../../components/cad", f), "utf8")).join("\n");
+    const src = ["cad-app.tsx", "sketcher.tsx", "shape-presets.tsx", "asm-weld-dialog.tsx", "asm-weld-open.tsx", "springs/spring-between.tsx"].map((f) => fs.readFileSync(path.resolve(__dirname, "../../components/cad", f), "utf8")).join("\n");
     const ext = new Set(visibleExt().map((d) => d.ext));
     const bad: string[] = [];
     for (const l of ["cs", "en", "de"] as const) {

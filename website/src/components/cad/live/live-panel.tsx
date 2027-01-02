@@ -1070,3 +1070,18 @@ export function LivePings({ ctl, tabId, screenOf }: { ctl: LiveCtl; tabId: strin
     </div>
   );
 }
+
+/** všechno, co živá relace kreslí nad aplikací; stáhne se až s ní (VE28-11, cad-app.tsx) */
+export function LiveLayer({ ctl, tabId, onFlash, target }: Parameters<typeof LiveViewSel>[0] & { onFlash: (m: string) => void }) {
+  const screenOf = (p: [number, number, number]) => target()?.screenOfPoint?.(p) ?? null;
+  return (
+    <>
+      <LivePanel ctl={ctl} onFlash={onFlash} />
+      <LiveJoinDialog ctl={ctl} onFlash={onFlash} />
+      <LiveCursors ctl={ctl} tabId={tabId} screenOf={screenOf} />
+      <LiveMarks ctl={ctl} tabId={tabId} />
+      <LiveViewSel ctl={ctl} tabId={tabId} target={target} />
+      <LivePings ctl={ctl} tabId={tabId} screenOf={screenOf} />
+    </>
+  );
+}

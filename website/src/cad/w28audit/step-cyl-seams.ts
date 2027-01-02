@@ -5,8 +5,10 @@
  * jiné díry, má s ní průsečnici, která se švu dotkne tečně. V okolí dotyku vede křivka tisíciny milimetru dlouho blíž než
  * 1e-7 mm u švu a přesná kontrola načteného souboru to bere jako křížení okrajů: plocha vadná, ač model je platný
  * (ze 2 800 náhodně vyvrtaných bloků 28). Plocha proto dostane šev jinde – uprostřed největší mezery, kterou žádný otvor
- * nezasahuje. Okrajové kružnice se v místě nového švu rozdělí, geometrie se nemění. Výsledek se použije, jen když projde
- * přesnou kontrolou a objem sedí; jinak se zapíše původní tvar.
+ * nezasahuje. Dlouhá díra, kterou protíná víc děr, takové místo často nemá (bloky 412 × 172 × 283 se 40 děrami: 8 vadných
+ * souborů z 36): šev tam vede přes otvory, ale jen tam, kde je protíná příčně – co nejdál od vrcholů a od krajních bodů otvorů.
+ * Okraje se v místě nového švu rozdělí, geometrie se nemění. Výsledek se použije, jen když projde přesnou kontrolou a objem
+ * sedí; jinak se zapíše původní tvar.
  */
 import * as r from "replicad";
 import { exactCheck, solidsVolume } from "../check";
@@ -21,9 +23,14 @@ const TANGENT = 0.9998;
 /** nejmenší volná mezera pro nový šev [rad] */
 const MIN_GAP = 0.02;
 const SAMPLES = 256;
+/** kolik míst pro šev přes otvory se zkusí */
+const MAX_SPOTS = 8;
 
 type Use = { o: string; ed: Rec; rep: PRep };
 type Flat = { c2: number; f: number; l: number };
+/** místo, kde nový šev protne okraj: `dir` = smysl obcházení okraje (+1 směrem rostoucího u) */
+type Cut = { use: Use; t: number; v: number; dir: number; loop: number; vert: Rec };
+type Plan = { u0: number; cuts: Cut[]; column: Cut[]; after: (c: Cut) => Cut; path: Cut[] };
 
 /** Dotýká se některá obecná křivka švu válce tečně? (síto bez zápisu textu BREP) */
 function tangentAtSeam(shape: r.AnyShape): boolean {
@@ -113,6 +120,8 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
       const g = face.body[0].trim().split(/\s+/);
       const sTok = g[3] === "0" ? surfs[Number(g[2]) - 1] : undefined;
       if (!sTok || sTok[0] !== "2" || sTok.length !== 14) return null;
+      // jádro nechá v bodě dotyku volný vrchol uvnitř plochy; okraj to není a soubor STEP ho nenese
+      face.refs = face.refs.filter((w) => w.to.kind !== "Ve" || w.o !== "i");
       if (face.refs.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed" || !"+-".includes(e.o)))) return null;
       const uses: Use[] = [];
       for (const w of face.refs)
@@ -185,54 +194,88 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
         if (next - reach > best.w) best = { w: next - reach, mid: (next + reach) / 2 };
         if (k < iv.length) reach = Math.max(reach, iv[k][1]);
       }
-      if (best.w < MIN_GAP) return "šev nemá kam";
-      // ne přesně uprostřed: střed mezery bývá zase ve směru osy, kde se dotýkají další plochy
-      const u0 = wrap(best.mid + 0.137 * best.w);
+      function cross(spot: { w: number; mid: number }): Plan | string {
+        // ne přesně uprostřed: střed mezery bývá zase ve směru osy, kde se dotýkají další plochy; přes otvory jen kousek vedle,
+        // dál od středu už je protíná moc šikmo a čtečka hranu u švu posune
+        const u0 = wrap(spot.mid + (spot === best ? 0.137 : 0.05) * spot.w);
 
-      // kde nový šev protne okraje
-      const cuts: { use: Use; t: number; v: number }[] = [];
-      for (const rim of rims) {
-        const hit: { use: Use; t: number }[] = [];
-        for (const u of rim.uses) {
-          const c = flat(u);
-          const f = (t: number) => {
-            const d = wrap(at(c.c2, t)[0] - u0);
-            return d > Math.PI ? d - TWO_PI : d;
-          };
-          const ts = Array.from({ length: SAMPLES + 1 }, (_, k) => c.f + ((c.l - c.f) * k) / SAMPLES);
-          for (let k = 0; k < SAMPLES; k++) {
-            let [a, b] = [ts[k], ts[k + 1]];
-            const [fa, fb] = [f(a), f(b)];
-            if (fa * fb > 0 || Math.abs(fa) > 1 || Math.abs(fb) > 1) continue;
-            for (let i = 0; i < 80; i++) {
-              const m = (a + b) / 2;
-              if (f(m) * fa > 0) a = m;
-              else b = m;
+        // kde nový šev protne okraje
+        const cuts: Cut[] = [];
+        for (const [loop, l] of loops.entries()) {
+          for (const u of l.uses) {
+            const c = flat(u);
+            const f = (t: number) => {
+              const d = wrap(at(c.c2, t)[0] - u0);
+              return d > Math.PI ? d - TWO_PI : d;
+            };
+            const ts = Array.from({ length: SAMPLES + 1 }, (_, k) => c.f + ((c.l - c.f) * k) / SAMPLES);
+            for (let k = 0; k < SAMPLES; k++) {
+              let [a, b] = [ts[k], ts[k + 1]];
+              const [fa, fb] = [f(a), f(b)];
+              if (fa * fb > 0 || Math.abs(fa) > 1 || Math.abs(fb) > 1) continue;
+              for (let i = 0; i < 80; i++) {
+                const m = (a + b) / 2;
+                if (f(m) * fa > 0) a = m;
+                else b = m;
+              }
+              const t = (a + b) / 2;
+              if (Math.min(t - c.f, c.l - t) < 1e-4 * (c.l - c.f)) return "šev u vrcholu okraje";
+              cuts.push({ use: u, t, v: at(c.c2, t)[1], dir: (fb > fa ? 1 : -1) * (u.o === "-" ? -1 : 1), loop, vert: { kind: "Ve", body: [], refs: [] } });
             }
-            hit.push({ use: u, t: (a + b) / 2 });
           }
         }
-        if (hit.length !== 1) return `šev protne okraj ${hit.length}×`;
-        const { use, t } = hit[0];
-        const c = flat(use);
-        if (Math.min(t - c.f, c.l - t) < 1e-4 * (c.l - c.f)) return "šev u vrcholu okraje";
-        cuts.push({ use, t, v: at(c.c2, t)[1] });
+        // pořadí průsečíků po okraji (v jeho smyslu) a podél švu; plocha leží vždy mezi lichým a následujícím sudým
+        const nth = (c: Cut) => loops[c.loop].uses.indexOf(c.use);
+        const along = (loop: number) => cuts.filter((c) => c.loop === loop).sort((a, b) => nth(a) - nth(b) || (a.use.o === "-" ? b.t - a.t : a.t - b.t));
+        const column = [...cuts].sort((a, b) => a.v - b.v);
+        const span = Math.abs(column[column.length - 1].v - column[0].v);
+        if (column.length % 2 || column.some((c, k) => c.dir !== (k % 2 ? -1 : 1) || (k > 0 && c.v - column[k - 1].v < 1e-5 * Math.max(1, span)))) return `šev protne okraje ${column.length}× nevhodně`;
+        const after = (c: Cut) => {
+          const l = along(c.loop);
+          return l[(l.indexOf(c) + 1) % l.length];
+        };
+        // obejití plochy rozříznuté švem: oblouk okraje → úsek švu (vpravo nahoru, vlevo dolů) → další oblouk
+        const turn = (c: Cut) => column[column.indexOf(c) + (c.dir > 0 ? 1 : -1)];
+        const path: Cut[] = [column[0]];
+        for (let c = turn(after(column[0])); c !== column[0]; c = turn(after(c))) {
+          if (path.length > column.length) return "obvod se neuzavřel";
+          path.push(c);
+        }
+        if (path.length !== column.length) return "šev by plochu rozdělil";
+        return { u0, cuts, column, after, path };
       }
+      // přes otvory: mezery mezi vrcholy a krajními body okrajů (tam by se šev okraje dotkl tečně), od největší
+      const crit = [0];
+      for (const u of rest) {
+        const us = uOf(flat(u));
+        crit.push(wrap(us[0]), wrap(us[SAMPLES]));
+        for (let k = 1; k < SAMPLES; k++) if ((us[k] - us[k - 1]) * (us[k + 1] - us[k]) <= 0) crit.push(wrap(us[k]));
+      }
+      crit.sort((a, b) => a - b);
+      const gaps = crit.map((a, k) => ({ a, b: k + 1 < crit.length ? crit[k + 1] : TWO_PI })).map(({ a, b }) => ({ w: b - a, mid: (a + b) / 2 }));
+      const spots = [best, ...gaps.sort((a, b) => b.w - a.w)].filter((q) => q.w >= MIN_GAP).slice(0, 1 + MAX_SPOTS);
+      let plan: Plan | string = "šev nemá kam";
+      for (const q of spots) {
+        plan = cross(q);
+        if (typeof plan !== "string") break;
+      }
+      if (typeof plan === "string") return plan;
+      const { u0, cuts, column, after, path } = plan;
 
       // okraje se v místě švu rozdělí ve všech drátech
       const [O, Z, X, Y] = [0, 3, 6, 9].map((k) => n.slice(k, k + 3));
       const [cs, sn] = [Math.cos(u0), Math.sin(u0)];
       const X1 = X.map((x, k) => cs * x + sn * Y[k]);
       const Y1 = X.map((x, k) => -sn * x + cs * Y[k]);
-      const verts: Rec[] = [];
-      const halves = new Map<Rec, [Rec, Rec]>();
-      for (const c of cuts) {
-        const ed = c.use.ed;
+      const halves = new Map<Rec, Rec[]>();
+      for (const ed of new Set(cuts.map((c) => c.use.ed))) {
         const e = ends(ed, "+");
         if (!e || ed.refs.length !== 2) return "vrcholy okraje";
-        const p = O.map((x, k) => x + R * X1[k] + c.v * Z[k]);
-        const v: Rec = { kind: "Ve", body: [" 1e-07", p.map(fmt).join(" "), "0 0", "", "0101101"], refs: [] };
-        verts.push(v);
+        const own = cuts.filter((c) => c.use.ed === ed).sort((a, b) => a.t - b.t);
+        for (const c of own) {
+          const p = O.map((x, k) => x + R * X1[k] + c.v * Z[k]);
+          c.vert.body = [" 1e-07", p.map(fmt).join(" "), "0 0", "", "0101101"];
+        }
         const part = (f: string | null, l: string | null, a: Rec, b: Rec): Rec => {
           const body = ed.body.filter((x, k) => k === 0 || !/^\s*[5-7] /.test(x) || !repLines(ed).includes(k));
           const out: Rec = { kind: "Ed", body, refs: [{ o: "+", to: a, l: "0" }, { o: "-", to: b, l: "0" }] };
@@ -245,16 +288,16 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
           }
           return out;
         };
-        const m = fmt(c.t);
-        halves.set(ed, [part(null, m, e[0], v), part(m, null, v, e[1])]);
+        const stops = [null, ...own, null];
+        halves.set(ed, stops.slice(1).map((c, k) => part(stops[k] && fmt(stops[k]!.t), c && fmt(c.t), stops[k]?.vert ?? e[0], c?.vert ?? e[1])));
       }
-      for (const [ed, [a, b]] of halves) {
+      for (const [ed, parts] of halves) {
         for (const w of recs) {
           if (!w.refs.some((x) => x.to === ed)) continue;
           if (w.kind !== "Wi") return "okraj mimo drát";
-          w.refs = w.refs.flatMap((x) => (x.to !== ed ? [x] : (x.o === "-" ? [b, a] : [a, b]).map((to) => ({ ...x, to }))));
+          w.refs = w.refs.flatMap((x) => (x.to !== ed ? [x] : (x.o === "-" ? [...parts].reverse() : parts).map((to) => ({ ...x, to }))));
         }
-        recs.splice(recs.indexOf(ed), 1, verts[[...halves.keys()].indexOf(ed)], a, b);
+        recs.splice(recs.indexOf(ed), 1, ...cuts.filter((c) => c.use.ed === ed).map((c) => c.vert), ...parts);
       }
 
       // nový válec a p-křivky okrajů posunuté do [0, 2π]
@@ -274,36 +317,43 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
       const wire = (refs: { o: string; to: Rec }[]): Rec => ({ kind: "Wi", body: ["", "0101100"], refs: refs.map((x) => ({ ...x, l: "0" })) });
       const split = (l: Use[]) => l.flatMap((u) => {
         const h = halves.get(u.ed);
-        return (h ? (u.o === "-" ? [h[1], h[0]] : h) : [u.ed]).map((to) => ({ o: u.o, to }));
+        return (h ? (u.o === "-" ? [...h].reverse() : h) : [u.ed]).map((to) => ({ o: u.o, to }));
       });
-      // okraj od nového švu dokola zpět k němu
-      const around = (i: number) => {
-        const list = split(rims[i].uses);
-        const k = list.findIndex((x) => ends(x.to, x.o)?.[0] === verts[i]);
-        return [...list.slice(k), ...list.slice(0, k)];
+      // okraj od jednoho průsečíku se švem k dalšímu
+      const arc = (from: Cut) => {
+        const list = split(loops[from.loop].uses);
+        const k = list.findIndex((x) => ends(x.to, x.o)?.[0] === from.vert);
+        const turned = [...list.slice(k), ...list.slice(0, k)];
+        return turned.slice(0, turned.findIndex((x) => ends(x.to, x.o)?.[1] === after(from).vert) + 1);
       };
       for (const l of loops) for (const x of split(l.uses)) place(x.to);
-      const [low, top] = rims[0].turns > 0 ? [0, 1] : [1, 0];
-      if (!(cuts[low].v < cuts[top].v)) return "pořadí okrajů";
       added3.push(["1", ...O.map((x, k) => x + R * X1[k]).map(fmt), ...Z.map(fmt)].join(" "));
-      const seam: Rec = {
-        kind: "Ed",
-        body: [" 1e-07 1 1 0", `1  ${n3 + added3.length} 0 ${fmt(cuts[low].v)} ${fmt(cuts[top].v)}`, `3  ${newC2(`1 ${TWO_PI} 0 0 1`)} ${newC2("1 0 0 0 1")}CN ${s1} 0 ${fmt(cuts[low].v)} ${fmt(cuts[top].v)}`, "0", "", "0101000"],
-        refs: [{ o: "+", to: verts[low], l: "0" }, { o: "-", to: verts[top], l: "0" }],
-      };
-      const outer = wire([...around(low), { o: "+", to: seam }, ...around(top), { o: "-", to: seam }]);
-      const inner = holes.map((h) => wire(split(h.uses)));
-      recs.splice(recs.indexOf(face), 0, seam, outer, ...inner);
+      const line = n3 + added3.length;
+      const [right, leftC] = [newC2(`1 ${TWO_PI} 0 0 1`), newC2("1 0 0 0 1")];
+      const seamEdges = Array.from({ length: column.length / 2 }, (_, k): Rec => {
+        const [a, b] = [column[2 * k], column[2 * k + 1]];
+        return {
+          kind: "Ed",
+          body: [" 1e-07 1 1 0", `1  ${line} 0 ${fmt(a.v)} ${fmt(b.v)}`, `3  ${right} ${leftC}CN ${s1} 0 ${fmt(a.v)} ${fmt(b.v)}`, "0", "", "0101000"],
+          refs: [{ o: "+", to: a.vert, l: "0" }, { o: "-", to: b.vert, l: "0" }],
+        };
+      });
+      const outer = wire(path.flatMap((c) => {
+        const end = after(c);
+        return [...arc(c), { o: end.dir > 0 ? "+" : "-", to: seamEdges[Math.floor(column.indexOf(end) / 2)] }];
+      }));
+      const inner = loops.flatMap((l, k) => (cuts.some((c) => c.loop === k) ? [] : [wire(split(l.uses))]));
+      recs.splice(recs.indexOf(face), 0, ...seamEdges, outer, ...inner);
       face.body[0] = `${g[0]}  ${g[1]} ${s1} ${g.slice(3).join(" ")}`;
       face.refs = [outer, ...inner].map((to) => ({ o: "+", to, l: "0" }));
       fixed++;
-      dbg?.(`válec: šev přesunut o ${u0.toFixed(4)} rad, otvorů ${inner.length}`);
+      dbg?.(`válec: šev přesunut o ${u0.toFixed(4)} rad, otvorů ${inner.length}${column.length > 2 ? `, přes okraje ${column.length}×` : ""}`);
       return null;
     };
     for (const face of [...recs]) {
       const why = face.kind === "Fa" ? move(face) : null;
       if (why) dbg?.(`válec: ${why}`);
-      if (why === "okraj mimo drát" || why === "pořadí okrajů") return null; // text už je rozdělaný
+      if (why === "okraj mimo drát") return null; // text už je rozdělaný
     }
     if (!fixed) return null;
     // záznam smí odkazovat jen na dřív zapsaný

@@ -405,6 +405,18 @@ export function overlapIssueText(o: SheetOverlaps): string | null {
   return tr("{0} překryvů – {1}; např. {2} – {3}", o.total, OVERLAP_KINDS.filter((k) => o.byKind[k]).map((k) => `${overlapKindText(k)} ${o.byKind[k]}`).join(", "), ex, overlapAdvice(o));
 }
 
+type Layer = { geo: SegIndex; axes: ReturnType<typeof axisSegs>; dims: DimLines };
+/** čáry listu rozdělené pro sondu; tentýž list bez kót se zkouší stokrát (každá přesouvaná kóta), zařadí se proto jednou (MO28-105) */
+const layers = new WeakMap<DrawingResult["polys"], Layer>();
+function probeLayer(polys: DrawingResult["polys"]): Layer {
+  const geo = new SegIndex();
+  for (const p of polys) {
+    if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
+    geo.addPoly(p);
+  }
+  return { geo, axes: [...axisSegs(polys), ...cutSegs(polys)], dims: dimLines(polys) };
+}
+
 /**
  * Sonda překryvů pro rozmístění kót (vlna 24, kolo 4 – OPP1-23: `výkres dokótovat`, `výkres tolerance`, GUI „Doplnit vše“):
  * kontext listu (geometrie pohledů, texty mimo tabulky, tabulky, balónky, rám) se postaví jednou a `textHits(texts)` vrátí,
@@ -413,28 +425,24 @@ export function overlapIssueText(o: SheetOverlaps): string | null {
  * `lineHits(segs)` = úsečky kóty přes texty kontextu (kótovací / odkazová čára přes cizí číslo).
  */
 export class OverlapProbe {
-  private readonly geo = new SegIndex();
+  /** list a k němu čáry ostatních poznámek */
+  private readonly layers: Layer[];
   private readonly boxes: Box[];
   private readonly tables: Box[];
   private readonly zones: ReturnType<typeof tableZones>;
   private readonly balloons: Box[];
   private readonly frame: Box | null;
-  private readonly axes: { a: Vec2; b: Vec2; box: Box }[];
   private readonly marks: [Vec2, Vec2][];
-  /** čáry a šipky kót kontextu (text nové kóty přes ně = překryv „text kóty × čára jiné kóty“, R4O1-12) */
-  private readonly dims: DimLines;
-  constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">) {
-    this.axes = [...axisSegs(res.polys), ...cutSegs(res.polys)];
-    this.dims = dimLines(res.polys);
-    for (const p of res.polys) {
-      if (p.fill || p.img || (p.layer !== "visible" && p.layer !== "thin" && !p.rev)) continue;
-      for (let i = 0; i + 1 < p.pts.length; i++) this.geo.add(p.pts[i], p.pts[i + 1]);
-    }
+  /** `more` = čáry poznámek navíc k `res.polys` (ty se mezi sondami nemění) */
+  constructor(res: Pick<DrawingResult, "polys" | "texts" | "balloons" | "tables" | "frameRect">, more: DrawingResult["polys"] = []) {
+    let base = layers.get(res.polys);
+    if (!base) layers.set(res.polys, (base = probeLayer(res.polys)));
+    this.layers = more.length ? [base, probeLayer(more)] : [base];
     this.tables = (res.tables ?? []).map(rbox);
     this.zones = tableZones(res.tables);
     this.balloons = (res.balloons ?? []).filter((b) => b.a && b.r).map((b) => [b.x - (b.r ?? 4), b.y - (b.r ?? 4), b.x + (b.r ?? 4), b.y + (b.r ?? 4)] as Box);
     this.frame = res.frameRect ? rbox(res.frameRect) : null;
-    this.marks = this.frame ? frameMarks(res.polys, this.frame) : [];
+    this.marks = this.frame ? [...frameMarks(res.polys, this.frame), ...frameMarks(more, this.frame)] : [];
     this.boxes = res.texts.filter((t) => t.s.trim()).map((t) => textBox(t) as Box).filter((b) => !this.tables.some((t) => inside(shrink(b, 0.3), t)));
   }
   /** překryvy, které přidají texty `texts` (každý text nejvýš jednou) */
@@ -447,12 +455,12 @@ export class OverlapProbe {
       const g = shrink(box, 0.35);
       const gap = symbolGap(t, texts);
       if (this.boxes.some((b) => hit(a, shrink(b, 0.25)))) n++;
-      else if (this.geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && this.geo.near(gap).some(([p, q]) => segInBox(p, q, gap)))) n++;
-      else if (axisHit(this.axes, g)) n++; // středová čára přes text (vd1 – R4O1-13)
+      else if (this.layers.some((l) => l.geo.near(g).some(([p, q]) => segInBox(p, q, g)) || (gap && l.geo.near(gap).some(([p, q]) => segInBox(p, q, gap))))) n++;
+      else if (this.layers.some((l) => axisHit(l.axes, g))) n++; // středová čára přes text (vd1 – R4O1-13)
       else if (this.tables.some((b) => hit(g, b)) || this.balloons.some((b) => hit(g, b))) n++;
       else if (this.frame && !inside(shrink(box, 0.3), this.frame)) n++;
       else if (this.marks.some(([p, q]) => segInBox(p, q, g))) n++; // centrovací značka rámu přes text (vd1 – REG4-2-5, x-opp1-20)
-      else if (dimTextCrossings({ polys: [], texts: [t] }, this.dims).length) n++; // text × čára jiné kóty (vd2 – R4O1-12)
+      else if (this.layers.some((l) => dimTextCrossings({ polys: [], texts: [t] }, l.dims).length)) n++; // text × čára jiné kóty (vd2 – R4O1-12)
     }
     return n;
   }

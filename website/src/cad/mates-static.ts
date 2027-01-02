@@ -12,7 +12,8 @@
  */
 import { followedPlacements } from "./w28klikani/pattern-follow";
 import { kinCluster, kinCtx, memoGeo, solveMates, type GeoProvider, type MateStatus, type SolveResult } from "./mates";
-import { dofValue, kinResidual, pivotOf, placementOf, poseOf, rigidGroups, type Pose } from "./mates-kin";
+import { mul3 } from "./assembly";
+import { dofValue, expRot, kinResidual, pivotOf, placementOf, poseOf, resNorm, rigidGroups, solvePoses, type Pose } from "./mates-kin";
 import { devOk, devText, isLimitMate, limitGap, mateDev, mateName, mateTerm, preferTerms, solveStep, springDev, springEnergyTerm, springStopTerm, springTerms, type MateDev, type Term } from "./motion-quasi";
 import { getLang, tr } from "./i18n";
 import type { AsmComponent, CadDoc, Mate, Placement } from "./types";
@@ -27,6 +28,8 @@ export type StaticConflict = {
   focus?: { id: string; want: number; reach: number; unit: "mm" | "°" };
   /** `motor` = upravená vazba žádá hodnotu, kterou ostatní nedovolí; `mates` = vazby si odporují samy */
   cause: "motor" | "mates";
+  /** zbytek nesplněné vazby v nejbližší poloze, kterou dovolí ostatní vazby – o kolik mechanismus složit nejde */
+  nearest?: MateDev;
 };
 export type StaticResult = SolveResult & {
   conflict?: StaticConflict;
@@ -128,7 +131,45 @@ export function explainConflict(doc: CadDoc, geo: GeoProvider, mates: Mate[], co
     if (reach !== null) conflict.focus = { id: focus.id, want: focus.type === "angle" ? Math.abs(focus.value ?? 0) : (focus.value ?? 0), reach, unit: focus.type === "angle" ? "°" : "mm" };
     return { conflict, reachPoses: poses };
   }
+  const lone = conflictIds.length === 1 ? byId.get(conflictIds[0]) : undefined;
+  if (!focus && lone && vars.length > 1 && vars.length <= 12) conflict.nearest = nearestDev(lone);
   return { conflict };
+
+  /** nejmenší odchylka vazby `m` při splněných ostatních (několik výchozích natočení, ať řešič nezůstane v místním minimu) */
+  function nearestDev(m: Mate): MateDev | undefined {
+    const from = new Map((doc.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const));
+    const rest = hard.filter((t) => t.id !== m.id);
+    let best: MateDev | undefined;
+    for (let k = 0; k < 4; k++) {
+      for (const [id, P] of from) poses.set(id, P);
+      vars.forEach((v, i) => {
+        const P = poses.get(v.id)!;
+        if (k) poses.set(v.id, { R: mul3(expRot([0.9 * k * (i + 1), 1.3 * k, 0.7 * k * (i + 2)]), P.R), p: P.p });
+      });
+      solvePoses(poses, vars, () => rest.flatMap((t) => t.r()), { maxIter: 60, groups });
+      const held = () => rest.flatMap((t) => t.r());
+      const fits = (to: number) => {
+        solvePoses(poses, vars, () => [...held(), Math.max(0, resNorm(kinResidual(m, ctx)) - to)], { maxIter: 50, tol: 1e-10, groups });
+        return resNorm(held()) < 1e-3 && resNorm(kinResidual(m, ctx)) < to + 1e-3;
+      };
+      if (resNorm(held()) > 1e-3) continue;
+      // nejmenší odchylka je v natažené (singulární) poloze, kam řešič nejmenších čtverců sám nedojde – půlí se, co ještě jde splnit
+      let [lo, hi] = [0, resNorm(kinResidual(m, ctx))];
+      let at = new Map(poses);
+      for (let it = 0; it < 22 && hi - lo > 1e-3; it++) {
+        const to = (lo + hi) / 2;
+        for (const [id, P] of at) poses.set(id, P);
+        if (fits(to)) {
+          hi = Math.min(to, resNorm(kinResidual(m, ctx)));
+          at = new Map(poses);
+        } else lo = to;
+      }
+      for (const [id, P] of at) poses.set(id, P);
+      const d = mateDev(m, ctx, nm.label(m));
+      if (Number.isFinite(d.dev) && !devOk(d) && (!best || Math.abs(d.dev) < Math.abs(best.dev))) best = d;
+    }
+    return best;
+  }
 }
 
 /** Řádek konfliktu do protokolu / panelu: „nejbližší dosažitelná hodnota 37,5 mm (zadáno 37,15 mm) – brání: …“ / „vazby si odporují: …“. */
@@ -140,7 +181,8 @@ export function conflictText(c: StaticConflict): string {
   const bad = c.devs.filter((d) => !devOk(d));
   const ok = c.devs.filter(devOk);
   if (!bad.length) return tr("vazby si odporují: {0}", ok.map(devText).join("; ") || tr("(nezjištěno)"));
-  return tr("vazby si odporují: {0}", bad.map(devText).join("; ")) + (ok.length ? tr(" – omezují ji splněné vazby: {0}", ok.map(devText).join("; ")) : "");
+  const near = c.nearest ? tr(" – i v nejbližší poloze, kterou dovolí ostatní vazby, zbývá {0}: o tolik nesedí délka nebo umístění dílů, upravte je nebo vazbu potlačte", `${n(Math.round(Math.abs(c.nearest.dev) * 100) / 100)}${c.nearest.unit === "°" ? "°" : " mm"}`) : "";
+  return tr("vazby si odporují: {0}", bad.map(devText).join("; ")) + near + (ok.length ? tr(" – omezují ji splněné vazby: {0}", ok.map(devText).join("; ")) : "");
 }
 
 /** stav vazeb pro polohy dokumentu, jak jsou (konflikt = zbytek nad 1e-3), u chybějící plochy a potlačení podle řešiče */

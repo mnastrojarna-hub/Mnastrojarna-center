@@ -1,0 +1,5 @@
+ – i v nejbližší poloze, kterou dovolí ostatní vazby, zbývá {0}: o tolik nesedí délka nebo umístění dílů, upravte je nebo vazbu potlačte	 – even in the closest position the other mates allow, {0} remains: the length or placement of the parts is off by that much; correct it or suppress the mate
+dynamika se nespustila: sestava už na začátku nesplňuje vazby – {0}	the dynamic study did not start: the assembly already breaks its mates at the start – {0}
+ (ve fázi: stavba dílů sestavy, díl {0})	 (phase: building assembly parts, part {0})
+ (ve fázi: kontrola kolizí, dvojice {0})	 (phase: interference check, pair {0})
+ – hotové díly jsou uložené, další běh se stejnou výstupní složkou postaví jen zbytek	 – the finished parts are saved; the next run with the same output folder builds only the rest

@@ -390,7 +390,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
     chams.set(key, e);
   }
   // --- roviny: kolmé na osu → souřadnice; úzké šikmé se standardním úhlem → sražení; ostatní šikmé → nezkontrolováno
-  const nodes = new Map<string, { k: 0 | 1 | 2; c: number; faces: number[]; p: V3 }>();
+  const nodes = new Map<string, { k: 0 | 1 | 2; c: number; faces: number[]; p: V3; /** kam plocha hledí po ose (+1 / −1) */ n: number }>();
   const oblique: number[] = [];
   /** šikmé roviny s normálou ve dvou osách – úhel je vidět v pohledu podél třetí osy (M1-18) */
   const tilted: GPlane[] = [];
@@ -431,7 +431,7 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
       // dno / mezikruží díry z historie (zahloubení, dno slepé díry) určuje popis díry
       if (holeFloor(p, holes, g.cyls, ax.k)) continue;
       const key = `${ax.k}:${fmt(c)}`;
-      const e = nodes.get(key) ?? { k: ax.k, c, faces: [], p: p.c };
+      const e = nodes.get(key) ?? { k: ax.k, c, faces: [], p: p.c, n: Math.sign(p.n[ax.k]) };
       e.faces.push(p.face);
       nodes.set(key, e);
       continue;
@@ -520,7 +520,8 @@ export function brepRequirements(g: PartGeom, hist: readonly DimReq[], bbox: [Ve
         }
         // LT28-19: díra bez drážky (plný plášť) – rovina za ní je čelo oka, ne dno drážky; kóta od okraje díry by nedávala smysl
         const whole = c.area > 0.998 * 2 * Math.PI * c.r * Math.abs(c.t1 - c.t0);
-        if (!whole && Math.abs(dc) > c.r + 1e-6 && Math.abs(dc) < 1.6 * c.r && Math.abs(rd - Math.abs(dc)) < 0.5 * c.r) {
+        // dno drážky v náboji hledí k ose díry; konec drážky na hřídeli vedle příčné díry od ní – k té díře nepatří
+        if (!whole && e.n * dc < 0 && Math.abs(dc) > c.r + 1e-6 && Math.abs(dc) < 1.6 * c.r && Math.abs(rd - Math.abs(dc)) < 0.5 * c.r) {
           from = c.p[e.k] + (dc > 0 ? -c.r : c.r);
           break;
         }

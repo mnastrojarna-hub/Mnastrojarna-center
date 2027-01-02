@@ -39,7 +39,8 @@ import { DEG, L, add, cross, dot, expRot, initMate, kinResidual, len, pivotOf, p
 import type { CompInertia, M3, MassSource } from "./motion-mass";
 import { condMateValues, motorProblem, poseDoc, rotationAngleDeg, runMotion, START0_EPS, type MotionClashes, type MotionResult, type MotionStep, type MotionTiming } from "./motion";
 import { condMet, condValue, markHeld, phaseProblems, type CondProbe, type MotionEvent, type PhaseRun } from "./motion-phases";
-import { isLimitMate, limitGap, type MateDev } from "./motion-quasi";
+import { conflictText, explainConflict } from "./mates-static";
+import { isLimitMate, limitGap, mateName, type MateDev } from "./motion-quasi";
 import { JUMP_EPS, motorAt as modelMotorAt, motorIsAbsolute, motorKeys, motorStartTime, profileAt } from "./motor-model";
 import { envelopeWatch, unsupportedBodies, type LeftBody, type LooseBody } from "./w27hlaseni31/unsupported";
 import type { AsmComponent, CadDoc, Mate, MateRef, MotionDynamic, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
@@ -201,6 +202,13 @@ export async function runDynamic(
 
   // 1) výchozí stav: vyřešená sestava (jako kinematická studie)
   const s0 = solveMates(doc, geo);
+  // vazby, které se nesloží ani na začátku, integrátor nespraví: počítal by pohyb rozpojeného mechanismu (201 kroků konfliktu,
+  // „úlet“ energie v desítkách %) – řekne se, která vazba a o kolik, a výpočet se nespustí
+  const broken = (s0.mates ?? doc.mates ?? []).filter((m) => s0.status[m.id] === "conflict");
+  if (broken.length) {
+    const why = explainConflict(doc, geo, s0.mates ?? doc.mates ?? [], broken.map((m) => m.id))?.conflict;
+    throw new Error(tr("dynamika se nespustila: sestava už na začátku nesplňuje vazby – {0}", why ? conflictText(why) : broken.map((m) => mateName(m, name)).join("; ")));
+  }
   const phases = study.phases ?? [];
   // vazby, které fáze zapíná / potlačuje (vlna 26, M26-06 bod 3): zapínaná smí nést motor i podmínku, i když je v dokumentu potlačená
   const enabledLater = new Set(phases.flatMap((p) => p.enable ?? []));

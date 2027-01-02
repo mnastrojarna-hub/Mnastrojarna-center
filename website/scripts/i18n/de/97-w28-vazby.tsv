@@ -1,0 +1,5 @@
+ – i v nejbližší poloze, kterou dovolí ostatní vazby, zbývá {0}: o tolik nesedí délka nebo umístění dílů, upravte je nebo vazbu potlačte	 – selbst in der nächsten Lage, die die übrigen Verknüpfungen zulassen, bleibt {0}: um so viel stimmt die Länge oder Lage der Teile nicht; korrigieren Sie sie oder unterdrücken Sie die Verknüpfung
+dynamika se nespustila: sestava už na začátku nesplňuje vazby – {0}	die dynamische Studie wurde nicht gestartet: die Baugruppe verletzt ihre Verknüpfungen schon am Anfang – {0}
+ (ve fázi: stavba dílů sestavy, díl {0})	 (Phase: Aufbau der Baugruppenteile, Teil {0})
+ (ve fázi: kontrola kolizí, dvojice {0})	 (Phase: Kollisionsprüfung, Paar {0})
+ – hotové díly jsou uložené, další běh se stejnou výstupní složkou postaví jen zbytek	 – die fertigen Teile sind gespeichert; der nächste Lauf mit demselben Ausgabeordner baut nur den Rest

@@ -6,7 +6,7 @@ import { checkCraft } from "./check";
 import { planform } from "./craft";
 import { foilFromPoints, naca4, at, pointsOf } from "./foil";
 import { craftText, previewSvg } from "./form";
-import { parseAirframeLine, parseCraft } from "./parse";
+import { craftOfDoc, parseAirframeLine, parseCraft } from "./parse";
 import { buildCraft, hingeOf } from "./solids";
 import { weigh } from "./weigh";
 
@@ -115,4 +115,12 @@ describe("drak: sestava a vážení", () => {
     expect(w.I[2]).toBeCloseTo(2 * z + own[2] + 2 * (0.25 + 0.0625) + 2 * (0.25 + 0.5625) + 4 * (0.25 + 0.0625), 9);
     expect(w.I[3]).toBeCloseTo(2 * -0.5 * -0.25 + 2 * -0.5 * 0.75 + 4 * 0.5 * -0.25, 9);
   });
+});
+
+it("zadání otevřeného draku má název sestavy, ne obecné „Drak letadla“ (i po přejmenování)", () => {
+  const d = { name: "Dopravní letoun 2", generator: { params: { text: parseCraft('"Starý název"; ukázka').text } } };
+  const c = craftOfDoc(d);
+  expect(c.name).toBe("Dopravní letoun 2");
+  expect(c.surfs).toHaveLength(parseCraft("ukázka").surfs.length);
+  expect(craftText(c)).toMatch(/^"Dopravní letoun 2"/);
 });
