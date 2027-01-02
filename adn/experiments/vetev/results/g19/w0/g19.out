@@ -15,3 +15,7 @@ problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the 
 05:34:18 rand4 500 right 72.4 | pieces read 765.3 | pieces per second 369.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
 05:38:23 near4 500 right 68.2 | pieces read 737.7 | pieces per second 369.2 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
 05:38 start run_q4   [23 min since the start]
+05:48:00 plain 500 right 91.2 | pieces read 97.2 | pieces per second 203.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+05:55:02 rand4 500 right 90.4 | pieces read 765.3 | pieces per second 160.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+06:02:39 near4 500 right 90.0 | pieces read 737.7 | pieces per second 148.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+06:02 start run_t4   [47 min since the start]
