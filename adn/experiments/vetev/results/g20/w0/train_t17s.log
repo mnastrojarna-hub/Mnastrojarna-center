@@ -24,3 +24,16 @@ training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
 09:38:12 round 1 step 325 of 2278 loss 0.2953 seconds 2428
 09:39:13 round 1 step 350 of 2278 loss 0.3206 seconds 2489
 09:40:23 round 1 step 375 of 2278 loss 0.2612 seconds 2559
+09:41:29 round 1 step 400 of 2278 loss 0.2047 seconds 2625
+09:42:36 round 1 step 425 of 2278 loss 0.2929 seconds 2692
+09:43:28 round 1 step 450 of 2278 loss 0.2701 seconds 2744
+09:44:30 round 1 step 475 of 2278 loss 0.2890 seconds 2806
+09:45:38 round 1 step 500 of 2278 loss 0.2402 seconds 2874
+09:46:51 round 1 step 525 of 2278 loss 0.2696 seconds 2947
+09:47:59 round 1 step 550 of 2278 loss 0.2491 seconds 3015
+09:49:06 round 1 step 575 of 2278 loss 0.2315 seconds 3082
+09:50:16 round 1 step 600 of 2278 loss 0.2241 seconds 3152
+09:51:18 round 1 step 625 of 2278 loss 0.2955 seconds 3214
+09:52:27 round 1 step 650 of 2278 loss 0.2558 seconds 3284
+09:53:46 round 1 step 675 of 2278 loss 0.1984 seconds 3362
+09:54:48 round 1 step 700 of 2278 loss 0.2419 seconds 3424
