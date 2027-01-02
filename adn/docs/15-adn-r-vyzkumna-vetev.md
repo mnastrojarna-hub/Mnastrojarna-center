@@ -6559,3 +6559,25 @@ Odpovědi se řídí záznamy ve 100 %, dva kroky podle nových zákonů 100 %. 
 síť (2,2 proti 1,7 bodu). Dřívější závěr „počítání jistoty ze dvou zdrojů se hrubému čtenáři nesvěřuje, patří
 malé přesné hlavě“ se stahuje. Je to jedno losování v umělém světě: zůstává ve „slibných“ (S8) a čekají ho tři
 losování a svědci se společným původem.
+
+### 31.5 Hodinové čtení zadání a revize košů (2. 1. 2027, 11:55 UTC)
+
+Přečteno znovu: kapitoly 0 až 2 plánu a bod 9 v `CLAUDE.md`. Cíl = řádová úspora u nejvýkonnějších modelů při
+stejné kvalitě; první meta = náš Qwen 2× až 3× lepší než standardní. Kontrola, že běžící pokusy na cíl míří:
+
+| Pokus | Na co odpovídá | Míří na cíl? |
+|---|---|---|
+| G21 (S4) | kolik megabajtů na kartě a jakou rychlost má hrubý model opravdu, proti běžnému 4bitovému | ano: bez toho je „7× menší“ jen výpočet |
+| G19c (S3) | ztrácí hrubý model počty, nebo se jen řezaly odpovědi | ano: rozhoduje, jestli hrubý základ drží kvalitu |
+| G20 (S2) | první hromada dílů na skutečném modelu | ano: chybí rameno dvojčete (mez H3) |
+| procesor: hledání zákona (S6) | najde si síť zákon v paměti sama | ano: hlavní sázka „jádro jako čtenář“ |
+| procesor: tři losování čtenáře (S11) | drží výsledek z jednoho losování | ano, levně; nic nového, jen pevnost |
+| G19t, vedlejší kroky | bez mezí | jen dokončení; stroj končí 12:28 |
+
+Odloženo a proč: další čtyři losování G14 v téže podobě (první losování pravidlo růstu nepodpořilo; nová podoba
+G14b dostane meze před během, až po S4, S3, S2, S6, S11 a S5). Zkouška paměti textu v malém (G12b, obě ramena
+hotová: paměť ušetří 0,2 % bitů, mez L0 chtěla 2 %) potvrzuje zápis z 08:55: na kartu se G12b v této podobě nepouští.
+
+Koše po revizi: potvrzeno 17 · slibné 10 · stojí za pohled 17 · zavřeno 27. Nic „potvrzeného“ nepřibylo: všechny
+dnešní nové výsledky jsou z jednoho losování a před oponentem. Fronta na procesoru běží znovu od 11:53 s hledáním
+zákona jako prvním (starou frontu ukončil časový strop; běhy pokračují z uloženého stavu, asi o 800 kroků zpět).

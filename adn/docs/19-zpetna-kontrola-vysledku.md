@@ -105,10 +105,15 @@ G18b (S6), hlavička pro jistotu a závislí svědci (S8), kontroly adresy u G17
 3. Každý běh od teď ukládá celé odpovědi, hlásí počet nedopsaných, megabajty změřené i vypočtené, počet
    násobení a pásmo nejistoty; závěr z jednoho losování nejde do „potvrzeno“.
 
-## Co v repozitáři chybí k opakování kontroly
+## Co v repozitáři chybí k opakování kontroly (stav 2. 1. 2027, 12:00 UTC)
 
-- Soubory s odpověďmi po otázkách ze tří běhů G7 (`m35`, `m35q`, `m60`; 12,6 MB) a šest souborů se záznamy
-  veřejných modelů pro deník 14 a vrcholy G13 (9,5 MB) jsou jen v pracovní složce relace, ne v repozitáři.
-- Čtyři datové soubory G4 a G4t jsou jen ve větvi `claude/adn-g4-karta`.
-- Konečná společná tabulka G13 není uložená (jde vytvořit skriptem `pyramid_trained.py` z výše uvedených souborů).
+- **Doplněno:** soubory s odpověďmi po otázkách ze tří běhů G7 (`g7_m35`, `g7_m35q`, `g7_m60`, `g7_pair` a jejich
+  soubory `g7_gate_*`; dohromady asi 13 MB) jsou ve složce `experiments/vetev/results/g7` (shodné s kopií, nad
+  kterou kontrola počítala).
+- **Doplněno:** konečná společná tabulka G13 přepočtená kontrolou: `experiments/vetev/results/g13/g13_all_recomputed.log`.
+- **Nejsou v repozitáři, ale jdou znovu stáhnout:** šest souborů se záznamy veřejných modelů pro deník 14 a vrcholy
+  G13 (9,5 MB). Vytvoří je `python adn/experiments/vetev/pyramid_records.py fetch SLOŽKA` z veřejného zdroje
+  (záznamy odpovědí modelů Qwen1.5 z veřejného žebříčku).
+- **Jen v jiné větvi:** čtyři datové soubory G4 a G4t (sady otázek s nalezenými odstavci, 2,4 a 4,0 MB) jsou ve větvi
+  `claude/adn-g4-karta` ve složkách `experiments/vetev/results/g4/{a,b}` a `g4t/{a,b}`; data se do hlavní větve nedávají.
 - Ve složkách `g13/a` a `g13/b` má `machine.json` položku `deleted` prázdnou; smazání strojů G13 z nich ověřit nejde.
