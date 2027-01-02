@@ -15,7 +15,8 @@ A window: 128 own pieces; the first 32 are the query and are not scored, the nex
   memory=1   the two chunks of the memory most alike the query, each with the 32 pieces that follow it (2 x 64 pieces)
   memory=0   the 128 pieces that stand before the window in its own text
 so both kinds read 256 pieces and compute the same.  The loss and every measure count the 96 targets only.
-A training window never gets a neighbour from closer than 4096 pieces (its own article).
+A training window never gets a neighbour from closer than 16384 pieces on either side (its own article), because
+the test text is not in the memory either.
 
 Looking up (the same for every network): every chunk is a sum of random vectors of its pieces and pairs of pieces,
 weighted by how rare they are; the 16 nearest chunks by that vector are then put in order by the exact weighted
@@ -43,7 +44,7 @@ import net
 C, OWN, HEAD, NEAR = 32, 128, 32, 2  # a chunk; the own part of a window; its query; neighbours a window
 SPAN, STEP = 2 * C, OWN - HEAD  # a neighbour with what follows it; targets a window
 CTX = NEAR * SPAN + OWN
-EXCL, CAND, RUN, BLOCK, HASH = 4096, 16, 8, 512, 1 << 18
+EXCL, CAND, RUN, BLOCK, HASH = 16384, 16, 8, 512, 1 << 18  # EXCL: wider than nearly every article on either side
 MARKS = (2.5, 5, 10, 20, 40, 80, 160, 320)
 DEFAULT = dict(net.DEFAULT, memory=1, tokens=5.0, batch=64, lr=1e-3, warm=500)
 net.CTX = CTX  # the network of net.py with windows of 256 pieces
@@ -290,7 +291,8 @@ def train_run(data_dir, out, name, args):
                     f"bits_{part}_apart": round(float(bits[~over].mean()), 4),
                     f"bits_{part}_rare": round(float(bits[~usual].mean()), 4), f"bits_{part}_common": round(float(bits[usual].mean()), 4),
                     f"right_{part}_rare": round(100 * float(right[~usual].mean()), 2), f"right_{part}_common": round(100 * float(right[usual].mean()), 2),
-                    f"bits_{part}_apart_rare": round(float(bits[~over][~usual[~over]].mean()), 4)})
+                    f"bits_{part}_apart_rare": round(float(bits[~over][~usual[~over]].mean()), 4),
+                    f"bits_{part}_first": round(float(bits[:, :C].mean()), 4), f"bits_{part}_later": round(float(bits[:, C:].mean()), 4)})
         if c["memory"]:
             rng = np.random.default_rng(1)
             chance = rng.integers(0, (hold - SPAN) // C, size=n.shape) * C
@@ -316,7 +318,8 @@ def table(out):
     form = lambda r: "exact" if not r["group"] else {2: "1 bit", 3: "three values", 4: "2 bits", 16: "4 bits"}.get(r["codes"], f"{r['codes']} values")
     frame = pd.DataFrame([dict(name=r["name"], weights_millions=round(r["weights"] / 1e6, 1), form=form(r), memory=r["memory"], megabytes=r["megabytes"],
                                bits_test=r["bits_test"], apart=r["bits_test_apart"], overlap=r.get("bits_test_overlap"), rare=r["bits_test_rare"], common=r["bits_test_common"],
-                               right_rare=r["right_test_rare"], random_memory=r.get("bits_test_random_memory"), fresh=r["bits_fresh"], fresh_written=r.get("bits_fresh_written"),
+                               right_rare=r["right_test_rare"], random_memory=r.get("bits_test_random_memory"), first32=r.get("bits_test_first"), later64=r.get("bits_test_later"),
+                               fresh=r["bits_fresh"], fresh_written=r.get("bits_fresh_written"),
                                million_targets=r["tokens"], seed=r["seed"]) for r in runs.values()])
     pd.set_option("display.width", 250)
     print(frame.to_string(index=False))
@@ -362,6 +365,17 @@ def table(out):
             w = 100 * (c1["bits_fresh"] - c1["bits_fresh_written"]) / c1["bits_fresh"]
             print(f"    L5 (writing without training: text written into the memory lowers the bits on its own subject by at least 3 %): {'met' if w >= 3 else 'NOT met'}. "
                   f"{c1['bits_fresh']} -> {c1['bits_fresh_written']} ({w:.1f} % fewer); the network without the memory {c0['bits_fresh']}")
+    print("==== ALONG THE CURVE (a look without limits): bits a target on the validation text; the price of coarse weights = coarse minus exact ====")
+    curve = lambda r: {float(l.split(",")[0]): float(l.split(",")[1]) for l in open(f"{out}/{r['name']}_curve.csv").read().split()[1:]} if r and os.path.exists(f"{out}/{r['name']}_curve.csv") else {}
+    for size in sizes:
+        x0, x1 = curve(get(size, 0, 0)), curve(get(size, 0, 1))
+        for m in sorted(set(x0) & set(x1)):
+            line = f"  d={size[0]} after {m:g} million targets: exact {x0[m]:.4f} without the memory, {x1[m]:.4f} with it"
+            for codes, what in ((3, "three values"), (2, "1 bit")):
+                c0, c1 = curve(get(size, codes, 0)), curve(get(size, codes, 1))
+                if m in c0 and m in c1:
+                    line += f"; {what}: price {c0[m] - x0[m]:.4f} without, {c1[m] - x1[m]:.4f} with (ratio {(c1[m] - x1[m]) / (c0[m] - x0[m]) if c0[m] > x0[m] else float('nan'):.2f})"
+            print(line)
     big = {}
     for size in sizes:  # L6: a small coarse network with the memory against a bigger exact one without it
         for codes in (3, 2):

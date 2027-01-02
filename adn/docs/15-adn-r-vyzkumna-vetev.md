@@ -3816,7 +3816,10 @@ nic neříkají.
   síť bez paměti má místo paměti delší vlastní kontext. Ztráta i všechna měření počítají jen 96 cílů.
 - *Hledání* je pro všechny sítě stejné a neučí se: úsek je součet náhodných vektorů svých kousků a dvojic kousků
   vážených vzácností; 16 nejbližších úseků se pak seřadí přesným váženým překryvem kousků s dotazem. Při učení se
-  oknu nedává soused z jeho vlastního okolí (4 096 kousků na obě strany), aby síť neopisovala vlastní článek.
+  oknu nedává soused z jeho vlastního okolí (16 384 kousků na obě strany, tedy víc než skoro každý článek), aby síť
+  neopisovala vlastní článek. *Oprava návrhu 2. 1. 2027 ve 02:38 UTC, před prvním během na kartě:* původně 4 096
+  kousků; u dlouhých článků by síť při učení dostávala sousedy z téhož článku, které u zkušebního textu mít
+  nemůže (zkušební články v paměti nejsou), a naučila by se paměti věřit víc, než se u zkoušky vyplatí.
 - *Sítě:* tři velikosti (12, 42 a 105 milionů vah: šířka 384 a 6 vrstev, šířka 640 a 8 vrstev, šířka 1 024 a 8 vrstev; rychlost učení 0,001 / 0,0006 / 0,0004, stejná pro všechny podoby jedné velikosti, určená předem); váhy přesné (16 bitů), tři hodnoty, 1 bit (jedna společná
   tabulka s měřítkem řádku od prvního kroku, stejná podoba jako v první vlně G12); každá s pamětí a bez ní.
   První vlna: dvě menší velikosti (12 běhů), jedno pořadí učení; třetí velikost a další pořadí podle výsledku
@@ -3866,6 +3869,17 @@ a stejné podoby (s pamětí, nebo bez ní), počítáno na stejných oknech.
 Když L1 nevyjde, zavírá se jen tato konfigurace: sítě s 12 a 42 miliony vah, WikiText-103, paměť dvou dohledaných
 úseků ve vstupu, tři hodnoty váhy z jedné společné tabulky od prvního kroku, jeden průchod textem. Jiná podoba
 paměti (sousedé přimíchaní do výstupu, naučené hledání), větší sítě a delší učení tím zavřené nejsou.
+
+**Pohledy bez mezí (přidáno 02:38 UTC, před prvním během):** bity zvlášť na prvních 32 cílech okna (navazují přímo
+na dotaz, podle kterého se hledalo) a na zbylých 64; a cena hrubých vah podél křivky učení (po 2,5 až 80 milionech
+cílů), aby bylo vidět, jestli se rozdíl mezi hrubou a přesnou sítí na konci ještě mění. Když se mění, závěr z mezí
+je předběžný a síť se učí dál (poučení ze sérií G3a a G3b: hrubé váhy se učí pomaleji).
+
+**Vlastní slabá místa návrhu (pro oponenta):** (1) hledání je prosté (slova a dvojice slov), ne naučené; když mez L0
+nevyjde, říká to jen, že takhle slabá paměť nestačí. (2) Síť bez paměti má místo paměti delší vlastní kontext; to je
+poctivé při stejném výpočtu, ale zisk paměti tím vychází menší než v pracích, které srovnávají s kratším kontextem.
+(3) Hledá se jednou za okno, takže paměť nejvíc pomáhá prvním cílům okna. (4) Jeden průchod textem nemusí hrubým
+sítím stačit. (5) Vložená slova (tabulka 4 096 × šířka) jsou u hrubých sítí také hrubá; jiné práce je nechávají přesná.
 
 **Co série neřekne:** nic o síti s miliardami vah, o psaném textu ani o otázkách s jednou správnou odpovědí; měří
 předpověď dalšího kousku textu. Zkušební i učicí text jsou z jedné encyklopedie. Odhad ceny první vlny: 4 až
