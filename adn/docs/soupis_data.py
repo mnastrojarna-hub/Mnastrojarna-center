@@ -142,11 +142,11 @@ S = [
     dict(co="Zákony a postupy leží v paměti vedle faktů; čte a vykonává je malý hrubý čtenář s mezikroky (nápad majitele: druhá vrstva paměti; dříve P9 a P11)",
          vime="G18, umělý svět, každá podoba jedno losování: čtenář na 1 bit (šířka 16, 0,0064 MB) odvodí 100 % při 200 zákonech, i podle zákona zapsaného nebo přepsaného po učení (novým se řídí ve 100 %, starým v 0 %; bez řádku zákona hádá: 1,7 až 6,6 %). Při 2 000 zákonech 95,9 až 98,7 % (šířka 16) a 100 % (šířka 64, 0,0363 MB). Postup z několika úkonů: s psanými mezikroky 100 % (přesná síť i 1 bit), bez nich úroveň hádání (6,7 a 6,5 %). Procesor 2. 1.: šířka 64 na 1 bit s postupy, které si síť píše sama (0,0339 MB): dva kroky 99,5 %, dva kroky podle nových zákonů 99,3 %; šířka 16 na 2 bity (0,0087 MB) 100 %; šířka 12 a 8 na 1 bit nefunguje (jeden krok 11,5 a 8,5 %). Co změřeno není: adresu zákona dodával program; „57× menší“ platí jen pro samotného čtenáře (s pamětí zákonů a faktů asi 10× při 200 zákonech, při 2 000 menší není); čtenář šířky 64 počítá 3,9× víc než síť se zákony ve vahách. Oponent: část 5 „nejslibnější výsledek“; část 6 „velmi slibné“, ale jedno losování a adresa od programu, proto ne „potvrzeno“",
          rozhodne="tři losování téže podoby (1 bit, šířka 16 a 64, 200 zákonů, mezikroky): ve všech třech aspoň 95 % i podle zákona zapsaného po učení a rozdíl mezi losováními nejvýš 5 bodů (meze M0 až M3, deník 15, kap. 30); adresu si síť hledá sama (S6); srovnání s obyčejným programem, který pravidla vykoná bez sítě (oponent, část 6)",
-         cena="procesor", stav="běží na procesoru (meze M0 až M3: deník 15, kap. 30)"),
+         cena="procesor", stav="běží na procesoru (meze M0 až M3: deník 15, kap. 30); první ze tří losování hotové: nový zákon 99,6 %, dva kroky 99,3 %, přepsaný zákon 99,7 % (starý 0,0 %), bez řádku zákona 6,4 %"),
     dict(co="Jistota záznamu roste z oprav, ne z verdiktů „dobře / špatně“; strop jistoty (nápad majitele; dříve P8)",
          vime="nový prvek 2b, umělý svět: paměť z 56 na 96 % správných záznamů; mylných záznamů 4× až 15× méně (oponent, části 1 a 2: ano, po opravě). Strop 97 % je zvolená hodnota, ne změřené optimum (oponent, části 5 a 6)",
          rozhodne="tři losování a stropy 90 / 97 / 99 % / bez stropu: která hodnota dá nejvíc správných záznamů a nejméně mylných, která se už nedají opravit (mez se zapíše před během)",
-         cena="procesor", stav="čeká na volný procesor"),
+         cena="procesor", stav="běží na procesoru (24 běhů; meze T0 až T3: deník 15, kap. 32)"),
 ]
 
 # Čísla slibných směrů zůstávají, jak byla přidělena 2. 1. 2027 (odkazuje na ně deník a série). S1 je rozhodnuto: Z26.
@@ -296,10 +296,11 @@ Z = [
 
 RUNNING = [
     ("G19t, druhá vlna: vedlejší kroky (hrubý model jako vlastní učitel)", "karta", "hlavní meze rozhodnuty (paměť podobných řešení zavřena, Z26); dobíhají vedlejší kroky", "stroj do 12:28 UTC"),
-    ("G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)", "karta", "první model ze čtyř hotový (hrubý 4 mld.: 88,8 % s celými odpověďmi); běží druhý", "stroj do 16:38 UTC"),
+    ("G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)", "karta", "dva modely ze čtyř hotové: přesný minus hrubý 2,8 bodu s celými odpověďmi (mez D1 splněna bodově); běží modely s 1,7 mld. vah", "stroj do 16:38 UTC"),
     ("G21: sbalený hrubý model proti 4bitovému stejných megabajtů (S4)", "karta", "nový stroj od 11:31 (první spadl v datovém kroku, opraveno); staví se běhové prostředí", "stroj do 16:31 UTC"),
     ("G20: první hromada dílů na skutečném modelu (S2)", "karta", "hrubé rameno hotové (H1 nesplněna jen na počtech); běží přesné dvojče se stejným doučením (mez H3)", "stroj do 14:28 UTC"),
-    ("Hledání zákona (S6, první stupeň) a tři losování čtenáře zákonů (S11)", "procesor", "běží fronta; prodloužení dvou svědků hotové (S8)", "během odpoledne"),
+    ("Hledání zákona (S6, první stupeň) a tři losování čtenáře zákonů (S11)", "procesor", "běží fronta; první losování čtenáře hotové (jeden krok 99,6 %, dva kroky 99,3 %)", "kolem 14:00 UTC"),
+    ("Hodnota stropu jistoty záznamu: 90 / 97 / 99 % / bez stropu (S12)", "procesor", "běží 24 běhů; meze T0 až T3 zapsané před během (deník 15, kap. 32)", "kolem 12:45 UTC"),
 ]
 
 IDEAS = [
@@ -388,9 +389,9 @@ SERIES = [
     ("G19", "2. 1.", "4 modely × 3 podání", "Vrátí přiložená paměť řešených úloh hrubému modelu počty?", "naše", "1,7 mld.: 73,0 → 68,2 %; 4 mld.: 84,2 → 85,6 % (podobné ukázky) a 86,8 % (náhodné); 32 z 35 ztracených úloh u 4 mld. jsou nedopsané odpovědi", "přikládání ke každé otázce zavřeno; nedopsané odpovědi S3", "ano (část 5)"),
     ("G19t, 1. vlna", "2. 1.", "2 ramena", "Totéž s doučením na krátkých vzorových řešeních", "naše", "73,0 → 61,2 %; příčinu ze souborů určit nejde", "zavřeno v této podobě", "ano (část 5)"),
     ("G19t, 2. vlna", "2. 1.", "5 kroků", "Paměť a cíle z vlastních ověřených řešení", "naše + převzaté", "hrubý sám 73,0 %; s pamětí bez doučení 68,6 %; doučený čtenář s pamětí 73,8 %; doučený bez paměti 75,2 %; přesný 79,6 %", "paměť podobných řešení zavřena (Z26); doučení neškodí", "ano (část 6)"),
-    ("G19c", "běží", "4 modely × 1 319 úloh", "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?", "naše", "první model (hrubý 4 mld.): 88,8 % s celými odpověďmi proti 82,6 % pod starým stropem", "běží (S3)", "–"),
+    ("G19c", "běží", "4 modely × 1 319 úloh", "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?", "naše", "4 mld. vah, 819 nových úloh: hrubý 88,3 %, přesný 91,1 % s celými odpověďmi (rozdíl 2,8 bodu; pod uříznutou odpovědí 6,3); celé odpovědi přidají hrubému 6,6 bodu", "dřívější ztráta u počtů z větší půlky vada měření; běží menší modely (S3)", "ne (balíček části 7)"),
     ("G21", "běží", "7 sbalených souborů", "Větší hrubý, nebo menší 4bitový model při stejných megabajtech?", "naše + převzaté", "–", "běží (S4)", "–"),
-    ("G20", "běží", "hrubý a přesný model, 3 druhy úloh", "První hromada dílů na skutečném modelu", "naše + převzaté", "hrubý s hromadou proti nedoučenému přesnému dvojčeti: znalosti s pamětí 46,7 proti 43,4 %, dvě fakta 62,5 proti 46,3 %, počty 75,6 proti 79,6 %; H1 nesplněna jen na počtech", "čtení paměti a dvou faktů slibné (S2); počty touto cestou ne; čeká H3", "ne (čeká)"),
+    ("G20", "běží", "hrubý a přesný model, 3 druhy úloh", "První hromada dílů na skutečném modelu", "naše + převzaté", "hrubý s hromadou proti nedoučenému přesnému dvojčeti: znalosti s pamětí 46,7 proti 43,4 %, dvě fakta 62,5 proti 46,3 %, počty 75,6 proti 79,6 %; H1 nesplněna jen na počtech", "čtení paměti a dvou faktů slibné (S2); počty touto cestou ne; čeká H3", "ne (balíček části 7)"),
     ("G14", "2. 1.", "20 běhů prvního losování", "Pyramida po oborech, která roste", "majitel", "pravidlo růstu bez výhody proti náhodnému přidání (46,7 proti 55,5 %; nedoučeno); doučení celé sítě s opakováním 99,2 %; zamčení samo staré obory neochrání; běh se 64 obory neproběhl", "tato podoba růstu zastavena (Z27); nová podoba a šíře S7", "ne (balíček části 7)"),
 ]
 

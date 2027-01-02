@@ -16,7 +16,8 @@ CO UŽ MÁŠ ZA SEBOU A CO JE NOVÉ
 Posoudil jsi části 1, 2, 5 a 6. Tvůj posudek části 6 je zapracovaný (deník, kapitola 29): přepočty sedí, čtyři
 výsledky z jednoho losování přešly z „potvrzeno“ do „slibné“, k sériím G19c a G21 přibyly dodatky mezí zapsané
 před výsledkem. Nová je část 7: první hromada dílů na skutečném modelu (G20), první model série G19c, konečný stav
-G17, první losování G14, dva svědci se čtenářem na 1 bit a dva návrhy PŘED výsledkem.
+G17, první losování G14, dva svědci se čtenářem na 1 bit, dva návrhy PŘED výsledkem a seznam starších položek,
+které posudkem ještě neprošly (oddíl 8b).
 
 CO SI PŘEČTI (veřejný repozitář, větev claude/eloquent-cori-12bo6d), v tomto pořadí
 1. Balíček části 7 (hlavní dokument):
@@ -53,6 +54,8 @@ CO CHCEME VĚDĚT (v tomto pořadí)
 4. G19c, hlavní mez D1 (oddíl 3: přesný minus hrubý 2,8 bodu s celými odpověďmi) a dva svědci na 1 bit (oddíl 6):
    sedí čísla a verdikty? Smíme psát, že dřívější ztráta 6 až 7 bodů byla z větší půlky vada měření?
 5. Třídění (oddíl 8) a předpis učení: co je ve špatném koši a který nový pokyn (U52 až U55) je předčasný.
+6. Oddíl 8b: šest položek ze starších částí, které zatím žádný posudek neprošel. Stačí věta ke každé:
+   drží, nedrží, nebo co doměřit.
 
 JAK ODPOVĚDĚT
 Nejdřív krátký souhrn (co platí, co neplatí, co je předčasné). Potom po oddílech: tvůj přepočet, výhrady,

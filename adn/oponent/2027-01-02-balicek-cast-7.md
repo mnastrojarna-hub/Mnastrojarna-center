@@ -140,6 +140,26 @@ pohled 17 · zavřeno 27 (z toho 3 „zastaveno, nevyvráceno“). Od části 6:
 S2, S3, S7, S8 mají nový stav. Pořadí: S4 (G21), S3 (G19c), S2 (G20), S6, S11, S5, S9, S8, S12, S7.
 Seznam: [dokument 18](../docs/18-soupis-pokusu-a-rozhodnuti.md). Předpis učení má 55 pokynů (nové U52 až U55).
 
+## 8b. Co ze starších částí zůstává bez posudku (prosíme aspoň o větu ke každému)
+
+| Položka seznamu | Co tvrdíme | Kde je doklad |
+|---|---|---|
+| Z9 | zavřeno: smyčka „návrh se přijme, když ho paměť obsahuje“ | dokument 18, Z9 |
+| Z14 | zavřeno: předání výš podle toho, jestli odpověď potvrdí paměť podobných otázek | balíček části 3; dokument 18, Z14 |
+| Z15 | zastaveno: šachovnice od prvního kroku v podobě „čtyři váhy = jedno políčko tabulky 256 položek“ (G3a), konečný stav | dokument 18, Z15; dokument 19 |
+| Z19 | zavřeno: zákon jako postup s odpovědí naráz, bez mezikroků (G18, třetí vlna) | balíček části 4; dokument 18, Z19 |
+| P17 | potvrzeno (převzaté): šachovnice v pracovní podobě, hotová síť převedená na tabulku | dokument 18, P17 |
+| P4 (část) | výpočet megabajtů u modelu se třemi hodnotami váhy; skutečné megabajty měří G21 | dokument 18, P4; deník, kap. 28 |
+
+## 8c. Drobné nové věci (bez mezí, nebo rozpracované)
+
+- **G19t, vedlejší krok:** přesný model doučený na krátkých vzorech datové sady spadl ze 78,4 na 67,2 % (hrubý
+  ze 73,0 na 61,2 %). Náš výklad: škodí cíl doučení, ne hrubost vah (deník, kap. 31.7; pokyn U42).
+- **Čtenář zákonů, první ze tří losování** (mez M0 až M3 se čte až ze všech tří): nový zákon 99,6 %, dva kroky
+  99,3 %, přepsaný zákon 99,7 % (starý 0,0 %), bez řádku zákona 6,4 %.
+- **Strop jistoty záznamu (S12), meze T0 až T3 zapsané před během** (deník, kap. 32): 90 / 97 / 99 % / bez stropu,
+  dvě nastavení hodnotitelů, tři losování. Běží; princip je převzatý, naše je jen výběr hodnoty.
+
 ## 9. Co běží a není rozhodnuté
 
 G19c (tři zbylé modely a kontrolní krok; meze D1, D3, D5, D6, D7) · G21 na novém stroji (první stroj spadl na mé

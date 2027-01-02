@@ -1,5 +1,5 @@
 {
- "now": "12:01",
+ "now": "12:14",
  "counts": {
   "confirmed": 17,
   "real": 5,
@@ -8,7 +8,7 @@
   "reviewed": 6,
   "ours": 7,
   "promising": 10,
-  "running": 3,
+  "running": 4,
   "look": 17,
   "closed": 27,
   "refuted": 20,
@@ -225,7 +225,7 @@
    "vime": "G18, umělý svět, každá podoba jedno losování: čtenář na 1 bit (šířka 16, 0,0064 MB) odvodí 100 % při 200 zákonech, i podle zákona zapsaného nebo přepsaného po učení (novým se řídí ve 100 %, starým v 0 %; bez řádku zákona hádá: 1,7 až 6,6 %). Při 2 000 zákonech 95,9 až 98,7 % (šířka 16) a 100 % (šířka 64, 0,0363 MB). Postup z několika úkonů: s psanými mezikroky 100 % (přesná síť i 1 bit), bez nich úroveň hádání (6,7 a 6,5 %). Procesor 2. 1.: šířka 64 na 1 bit s postupy, které si síť píše sama (0,0339 MB): dva kroky 99,5 %, dva kroky podle nových zákonů 99,3 %; šířka 16 na 2 bity (0,0087 MB) 100 %; šířka 12 a 8 na 1 bit nefunguje (jeden krok 11,5 a 8,5 %). Co změřeno není: adresu zákona dodával program; „57× menší“ platí jen pro samotného čtenáře (s pamětí zákonů a faktů asi 10× při 200 zákonech, při 2 000 menší není); čtenář šířky 64 počítá 3,9× víc než síť se zákony ve vahách. Oponent: část 5 „nejslibnější výsledek“; část 6 „velmi slibné“, ale jedno losování a adresa od programu, proto ne „potvrzeno“",
    "rozhodne": "tři losování téže podoby (1 bit, šířka 16 a 64, 200 zákonů, mezikroky): ve všech třech aspoň 95 % i podle zákona zapsaného po učení a rozdíl mezi losováními nejvýš 5 bodů (meze M0 až M3, deník 15, kap. 30); adresu si síť hledá sama (S6); srovnání s obyčejným programem, který pravidla vykoná bez sítě (oponent, část 6)",
    "cena": "procesor",
-   "stav": "běží na procesoru (meze M0 až M3: deník 15, kap. 30)",
+   "stav": "běží na procesoru (meze M0 až M3: deník 15, kap. 30); první ze tří losování hotové: nový zákon 99,6 %, dva kroky 99,3 %, přepsaný zákon 99,7 % (starý 0,0 %), bez řádku zákona 6,4 %",
    "id": "S11"
   },
   {
@@ -257,7 +257,7 @@
    "vime": "nový prvek 2b, umělý svět: paměť z 56 na 96 % správných záznamů; mylných záznamů 4× až 15× méně (oponent, části 1 a 2: ano, po opravě). Strop 97 % je zvolená hodnota, ne změřené optimum (oponent, části 5 a 6)",
    "rozhodne": "tři losování a stropy 90 / 97 / 99 % / bez stropu: která hodnota dá nejvíc správných záznamů a nejméně mylných, která se už nedají opravit (mez se zapíše před během)",
    "cena": "procesor",
-   "stav": "čeká na volný procesor",
+   "stav": "běží na procesoru (24 běhů; meze T0 až T3: deník 15, kap. 32)",
    "id": "S12"
   },
   {
@@ -645,7 +645,7 @@
   [
    "G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)",
    "karta",
-   "první model ze čtyř hotový (hrubý 4 mld.: 88,8 % s celými odpověďmi); běží druhý",
+   "dva modely ze čtyř hotové: přesný minus hrubý 2,8 bodu s celými odpověďmi (mez D1 splněna bodově); běží modely s 1,7 mld. vah",
    "stroj do 16:38 UTC"
   ],
   [
@@ -663,8 +663,14 @@
   [
    "Hledání zákona (S6, první stupeň) a tři losování čtenáře zákonů (S11)",
    "procesor",
-   "běží fronta; prodloužení dvou svědků hotové (S8)",
-   "během odpoledne"
+   "běží fronta; první losování čtenáře hotové (jeden krok 99,6 %, dva kroky 99,3 %)",
+   "kolem 14:00 UTC"
+  ],
+  [
+   "Hodnota stropu jistoty záznamu: 90 / 97 / 99 % / bez stropu (S12)",
+   "procesor",
+   "běží 24 běhů; meze T0 až T3 zapsané před během (deník 15, kap. 32)",
+   "kolem 12:45 UTC"
   ]
  ],
  "ideas": [
@@ -980,9 +986,9 @@
    "4 modely × 1 319 úloh",
    "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?",
    "naše",
-   "první model (hrubý 4 mld.): 88,8 % s celými odpověďmi proti 82,6 % pod starým stropem",
-   "běží (S3)",
-   "–"
+   "4 mld. vah, 819 nových úloh: hrubý 88,3 %, přesný 91,1 % s celými odpověďmi (rozdíl 2,8 bodu; pod uříznutou odpovědí 6,3); celé odpovědi přidají hrubému 6,6 bodu",
+   "dřívější ztráta u počtů z větší půlky vada měření; běží menší modely (S3)",
+   "ne (balíček části 7)"
   ],
   [
    "G21",
@@ -1002,7 +1008,7 @@
    "naše + převzaté",
    "hrubý s hromadou proti nedoučenému přesnému dvojčeti: znalosti s pamětí 46,7 proti 43,4 %, dvě fakta 62,5 proti 46,3 %, počty 75,6 proti 79,6 %; H1 nesplněna jen na počtech",
    "čtení paměti a dvou faktů slibné (S2); počty touto cestou ne; čeká H3",
-   "ne (čeká)"
+   "ne (balíček části 7)"
   ],
   [
    "G14",

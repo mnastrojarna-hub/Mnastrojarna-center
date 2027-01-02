@@ -6643,3 +6643,22 @@ je správně přečtený výsledek. Stejné pravidlo čtení platí pro oba mode
 „u počtů ztrácí 6,6 až 7 bodů“ a píše se změřený rozdíl; pokyn U46 (odpovědi neřezat) zůstává; základem cesty A je
 hrubý model. Zbývá: meze D5 a D6 (modely s 1,7 mld. vah; běží), kontrolní krok s ukázkami (D7, D8) a hlavně
 G21: jestli „7,5× menší“ platí i na kartě, ne jen ve výpočtu.
+
+### 31.7 G19t, vedlejší krok bez mezí: přesný model doučený na krátkých vzorech datové sady (12:14 UTC)
+
+Soubor `results/g19t/w0/train_q17m.log`. Přesný (neupravený) Qwen3 s 1,7 mld. vah, doučený dvě kola stejně jako
+hrubý model v první vlně (cílem jsou krátká vzorová řešení z datové sady, u otázky čtyři podobné řešené úlohy):
+úloha sama 78,4 → **67,2 %**, s pamětí 79,6 → 64,6 % (po 1. kole) → **68,0 %** (po 2. kole). Hrubý model ve stejném
+pokusu v první vlně: 73,0 → 61,2 %. Pokles je u obou skoro stejný (asi 11 bodů).
+
+Výklad (náš, bez meze): škodí **cíl doučení** (krátký vzor bez úvahy), ne hrubost vah. Podporuje pokyn U42 (cílem
+jsou vlastní ověřená řešení) a rozšiřuje ho na přesný model. Hromady G20 se to netýká: ta se doučuje na vlastních
+ověřených řešeních. Zbylé vedlejší kroky (`train_q17p`) stáhne pomocná relace ve 12:22 a stroj smaže.
+
+### 31.8 Revize všeho po dotazu majitele (12:14 UTC)
+
+Prošel jsem znovu zdroj seznamu proti surovým souborům a proti posudkům. Opraveno: řádky sérií G19c a G20 v tabulce
+sérií (stav a sloupec „oponent“), řádky „co běží“ (přibyl strop jistoty, S12), stav S11 a S12. Bez posudku zůstává:
+G20 (hrubé rameno), G19c (dva modely), G17 (konečný stav), G14, dva svědci na 1 bit, výsledky z procesoru pro čtenáře
+zákonů, a ze starších částí čtyři zavřené položky (Z9, Z14, Z15 v konečném stavu, Z19) a převzatá podoba šachovnice
+(P17). Všechno je v balíčku části 7 (oddíly 2 až 7 a nový oddíl 8b).
