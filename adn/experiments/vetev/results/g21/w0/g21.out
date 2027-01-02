@@ -1,2 +1,12 @@
 card: NVIDIA A40
 11:32 start build of the runtime
+12:05 runtime built from commit e3d4ca2e33fab4d64d7660d9418b20c92759e185   [34 min since the start]
+12:05 start data2   [34 min since the start]
+FAILED data2: last lines of /workspace/g21/data2.log
+    for it, top in zip(everything, Index(store).tops([it["question"] for it in everything])):
+                                   ^^^^^^^^^^^^
+  File "/workspace/code/g1.py", line 69, in __init__
+    from sklearn.feature_extraction.text import CountVectorizer
+ModuleNotFoundError: No module named 'sklearn'
+THE DATA STEP FAILED - nothing else was started
+run21.sh ended with 1
