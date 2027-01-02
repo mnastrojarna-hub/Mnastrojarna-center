@@ -307,3 +307,19 @@ step 59000 of 62500 loss 1.0967 right 0.275 seconds 7689
 step 59200 of 62500 loss 1.0377 right 0.342 seconds 7714
 step 59400 of 62500 loss 1.0646 right 0.312 seconds 7741
 step 59600 of 62500 loss 1.0482 right 0.311 seconds 7767
+step 59800 of 62500 loss 1.0707 right 0.354 seconds 7794
+step 60000 of 62500 loss 1.0622 right 0.297 seconds 7820
+step 60200 of 62500 loss 1.0478 right 0.281 seconds 7845
+step 60400 of 62500 loss 1.0662 right 0.338 seconds 7871
+step 60600 of 62500 loss 1.0597 right 0.316 seconds 7898
+step 60800 of 62500 loss 1.1267 right 0.344 seconds 7924
+step 61000 of 62500 loss 1.0506 right 0.303 seconds 7949
+step 61200 of 62500 loss 1.0610 right 0.332 seconds 7975
+step 61400 of 62500 loss 1.0495 right 0.346 seconds 8001
+step 61600 of 62500 loss 1.0566 right 0.326 seconds 8027
+step 61800 of 62500 loss 1.0638 right 0.324 seconds 8054
+step 62000 of 62500 loss 1.0317 right 0.363 seconds 8080
+step 62200 of 62500 loss 1.0479 right 0.334 seconds 8105
+step 62400 of 62500 loss 1.0617 right 0.340 seconds 8130
+step 62499 of 62500 loss 1.0702 right 0.303 seconds 8143
+{"share": 1.0, "questions_million": 32.0, "fact": 0.9233, "one_seen": 0.085, "one_apart": 0.087, "two_seen": 0.0763, "two_apart": 0.0777, "fact_bare": 0.9233, "fact_wrong": 0.9233, "one_apart_bare": 0.087, "one_apart_wrong": 0.087, "given_one_seen": 0.0843, "given_one_apart": 0.0873, "given_two_seen": 0.076, "step2_two_seen": 0.081, "given_two_apart": 0.079, "step2_two_apart": 0.0833, "given_one_apart_bare": 0.0873, "given_one_apart_wrong": 0.0873, "facts_one_apart": 0.9797}
