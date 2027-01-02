@@ -47,9 +47,12 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       try {
         setLang(lang);
         const r = await runScript(new MemoryWorkspace(), script.join("\n"), host, { lang });
-        expect(problems(r, script)).toEqual([]);
+        // AU28-12: kóta kreslená do detailu se do skriptu přepsat nedá – export skript ji musí přiznat; jiné ⚠ být nesmí
+        const lost = problems(r, script).filter((x) => x.startsWith("⚠") && x.includes("msg.warn") && x.includes("16 ("));
+        expect(lost).toHaveLength(1);
+        expect(problems(r, script).filter((x) => !lost.includes(x))).toEqual([]);
         expect(r.counts.errors).toBe(0);
-        expect(r.counts.warnings).toBe(0);
+        expect(r.counts.warnings).toBe(1);
         const short = formatShort(r, { budget: Infinity });
         const eq = short.split("\n").filter((l) => l.startsWith("= "));
         // díl: 13 prvků bez chyby (sražení se po ukázce smazalo), jedno platné těleso 100 × 60 × 12
