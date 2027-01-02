@@ -1,0 +1,9 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+runs here: q17 t17 q4 t4 
+05:15 start data   [0 min since the start]
+problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 6.0 % random 2.2 %
+05:16:13 plain 6 right 50.0 | pieces read 96.3 | pieces per second 114.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16:21 rand4 6 right 66.7 | pieces read 747.8 | pieces per second 128.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16:30 near4 6 right 50.0 | pieces read 731.8 | pieces per second 109.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16 trial passed
+05:16 start run_q17   [1 min since the start]
