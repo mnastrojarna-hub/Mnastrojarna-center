@@ -108,3 +108,17 @@ step 20600 of 62500 loss 0.5158 right 0.633 seconds 5021
 step 20800 of 62500 loss 0.5195 right 0.635 seconds 5068
 step 21000 of 62500 loss 0.5389 right 0.625 seconds 5115
 step 21200 of 62500 loss 0.5486 right 0.602 seconds 5162
+step 21400 of 62500 loss 0.5256 right 0.621 seconds 5209
+step 21600 of 62500 loss 0.5453 right 0.613 seconds 5257
+step 21800 of 62500 loss 0.4765 right 0.648 seconds 5304
+step 22000 of 62500 loss 0.4811 right 0.656 seconds 5351
+step 22200 of 62500 loss 0.5053 right 0.654 seconds 5398
+step 22400 of 62500 loss 0.5091 right 0.656 seconds 5445
+step 22600 of 62500 loss 0.5383 right 0.637 seconds 5492
+step 22800 of 62500 loss 0.4817 right 0.688 seconds 5538
+step 23000 of 62500 loss 0.4635 right 0.664 seconds 5585
+step 23200 of 62500 loss 0.4608 right 0.662 seconds 5632
+step 23400 of 62500 loss 0.4646 right 0.670 seconds 5679
+step 23600 of 62500 loss 0.4701 right 0.648 seconds 5726
+step 23800 of 62500 loss 0.5141 right 0.648 seconds 5774
+step 24000 of 62500 loss 0.5057 right 0.646 seconds 5821
