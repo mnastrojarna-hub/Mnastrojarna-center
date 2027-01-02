@@ -6581,3 +6581,29 @@ hotová: paměť ušetří 0,2 % bitů, mez L0 chtěla 2 %) potvrzuje zápis z 0
 Koše po revizi: potvrzeno 17 · slibné 10 · stojí za pohled 17 · zavřeno 27. Nic „potvrzeného“ nepřibylo: všechny
 dnešní nové výsledky jsou z jednoho losování a před oponentem. Fronta na procesoru běží znovu od 11:53 s hledáním
 zákona jako prvním (starou frontu ukončil časový strop; běhy pokračují z uloženého stavu, asi o 800 kroků zpět).
+
+## 32. Směr S12: která hodnota stropu jistoty (návrh a meze 2. 1. 2027, 11:57 UTC, před prvním během)
+
+**Co už existuje (převzato).** Že omylný hodnotitel nesmí záznam dovést k jistotě 100 %, je známý princip
+(pravidlo „nikdy nepřiřazuj pravděpodobnost 0 ani 1“; u hromadného hodnocení se společné chyby hodnotitelů řeší od
+práce Dawid a Skene 1979, odkaz v kapitole 4). **Nové tu není nic velkého:** jen výběr hodnoty v našem světě. Pokus
+zavírá výhradu oponenta (části 5 a 6): „strop 97 % je zvolená hodnota, ne změřené optimum“.
+
+**Pokus** (program `world.py life`, síť `jp` z kapitoly 3 s pevnými vahami; mění se jen paměť): 2 hodnotitelé,
+každý s chybovostí 10 %, 8 kol, v půli se u 10 % nezamčených faktů změní pravda. Dvě nastavení: **lehké**
+(hodnotitelé se pletou nezávisle) a **těžké** (v polovině případů se spletou společně a u poloviny otázek opakují
+stejný verdikt). Stropy jistoty 90 %, 97 %, 99 % a bez stropu; losování 0, 1 a 2. Dohromady 24 běhů.
+
+Čísla na konci (8. kolo): **(a)** podíl mylných mezi záznamy „nejspíš pravda“; **(b)** špatné odpovědi;
+**(c)** správné odpovědi; **(d)** smazané pravdivé záznamy.
+
+| Mez | Tvrzení | Kdy platí |
+|---|---|---|
+| T0 | Program dává totéž co 1. 1. (platnost srovnání). | stropy 97 % a bez stropu se v (a), (b), (c) liší od uložených tabulek `e1_life3_jp_*.csv` nejvýš o 1,0 bodu v každém losování a nastavení; jinak se starší čísla nepoužijí |
+| T1 | V těžkém nastavení je strop potřeba. | nejlepší strop má (a) nižší než „bez stropu“ ve všech třech losováních a v průměru aspoň o 5 bodů |
+| T2 | Na hodnotě stropu záleží. | jedna hodnota z 90 / 97 / 99 % má (a) nižší než obě ostatní ve všech třech losováních a (c) v průměru nejvýš o 1 bod nižší; když ne, výrok zní „mezi 90 a 99 % tento svět nerozhodl; 97 % zůstává zvolenou hodnotou“ |
+| T3 | Strop v lehkém nastavení neškodí. | pro každý strop je (c) v průměru nejvýš 1 bod pod „bez stropu“ a (a) nejvýš 0,5 bodu nad ním |
+
+Pohled bez meze: o kolik (a) klesne mezi 5. a 8. kolem (jak rychle se paměť po změně světa opraví) a (d).
+Co výsledek neřekne: je to umělý svět s hodnotiteli podle vzorce, jedna síť; skuteční hodnotitelé (jazykové modely)
+se pletou jinak. Do předpisu učení půjde hodnota jen jako výchozí nastavení, které se na skutečném provozu přeměří.
