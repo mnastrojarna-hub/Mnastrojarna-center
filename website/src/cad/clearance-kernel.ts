@@ -15,6 +15,8 @@
  * Všechny objekty OCCT se mažou hned (tělesa dílů z mezipaměti `partEntry` se nemění, B se jen umístí přes TopLoc_Location).
  */
 import { revolveAxis } from "./w27hlaseni31/revolve-kernel";
+import { spinCells } from "./w28pohyb/spin-kernel";
+import { freeSpin, type Cell } from "./w28pohyb/spin-proof";
 import * as r from "replicad";
 import { flattenAssembly, type FlatComponent } from "./assembly";
 import { partEntry, relOf, rtOf, type Rt } from "./asm-kernel";
@@ -669,6 +671,23 @@ export async function clearance(req: ClrReq): Promise<ClrRes> {
         });
         out.revolve[id] = same ? f : null;
       }
+    }
+    if (req.spin) {
+      out.spin = req.spin.map(({ a, b, axis, at }) => {
+        const cells = (id: string, c: Vec3, u: Vec3): Cell[] | null => {
+          const all: Cell[] = [];
+          for (const l of tops.get(id)?.leaves ?? []) {
+            const d: Vec3 = [c[0] - l.rel.t[0], c[1] - l.rel.t[1], c[2] - l.rel.t[2]];
+            const one = spinCells(l.key, l.body, apRT(l.rel.R, d), apRT(l.rel.R, u));
+            if (!one) return null;
+            for (const x of one) all.push(x);
+          }
+          return all.length ? all : null;
+        };
+        const A = cells(a, axis.a, axis.ua);
+        const B = A && cells(b, axis.b, axis.ub);
+        return { free: A && B ? freeSpin(A, B, at) : null };
+      });
     }
     if (req.dist) {
       out.dist = req.dist.map((q): ClrDist => {

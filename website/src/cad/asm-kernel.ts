@@ -267,16 +267,24 @@ export async function partExact(doc: CadDoc, minMs = HEAVY_MS): Promise<Uint8Arr
   return step ? packBody(point!.body!, step) : null;
 }
 
-/** ke stavbě, která trvala dlouho a skončila bez výhrad, přidá sbalené přesné těleso pro soubor */
-async function addExact(res: BuildResult & { body: Shape | null }): Promise<void> {
-  if (!res.body || res.paramErrors?.length || res.metrics?.refMesh || res.metrics?.valid === false || res.status.some((x) => !x.ok || x.warning)) return;
-  if (Math.max(res.ms, res.status.reduce((ms, x) => ms + (x.ms ?? 0), 0)) < EXACT_MS) return;
+/** ke stavbě, která trvala dlouho a skončila bez chyby, přidá sbalené přesné těleso pro soubor */
+async function addExact(res: BuildResult & { body: Shape | null }, minMs = EXACT_MS): Promise<void> {
+  if (!res.body || res.paramErrors?.length || res.metrics?.refMesh || res.metrics?.valid === false || res.status.some((x) => !x.ok)) return;
+  if (Math.max(res.ms, res.status.reduce((ms, x) => ms + (x.ms ?? 0), 0)) < minMs) return;
   try {
     const b = await packBody(res.body);
     if (b) res.exact = b;
   } catch (bug0) {
     noteBug(bug0, "asm-kernel.addExact"); // bez uloženého tělesa se díl příště postaví z postupu
   }
+}
+
+/** pomocné jádro díl hned zahodí: hlavní jádro dostane i těleso rychlejšího dílu, ať ho nestaví znovu (3470b995) */
+export async function exactForMain(e: Entry, s: ComponentSource): Promise<void> {
+  if (s.kind !== "part" || e.result.exact || !e.body) return;
+  const res = { ...e.result, body: e.body };
+  await addExact(res, EXACT_MS / 10);
+  if (res.exact) e.result.exact = res.exact;
 }
 
 async function builtEntry(key: string, s: ComponentSource, depth: number): Promise<Entry> {

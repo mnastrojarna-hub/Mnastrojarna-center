@@ -8,7 +8,7 @@ import { apply3, eulerXYZ, mul3, rotMatrix, rotationBetween, transformPoint, typ
 import { tr } from "./i18n";
 import { kinHasValue } from "./mate-spec";
 import { followChains } from "./w28pohyb/chain-follow";
-import { initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
+import { expRot, initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
 import type { AsmComponent, CadDoc, Mate, MateRef, MateType, MeshData, Placement, Vec3 } from "./types";
 
 /**
@@ -221,6 +221,62 @@ export function kinCluster(mates: Mate[], seeds: Set<string>, isFixed: (id: stri
   return { vars, mates: used };
 }
 
+/** nejdelší hledání jiné sestavy uzavřené smyčky [ms] – jen když vazby v nynější poloze nevyjdou */
+const LOOP_MS = 1500;
+/**
+ * Smyčka ze základních vazeb (klika – ojnice – píst – válec jen souosostmi): sekvenční průchody ji nezavřou a globální řešič se
+ * pouštěl jen u pokročilých vazeb, takže mechanismus, který složit jde, skončil konfliktem. Vazby s nesplněným zbytkem se proto
+ * dořeší společně: z poloh dokumentu, z výsledku průchodů a z několika natočení kolem os vazeb (z úvratě jeden krok nevyjde).
+ * Převezme se jen úplné řešení celé skupiny; jinak zůstane výsledek průchodů a konflikt.
+ */
+function closeLoops(mates: Mate[], comps: AsmComponent[], moved: Set<string>, geo: GeoProvider, doc: CadDoc, isFixed: (id: string) => boolean): void {
+  const g = memoGeo(geo);
+  const poses = new Map(comps.map((c) => [c.id, poseOf(c.placement)] as const));
+  const ctx = kinCtx(poses, g);
+  const refs = (m: Mate) => [m.a, m.b, m.c, m.d].filter((r): r is MateRef => !!r);
+  const ok = (m: Mate) => {
+    const r = kinResidual(m, ctx);
+    return !r || resNorm(r) <= 1e-3; // vazba bez geometrie se neřeší (stav „chybí“)
+  };
+  const bad = mates.filter((m) => !mateOff(m) && m.type !== "fixed" && !ok(m));
+  if (!bad.length) return;
+  const cl = kinCluster(mates, new Set(bad.flatMap((m) => refs(m).map((r) => r.compId))), isFixed);
+  // jediná pohyblivá součást: průchody i projekce ji umí samy, společné řešení nepřidá nic
+  if (cl.vars.length < 2) return;
+  const resid = () => cl.mates.flatMap((m) => kinResidual(m, ctx) ?? []);
+  const atDoc = new Map((doc.components ?? []).map((c) => [c.id, poseOf(c.placement)] as const));
+  const atPass = new Map(poses);
+  const t0 = Date.now();
+  // osa, kolem které se součást smí natočit (první souosost); natočení o násobky zlatého úhlu – pokaždé stejná řada pokusů
+  const axis = new Map(cl.vars.map((id) => {
+    const m = cl.mates.find((x) => (x.type === "concentric" || x.type === "hinge") && (x.a.compId === id || x.b.compId === id));
+    return [id, m ? g(m.a.compId === id ? m.a : m.b) : null] as const;
+  }));
+  const tries = cl.vars.length > 40 ? 2 : 10;
+  for (let k = 0; k < tries && (k < 2 || Date.now() - t0 < LOOP_MS); k++) {
+    cl.vars.forEach((id, i) => {
+      const P = (k === 1 ? atPass : atDoc).get(id)!;
+      const ax = k > 1 ? axis.get(id) : null;
+      if (!ax) return void poses.set(id, P);
+      const w = worldOf(P, ax);
+      const R = expRot(scale(w.normal, wrap(2.399963 * (k - 1) * (i + 1))));
+      poses.set(id, { R: mul3(R, P.R), p: add(apply3(R, sub(P.p, w.origin)), w.origin) });
+    });
+    solvePoses(poses, cl.vars.map((id) => ({ id, pivot: pivotOf(id, cl.mates, ctx) })), resid, { maxIter: 80, until: t0 + (k < 2 ? 4 : 1) * LOOP_MS });
+    if (!cl.mates.every(ok)) continue;
+    for (const id of cl.vars) {
+      const c = comps.find((x) => x.id === id)!;
+      const pl = placementOf(poses.get(id)!);
+      const next = { position: rv(pl.position), rotation: pl.rotation };
+      const was = doc.components?.find((x) => x.id === id)?.placement;
+      c.placement = next;
+      if (JSON.stringify(next) === JSON.stringify(was)) moved.delete(id);
+      else moved.add(id);
+    }
+    return;
+  }
+}
+
 /**
  * Sekvenční řešení všech vazeb. `anchorId` = komponenta, kterou uživatel právě přesunul (bere se jako pevná).
  * Pohybuje se `a`; je-li ukotvená (fixed / anchor / první komponenta bez jiné ukotvené), pohybuje se `b`.
@@ -257,8 +313,26 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
   let initMates: Mate[] | undefined;
   let mates = mates0;
   if (hasKin) {
+    // nový převod (Ozubení, Hřeben) se zachytí až v poloze, kterou dílům dají ostatní vazby – z rozházených poloh by kolo zbytečně
+    // pootočil, nebo by se s vazbami natočení kol rozešel
+    const fresh = (m: Mate) => (m.type === "gear" || m.type === "rack") && !m.phase && !mateOff(m);
+    if (mates0.some(fresh) && mates0.some((m) => !mateOff(m) && m.type !== "fixed" && !fresh(m))) {
+      const pre = solveMates({ ...doc, mates: mates0.map((m) => (fresh(m) ? { ...m, suppressed: true } : m)) }, kgeo, anchorId, passes);
+      for (const c of pre.components) byId.get(c.id)!.placement = c.placement;
+      for (const id of pre.moved) moved.add(id);
+    }
     const ctx0 = kinCtx(posesNow(), kgeo);
-    const next = mates0.map((m) => (mateOff(m) ? m : initMate(m, ctx0)));
+    const held = (id: string) => isFixed(id) || mates0.some((m) => !mateOff(m) && !["gear", "rack", "fixed"].includes(m.type) && [m.a, m.b, m.c, m.d].some((r) => r?.compId === id));
+    const next = mates0.map((m) => {
+      if (mateOff(m)) return m;
+      const loose = m.type === "gear" && !(held(m.a.compId) && held(m.b.compId));
+      // kolo mezitím dostalo uložení (nebo jde o starší dokument): sedící převod se dál měří od spojnice os
+      if (m.type === "gear" && !loose && m.phase?.length === 2 && resNorm(kinResidual(m, ctx0)) < KIN_SATISFIED) {
+        const now = initMate({ ...m, phase: undefined }, ctx0);
+        return now.phase!.length > 2 ? now : m;
+      }
+      return initMate(m, ctx0, loose);
+    });
     if (next.some((m, i) => m !== mates0[i])) mates = initMates = next;
   }
   /** projekce jedné pokročilé vazby: pohne jen pohyblivou komponentou (nejmenší změna polohy) */
@@ -281,7 +355,13 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     }
     return true;
   };
-  for (let pass = 0; pass < passes; pass++) {
+  // smyčka uložená se zaokrouhlením 1e-6: průchod by ji posunul o šum a stav vazeb by se hlásil jako neplatný pro polohy dokumentu
+  const settled = !hasKin && !mates.some((m) => m.flip && m.type === "concentric") && (() => {
+    const ctx = kinCtx(posesNow(), geo);
+    return mates.every((m) => mateOff(m) || m.type === "fixed" || resNorm(kinResidual(m, ctx)) < 2 * KIN_SATISFIED);
+  })();
+  if (settled) for (const m of mates) if (!mateOff(m) && m.type !== "fixed") status[m.id] = "ok";
+  for (let pass = 0; pass < (settled ? 0 : passes); pass++) {
     for (const m of mates) {
       if (mateOff(m) || m.type === "fixed") continue;
       if (isKinMate(m.type)) {
@@ -358,6 +438,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
       }
     }
   }
+  closeLoops(mates, comps, moved, kgeo, doc, isFixed);
   // kontrola zbytků po všech průchodech (konflikty)
   const ctxEnd = hasKin ? kinCtx(posesNow(), kgeo) : null;
   for (const m of mates) {
@@ -373,6 +454,7 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
     const cB = byId.get(m.b.compId);
     if (!gA || !gB || !cA || !cB) continue;
     if (residual(m, worldGeo(cA.placement, gA), worldGeo(cB.placement, gB)) > 1e-3) status[m.id] = "conflict";
+    else if (status[m.id] === "conflict") status[m.id] = "ok"; // dořešená smyčka
   }
   for (const id of followChains(doc, comps)) moved.add(id); // KT28-18: články řetězu a řemenu jdou s koly
   return { components: comps, status, moved: [...moved], ...(initMates ? { mates: initMates } : {}) };
