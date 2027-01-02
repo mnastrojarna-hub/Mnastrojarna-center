@@ -1,0 +1,16 @@
+step 0 of 62500 loss 0.9079 right 0.430 seconds 0
+step 200 of 62500 loss 0.9707 right 0.369 seconds 16
+step 400 of 62500 loss 0.9649 right 0.369 seconds 32
+step 600 of 62500 loss 0.9364 right 0.369 seconds 47
+step 800 of 62500 loss 0.9505 right 0.391 seconds 63
+step 1000 of 62500 loss 0.9458 right 0.379 seconds 78
+step 1200 of 62500 loss 0.9411 right 0.389 seconds 94
+step 1400 of 62500 loss 0.9542 right 0.373 seconds 109
+step 1600 of 62500 loss 0.9520 right 0.385 seconds 125
+step 1800 of 62500 loss 0.9535 right 0.404 seconds 140
+step 2000 of 62500 loss 0.9879 right 0.330 seconds 156
+step 2200 of 62500 loss 0.9898 right 0.346 seconds 171
+step 2400 of 62500 loss 0.9591 right 0.385 seconds 187
+step 2600 of 62500 loss 0.9688 right 0.365 seconds 202
+step 2800 of 62500 loss 0.9417 right 0.383 seconds 218
+step 3000 of 62500 loss 0.9930 right 0.342 seconds 234
