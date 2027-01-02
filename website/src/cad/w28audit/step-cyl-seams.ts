@@ -25,6 +25,14 @@ const MIN_GAP = 0.02;
 const SAMPLES = 256;
 /** kolik míst pro šev přes otvory se zkusí */
 const MAX_SPOTS = 8;
+/**
+ * posun nového švu od středu mezery (podíl její šířky) – v mezeře bez otvorů a přes otvory. Ne přesně uprostřed: střed mezery
+ * bývá zase ve směru osy, kde se dotýkají další plochy; přes otvory jen kousek vedle, dál od středu už je protíná moc šikmo a
+ * čtečka hranu u švu posune. První dvojice je výchozí, další se zkusí, když se soubor po načtení ukáže vadný.
+ */
+const SHIFTS = [[0.137, 0.05], [-0.05, -0.05], [0.25, 0.12], [-0.3, -0.12], [0.4, 0.2]] as const;
+/** kolik různých poloh nového švu umí `reseamCylinders` nabídnout */
+export const SEAM_TRIES = SHIFTS.length;
 
 type Use = { o: string; ed: Rec; rep: PRep };
 type Flat = { c2: number; f: number; l: number };
@@ -85,8 +93,9 @@ function tangentAtSeam(shape: r.AnyShape): boolean {
   }
 }
 
-/** Tvar se švy válců mimo tečné průsečnice, nebo null (není co měnit / nejde to bezpečně). Výsledek patří volajícímu. */
-export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r.AnyShape | null {
+/** Tvar se švy válců mimo tečné průsečnice, nebo null (není co měnit / nejde to bezpečně). Výsledek patří volajícímu. `attempt` = kolikátá poloha švu (`SEAM_TRIES`) */
+export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, attempt = 0): r.AnyShape | null {
+  const [free, over] = SHIFTS[attempt % SEAM_TRIES];
   const o = r.getOC() as any;
   const trash: { delete(): void }[] = [];
   const keep = <T>(x: T): T => (trash.push(x as unknown as { delete(): void }), x);
@@ -114,6 +123,24 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
     const at = (k: number, t: number): [number, number] => (curve(k).D0(t, P2), [P2.X(), P2.Y()]);
     const flat = (u: Use): Flat => ({ c2: (u.rep as { c2: number }).c2, f: Number(u.rep.f), l: Number(u.rep.l) });
     const uOf = (c: Flat, n = SAMPLES) => Array.from({ length: n + 1 }, (_, k) => at(c.c2, c.f + ((c.l - c.f) * k) / n)[0]);
+    // prostorové křivky hran: záznamy Ed jdou v pořadí průzkumníka, rozdělené okraje křivku dědí
+    const space = new Map<Rec, any>();
+    {
+      const list: any[] = [];
+      const by = new Map<number, number[]>();
+      const home = keep(new o.TopLoc_Location());
+      const ex = keep(new o.TopExp_Explorer());
+      for (ex.Init(shape.wrapped, o.TopAbs_ShapeEnum.TopAbs_EDGE, o.TopAbs_ShapeEnum.TopAbs_SHAPE); ex.More(); ex.Next()) {
+        const e = keep(o.TopoDS.Edge(keep(ex.Current().Located(home, false))));
+        const h: number = o.ReplicadShapeHasher.HashCode(e, 2147483647);
+        if ((by.get(h) ?? []).some((i) => list[i].IsPartner(e))) continue;
+        by.set(h, [...(by.get(h) ?? []), list.push(e) - 1]);
+      }
+      const eds = recs.filter((x) => x.kind === "Ed");
+      if (eds.length !== list.length) return null;
+      eds.forEach((ed, i) => isDegenerated(ed) || space.set(ed, keep(new o.BRepAdaptor_Curve(list[i]))));
+    }
+    const P3 = keep(new o.gp_Pnt(0, 0, 0));
     let fixed = 0;
 
     const move = (face: Rec): string | null => {
@@ -130,15 +157,25 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
           if (!rep || isDegenerated(e.to)) return null;
           uses.push({ o: w.o === "-" ? (e.o === "+" ? "-" : "+") : e.o, ed: e.to, rep });
         }
+      const onSeam = uses.filter((u) => u.rep.kind === "3");
+      const round = uses.filter((u) => u.rep.kind === "2");
+      // hrana na švu, kterou má plocha jen jednou: druhou stranu drží jiná plocha téhož válce. Je to obyčejný okraj, ne šev
+      const single = new Map<Rec, number>();
+      for (const u of onSeam) {
+        if (u.rep.kind !== "3" || onSeam.some((x) => x !== u && x.ed === u.ed)) continue;
+        const { c2a, c2b, f, l } = u.rep;
+        u.rep = { kind: "2", c2: u.o === "-" ? c2b : c2a, f, l };
+        single.set(u.ed, u.rep.c2);
+      }
       const seams = uses.filter((u) => u.rep.kind === "3");
       const rest = uses.filter((u) => u.rep.kind === "2");
       if (!seams.length) return null;
       const n = sTok.slice(1).map(Number);
       const R = n[12];
-      const seamV = new Set(seams.flatMap((u) => ends(u.ed, "+") ?? []));
+      const seamV = new Set(onSeam.flatMap((u) => ends(u.ed, "+") ?? []));
       const meet = new Map<Rec, number>();
-      for (const u of rest) for (const v of ends(u.ed, "+") ?? []) if (seamV.has(v)) meet.set(v, (meet.get(v) ?? 0) + 1);
-      const tangent = [...meet.values()].some((k) => k >= 4) || rest.some((u) => {
+      for (const u of round) for (const v of ends(u.ed, "+") ?? []) if (seamV.has(v)) meet.set(v, (meet.get(v) ?? 0) + 1);
+      const tangent = [...meet.values()].some((k) => k >= 4) || round.some((u) => {
         const e = ends(u.ed, "+");
         const c = flat(u);
         const h = (c.l - c.f) * 1e-4;
@@ -194,10 +231,32 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
         if (next - reach > best.w) best = { w: next - reach, mid: (next + reach) / 2 };
         if (k < iv.length) reach = Math.max(reach, iv[k][1]);
       }
+      const [O, Z, X, Y] = [0, 3, 6, 9].map((k) => n.slice(k, k + 3));
+      /**
+       * Průsečík švu s prostorovou křivkou okraje (od odhadu `t0` z p-křivky) a jeho výška na válci. P-křivka jde až o 3e-7 mm vedle;
+       * před zápisem se zpřesní a hrana dostane toleranci 1e-7 mm – vrchol položený podle staré p-křivky by pak na hraně neležel.
+       */
+      const exact = (ed: Rec, t0: number, u0: number, range: number): [number, number] | null => {
+        const c = space.get(ed);
+        if (!c) return null;
+        const q = (t: number): [number, number] => {
+          c.D0(t, P3);
+          const d = [P3.X() - O[0], P3.Y() - O[1], P3.Z() - O[2]];
+          const along = (a: number[]) => d[0] * a[0] + d[1] * a[1] + d[2] * a[2];
+          const u = wrap(Math.atan2(along(Y), along(X)) - u0);
+          return [u > Math.PI ? u - TWO_PI : u, along(Z)];
+        };
+        let [a, b] = [t0 - 1e-6 * range, t0 + 1e-6 * range];
+        let [fa, fb] = [q(a)[0], q(b)[0]];
+        for (let i = 0; i < 20 && fa !== fb && Math.abs(fb) > 1e-15; i++) {
+          const next = b - (fb * (b - a)) / (fb - fa);
+          [a, fa, b] = [b, fb, next];
+          fb = q(b)[0];
+        }
+        return Math.abs(b - t0) < 1e-5 * range && Math.abs(fb) < 1e-12 ? [b, q(b)[1]] : null;
+      };
       function cross(spot: { w: number; mid: number }): Plan | string {
-        // ne přesně uprostřed: střed mezery bývá zase ve směru osy, kde se dotýkají další plochy; přes otvory jen kousek vedle,
-        // dál od středu už je protíná moc šikmo a čtečka hranu u švu posune
-        const u0 = wrap(spot.mid + (spot === best ? 0.137 : 0.05) * spot.w);
+        const u0 = wrap(spot.mid + (spot === best ? free : over) * spot.w);
 
         // kde nový šev protne okraje
         const cuts: Cut[] = [];
@@ -218,9 +277,9 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
                 if (f(m) * fa > 0) a = m;
                 else b = m;
               }
-              const t = (a + b) / 2;
+              const [t, v] = exact(u.ed, (a + b) / 2, u0, c.l - c.f) ?? [(a + b) / 2, at(c.c2, (a + b) / 2)[1]];
               if (Math.min(t - c.f, c.l - t) < 1e-4 * (c.l - c.f)) return "šev u vrcholu okraje";
-              cuts.push({ use: u, t, v: at(c.c2, t)[1], dir: (fb > fa ? 1 : -1) * (u.o === "-" ? -1 : 1), loop, vert: { kind: "Ve", body: [], refs: [] } });
+              cuts.push({ use: u, t, v, dir: (fb > fa ? 1 : -1) * (u.o === "-" ? -1 : 1), loop, vert: { kind: "Ve", body: [], refs: [] } });
             }
           }
         }
@@ -263,7 +322,6 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
       const { u0, cuts, column, after, path } = plan;
 
       // okraje se v místě švu rozdělí ve všech drátech
-      const [O, Z, X, Y] = [0, 3, 6, 9].map((k) => n.slice(k, k + 3));
       const [cs, sn] = [Math.cos(u0), Math.sin(u0)];
       const X1 = X.map((x, k) => cs * x + sn * Y[k]);
       const Y1 = X.map((x, k) => -sn * x + cs * Y[k]);
@@ -286,6 +344,7 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
             if (l) t[t.length - 1] = l;
             body[k] = `${t[0]}  ${t.slice(1).join(" ")}`;
           }
+          space.set(out, space.get(ed));
           return out;
         };
         const stops = [null, ...own, null];
@@ -305,11 +364,12 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
       const s1 = String(nS + addedS.length);
       const place = (ed: Rec) => {
         const rep = pcurveOn(ed, g[2]);
-        if (!rep || rep.kind !== "2" || pcurveOn(ed, s1)) return;
-        const c = { c2: rep.c2, f: Number(rep.f), l: Number(rep.l) };
+        const c2 = rep?.kind === "2" ? rep.c2 : single.get(ed);
+        if (!rep || !c2 || pcurveOn(ed, s1)) return;
+        const c = { c2, f: Number(rep.f), l: Number(rep.l) };
         const us = uOf(c);
         const mid = (Math.min(...us) + Math.max(...us)) / 2 - u0;
-        const cv = keep(o.GeomToolsWrapper.Read(textOf(rep.c2) + " \n"));
+        const cv = keep(o.GeomToolsWrapper.Read(textOf(c2) + " \n"));
         cv.Translate(keep(new o.gp_Vec2d(-u0 - TWO_PI * Math.floor(mid / TWO_PI), 0)));
         const k = repLines(ed);
         ed.body.splice(k[k.length - 1] + 1, 0, `2  ${newC2(o.GeomToolsWrapper.Write(cv))} ${s1} 0 ${rep.f} ${rep.l}`);

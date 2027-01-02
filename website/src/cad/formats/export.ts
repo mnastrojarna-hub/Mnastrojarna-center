@@ -12,7 +12,9 @@ import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
 import { compactStep } from "../w28rychlost/step-compact";
 import { snapTouchPoints } from "../w28audit/step-snap";
-import { reseamCylinders } from "../w28audit/step-cyl-seams";
+import { reseamCylinders, SEAM_TRIES } from "../w28audit/step-cyl-seams";
+import { exactCheck } from "../check";
+import { importSTEPBody } from "./kernel-import";
 import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
@@ -121,6 +123,33 @@ const STEP_SCHEMA_AP214IS = 4;
  * použije, jen když výsledek projde přesnou kontrolou a objem se nezmění; jinak se zapíše tvar bez ní.
  */
 export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { refine?: boolean } = {}): Uint8Array {
+  const first = writeOnce(shape, onStage, opts, 0);
+  if (!first.reseamed) return first.bytes;
+  // KT28-24: který okraj příjemce po přesunu švu nepřijme, z tvaru v paměti poznat nejde – soubor se proto načte zpět a při vadě
+  // se zkusí jiná poloha švu. Když nevyjde žádná, zůstane první zápis.
+  for (let k = 0, now: StepBytes = first; ; now = writeOnce(shape, undefined, opts, k)) {
+    if (readsBack(now.bytes)) return now.bytes;
+    if (++k >= SEAM_TRIES) return first.bytes;
+  }
+}
+
+type StepBytes = { bytes: Uint8Array; /** šev některého válce byl přesunut */ reseamed: boolean };
+
+/** Projde soubor po načtení přesnou kontrolou? */
+function readsBack(bytes: Uint8Array): boolean {
+  let back: r.AnyShape | null = null;
+  try {
+    back = importSTEPBody(bytes);
+    return exactCheck(back).valid;
+  } catch (bug) {
+    noteBug(bug, "export.readsBack");
+    return false;
+  } finally {
+    (back as { delete?: () => void } | null)?.delete?.();
+  }
+}
+
+function writeOnce(shape: r.AnyShape, onStage: StepStageFn | undefined, opts: { refine?: boolean }, attempt: number): StepBytes {
   const oc = r.getOC() as unknown as StepOC;
   let ref: ReturnType<typeof refinePcurves> = null;
   let surf: ReturnType<typeof exactStepSurfaces> = null;
@@ -144,7 +173,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     }
     // AU28-27: dotyk dvou ploch v jednom bodě – konce průsečnic přesně do společného vrcholu
     // KT28-24: průsečnice tečná ke švu válce – šev jinam, než se cokoli zpřesňuje
-    cyl = reseamCylinders(tori?.shape ?? surf?.shape ?? shape);
+    cyl = reseamCylinders(tori?.shape ?? surf?.shape ?? shape, undefined, attempt);
     snap = snapTouchPoints(cyl ?? tori?.shape ?? surf?.shape ?? shape).shape;
     const base = snap ?? cyl ?? tori?.shape ?? surf?.shape ?? shape;
     try {
@@ -178,7 +207,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   try {
     // VE28-15: shodné body a křivky jen jednou, bez zbytečných mezer – obsah se nemění
     const bytes = compactStep(writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? snap ?? cyl ?? tori?.shape ?? surf?.shape ?? shape, onStage));
-    return (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes;
+    return { bytes: (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes, reseamed: !!cyl };
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();
     (cusp?.shape as { delete?: () => void } | undefined)?.delete?.();
