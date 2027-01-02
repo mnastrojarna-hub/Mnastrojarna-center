@@ -95,8 +95,10 @@ const start = async (p, url) => {
   ok(/^ℹ L6 op\.accepted "Plech": výkres: řez XZ odsazení 500 .* – výsledek po vyhodnocení listu níže$/m.test(bFull) && /^✗ L6 drawing\.section-miss /m.test(bFull), '1: příkaz výkresu přijat (ℹ), ✗ řez mimo těleso po vyhodnocení listu');
   ok(greenThenRed(bFull).length === 0, '1: žádný řádek nemá ✓ i ✗ (' + (greenThenRed(bFull).join(',') || 'žádný') + ')');
   ok(/^✓ L2 Kvádr 1 \(box\) · přidáno 4000 mm³ · těleso (zběžně )?platné$/m.test(bFull), '1: ✓ nese úrovně: ' + (linesOf(bFull, /^✓ L2 /)[0] || ''));
-  const bShort = norm(await runFresh(EDIT, { protocol: 'short' }));
-  const cShort = norm(cli(EDIT));
+  // bez „stav“: s řádkem příčiny (featurefix, ZV28) je protokol těsně u 2048 B a o vynechání rozhodnou řádky, které norm() maže
+  const SHORT = EDIT.replace(/\nstav$/, '');
+  const bShort = norm(await runFresh(SHORT, { protocol: 'short' }));
+  const cShort = norm(cli(SHORT));
   fs.writeFileSync(S + 'w22g-edit-short-browser.txt', bShort + '\n');
   fs.writeFileSync(S + 'w22g-edit-short-cli.txt', cShort + '\n');
   ok(bShort === cShort && Buffer.byteLength(bShort, 'utf8') <= 2048, `1: stručný protokol prohlížeč = CLI, ${Buffer.byteLength(bShort, 'utf8')} B ≤ 2048` + (bShort === cShort ? '' : ' – první rozdíl: ' + (bShort.split('\n').find((l, i) => l !== cShort.split('\n')[i]) || '').slice(0, 140)));

@@ -18291,6 +18291,7 @@ export const DE: Record<string, string> = {
  "Silné": "Dick",
  "Sílu potřebuji při zasouvání": "Die Kraft brauche ich beim Einfahren",
  "sílu, sklon, dobu a meze válce zadej jinými prvky soustavy": "Kraft, Neigung, Zeit und Grenzen des Zylinders mit anderen Elementen des Systems eingeben",
+ "síly a rychlosti nejsou spolehlivé: hlásí-li studie i nesplněné vazby, oprav nejdřív je (sestava vazby); jinak zmenši krok dynamiky a studii spusť znovu": "Kräfte und Geschwindigkeiten sind unzuverlässig: meldet die Studie auch nicht erfüllte Verknüpfungen, zuerst diese beheben (baugruppe verknüpfungen); sonst den Dynamikschritt verkleinern und die Studie erneut starten",
  "Síly na vazbách": "Kräfte an Verknüpfungen",
  "simplex 1, duplex 2, triplex 3": "Simplex 1, Duplex 2, Triplex 3",
  "simplex 1, duplex 2, triplex 3 – řady jsou od sebe o příčnou rozteč řetězu p_t": "Simplex 1, Duplex 2, Triplex 3 – die Reihen haben den Abstand der Querteilung p_t",

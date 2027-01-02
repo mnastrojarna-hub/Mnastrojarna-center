@@ -216,7 +216,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
       ok(/\/l#\w{10}$/.test(url), `menu Soubor › Živá relace – založit: odkaz K úpravám (${url})`);
       await inv.locator('[data-live-agent-note]').click();
       const note = await until(() => p.evaluate(() => navigator.clipboard.readText()).catch(() => ''), 5000);
-      ok(note?.includes(url) && /mcad live join/.test(note), 'Pokyn pro agenta: zpráva s odkazem a příkazem ve schránce');
+      ok(note?.includes(url) && /npx mn?cad live join/.test(note), 'Pokyn pro agenta: zpráva s odkazem a příkazem ve schránce');
       const cwd = folder('4');
       const dl = p.waitForEvent('download');
       await inv.getByRole('button', { name: 'Stáhnout PNG' }).click();

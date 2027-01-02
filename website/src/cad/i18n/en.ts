@@ -18291,6 +18291,7 @@ export const EN: Record<string, string> = {
  "Silné": "Thick",
  "Sílu potřebuji při zasouvání": "I need the force when retracting",
  "sílu, sklon, dobu a meze válce zadej jinými prvky soustavy": "enter the force, slope, time and limits of the cylinder as other elements of the system",
+ "síly a rychlosti nejsou spolehlivé: hlásí-li studie i nesplněné vazby, oprav nejdřív je (sestava vazby); jinak zmenši krok dynamiky a studii spusť znovu": "forces and speeds are unreliable: if the study also reports unsatisfied mates, fix those first (assembly mates); otherwise reduce the dynamics step and run the study again",
  "Síly na vazbách": "Forces on mates",
  "simplex 1, duplex 2, triplex 3": "simplex 1, duplex 2, triplex 3",
  "simplex 1, duplex 2, triplex 3 – řady jsou od sebe o příčnou rozteč řetězu p_t": "simplex 1, duplex 2, triplex 3 – the strands are spaced by the chain transverse pitch p_t",
