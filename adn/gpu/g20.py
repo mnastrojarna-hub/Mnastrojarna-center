@@ -7,6 +7,9 @@ the prompt:
   nq      real queries, the three paragraphs found by the learned address     -> the short answer      (memory of facts)
   hotpot  questions that need two facts, the ten paragraphs that come with it -> the short answer      (two facts)
   gsm     school arithmetic, the four most similar other solved problems      -> the steps and a number (memory of procedures)
+          (solved=FOLDER: the solved problems and the targets are the exact model's OWN VERIFIED solutions, built by
+           g19u.py teach + data into FOLDER; the short worked solutions of the data set made a coarse model worse:
+           73.0 -> 61.2 %, series G19t, and that is a known effect, docs/16 row B21)
 Its exact twin gets the same.  Both are then asked on the unchanged question sets of series G2 (2,000 + 1,000 + 500
 questions, every condition of G2) and on the arithmetic with the memory of solved problems (series G19).
 
@@ -20,10 +23,12 @@ in megabytes; and whether the training broke what the model could do without a m
   g20.py data  WORK [HOTPOT_TRAIN_PARQUET ...] [key=value ...]    the training mix (needs data.json, g2data.json of g2.py data
                                                                   and g19tdata.json of g19t.py data in WORK)
         keys: nq, hotpot (so many training examples of the kind; 6000)   store (a trial: only so many memory paragraphs)
+              solved (folder with g19tdata.json of the solved problems; default WORK)
   g20.py train WORK NAME MODEL [key=value ...]
         keys: weight_bits (bits a weight takes in the model's own packed file; 0 = 16)   rank   rounds   batch   lr
               learn (only so many training examples of each kind)   limit (only so many test questions of each set)
               before (1: the untrained model is asked first on everything)   most (longest written solution)
+              solved (folder with g19tdata.json of the solved problems; default WORK)
   g20.py table WORK CSV
   g20.py limits FOLDER                                            the limits H0-H4 from the results in FOLDER
 
@@ -39,6 +44,9 @@ from g1 import inside, norm, settings
 
 HEAD = ("nq_dense", "hotpot_given", "gsm_near4")  # the three main conditions: each kind of task with its memory
 CLOSED = ("nq_closed", "hotpot_closed", "gsm")  # the same kinds without any memory
+# the number of the untrained exact twin a main condition is held against (limits H1 and H4 as written in docs/15, chapter
+# 24: 43.4 / 46.3 / 79.6 - for the arithmetic the twin ALONE on the problem, its better number; with the memory it has 78.4)
+BAR = dict(nq_dense="nq_dense", hotpot_given="hotpot_given", gsm_near4="gsm")
 CONDITIONS = g2.CONDITIONS + ("gsm_near4",)
 # right answers (per cent) of the untrained models on the same questions: series G2 (docs/15, chapter 7) and, for the
 # arithmetic with the memory of solved problems, series G19 (chapter 22)
@@ -55,7 +63,7 @@ def data(work, args):
     import pandas as pd
 
     paths, keys = [a for a in args if "=" not in a], [a for a in args if "=" in a]
-    c = settings(keys, dict(nq=6000, hotpot=6000, store=0))
+    c = settings(keys, dict(nq=6000, hotpot=6000, store=0, solved=""))
     d1 = json.load(open(f"{work}/data.json"))
     tested = {norm(q["question"]) for q in json.load(open(f"{work}/g2data.json"))["nq"]}
     store = d1["store"][: c["store"] or None]
@@ -81,7 +89,7 @@ def data(work, args):
               for r in hot.head(2 * c["hotpot"]).itertuples() if norm(str(r.question).strip().rstrip("?")) not in asked][: c["hotpot"]]
     json.dump(dict(nq=nq, hotpot=hotpot), open(f"{work}/g20data.json", "w"))
     print("training examples: nq", len(nq), f"(of {len(pool)} looked at; the answer stands in the three found paragraphs)", "| hotpot", len(hotpot),
-          "| gsm", len(json.load(open(f"{work}/g19tdata.json"))["store"]), "| memory paragraphs", len(store), flush=True)
+          "| gsm", len(json.load(open(f"{c['solved'] or work}/g19tdata.json"))["store"]), "| memory paragraphs", len(store), flush=True)
     print("e.g.", json.dumps([nq[0]["question"][:80], nq[0]["answer"], hotpot[0]["question"][:80], hotpot[0]["answer"]]), flush=True)
 
 
@@ -120,8 +128,9 @@ def ask(model, tok, device, d2, d19, c, batch):
 def train(work, name, model_name, args):
     import torch as t
 
-    c = settings(args, dict(weight_bits=0.0, rank=16, rounds=1, batch=8, lr=2e-4, limit=0, learn=0, most=g2.LONG, seed=0, before=0))
-    d, d2, d19 = (json.load(open(f"{work}/{f}.json")) for f in ("g20data", "g2data", "g19tdata"))
+    c = settings(args, dict(weight_bits=0.0, rank=16, rounds=1, batch=8, lr=2e-4, limit=0, learn=0, most=g2.LONG, seed=0, before=0, solved=""))
+    d, d2 = (json.load(open(f"{work}/{f}.json")) for f in ("g20data", "g2data"))
+    d19 = json.load(open(f"{c['solved'] or work}/g19tdata.json"))  # the solved problems: the memory of procedures and the targets of its kind
     tok, model, device = g2.load(model_name)
     base = sum(p.numel() for p in model.parameters())
     t.manual_seed(c["seed"])
@@ -226,15 +235,16 @@ def limits(folder, coarse="t17s", exact="q17s"):
     pct = lambda name, cond, k=None: round(100 * float(right(runs[name], cond, k).mean()), 1)
     was, twin = UNTRAINED[coarse[:-1]], UNTRAINED[TWIN[coarse[:-1]]]
     if whole(coarse, 0):
-        off = {cond: round(pct(coarse, cond, 0) - was[cond], 1) for cond in CONDITIONS}
-        say("H0", "met" if all(abs(v) <= 2 for v in off.values()) else "NOT met", f"the untrained coarse model here minus series G2 and G19, points: {off} (limit: within 2 on each)")
+        off = {cond: round(pct(coarse, cond, 0) - was[cond], 1) for cond in g2.CONDITIONS}  # the conditions of series G2, as the limit is written
+        say("H0", "met" if all(abs(v) <= 2 for v in off.values()) else "NOT met", f"the untrained coarse model here minus series G2, points: {off} (limit: within 2 on each)"
+            f" | beside: with the four most similar solved problems of this run {pct(coarse, 'gsm_near4', 0)} % (series G19, the short worked solutions of the data set: {was['gsm_near4']} %)")
     else:
         say("H0", "not run", f"{coarse} untrained on every condition")
     if whole(coarse):
         r = runs[coarse]
-        gap = {cond: round(pct(coarse, cond) - twin[cond], 1) for cond in HEAD}
+        gap = {cond: round(pct(coarse, cond) - twin[BAR[cond]], 1) for cond in HEAD}
         ranges = {cond: g2.interval(right(r, cond), rng) for cond in HEAD}
-        text = "; ".join(f"{cond} {ranges[cond][0]} % [{ranges[cond][1]}, {ranges[cond][2]}] against {twin[cond]} %" for cond in HEAD)
+        text = "; ".join(f"{cond} {ranges[cond][0]} % [{ranges[cond][1]}, {ranges[cond][2]}] against {twin[BAR[cond]]} %" for cond in HEAD)
         say("H1", "met" if all(v >= -1 for v in gap.values()) else "NOT met",
             f"the coarse model with the heap ({r['megabytes']:.0f} MB) against the untrained exact twin ({twin['megabytes']:.0f} MB): {text} (limit: at most 1 point under it on each)")
         if whole(coarse, 0, CLOSED):
