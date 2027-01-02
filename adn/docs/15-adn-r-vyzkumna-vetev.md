@@ -2495,6 +2495,50 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
+**Losování 0 a 1 celá, losování 2 skoro (2. 1. 2027 01:22 UTC; 109 běhů; závěr platí až po kontrole oponenta).**
+Oba stroje doběhly bez chyby a jsou smazané; třetí losování doběhne kolem 02:10 (chybí mu dva největší světy
+bez paměti při šířce 128). Data: větev `claude/adn-g1-karta`, složky `results/g1c/w0`, `w1`, `w2`; meze počítá
+`experiments/vetev/g1c_limits.py`. Číslo je podíl správně odvozených odpovědí, když síť dostane správné
+vlastnosti (`given_one_apart`); hvězdička = číslo se na konci učení ještě hýbalo o víc než 2 body (podle meze C5
+bez verdiktu); vykřičník = síť zná méně než 90 % faktů.
+
+| síť (48 milionů otázek) | losování | 2 000 věcí | 5 000 | 10 000 | 20 000 | 40 000 | 60 000 |
+|---|---|---|---|---|---|---|---|
+| bez paměti, šířka 64 (0,4 MB) | 0 | 98,9* | 59,3* | 18,9* | 13,6*! | 13,1! | 18,7*! |
+| | 1 | 95,6* | 58,8* | 18,7* | 9,3! | 11,9! | 19,1*! |
+| | 2 | 97,9* | 47,9* | 12,5* | 6,9! | 10,5! | 11,6! |
+| bez paměti, šířka 128 (1,3 MB) | 0 | 96,2* | 79,0* | 99,8* | 18,3* | 8,3 | 19,5* |
+| | 1 | 64,2* | 69,0* | 22,6* | 10,4* | 8,9 | 7,1 |
+| | 2 | 86,4* | 26,8* | 42,4* | 18,2* | běží | běží |
+| **s pamětí, šířka 64** | 0 / 1 / 2 | 94,8* / 94,4* / 96,6* | | | 99,9 / 99,6* / 99,8 | | 99,3 / 99,5* / 99,9 |
+| **s pamětí, šířka 128** | 0 / 1 / 2 | 100 / 99,9 / – | | | 100 / 100 / – | | **100 / 100 / 100** |
+
+| mez | výsledek | verdikt |
+|---|---|---|
+| C1: při 60 000 věcech a šířce 128 je síť s pamětí aspoň o 10 bodů nad sítí bez paměti (dvě losování ze tří) | 100 proti 19,5 (losování 0) a 100 proti 7,1 (losování 1) | **číselně vyšla v obou** (rozdíl 80 a 93 bodů). Podle C5 je ustálené jen losování 1; formální verdikt počká na losování 2 |
+| C2: u šířky 64 pokles aspoň 15 bodů; síť s pamětí se změní nejvýš o 5 bodů | pokles 80,0 / 76,9 / 85,4 bodu; síť s pamětí se **zlepší** o 4,5 / 5,1 / 3,3 bodu | **bez verdiktu** (běhy neustálené). Podle písmene: první půlka vyšla všude, druhá v losování 1 těsně ne (zlepšení 5,1 místo nejvýš 5) |
+| C3: u šířky 128 je pokles nejvýš poloviční | 76,7 proti 80,0; 57,1 proti 76,9; 68,2 proti 85,4 | **bez verdiktu** (neustálené); podle písmene nevyšla |
+| C4: síť fakta opravdu drží | 25 z 34 běhů bez paměti zná aspoň 90 % faktů | platnost |
+| C5: učení doběhlo | ustáleno 9 z 34 běhů bez paměti a 11 z 16 s pamětí | platnost |
+| C6: druhý krok se správným mezivýsledkem aspoň 80 % (s pamětí, šířka 128, 60 000 věcí) | 100 / 100 / 99,7 % | **vyšla ve všech třech losováních** |
+
+*Co to říká prostě:*
+
+- **Síť s pamětí odvodí 99 až 100 % při každém počtu věcí, v každém losování, při obou šířkách.** Síť bez
+  paměti se stejným rozpočtem učení spadne od 20 000 věcí na 7 až 19 %, i když je čtyřikrát větší a fakta zná
+  skoro na 100 %. Rozdíl při 60 000 věcech je 80 až 93 bodů.
+- **Proč síť bez paměti padá, tahle série nerozhodla.** Čísla sítí bez paměti se na konci učení ještě hýbala
+  (v losování 0 při 60 000 věcech 7 → 12 → 16 → 20 %), u menších světů „naskočí“ odvozování v náhodnou dobu
+  (šířka 128, losování 0: 79 % při 5 000 věcech, ale 99,8 % při 10 000). Jestli jde o místo ve vahách, nebo
+  o pomalé učení, rozhodne série G1d (běží od 01:15 UTC), která délku učení a množství faktů oddělí.
+- **Pro stavbu je závěr stejný v obou případech:** s fakty v paměti stačí síti stejný rozpočet učení na 100 %,
+  bez paměti nestačí ani čtyřnásobná síť. Paměť tedy šetří buď velikost sítě, nebo délku učení, nebo obojí.
+- **Skládání dvou kroků chce větší síť:** druhý krok se správným mezivýsledkem zvládne síť s pamětí šířky 128
+  na 99,7 až 100 %, síť šířky 64 jen na 12 až 99 % (podle losování a počtu věcí nespolehlivě).
+- **Fakta napřed, nebo vše naráz:** při 2 000 věcech a šířce 128 odvodí síť učená vše naráz 99,5 a 95,7 %,
+  síť učená „nejdřív fakta“ 96,2 a 64,2 %; při šířce 64 je to naopak (87,5 / 69,3 / 80,7 % proti 98,9 / 95,6 /
+  97,9 %). Pořadí učení samo rozdíl nevysvětluje.
+
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** hlavní výsledek téhle kapitoly je, že všechny čtyři meze W1 až W4

@@ -134,8 +134,8 @@ na neviděných dvojicích, když síť dostane správné vlastnosti; fakta zná
 
 | počet věcí | 2 000 | 5 000 | 10 000 | 20 000 | 40 000 |
 |---|---|---|---|---|---|
-| losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | 8,3 % |
-| losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % |
+| losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | 8,3 % (při 60 000 věcech 19,5 %) |
+| losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % (při 60 000 věcech 7,1 %) |
 | losování 2 | 86,4 % | 26,8 % | 42,4 % | 18,2 % | běží |
 
 Síť **s pamětí** stejné šířky při 60 000 věcech (losování 0 i 1): odvodí 100 %, i dva kroky za sebou (mez C6
@@ -149,7 +149,16 @@ takže C2 a C3 verdikt nedostanou.
 **Co tvrdím:** jen to, co připustil posudek části 2: při stejném rozpočtu učení stojí fakta ve vahách síť
 schopnost odvozovat; síť s pamětí ji má hned. Větší síť zlom neposunula dřív. **Slabá místa:** neustáleno;
 s počtem věcí se v G1c mění i pravidla; losování se při šířce 128 silně rozcházejí (22,6 až 99,8 % při 10 000
-věcech). *Úplná tabulka a meze C1 až C6 se doplní.*
+věcech). 
+
+**Meze po dvou celých losováních (109 běhů; `g1c_limits.py`):** C1 číselně vyšla v obou (síť s pamětí 100 %
+proti 19,5 a 7,1 % při 60 000 věcech a šířce 128); podle C5 je ustálené jen losování 1. C2: pokles u šířky 64
+o 80,0 / 76,9 / 85,4 bodu, síť s pamětí se zlepší o 4,5 / 5,1 / 3,3 bodu; bez verdiktu (neustáleno), podle
+písmene druhá půlka v losování 1 těsně nevyšla. C3: 76,7 proti 80,0; 57,1 proti 76,9; 68,2 proti 85,4; bez
+verdiktu, podle písmene nevyšla. C4: 25 z 34 běhů bez paměti zná aspoň 90 % faktů. C5: ustáleno 9 z 34 běhů
+bez paměti a 11 z 16 s pamětí. C6: 100 / 100 / 99,7 %, vyšla ve všech třech. Síť s pamětí při šířce 64 odvodí
+94 až 99,9 %, ale druhý krok se správným mezivýsledkem zvládá nespolehlivě (12 až 99 %). *Třetí losování se
+doplní.*
 
 ## 8. Provoz do paměti, nebo do vah (G4t; student 1,7 mld. vah konečně)
 
