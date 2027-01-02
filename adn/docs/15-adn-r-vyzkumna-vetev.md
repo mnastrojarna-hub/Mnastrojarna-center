@@ -2632,6 +2632,11 @@ Když R1 i R2 nevyjdou, majitelovo pravidlo růstu nemá **v této konfiguraci**
 kapacity. Jiná měřidla zaplnění (střet gradientů, zapomínání, přínos zkušebně přidané kapacity) zůstávají
 otevřená.
 
+**Stav (2. 1. 2027, 00:20 UTC):** zkouška celého skriptu v malém na počítači bez karty prošla: všech 23 běhů
+doběhlo, žádná chyba, výsledná tabulka má sloupce pro všechny meze a každý běh si ukládá křivku učení (pro R10).
+Čísla z té zkoušky nejsou výsledek: síť byla tak malá a učení tak krátké, že se skoro nic nenaučila; zkouška
+ověřuje jen, že skript doběhne celý. Série čeká na místo na kartě a na kredit (pět losování).
+
 ### Co série říct může a co ne
 
 - Může říct, jestli má majitelovo pravidlo růstu výhodu proti prostému přidání kapacity a jestli se počet dílů
