@@ -86,3 +86,14 @@ step 16200 of 62500 loss 0.2192 right 0.816 seconds 6627
 step 16400 of 62500 loss 0.2235 right 0.842 seconds 6709
 step 16600 of 62500 loss 0.2136 right 0.826 seconds 6791
 step 16800 of 62500 loss 0.2333 right 0.799 seconds 6874
+step 17000 of 62500 loss 0.1741 right 0.869 seconds 6955
+step 17200 of 62500 loss 0.2020 right 0.852 seconds 7035
+step 17400 of 62500 loss 0.1980 right 0.854 seconds 7118
+step 17600 of 62500 loss 0.2047 right 0.838 seconds 7200
+step 17800 of 62500 loss 0.2051 right 0.848 seconds 7281
+step 18000 of 62500 loss 0.1962 right 0.846 seconds 7365
+step 18200 of 62500 loss 0.1921 right 0.842 seconds 7449
+step 18400 of 62500 loss 0.2096 right 0.855 seconds 7529
+step 18600 of 62500 loss 0.1487 right 0.898 seconds 7611
+step 18800 of 62500 loss 0.1671 right 0.861 seconds 7692
+step 19000 of 62500 loss 0.1531 right 0.869 seconds 7773
