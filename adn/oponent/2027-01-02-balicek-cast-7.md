@@ -56,14 +56,17 @@ souboru; na počty u modelu s 1,7 mld. vah ne. **Co výsledek neříká:** megab
 srovnání je s nedoučeným dvojčetem (H3 chybí); jedno doučení; učilo se na učicích částech stejných sad, přenos
 na jiný obor změřen není; že se model naučí číst dodaný text, je známé. Zapsáno: slibné S2, pokyny U52 a U53.
 
-## 3. Nový výsledek: G19c, první model ze čtyř (hrubý, 4 mld. vah; deník, kap. 31.3)
+## 3. Nový výsledek: G19c, dva modely ze čtyř (hrubý a přesný se 4 mld. vah; deník, kap. 31.3 a 31.6)
 
 819 nových úloh, strop odpovědi 1 024 dílků místo 400. Soubor: `results/g19c/w0/g19c_t4.json.gz`.
 D0 splněna (84,2 % jako v G2; stejný výsledek u 488 z 500 úloh). **D2 potvrzena:** celé odpovědi 88,3 proti
 81,7 %, +6,6 bodu (+4,9 až +8,4), opraveno 54, pokaženo 0. D3 (první půlka) pro tento model: dotaz znovu tam, kde
 chybí řádek s výsledkem, +3,4 bodu (+2,1 až +4,8). Paměť podobných řešení ani s celými odpověďmi: −1,2 (−3,4 až
-+1,0). Průběžně přesný model se 4 mld. vah na všech 1 319 úlohách: 92,0 % s celými odpověďmi (hrubý 88,8 %);
-hlavní mez D1 (nejvýš 3,0 bodu na 819 nových) se vynese až ze surového souboru. Kontrolní krok `again` (D7, D8)
++1,0). **Hlavní mez D1 (doplněno 12:02 UTC, soubor `g19c_q4.json.gz`):** přesný model se 4 mld. vah má s celými odpověďmi
+91,1 %, hrubý 88,3 %: rozdíl 2,8 bodu (0,6 až 4,9; lepší v 52, horší ve 29 úlohách) proti 6,3 bodu (3,9 až 8,9) pod
+starým stropem. Mez (nejvýš 3,0) je splněna bodově, nepotvrzena. Přesnému modelu celé odpovědi přidaly 3,1 bodu
+(2,0 až 4,3). Kontrola hodnocení: přesný model píše výsledek často až pod slovo „Answer:“, 165 jeho správných
+odpovědí se bralo z čísla v textu (u hrubého 5); stejné pravidlo čtení pro oba (deník, kap. 31.6). Kontrolní krok `again` (D7, D8)
 poběží po čtyřech hlavních bězích.
 
 ## 4. Konečný stav G17: váha s více hodnotami podle dotazu (deník, kap. 31.1)

@@ -50,7 +50,8 @@ CO CHCEME VĚDĚT (v tomto pořadí)
 3. Dvě cesty, které jsme zavřeli nebo zastavili (oddíly 4 a 5): G17 (úspora megabajtů a výběr sady podle druhu
    otázky: zavřeno; velká síť a měkká směs: stojí za pohled) a G14 (růst zamčením a přidáním dílů: zastaveno,
    nevyvráceno). Je to zavřené moc široce, moc úzce, nebo správně?
-4. G19c, první model (oddíl 3) a dva svědci na 1 bit (oddíl 6): sedí čísla a verdikty?
+4. G19c, hlavní mez D1 (oddíl 3: přesný minus hrubý 2,8 bodu s celými odpověďmi) a dva svědci na 1 bit (oddíl 6):
+   sedí čísla a verdikty? Smíme psát, že dřívější ztráta 6 až 7 bodů byla z větší půlky vada měření?
 5. Třídění (oddíl 8) a předpis učení: co je ve špatném koši a který nový pokyn (U52 až U55) je předčasný.
 
 JAK ODPOVĚDĚT
