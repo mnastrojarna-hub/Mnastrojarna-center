@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:56 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:27 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -337,7 +337,8 @@ polovinu; V3 podobné aspoň o 2 body nad náhodnými.
 |---|---:|---:|---:|---:|
 | přesný, 1,7 mld. vah (`q17`) | 3 441 | 79,6 (G2: 79,6) | 79,6 | 78,4 |
 | hrubý, tři hodnoty váhy, 1,7 mld. vah (`t17`) | 457 | 73,0 (G2: 73,0) | 72,4 | **68,2** |
-| přesný, 4 mld. vah (`q4`) | | 91,2 (G2: 91,2) | běží | běží |
+| přesný, 4 mld. vah (`q4`) | 8 045 | 91,2 (G2: 91,2) | 90,4 | 90,0 |
+| hrubý, tři hodnoty váhy, 4 mld. vah (`t4`) | | běží | | |
 
 Přesnému modelu paměť postupů nepomáhá (−1,2 bodu; šum asi ±1,8): 48 úloh, které sám vyřešil, s pamětí pokazil,
 42 přidal. Opsaná ukázaná odpověď: 14 a 27 odpovědí z 500 (správné číslo je mezi ukázanými u 2,2 a 6,0 % úloh).
@@ -347,6 +348,7 @@ nevycházejí (ztráta hrubého proti přesnému se s pamětí zvětšila z 6,6 
 pod náhodnými). Série jako celek už vyjít nemůže; větší dvojice se doměřuje kvůli zápisu s konfigurací.
 Náš výklad: podoba „jen přiložit paměť postupů k hotovému hrubému modelu“ nefunguje; čtení postupů se hrubý
 model musí učit (v G18 se to síť na 1 bit naučila, ale za 4× delší učení).
+Přesný model se 4 mld. vah (06:27): paměť unese a nepomáhá mu (91,2 → 90,0 %; 27 úloh pokazil, 21 přidal; 28 opsaných odpovědí).
 **Otázky pro oponenta:** (1) Je pokles 4,8 bodu (67 proti 43 úlohám) dost na tvrzení „škodí“, nebo jen „nepomáhá“?
 (2) Může za pokles délka zadání (738 kousků místo 97), ne obsah? Náhodné ukázky jsou stejně dlouhé a neškodí.
 (3) Jaká nejmenší učená podoba by otázku rozhodla poctivě (stejné doučení pro přesný i hrubý model, s pamětí
@@ -393,4 +395,42 @@ váhy jdou jen s pamětí) a G18 (zákony v paměti), ne o G1c.
 losováními u běhu „c“: stojí třetí losování za 3 až 4 USD, nebo je závěr „ne trvalá mez“ dost pevný i tak?
 (3) V losování 1 si síť bez paměti za daný strop fakta neuložila (67,4 %) a doučila je až při učení pravidel:
 kazí to srovnání losování?
+
+## 10. Série G19t: hrubý veřejný model doučený číst paměť postupů (návrh k posouzení; předáno ke spuštění 06:27 UTC)
+
+Učená podoba G19 (naše pravidlo 12: nápad se zkouší naučený). Úplný návrh, rešerše a meze: deník 15, kap. 23
+(zapsáno 05:59 UTC, před jakýmkoli během; doplněk o čase a penězích 06:24).
+
+- **Modely:** veřejný model se třemi hodnotami váhy (Ternary-Bonsai, 1,7 mld. vah, 457 MB) a jeho přesné dvojče
+  (Qwen3, 3 441 MB). Váhy se nemění; učí se jen nízkohodnostní přídavek (hodnost 16 na všech lineárních
+  vrstvách bloků, 17,4 mil. čísel, asi 35 MB; počítá se do megabajtů).
+- **Data:** učení na 7 473 řešených úlohách učicí části GSM8K; zkouška na stejných 500 úlohách jako G2 a G19.
+  Rameno „čtenář“ má při učení i zkoušce v zadání čtyři nejpodobnější řešené úlohy (při učení nikdy úlohu samu).
+- **Ramena:** hrubý čtenář, hrubý jen doučený (úloha sama), přesný čtenář, přesný jen doučený. Dvě kola, měření
+  po každém kole. Nedoučená čísla se berou z G19 a znovu se neměří.
+- **Meze:** T1 (hlavní) hrubý čtenář aspoň 78,6 % (nedoučený přesný model sám má 79,6 % při 7× větším souboru);
+  T2 čtenář aspoň o 2 body nad hrubým jen doučeným; T3 po stejném doučení s pamětí je hrubý nejvýš 3,3 bodu
+  pod přesným (nedoučená ztráta je 6,6 bodu).
+- **Převzato:** cílené doučení vrací zhrubenému modelu počty (ověřeno u 4 bitů), nízkohodnostní přídavky, doučení
+  s dohledanými ukázkami. **Nové:** tři hodnoty váhy × paměť postupů × doučení, proti přesnému dvojčeti.
+- **Vlastní slabá místa:** jedna sada úloh a doučení na její učicí části (o celém spektru nic neříká); neměří se,
+  jestli doučení neubralo jinde (přídavek jde vypnout); jedno losování, 500 úloh (šum asi ±1,8 bodu); veřejné
+  modely mohly sadu vidět.
+
+**Otázky pro oponenta:** (1) Je T1 poctivě postavená, když se srovnává doučený hrubý model s nedoučeným přesným?
+(Proto je vedle T3 se stejným doučením pro oba.) (2) Stačí jako kontrola „paměť, nebo jen doučení“ rameno
+doučené na úloze samotné, nebo je třeba i rameno doučené s náhodnými ukázkami stejné délky? (3) Jakou zkoušku
+na jiných úlohách chcete vidět, aby se dalo říct, že doučení neubralo jinde?
+
+## 11. G18 doplněno (06:27 UTC; procesor, jedno losování)
+
+- **Dlouhé učení (pohled bez meze k Z12; mez sama je nesplněná mou chybou v zápisu):** síť na 1 bit i přesná
+  síť šířky 16 drží po 16 milionech otázek 100 % na nových zákonech i na dvou krocích. Domněnka „hrubé váhy drží
+  síť u čtení“ se nepotvrdila: přesná síť nespadla. Žádné nové tvrzení z toho neděláme.
+- **Nejmenší čtenář s 2 000 zákony (`k16`, vedle Z5, bez meze):** 1 bit, 0,0064 MB; nový zákon 98,7 %, dva kroky
+  na nových zákonech 95,9 %, křivka ještě roste. Podle počítání zapsaného předem je to 32× pod nejmenším možným
+  souborem sítě, která by 1 600 zákonů držela ve vahách (0,205 MB). Mez Z5 (šířka 64) ještě běží.
+- **Jistota v procentech (čtvrtá vlna), polovina učení:** rozdíl hlášené jistoty od skutečnosti na kombinacích
+  značek mimo učení 2,3 bodu (přesná síť) a 2,6 bodu (1 bit); součin značek bez sítě 4,4 bodu, šum asi 2 body.
+  Verdikty J0 až J5 až z konce učení.
 

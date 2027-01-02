@@ -4855,6 +4855,52 @@ Fronta na procesoru byla v 05:44 přeřazena (stará zastavena, běhy pokračuj�
 běhy těsně před koncem (`L16b`, `L16x`), hned po nich `j64x` a `j64b`, potom `k16`, `k64` a zbytek; zkouška
 jazykového modelu v malém (G12b, jen kontrola chodu) se odsouvá za ně.
 
+### Pohled bez meze k Z12: dlouhé učení čtení zákonů neublížilo (06:26 UTC; běhy `L16b`, `L16x` celé)
+
+Verdikt Z12 zůstává „nesplněno“ kvůli mé chybě v zápisu meze (výše). Tohle je ohlášený pohled bez meze:
+od prvního měření, kde síť čte nové zákony aspoň na 95 %, se sleduje, jestli do 16 milionů otázek spadne.
+Šířka 16, 200 zákonů jako tabulky, jedno losování. Čísla: nový zákon v jednom kroku / dva kroky na nových zákonech, v %.
+
+| Otázek (mil.) | síť na 1 bit (`L16b`, 0,0064 MB) | přesná síť (`L16x`, 0,038 MB) |
+|---:|---:|---:|
+| 1 | 12,0 / 6,7 (ještě se neučila číst) | 99,9 / 100,0 |
+| 2 | 15,7 / 9,6 | 100,0 / 99,9 |
+| 4 | 99,6 / 98,7 | 100 / 100 |
+| 8 | 99,8 / 99,6 | 100 / 100 |
+| 12 | 99,8 / 99,4 | 100 / 100 |
+| 16 | 100 / 100 | 100 / 100 |
+
+Čtení rovně: **ani jedna síť čtení zákonů při 4× delším učení neztratila.** Domněnka „přesná síť čtení časem ztratí
+a hrubé váhy ji u čtení drží“ se tu **nepotvrdila**: přesná síť nespadla, takže není co srovnávat. Pokles, který
+první vlna ukázala u přesné sítě na konci kratšího učení (99,8 → 60,2 %), se při delším rozvrhu neopakoval;
+beru ho jako jev konce rozvrhu v jedné konfiguraci, ne jako vlastnost. Pokyn U38 (zkoušku na neviděných zákonech
+měřit průběžně a učení podle ní zastavit) zůstává, protože je převzatý a nic nestojí. Nové tvrzení z toho není.
+
+### Vedle Z5: nejmenší čtenář a desetkrát víc zákonů (06:26 UTC; běh `k16` celý, bez meze)
+
+Síť na 1 bit šířky 16 (**0,0064 MB**), 2 000 zákonů jako tabulky v paměti (0,256 MB na disku), 4 miliony otázek:
+fakt 100 %, odvození na nevyptaných dvojicích 98,2 %, **zákon, který v učení nebyl, 98,7 %**, přepsaný zákon
+98,8 % (podle starého 0,1 %), dva kroky na nevyptaných dvojicích 96,5 %, **dva kroky na nových zákonech 95,9 %**;
+bez zákona v paměti 6,0 % (hádání). Křivka nového zákona: 12,5 (1 mil.) → 75,2 (2 mil.) → 96,3 (3 mil.) → 98,7 %
+(4 mil.), ještě roste. Podle čtení megabajtů zapsaného předem (05:09): síť, která by 1 600 zákonů držela ve
+vahách, nemůže mít soubor pod 0,205 MB; tento čtenář má 0,0064 MB, tedy **32× méně** (zákony leží na disku,
+ne na kartě). Prahy Z5 (95 % a 90 %) by splnil, ale mez Z5 je zapsaná pro šířku 64 (`k64`, běží, konec asi 07:25).
+
+### Čtvrtá vlna průběžně (06:26 UTC; polovina učení, 2 z 4 milionů otázek; verdikty až z konce)
+
+Čísla z křivky (rozdíl mezi jistotou, kterou síť hlásí, a skutečným podílem správných odpovědí, průměr přes
+kombinace značek, v bodech; menší je lepší). Pomůcka bez sítě: součin značek 4,0 až 4,4 bodu, nejmenší značka
+9,5 až 9,9, šum měření asi 2 body.
+
+| Otázek (mil.) | přesná síť (`j64x`): jeden krok / dva kroky / dva kroky mimo učení / drží se záznamů | síť na 1 bit (`j64b`): totéž |
+|---:|---|---|
+| 0,5 | 1,9 / 2,4 / 2,5 / 94,3 % | 18,9 / 21,2 / 20,7 / 36,7 % |
+| 1 | 3,6 / 4,5 / 4,9 / 99,8 % | 6,2 / 5,0 / 6,2 / 92,4 % |
+| 2 | 3,5 / 2,5 / **2,3** / 100 % | 3,8 / 3,0 / **2,6** / 100 % |
+
+Zatím obě sítě míří pod meze (J1 ≤ 5, J2 ≤ 7, J3 ≤ 8, J4 pod 4,75 bodu mimo učení) a jdou pod součin značek,
+tedy na úroveň šumu měření. Verdikt se píše až z konce učení a z podrobného souboru.
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
@@ -4979,6 +5025,12 @@ Co z toho plyne (předběžně, po jedné velikosti): **podoba „paměť postup
 nefunguje.** To je přesně předzkouška podle pravidla 12: nápad sám zavřený není, jeho učená podoba (hrubý model
 doučený číst paměť postupů) je další krok. Sedí to s G18: tam se síť na 1 bit číst postupy z paměti naučila na
 100 %, ale musela se to učit, a to čtyřikrát déle než přesná síť.
+
+**Třetí model hotov (06:26 UTC; `results/g19/w0/g19_q4.json`, čteno přímo ze souboru).** Přesný Qwen3
+se 4 mld. vah, neupravený, 8 044,9 MB: úloha sama **91,2 %** (sedí s G2), čtyři náhodné řešené úlohy 90,4 %
+(24 úloh pokazil, 20 přidal; 12 opsaných odpovědí), čtyři nejpodobnější **90,0 %** (27 pokazil, 21 přidal;
+28 opsaných). Zadání 97 → 738 až 765 kousků. Čtení: větší přesný model paměť postupů unese, ale nepomáhá mu
+(−1,2 bodu, v šumu), stejně jako menšímu přesnému. Hrubý model se 4 mld. vah (`t4`) běží.
 
 ## 23. Série G19t: hrubý veřejný model doučený číst paměť postupů (návrh a meze 2. 1. 2027, 05:59 UTC, před prvním během)
 
