@@ -1865,9 +1865,10 @@ a 4,0 / 6,6 / 12,8 % kvízových. Na každé ztrojnásobení provozu tedy pokryt
 - **Doučení „číst paměť“ čtení nezlepšilo.** Na pokrytých otázkách čte neupravený student stejně dobře jako
   doučený (76,6 proti 74,9; 72,5 proti 73,3). Rozdíl z meze T1 (+1,8 a +5,0 bodu) vzniká na nepokrytých otázkách:
   doučený student tam odpovídá líp i bez paměti (naučil se odpovídat krátce a věcně).
-- **U opakovaných faktů je paměť o 16 bodů nad vahami** (75 proti 59 %). Váhy si část provozu zapamatují
-  (z 34 až 38 na 59 %), paměť k tomu přidá dalších 16 až 18 bodů. To souhlasí s převzatým dílem A16
-  (dohledání 87,5 % proti doučení 50 až 59 %).
+- **U opakovaných faktů je paměť nad vahami, u tohoto studenta o 16 bodů** (75 proti 59 %). Váhy si část provozu
+  zapamatují (z 34 až 38 na 59 %), paměť k tomu přidá dalších 16 až 18 bodů. To souhlasí s převzatým dílem A16
+  (dohledání 87,5 % proti doučení 50 až 59 %). *Doplněno 01:36 UTC:* u druhého studenta je rozdíl menší (viz níže),
+  takže „16 bodů“ neplatí obecně. Pokrytých otázek je jen 172 a 256; rozdíly pod asi 8 bodů jsou v šumu.
 - **Celkové rozdíly jsou malé jen proto, že je pokryto 9 až 13 % otázek.** Průměr přes všechny otázky (+1,45
   a +3,35 bodu paměť proti vahám) je těch 16 bodů zředěných pokrytím. Meze T1 až T5 tím dál neplatí za splněné;
   mění se jen výklad, proč nevyšly: ne slabé čtení, ale malé pokrytí.
@@ -1887,6 +1888,52 @@ a 4,0 / 6,6 / 12,8 % kvízových. Na každé ztrojnásobení provozu tedy pokryt
 3. **Opakovaná fakta nechat v paměti,** do vah převádět jen způsob odpovídání (souhlasí s U23).
 4. **Paměť předvyplnit:** nečekat jen na provoz, ale naplnit ji předem pravděpodobnými otázkami z ověřených
    odstavců (známý postup PAQ, převzato).
+
+#### Druhý student: veřejný model se třemi hodnotami váhy, 4 mld. vah (část b, konečně, 2. 1. 2027 01:36 UTC)
+
+Série G4t je tím celá (248 minut, stroj smazán). Data: větev `claude/adn-g4-karta`, commit `4dff024e`, složka
+`results/g4t/b`; mez přepočítána u mě, sedí. Student je **neupravený** veřejný model se třemi hodnotami váhy
+(4 mld. vah) plus naše přídavné matice (33 milionů čísel). Pro něj byla předem daná jen mez T1. Provoz 10 000
+otázek, podíl správných odpovědí na 2 000 zkušebních otázkách (otázky z vyhledávače / kvíz):
+
+| podoba studenta | otázky | kvíz |
+|---|---|---|
+| neupravený, bez paměti | 13,6 % | 24,8 % |
+| neupravený, s pamětí | 14,8 % | 29,0 % |
+| doučený „do vah“, bez paměti | 15,7 % | 28,4 % |
+| doučený číst paměť, s pamětí | 16,1 % (14,5 až 17,7) | 31,3 % (29,3 až 33,3) |
+| doučený „do vah“ a k tomu paměť | 15,2 % | 30,4 % |
+| doučený číst paměť, bez paměti | 14,5 % | 27,3 % |
+| doučený číst paměť, v záznamech správné odpovědi | 18,5 % | 31,8 % |
+| větší model sám | 27,8 % | 53,6 % |
+
+- **Mez T1 nevyšla ani tady:** naučený čtenář je nad nenaučeným se stejnou pamětí o 1,3 bodu (0,1 až 2,6) a o
+  2,3 bodu (0,7 až 4,0); mez byla 5 bodů.
+- K pozorování (bez meze): čtenář s pamětí proti studentovi „do vah“ bez paměti: +0,35 a +2,85 bodu. Křivka
+  čtenáře na otázkách pro bránu: 17,2 → 16,8 → 17,1 % a 33,5 → 34,1 → 32,0 % (na kvízu po druhém průchodu klesá,
+  jako u prvního studenta); „do vah“: 13,8 → 16,0 → 16,0 % a 28,8 → 30,3 → 29,4 %.
+- **Dělení na pokryté a ostatní otázky** (stejné jako výše; pokrytých je 172 a 256 otázek):
+
+| podoba studenta | otázky: pokryté / ostatní | kvíz: pokryté / ostatní |
+|---|---|---|
+| neupravený, bez paměti | 40,4 / 11,1 % | 41,2 / 22,4 % |
+| neupravený, s pamětí | 72,5 / 9,3 % | 74,1 / 22,3 % |
+| doučený číst paměť, s pamětí | 70,8 / 10,9 % | 79,6 / 24,2 % |
+| doučený „do vah“, bez paměti | **70,2** / 10,6 % | **66,7** / 22,8 % |
+| doučený „do vah“, s pamětí | 73,1 / 9,7 % | 79,2 / 23,2 % |
+
+*Co se tím mění proti prvnímu studentovi:*
+
+- **Potvrzuje se:** paměť pomáhá jen na pokrytých otázkách (tam +32 bodů i bez doučení), jinde nic; doučení
+  „číst paměť“ čtení nezlepšuje (70,8 a 79,6 % proti 72,5 a 74,1 % u neupraveného; rozdíly v šumu).
+- **Neplatí obecně, že váhy opakovaná fakta neudrží.** Tento student s většími přídavnými maticemi si je do vah
+  uložil skoro stejně dobře jako paměť u otázek z vyhledávače (70,2 proti 72,5 %) a o 7 až 13 bodů hůř u kvízu
+  (66,7 proti 74 až 80 %). U prvního studenta (menší matice) to bylo 59 proti 75 %. Směr je ve všech čtyřech
+  případech stejný (paměť aspoň tak dobrá jako váhy), velikost rozdílu závisí na tom, kolik čísel se doučuje.
+- **Co z toho pro stavbu:** rozhodnutí „paměť, nebo váhy“ u opakovaných faktů nestojí na přesnosti, ale na
+  ostatních vlastnostech: paměť je hned (bez učení), nic nepřemazává, dá se opravit a má u záznamu jistotu;
+  převod do vah stojí učení a při dalším učení se může přepsat. Pořadí z předpisu (U19, U23) zůstává: hned do
+  paměti, mimo provoz do malých matic.
 
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 

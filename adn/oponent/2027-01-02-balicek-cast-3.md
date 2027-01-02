@@ -18,7 +18,7 @@ nenašla, že by to někdo změřil. „Neupravený“ = cizí veřejný model t
 | 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | průběžné, 13 běhů ze 44 | kap. 11 |
 | 6 | Součet políček (G3b): první srovnání, dodatek mezí, učení po blocích | průběžné | kap. 11, oddíl G3b |
 | 7 | Fakta, nebo odvozování? (G1c): čtyřikrát větší síť, tři losování, křivky | průběžné, 95 běhů ze 114 | kap. 13 |
-| 8 | Provoz do paměti, nebo do vah (G4t): student 1,7 mld. vah konečně, druhý student průběžně | část a konečná | kap. 10 |
+| 8 | Provoz do paměti, nebo do vah (G4t): oba studenti konečně | konečné | kap. 10 |
 | 9 | Série připravené po posudku: G1d, G12 (návrhy oponenta), G17, G14 | meze před prvním během | kap. 16, 18, 19, 20 |
 | 10 | Změny plánu, pravidel, předpisu učení; nově převzaté díly a díry | zapsáno | README, dok. 16 a 17 |
 
@@ -162,7 +162,7 @@ bez paměti a 11 z 16 s pamětí. C6: 100 / 100 / 99,7 %, vyšla ve všech třec
 94 až 99,9 %, ale druhý krok se správným mezivýsledkem zvládá nespolehlivě (12 až 99 %). *Třetí losování se
 doplní.*
 
-## 8. Provoz do paměti, nebo do vah (G4t; student 1,7 mld. vah konečně)
+## 8. Provoz do paměti, nebo do vah (G4t; oba studenti konečně)
 
 Student = veřejný model Qwen3 s 1,7 mld. vah, **neupravený**, plus naše malé přídavné váhy (17 milionů čísel).
 Větší model (neupravený Qwen3 se 14,8 mld. vah) odpověděl na 10 000 otázek provozu; odpovědi jdou buď do paměti,
@@ -205,9 +205,14 @@ Správně na pokrytých / ostatních: neupravený bez paměti 33,9 / 8,3 a 37,6 
 doučení „číst paměť“ čtení nezlepšilo. Slabé místo: dělení je dodatečné a pokryté otázky jsou lehčí (i bez
 paměti 34 až 38 % proti 8 až 18 %).
 
-Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah), zatím jen čtenář: s pamětí 16,4 / 31,5 %,
-bez paměti 14,3 / 28,0 %, s náhodnými záznamy 14,3 / 28,3 %, se správným záznamem 18,5 / 32,2 % (na zkušebních
-i bránových otázkách dohromady). *Doplní se.*
+**Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah, 33 milionů doučovaných čísel; konečně,
+commit `4dff024e`, složka `results/g4t/b`):** neupravený bez paměti 13,6 / 24,8 %, neupravený s pamětí
+14,8 / 29,0 %, doučený „do vah“ bez paměti 15,7 / 28,4 %, doučený čtenář s pamětí 16,1 / 31,3 %, „do vah“
+a paměť 15,2 / 30,4 %. Mez T1 (jediná předem daná pro tohoto studenta) nevyšla: +1,3 (0,1 až 2,6) a +2,3
+(0,7 až 4,0) bodu. Na pokrytých / ostatních otázkách: neupravený bez paměti 40,4 / 11,1 a 41,2 / 22,4 %;
+neupravený s pamětí 72,5 / 9,3 a 74,1 / 22,3 %; čtenář s pamětí 70,8 / 10,9 a 79,6 / 24,2 %; „do vah“ bez
+paměti 70,2 / 10,6 a 66,7 / 22,8 %. U tohoto studenta tedy váhy opakovaná fakta udrží skoro stejně jako paměť
+(u prvního 59 proti 75 %); pokrytých otázek je jen 172 a 256, rozdíly pod asi 8 bodů jsou v šumu.
 
 ## 9. Série připravené po posudku (meze zapsané před prvním během)
 
