@@ -7,3 +7,7 @@ problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the 
 05:16:30 near4 6 right 50.0 | pieces read 731.8 | pieces per second 109.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
 05:16 trial passed
 05:16 start run_q17   [1 min since the start]
+05:19:34 plain 500 right 79.6 | pieces read 97.2 | pieces per second 648.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+05:23:08 rand4 500 right 79.6 | pieces read 765.3 | pieces per second 373.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:27:03 near4 500 right 78.4 | pieces read 737.7 | pieces per second 340.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:27 start run_t17   [12 min since the start]
