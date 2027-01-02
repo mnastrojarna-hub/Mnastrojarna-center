@@ -1,0 +1,10 @@
+card: NVIDIA A40
+processors: 96, runs side by side: 3
+sizes here: s
+08:47 start text
+08:47 TEXT FAILED - nothing else was started
+Traceback (most recent call last):
+  File "/workspace/code/prep.py", line 13, in <module>
+    from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
+ImportError: cannot import name 'trainers' from 'tokenizers' (/usr/local/lib/python3.12/dist-packages/tokenizers/__init__.py)
+run12b.sh ended with 1
