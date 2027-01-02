@@ -4979,3 +4979,74 @@ Co z toho plyne (předběžně, po jedné velikosti): **podoba „paměť postup
 nefunguje.** To je přesně předzkouška podle pravidla 12: nápad sám zavřený není, jeho učená podoba (hrubý model
 doučený číst paměť postupů) je další krok. Sedí to s G18: tam se síť na 1 bit číst postupy z paměti naučila na
 100 %, ale musela se to učit, a to čtyřikrát déle než přesná síť.
+
+## 23. Série G19t: hrubý veřejný model doučený číst paměť postupů (návrh a meze 2. 1. 2027, 05:59 UTC, před prvním během)
+
+### Proč
+
+G19 (kap. 22) ukázala u první velikosti, že paměť řešených úloh **jen přiložená** k hotovému hrubému modelu mu
+škodí (73,0 → 68,2 %), kdežto přesný model ji unese (79,6 → 78,4 %). To je podoba bez učení. Podle pravidla 12 se
+nápad zkouší v podobě, ve které byl myšlen: **naučený**. V umělém světě (G18) se síť na 1 bit číst postupy
+z paměti naučila na 100 %, ale musela se to učit. G19t je totéž na skutečném veřejném modelu: hrubý model
+(tři hodnoty váhy, 457 MB) dostane malý doučený přídavek a učí se řešit úlohy s pamětí postupů před sebou.
+Otázka míří přímo na první metu (náš Qwen menší při stejné kvalitě): **dotáhne hrubý čtenář s pamětí přesný
+model, který má 7× větší soubor?**
+
+### Co už ve světě je (rešerše 2. 1. 2027, 05:52 UTC; jen z výsledků hledání, práce nečteny celé, čísla nepřevzata)
+
+- Krátké cílené doučení vrací zhrubenému modelu počty a úvahu; ověřeno u 4 bitů
+  ([2505.11574](https://arxiv.org/abs/2505.11574); u nás díl B17, staví se rovnou).
+- Doučení přesného modelu do tří hodnot váhy pro jednu úlohu funguje ([2510.13998](https://arxiv.org/abs/2510.13998));
+  malé přídavky ke zhrubenému modelu, které se dají do hrubých vah beze ztráty vložit
+  ([2505.18724](https://arxiv.org/abs/2505.18724)). Přebíráme jako známé; přídavek tady je běžný nízkohodnostní (LoRA).
+- Zhrubení na 4 bity neublíží čtení dohledaného textu, když model úlohu zvládá
+  ([2406.10251](https://arxiv.org/abs/2406.10251)).
+- Doučení s dohledanými ukázkami v zadání pomáhá přesným modelům (známé, přebíráme).
+- **Nenašlo se:** model se třemi hodnotami váhy doučený číst paměť řešených postupů, srovnaný se svým přesným
+  dvojčetem se stejným doučením a s megabajty. To je to nové (díra E-23, učená podoba).
+
+### Jak je to postavené (`gpu/g19t.py`, `gpu/run19t.sh`, ovládání `gpu/g19t.sh`)
+
+- Modely: hrubý Ternary-Bonsai s 1,7 mld. vah (`t17`, 457 MB) a přesný Qwen3 s 1,7 mld. vah (`q17`, 3 441 MB),
+  oba veřejné a neupravené. Váhy modelu se nemění (hrubý zůstává hrubý); učí se jen přídavek (LoRA hodnosti 16
+  na všech lineárních vrstvách bloků, asi 17 mil. čísel = asi 35 MB v 16 bitech, počítá se do megabajtů).
+- Učicí data: 7 473 řešených úloh učicí části GSM8K (stejná paměť jako v G19). Zkouška: stejných 500 úloh jako
+  v G2 a G19, stejná kontrola odpovědi. Žádná zkušební úloha není v paměti ani v učení.
+- Čtyři ramena (dvě kola přes učicí data, měření po každém kole = křivka o třech bodech s nedoučeným modelem):
+  1. `t17` **čtenář**: učí se s čtyřmi nejpodobnějšími řešenými úlohami v zadání (jiné než úloha sama), zkouší se s nimi;
+  2. `t17` **jen doučení**: učí se i zkouší na úloze samotné (převzatý díl B17 v konfiguraci tří hodnot);
+  3. a 4. totéž pro přesný `q17` (poctivá kontrola: stejné doučení dostane i přesný model).
+- Vedle, bez meze: čtenář zkoušený bez paměti a „jen doučený“ zkoušený s pamětí (jestli se naučil číst, nebo jen úlohu).
+- Pořadí na kartě: nejdřív obě ramena hrubého modelu (hlavní otázka), potom přesný model. Jedna karta A40,
+  odhad 80 až 100 minut, asi 1 USD, pojistka 110 minut.
+
+### Meze (zapsané před prvním během; nedoučená čísla se berou z G19 a znovu se neměří)
+
+- **T0 platnost:** zkouška chodu na kartě (6 úloh) projde a nedoučený hrubý model v ní odpovídá ve stejném tvaru
+  jako v G19; ztráta při učení u každého ramene klesá.
+- **T1 (hlavní): hrubý čtenář s pamětí má aspoň 78,6 %** (nejvýš 1 bod pod nedoučeným přesným modelem bez paměti,
+  79,6 %) při souboru asi 7× menším (457 MB + přídavek proti 3 441 MB).
+- **T2 paměť přidává nad doučení:** hrubý čtenář s pamětí je aspoň o 2 body nad hrubým modelem jen doučeným.
+  Když ne, zásluhu má doučení samo (díl B17) a paměť postupů se u této úlohy a velikosti zavírá i v učené podobě.
+- **T3 poctivá kontrola:** po stejném doučení s pamětí je ztráta hrubého proti přesnému nejvýš 3,3 bodu
+  (polovina nedoučené ztráty 6,6 bodu).
+- Vedle, bez meze: megabajty, délka zadání, rychlost; čísla po prvním kole (křivka).
+
+### Co znamená výsledek
+
+- T1 i T2 vyjdou: jádro může být hrubé (tři hodnoty) s pamětí postupů; do stavby jde „hrubé jádro + naučené čtení
+  paměti postupů“ a další krok je totéž napříč obory a u většího modelu.
+- T1 vyjde, T2 ne: hrubému modelu stačí krátké cílené doučení (převzatý díl B17 platí i pro tři hodnoty, nová
+  konfigurace); paměť postupů se u slovních úloh zavírá i v učené podobě.
+- T1 nevyjde: lehký přídavek hrubý model s 1,7 mld. vah k přesnému nedotáhne; další krok je větší hrubý model
+  (G2: hrubý se 4 mld. vah má sám 84,2 % a je menší než přesný s 1,7 mld.) nebo doučení všech vah.
+
+### Slabá místa (vlastní)
+
+1. Jedna sada úloh (slovní počty); doučení na učicí části téže sady je známý způsob, jak číslo zvednout,
+   a o „celém spektru“ nic neříká. Srovnání ramen mezi sebou je ale poctivé (stejná data, stejné doučení).
+2. Jestli doučený model nezhoršil jiné dovednosti, se tu neměří; přídavek jde vypnout (bez něj je model původní),
+   ale zkouška na jiných úlohách je dluh do další série.
+3. Jedno losování učení, 500 úloh (šum asi ±1,8 bodu); rozdíly pod 3 body nejsou průkazné.
+4. Veřejné modely mohly sadu vidět při svém učení; platí pro přesný i hrubý stejně.
+
