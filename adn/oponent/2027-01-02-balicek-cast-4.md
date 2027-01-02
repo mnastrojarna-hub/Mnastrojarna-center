@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:50 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 07:01 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -439,6 +439,13 @@ Učená podoba G19 (naše pravidlo 12: nápad se zkouší naučený). Úplný n�
 (Proto je vedle T3 se stejným doučením pro oba.) (2) Stačí jako kontrola „paměť, nebo jen doučení“ rameno
 doučené na úloze samotné, nebo je třeba i rameno doučené s náhodnými ukázkami stejné délky? (3) Jakou zkoušku
 na jiných úlohách chcete vidět, aby se dalo říct, že doučení neubralo jinde?
+
+**Stav 07:01:** série běží na kartě od 06:37 s pojistkou 2,5 h (kvůli rezervě na účtu); čekáme ramena
+`t17m` a `t17p` (T1, T2), rameno `q17m` (T3) nejspíš až po dobití. První start spadl na omezení stahování
+z Hugging Face; skript opraven tak, aby knihovna při načtení modelu nestahovala zrychlovací balíček
+(`USE_HUB_KERNELS=NO`). Neučená čísla z G19 byla měřena s balíčkem, učená ramena bez něj: výpočet je tentýž,
+rozdíl může být v zaokrouhlení (jedna až dvě úlohy z 500). Otázka: stačí to takhle přiznat, nebo chcete neučený
+model změřit znovu bez balíčku?
 
 ## 11. G18 doplněno (06:27 UTC; procesor, jedno losování)
 
