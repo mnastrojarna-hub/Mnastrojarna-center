@@ -2252,17 +2252,17 @@
    "rows": 1
   },
   "výpočty": {
-   "cat": null,
+   "cat": "kontrola",
    "scenarios": [],
    "rows": 1
   },
   "výpočty přepočítat": {
-   "cat": null,
+   "cat": "kontrola",
    "scenarios": [],
    "rows": 1
   },
   "výpočty smazat": {
-   "cat": null,
+   "cat": "kontrola",
    "scenarios": [],
    "rows": 1
   },
