@@ -3576,6 +3576,11 @@ Doplněno 03:55 UTC, druhý blok (neustáleno, meze až po ustálení): síť s 
 7 % megabajtů navíc. Při stejných megabajtech (běžná síť mezi šířkou 32 a 40 by při 0,1184 MB měla asi 76 %)
 vychází asi +3,5 bodu; mez S je +10 bodů. Zatím tedy malý kladný rozdíl, který roste pomaleji než sama šířka.
 
+Doplněno 04:25 UTC. Běžná síť šířky 32 je **ustálená na 73,5 %** (0,1107 MB; 69,1 → 73,0 → 73,5). Naučený výběr
+sady každou vrstvou má po druhém bloku 73,2 % (0,1153 MB), tedy nic navíc proti běžné síti; sady obory nenašly
+(31 % otázek v hlavním oboru své sady). Výběr podle políčka paměti má po druhém bloku 79,7 % (0,1184 MB): +6,2 bodu
+proti ustálené běžné síti stejné šířky za 7 % megabajtů navíc; třetí blok běží.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3819,6 +3824,15 @@ třetí blok na 84,5 % a čtvrtý začala na 53,7 % (konec 90,9 %). Část „po
 za nové rozjezdy, ne vlastnost sítě. Známý jev (plán rychlosti učení s restarty, [SGDR](https://arxiv.org/abs/1608.03983)).
 Do předpisu učení (U29): pokračování učení nezačíná znovu plnou rychlostí.
 
+Doplněno 04:25 UTC. Stroj `adn-g1dw1` běží od 04:15 z nové verze: rozjeté běhy navázaly na svém kroku a běh
+s 10 000 fakty pokračuje třetím blokem. Totéž proběhlo ve 04:18 na obou strojích G12 (hrubé sítě bez paměti jsou
+tam po prvním bloku na úrovni hádání). Losování 0, čtvrtý blok (192 milionů otázek): polovina náhodně 97,5 →
+**98,5 % (ustáleno)**; 5 000 věcí 56,6 → 79,2 → 88,8 → 93,9 % (**po čtyřech blocích neustáleno**, strop bloků);
+návrat odvozování po přemazání (běh „y“) 61,9 → 81,9 → 89,7 %. Stav losování 0: síť s pamětí 99,9 %, nic
+k zapamatování 99,7 %, 2 000 věcí 98,9 %, polovina náhodně 98,5 % (všechny ustálené); 5 000 věcí 93,9 %
+a 10 000 věcí 85,2 % ještě rostou. Rozdíl proti síti s pamětí je tedy u ustálených běhů 1,0 až 1,4 bodu
+a u neustálených se dál zmenšuje.
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3954,6 +3968,11 @@ u přesných sítí to bylo 98,5 proti 13,4 %. Paměť pomáhá i hrubé síti, 
 losování: přesná síť s pamětí 95,4 → 99,6 % po druhém bloku.
 
 **Doplněno 03:55 UTC:** druhé losování, přesná síť bez paměti: 17,4 → 51,4 → 72,7 % (roste; s pamětí 99,9 % a ustáleno).
+**Doplněno 04:25 UTC:** síť na 4 bity s pamětí, druhý blok: 62,8 → **72,2 %** (křivka 63,7 / 70,1 / 78,1 / 72,2; dva
+kroky 42,8 %; 0,1004 MB); v druhém losování první blok 62,2 %. Síť na 2 bity s pamětí v druhém losování 37,4 %
+(první losování 39,4 %; 0,0549 MB). Síť na 2 bity bez paměti je ve třech čtvrtinách druhého bloku na 9,0 % (u
+hádání). Oba stroje běží od 04:18 z verze s opraveným pravidlem ustálení (kapitola 19): běh na úrovni hádání se
+nezavře jako ustálený.
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
