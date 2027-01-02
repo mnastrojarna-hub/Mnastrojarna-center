@@ -122,3 +122,26 @@ step 23400 of 31250 loss 0.5588 right 0.611 parts 1 seconds 4373
 {"phase": "old", "share": 0.75, "questions_million": 12.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "one_old_1": 0.627, "one_old_2": 0.782, "one_old_4": 0.895, "one_old_8": 0.858, "two_same_1": 0.102, "two_same_2": 0.1225, "two_same_4": 0.149, "two_same_8": 0.152, "two_cross_1": 0.0935, "two_cross_2": 0.104, "two_cross_4": 0.118, "two_cross_8": 0.1205}
 step 23600 of 31250 loss 0.6242 right 0.559 parts 1 seconds 4425
 step 23800 of 31250 loss 0.4606 right 0.629 parts 2 seconds 4466
+step 24000 of 31250 loss 0.4650 right 0.658 parts 2 seconds 4507
+step 24200 of 31250 loss 0.4609 right 0.674 parts 2 seconds 4548
+step 24400 of 31250 loss 0.5884 right 0.590 parts 1 seconds 4589
+step 24600 of 31250 loss 0.3820 right 0.688 parts 4 seconds 4630
+step 24800 of 31250 loss 0.4706 right 0.656 parts 2 seconds 4672
+step 25000 of 31250 loss 0.4108 right 0.676 parts 4 seconds 4713
+step 25200 of 31250 loss 0.4993 right 0.629 parts 2 seconds 4754
+step 25400 of 31250 loss 0.5879 right 0.592 parts 1 seconds 4796
+step 25600 of 31250 loss 0.4104 right 0.682 parts 8 seconds 4837
+step 25800 of 31250 loss 0.4005 right 0.689 parts 8 seconds 4879
+step 26000 of 31250 loss 0.4305 right 0.643 parts 8 seconds 4920
+step 26200 of 31250 loss 0.4804 right 0.627 parts 2 seconds 4958
+step 26400 of 31250 loss 0.5896 right 0.588 parts 1 seconds 4992
+step 26600 of 31250 loss 0.5669 right 0.590 parts 1 seconds 5023
+step 26800 of 31250 loss 0.4893 right 0.615 parts 2 seconds 5055
+step 27000 of 31250 loss 0.3960 right 0.705 parts 8 seconds 5088
+step 27200 of 31250 loss 0.4583 right 0.631 parts 2 seconds 5120
+step 27400 of 31250 loss 0.6142 right 0.559 parts 1 seconds 5153
+step 27600 of 31250 loss 0.4125 right 0.672 parts 8 seconds 5186
+step 27800 of 31250 loss 0.4218 right 0.666 parts 8 seconds 5218
+step 28000 of 31250 loss 0.3844 right 0.699 parts 8 seconds 5251
+step 28200 of 31250 loss 0.3752 right 0.713 parts 8 seconds 5284
+step 28400 of 31250 loss 0.4017 right 0.686 parts 4 seconds 5317
