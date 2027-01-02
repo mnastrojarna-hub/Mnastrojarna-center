@@ -5148,3 +5148,18 @@ Nové v G19t je (a) **T2**: přidá paměť postupů něco nad samotné doučen�
 Hlavní nová otázka, ke které G19t vede, je až další série: totéž **napříč obory** s pamětí faktů i postupů
 (první hromada na skutečném modelu), protože „pro jednu úlohu“ už je známé.
 
+### Rešerše k další sérii: první hromada na skutečném modelu napříč obory (06:31 UTC; dvě hledání, jen souhrny)
+
+Pracovně G20; návrh a meze se zapíší po prvním výsledku G19t, poběží po dobití. Co už existuje:
+
+- Doučení modelu, aby četl dohledané dokumenty i s rušivými kusy a s úvahou ve vlastní odpovědi
+  ([RAFT](https://arxiv.org/abs/2403.10131): zisky na lékařských otázkách, otázkách na dva kroky a na volání
+  nástrojů). Přebíráme jako recept učení čtenáře (sedí s našimi pokyny o rušené paměti).
+- Totéž s malým přídavkem pro malé stroje; podle autorů čtení dohledaného vyrovnává menší kapacitu modelu
+  ([2409.17648](https://arxiv.org/abs/2409.17648)). Přebíráme.
+- Zhrubení a čtení dohledaného u malých modelů ([2406.10251](https://arxiv.org/abs/2406.10251); už převzato).
+- Převod uvažujících modelů na tři hodnoty váhy bez učení, nová práce z 8/2026
+  ([2608.01078](https://arxiv.org/abs/2608.01078); znám jen název, do plánu stavby až po přečtení abstraktu).
+- **Nenašlo se:** skutečný model se třemi hodnotami váhy doučený číst paměť faktů i paměť postupů naráz,
+  změřený na několika druzích úloh proti svému přesnému dvojčeti, s megabajty. To je otázka G20.
+
