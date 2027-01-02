@@ -41,7 +41,12 @@ Prvky:
 ✓ komponenta „Plech“ vložena do sestavy
 kolize: 5 – šroub v závitu 3, skutečné 2
 ⚠ řádek 8: kolize „Přidržovač“ × „Šroub M12 [S2]“ (365,2 mm³) – místo [50; 30; 28,5] · obálka 18 × 18 × 3 mm
+ nejspíš: hlava Ø18 nemá zahloubení, sedí 3 mm v materiálu · plochy „Přidržovač“ F3 (rovina +Z), F8 (díra Ø13) × „Šroub M12 [S2]“ F1 (válec Ø18), F3 (rovina −Z) · nejkratší cesta ven 3 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Šroub M12 [S2]“ o [0; 0; 3] mm – sestava komponenta "S2" posun 0 0 3
+  nebo: vyvrtej v „Přidržovač“ díru Ø18 do hloubky 3 mm – sestava upravit "Přidržovač" ⏎ díra 18 hloubka 3 dno ploché v 50 30 10 směr 0 0 -1 ⏎ sestava hotovo
 ⚠ řádek 8: kolize „Plech“ × „Šroub M12 [S3]“ (77,3 mm³) – místo [87,81; 30; 32,5] · obálka 2 × 11,31 × 5 mm
+ nejspíš: díl je zasunutý do druhého · plochy „Plech“ F5 (rovina −Z), F6 (rovina +Z) +1 × „Šroub M12 [S3]“ F3 (rovina −Z), F1 (válec Ø18) · nejkratší cesta ven 5 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Šroub M12 [S3]“ o [0; 0; 5] mm – sestava komponenta "S3" posun 0 0 5
 Dokument: „Sestava 5“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Deska A [0; 0; 0] ⚓ · Přidržovač [0; 0; 20] · Šroub M12 [S1] [20; 30; 12] · Šroub M12 [S2] [50; 30; 9] · Šroub M12 [S3] [80; 30; 12] · Plech [87; 0; 30]
 Sestava: 6 komponent (6 dílů po rozložení podsestav) · obálka 107 × 60 × 42 mm · objem Σ 192,63 cm³ · hmotnost Σ 1,512 kg

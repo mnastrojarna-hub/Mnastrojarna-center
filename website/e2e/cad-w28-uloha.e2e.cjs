@@ -92,9 +92,11 @@ const mustSayRunning = (r, what) => ok(r.s.status === 'running' && r.s.finished 
   ok(/run\.killed/.test(log), 'zabitý výpočet je nahlášený (run.killed)');
   ok(fs.readdirSync(path.join(d, 'mcad-out')).filter((x) => !x.startsWith('.') && fs.statSync(path.join(d, 'mcad-out', x)).isDirectory()).length === 1, 'vznikl jeden balík, ne dva');
   // hotový balík je zakázkou serveru
-  const j = await c.call('run', { script: 'stav' });
+  // prodloužený běh delší než limit vrátí číslo B-1 (ZV28-04); výsledek dodá stav
+  const whole = async (x) => { for (let i = 0; i < 30 && /^B-/.test(x.s.task?.id ?? ''); i++) x = await c.call('stav', { task: x.s.task.id }); return x; };
+  const j = await whole(await c.call('run', { script: 'stav' }));
   ok(/job=Z\d+/.test(j.text) && !j.isError, 'po dokončení pracuje nástroj run s hotovým balíkem', j.text);
-  ok((await c.call('stav', {})).s.status !== 'running', 'bez běžící úlohy vrací stav zakázku');
+  ok((await whole(await c.call('stav', {}))).s.status !== 'running', 'bez běžící úlohy vrací stav zakázku');
   ok((await c.call('stav', { task: '../../x' })).isError === true, 'neplatné číslo úlohy odmítne');
   // zakázku, na které úloha pracuje, nikdo souběžně nemění
   const rep = await c.call('repair_drawing', {});
@@ -103,7 +105,7 @@ const mustSayRunning = (r, what) => ok(r.s.status === 'running' && r.s.finished 
   ok(no.isError === true && no.text.includes(rep.s.task.id), 'run během úlohy odmítne a řekne její číslo', no.text);
   const stop = await c.call('stav', { task: rep.s.task.id, stop: true });
   ok(stop.s.status === 'cancelled' && stop.isError === true && !/HOTOVO\n/.test(stop.text), 'zrušená úloha nic hotového netvrdí', stop.text);
-  ok(!(await c.call('run', { script: 'stav' })).isError, 'po zrušení jde zakázka dál');
+  ok(!(await whole(await c.call('run', { script: 'stav' }))).isError, 'po zrušení jde zakázka dál');
   c.p.stdin.end();
 
   // ── CLI: hostitel příkaz ukončí, úloha doběhne ──

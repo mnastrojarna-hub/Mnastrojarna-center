@@ -3,7 +3,8 @@ import { checkResult } from "../w27mcp/link";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runReport } from "../engine/run-protocol";
-import { progressTokenOf, runProgress } from "./mcp-progress";
+import { progressNotes } from "../w28vazba/mcp-beh";
+import { progressTokenOf, readyOf } from "./mcp-progress";
 import { RunTracker } from "../engine/run-queue";
 import { testKit } from "../w26vykres/testkit";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -88,20 +89,15 @@ describe("AU28-11 okno a vzdálený plugin: hotové hned po operaci", () => {
     expect(x!.ready).toEqual(["a b", "c".repeat(300)]);
     expect(checkResult({ v: 1, state: "done", at: 1, ready: ["a"] })!.ready).toBeUndefined();
   });
-  it("místní MCP: hotový soubor hned, řádek nejvýš jednou za vteřinu, pořadí roste", () => {
+  it("místní MCP: hotový soubor hned a týmž proudem jako průběh, pořadí roste", () => {
     const sent: { params: { progressToken: unknown; progress: number; message: string } }[] = [];
-    let t = 0;
-    const p = runProgress("tok", (m) => void sent.push(m as never), () => t);
-    p.script("kvádr 1 1 1\nexport step\nkoule 5");
-    const start = (line: number) => p.event({ t: "op-start", line, op: "x", at: 0 });
-    start(1);
-    start(2);
-    p.event({ t: "op-end", line: 2, op: "x", ms: 1, entries: [], files: [step] } as never);
-    t = 1500;
-    start(3);
-    expect(sent.map((m) => m.params.message)).toEqual(["řádek 1 z 3: kvádr 1 1 1", expect.stringContaining("Celek.step · r·aaaaaa · check=ok"), "řádek 3 z 3: koule 5"]);
-    expect(sent.map((m) => m.params.progress)).toEqual([1, 2, 3]);
+    const p = progressNotes("tok", () => null, (m) => void sent.push(m as never));
+    for (const x of [1, 2]) for (const y of readyOf({ t: "op-end", line: x, op: "x", ms: 1, entries: [], files: [step] } as never)) p.ready(y);
+    p.stop();
+    expect(sent.map((m) => m.params.message)).toEqual([expect.stringContaining("Celek.step · r·aaaaaa · check=ok"), expect.stringContaining("Celek.step")]);
+    expect(sent[1].params.progress).toBeGreaterThan(sent[0].params.progress);
     expect(sent[0].params.progressToken).toBe("tok");
+    expect(readyOf({ t: "op-start", line: 1, op: "x", at: 0 } as never)).toEqual([]);
     expect(progressTokenOf({ _meta: { progressToken: 0 } })).toBe(0);
     expect(progressTokenOf({})).toBeNull();
   });

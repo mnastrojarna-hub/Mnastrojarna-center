@@ -2,11 +2,17 @@
 ✓ nový díl „Deska A“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 → Zaoblení 1 (fillet) přidán – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 15 mm neprojde u hran E2 [0; 10; 10], E4 [0; 10; 0], E6 [20; 10; 10], E8 [20; 10; 0], E9 [10; 0; 0], E10 [10; 0; 10] a další 2
+ největší hodnota, která se postavila: 4,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 1" radius=4.5
 ✓ nový díl „Plech“ – nová záložka
 → Kvádr 2 (box) přidán – výsledek po výpočtu níže
 → Zaoblení 2 (fillet) – 4 hran podle pravidla „svisle“ – výsledek po výpočtu níže
 ℹ řádek 8: stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku 9
 → Zaoblení 2: radius 1 → 15 – výsledek po výpočtu níže
+„Zaoblení 2“: poloměr 15 mm se kříží u hran E1 [0; 0; 5], E3 [0; 20; 5] – každá zvlášť projde, spolu ne
+ největší hodnota, která se postavila: 9,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 2" radius=9.5
 ✓ Kvádr 1 (box) · přidáno 4000 mm³ · těleso platné
 ✗ Zaoblení 1 (fillet): Zaoblení R15 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.
 ✓ Kvádr 2 (box) · přidáno 4000 mm³ · těleso platné
@@ -20,6 +26,9 @@ Prvky:
  2. Zaoblení 2 [fillet, id #] ✗ Zaoblení R15 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží. – R15, hrany 4
 === run 2 ===
 → Zaoblení 2: radius 15 → 30 – výsledek po výpočtu níže
+„Zaoblení 2“: poloměr 30 mm neprojde u hran E1 [0; 0; 5], E3 [0; 20; 5], E5 [20; 0; 5], E7 [20; 20; 5]
+ největší hodnota, která se postavila: 9,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 2" radius=9.5
 ✗ Zaoblení 2 (fillet): Zaoblení R30 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.
 
 Dokument: „Plech“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (1 ✓, 1 ✗)
@@ -41,6 +50,9 @@ Prvky:
  2. Rohy [fillet, id #] ✓ úběr 34,34 mm³ · těleso platné – R2, hrany 4
 === run 4 ===
 → Kvádr 2: size [20; 20; 10] → [3; 3; 10] – výsledek po výpočtu níže
+„Rohy“: poloměr 2 mm se kříží u hran E1 [0; 0; 5], E3 [0; 3; 5] – každá zvlášť projde, spolu ne
+ největší hodnota, která se postavila: 1,4 mm (zkoušeno po 0,1 mm)
+ oprava ověřená stavbou: upravit "Rohy" radius=1.4
 ℹ Kvádr 2 (box) · přidáno 90 mm³ · těleso platné
 ✗ Rohy: Zaoblení R2 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.
 

@@ -11,6 +11,7 @@ import { readyItems } from "../w28behy/early";
 import { pidSpace } from "../w26pohyb/run-alive";
 import { JournalEngine, TaskJournal } from "./journal";
 import { end } from "./run";
+import { RunMeter } from "../w28vazba/udalosti";
 import { BEAT_MS, readRequest, readState, stopAsked, taskHolding, writeState, type TaskState } from "./store";
 
 export async function taskMain(dir: string, attempt: number, io0: Io): Promise<number> {
@@ -27,11 +28,12 @@ export async function taskMain(dir: string, attempt: number, io0: Io): Promise<n
     return now?.status === "running" && now.attempt === attempt && !stopAsked(dir);
   };
   let dirty = 0;
+  const meter = new RunMeter();
   const save = (force = false) => {
     if (!force && Date.now() - dirty < 500) return;
     dirty = Date.now();
     if (!mine()) process.exit(1);
-    writeState(dir, (s = { ...s, at: new Date().toISOString() }));
+    writeState(dir, (s = { ...s, at: new Date().toISOString(), work: meter.state(Date.now()) ?? undefined }));
   };
   const journal = new TaskJournal(
     dir,
@@ -52,6 +54,7 @@ export async function taskMain(dir: string, attempt: number, io0: Io): Promise<n
     process.exit(1);
   });
   const onEvent = (e: ThreadEvent) => {
+    meter.event(e, Date.now());
     rec.event(e);
     if (e.t === "note") io.stderr(e.text);
     if (e.t !== "op-start" && e.t !== "op-end" && e.t !== "progress") return;
@@ -63,6 +66,7 @@ export async function taskMain(dir: string, attempt: number, io0: Io): Promise<n
   let lines: string[] = [];
   const onScript = (script: string) => {
     lines = script.split("\n");
+    meter.script(script, Date.now());
     s = { ...s, line: 0, lines: lines.length };
   };
   const x = { task: true, onEvent, onScript };

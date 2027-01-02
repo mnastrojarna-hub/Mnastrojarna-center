@@ -6,6 +6,9 @@
 ✗ řádek 6: vložit: díl „Něco“ není mezi otevřenými záložkami ani v knihovně normálií – otevřené díly: Nový díl. Díl ze souboru nejdřív otevřete (otevřít "soubor.step").
 ✗ řádek 7: kolize: otevřený dokument není sestava
 → Zaoblení 1 (fillet) přidán – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 50 mm neprojde u hran E1 [0; 0; 5], E2 [0; 5; 10], E3 [0; 10; 5], E4 [0; 5; 0], E5 [10; 0; 5], E6 [10; 5; 10] a další 6
+ největší hodnota, která se postavila: 4,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 1" radius=4.5
 → Válec 1 (cylinder) přidán – výsledek po výpočtu níže
 ✓ Kvádr 1 (box) · přidáno 1000 mm³ · těleso platné
 ✗ Zaoblení 1 (fillet): Zaoblení R50 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.

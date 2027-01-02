@@ -160,7 +160,7 @@ let active = 0;
 /** požadavky čekající na druhou část jádra nebo programu vlákna */
 let queue: Promise<void> | null = null;
 /** operace, které těleso `body` nečtou */
-const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "asmParts", "asmKnow", "partExact", "finalCheck", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
+const NO_BODY: ReadonlySet<string> = new Set(["init", "lang", "interference", "clearance", "clashDetail", "clashAdvice", "asmParts", "asmKnow", "partExact", "finalCheck", "asmBodies", "asmEnvelope", "process", "drawing", "check", "export", "exportStats", "validity", "asmPartJob", "stepStats"]);
 
 /** výměna jádra uprostřed dlouhé kontroly (w27hlaseni31/kernel-renew.ts) */
 async function renewKernel(): Promise<void> {
@@ -228,7 +228,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       await turn;
     }
     // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
-    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, heatOfDoc, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashAdvice, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, heatOfDoc, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
@@ -566,6 +566,9 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         break;
       case "clashDetail":
         reply(post, m, await clashDetail(m.doc, m.pairs));
+        break;
+      case "clashAdvice":
+        reply(post, m, await clashAdvice(m.doc, m.pairs, m.known, m.ms, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));
         break;
       case "clearance":
         reply(post, m, await clearance(m.req));

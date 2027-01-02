@@ -3,6 +3,7 @@
 //   Měří zpoždění potvrzené změny od příkazu u A / E po dokument u všech ostatních (stejné hodiny stroje); 11. se nevejde.
 // Spuštění: E2E_BASE=http://localhost:3791 node e2e/cad-w24r5-live10.e2e.cjs <složka>
 const { chromium, devices } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -26,9 +27,9 @@ async function page(b, ctxOpts, url, name) {
 const sizeOf = (p) => p.evaluate(() => { try { return window.mcad.getDocument().features[0]?.size ?? null; } catch { return null; } });
 
 (async () => {
-  const bA = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const bA = mistniSit(await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }));
   // ostatní bez WebGL (softwarový náhled) – 9 instancí CADu na 4 jádrech
-  const bR = await chromium.launch({ args: ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'] });
+  const bR = mistniSit(await chromium.launch({ args: ['--disable-3d-apis', '--disable-webgl', '--disable-webgl2', '--disable-gpu'] }));
   const A = await page(bA, { viewport: { width: 1400, height: 880 } }, BASE + '/cad', 'Jana');
   const cont = A.getByText('Pokračovat v práci');
   if (await cont.isVisible({ timeout: 1500 }).catch(() => false)) await cont.click();

@@ -1,6 +1,6 @@
 // Vlna 24, kolo 5 (K13) – živý odkaz, etapa 3: výpadky a nouzový režim, verze, otisk geometrie, telefon, agent.
 //   Server: `next start` (E2E_NEXT, výchozí :3792) + skutečný store.php (php -S, :3794) za místní proxy (:3793) – stejný původ
-//   jako na hostingu (/cad/share/ = PHP, zbytek = Next). Supabase Realtime skutečný.
+//   jako na hostingu (/cad/share/ = PHP, zbytek = Next). Supabase Realtime nahrazuje e2e/lib/mistni-sit.cjs – ven nejde nic.
 //   PHP-NOUZE  B nemá Supabase (WebSocket blokovaný) → připojí se přes store.php (obálka pozvánky + průběžný snímek ze slotu),
 //              stav „omezené spojení“; A je v souběhu (dual); změny oběma směry, měřené zpoždění.
 //   L8 + L10   C = telefon (Pixel 7) k úpravám: změní rozměr v GUI (strom → formulář), pak offline ~12 s: šedá „offline“,
@@ -11,6 +11,7 @@
 //   L10        A zavře kartu → G se připojí bez zakladatele (obálka ze slotu) a má celý stav.
 // Spuštění: E2E_NEXT=http://localhost:3792 node e2e/cad-w24r5-live3.e2e.cjs <složka>
 const { chromium, devices } = require('playwright');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
@@ -42,8 +43,12 @@ function startPhp() {
   const www = path.join(root, 'www');
   fs.mkdirSync(path.join(www, 'cad', 'share'), { recursive: true });
   for (const f of ['index.php', 'store.php']) fs.copyFileSync(path.join(__dirname, '..', 'public', 'cad', 'share', f), path.join(www, 'cad', 'share', f));
-  const proc = spawn(process.env.MN_SHARE_PHP || 'php', ['-S', `127.0.0.1:${PHP_PORT}`, '-t', www], { env: { ...process.env, PHP_CLI_SERVER_WORKERS: '8', MN_SHARE_RATE: '5000' }, stdio: 'ignore' });
-  return { proc, root };
+  const proc = spawn(process.env.MN_SHARE_PHP || 'php', ['-S', `127.0.0.1:${PHP_PORT}`, '-t', www], { env: { ...process.env, PHP_CLI_SERVER_WORKERS: '8', MN_SHARE_RATE: '5000' }, stdio: 'ignore', detached: true });
+  // PHP má pomocné procesy: ukončí se celá skupina, i když zkoušku někdo zastaví
+  const stop = () => { try { process.kill(-proc.pid, 'SIGTERM'); } catch { /* už skončil */ } };
+  process.on('exit', stop);
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => process.exit(1));
+  return { proc, root, stop };
 }
 function startProxy() {
   const srv = http.createServer((req, res) => {
@@ -105,8 +110,8 @@ async function latency(src, dst, id, k, v) {
   await sleep(600);
   const ping = await fetch(BASE + '/cad/share/?ping').then((r) => r.text()).catch((e) => String(e));
   ok(/"ok":true/.test(ping), `store.php za proxy odpovídá (${ping.slice(0, 60)})`);
-  const bA = await chromium.launch({ args: GL });
-  const bR = await chromium.launch({ args: SOFT });
+  const bA = mistniSit(await chromium.launch({ args: GL }));
+  const bR = mistniSit(await chromium.launch({ args: SOFT }));
   try {
     // ── A: zakladatelka ──
     const { p: A, errs: errA } = await openCad(bA, { viewport: { width: 1400, height: 880 } }, BASE + '/cad', 'Jana');
@@ -187,6 +192,15 @@ async function latency(src, dst, id, k, v) {
     // ── L10: telefon offline ~12 s, oba upravují různé prvky ──
     const states = [];
     const watchC = setInterval(async () => { try { const s = await C.evaluate(() => window.mcadLive.conn()); if (states[states.length - 1] !== s) states.push(s); } catch { /* */ } }, 150);
+    // Stroj příkazů se stahuje po startu na pozadí; výpadek pár vteřin po otevření stránka přečká jen čekáním na síť (řekne to).
+    // Tady se zkouší práce bez sítě, proto se počká, až se přestanou stahovat části programu.
+    let parts = -1;
+    for (let i = 0, still = 0; i < 60 && still < 4; i++) {
+      await sleep(1000);
+      const n = await C.evaluate(() => performance.getEntriesByType('resource').filter((x) => /_next\/static/.test(x.name)).length);
+      still = n === parts ? still + 1 : 0;
+      parts = n;
+    }
     await ctxC.setOffline(true);
     const offOk = await C.waitForFunction(() => window.mcadLive.conn() === 'offline', null, { timeout: 15000 }).then(() => true).catch(() => false);
     ok(offOk && (await C.locator('[data-live-conn="offline"]').first().isVisible().catch(() => false)), 'L10: telefon bez sítě → šedá „offline“, pracuje se dál');
@@ -277,7 +291,7 @@ async function latency(src, dst, id, k, v) {
     await bA.close().catch(() => {});
     await bR.close().catch(() => {});
     proxy.close();
-    php.proc.kill();
+    php.stop();
     fs.rmSync(php.root, { recursive: true, force: true });
   }
 })();

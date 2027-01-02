@@ -72,7 +72,7 @@ export type KernelTransport = {
  */
 export type CadProgress = Omit<BuildProgress, "phase"> & { phase: BuildProgress["phase"] | "start"; op: string; startedAt: number; featureAt: number };
 /** operace, které mohou trvat dlouho – ukazuje se u nich průběh a jdou zrušit */
-export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "strength", "heat", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clearance", "process", "asmParts", "compare", "stepSplit"]);
+export const LONG_OPS: ReadonlySet<string> = new Set(["build", "check", "topology", "measure", "export", "exportStats", "validity", "dfm", "strength", "heat", "unroll", "sheetFlat", "drawing", "interference", "clashDetail", "clashAdvice", "clearance", "process", "asmParts", "compare", "stepSplit"]);
 
 /** Výpočet zrušený uživatelem (tlačítko Zrušit) – volající ho nemá hlásit jako chybu jádra. */
 export class CadCancelled extends Error {
@@ -445,6 +445,8 @@ export function makeKernelClient(t: KernelTransport) {
     asmEnvelope: (doc: CadDoc) => call({ op: "asmEnvelope", doc }),
     /** zařazení dvojic kolizí (šroub v závitu / pod hlavou / skutečná / nevyhodnotitelná) – clash-class.ts, clash-detail.ts */
     clashDetail: (doc: CadDoc, pairs: ClashPair[]) => call({ op: "clashDetail", doc, pairs }),
+    /** příčina kolize a ověřená rada (ZV28-05 – w28vazba/kolize-op.ts); `known` = všechny dvojice, které se teď protínají */
+    clashAdvice: (doc: CadDoc, pairs: ClashPair[], known: ClashPair[], ms?: number) => call({ op: "clashAdvice", doc, pairs, known, ...(ms ? { ms } : {}) }),
     /** vůle mezi komponentami a spojitá kontrola úseku pohybu (vlna 22, bod 6 – clearance-kernel.ts) */
     clearance: (req: ClrReq) => call({ op: "clearance", req }),
     /** procesní vrstva pohybové studie: střih / otisk jako booleovské odebrání (vlna 22, bod 4 – process-kernel.ts) */

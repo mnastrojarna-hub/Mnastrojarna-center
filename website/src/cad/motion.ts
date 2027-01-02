@@ -28,6 +28,7 @@ import { clearanceOf, type PoseAt } from "./motion-clearance";
 import { clearanceCsvCells, clearanceCsvHead, clearanceSummaryLines } from "./clearance-report";
 import { unsupportedNotes } from "./w27hlaseni31/unsupported";
 import { dynCoarse, dynQualityNotes } from "./w28motor/dyn-quality";
+import { jamAt, jamText, type Jam } from "./w28vazba/zasek";
 import { processCsvCells, processCsvHead } from "./motion-process";
 import type { CadDoc, Mate, MotionMotor, MotionStudy, Placement, Vec3 } from "./types";
 
@@ -1192,7 +1193,7 @@ export function motionSummary(res: MotionResult, doc: CadDoc, o: { collisionLine
 }
 
 /** Nález studie s kódem (vlna 22, body 2 a 8): motor na mezi, neřešitelné kroky, vazbami neurčená poloha. */
-export type MotionFinding = { code: "motion.motor-limit" | "motion.invalid" | "motion.undetermined" | "motion.phase-unreached" | "motion.start-jump"; args: string[]; text: string; steps?: [number, number] };
+export type MotionFinding = { code: "motion.motor-limit" | "motion.invalid" | "motion.undetermined" | "motion.phase-unreached" | "motion.start-jump"; args: string[]; text: string; steps?: [number, number]; /** ZV28-06: díly, drhnoucí dvojice a příkaz opravy */ jam?: Jam };
 
 /** název vazby motoru `mi` (pořadí ve výsledku) pro text nálezu */
 function motorMateName(res: MotionResult, doc: CadDoc, mi: number): string {
@@ -1291,6 +1292,9 @@ export function motionFindings(res: MotionResult, doc: CadDoc): MotionFinding[] 
         text: tr("neřešitelné kroky {0} – zobrazena poslední platná poloha (krok {1}), žádný kompromis; konflikt: {2}; příčina: {3}", when, shows, list(devs), cause),
       });
     }
+    const jam = jamAt(res, doc, s0);
+    const own = out[out.length - 1];
+    if (jam) Object.assign(own, { jam, text: own.text + jamText(jam) });
     i = j + 1;
   }
   const mates = res.mates ?? doc.mates ?? [];

@@ -290,6 +290,7 @@ materiál použít => u:materials-panel.tsx#Vložit do dílu
 potrubí voda => g:flow
 řemenový pohon => g:belt
 teplo teplota => g:heat
+ukázat chybu => u:w28vazba/mista-lista.tsx#Kde to je: kliknutím se místo ukáže
 tunel vzduch => g:tunnel
 souběh tunel => g:couple
 souběh proudění => g:couple

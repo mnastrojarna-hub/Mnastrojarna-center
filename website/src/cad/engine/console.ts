@@ -20,7 +20,7 @@ import { codeText } from "./codes";
 import type { ReportBuilder } from "./protocol";
 
 /** druh výpisu `=` podle druhu operace */
-const LISTING: Record<string, string> = { measure: "measure", status: "status", asm: "asm", drawingCmd: "drawing", info: "help", surf: "surf", draft: "draft", edit: "edit", clash: "clash", api: "api", out: "out", check: "check", compare: "compare", dfm: "dfm", print: "print", strength: "strength", flow: "flow", belt: "belt", material: "material", heat: "heat", tunnel: "tunnel", couple: "couple", channel: "channel", pneu: "pneu", pneuPart: "pneu", circuit: "circuit", airframe: "airframe", aero: "aero", wingload: "wingload", hydro: "hydro", system: "system", flight: "flight", cockpit: "cockpit", turbo: "turbo", develop: "develop", proof: "proof" };
+const LISTING: Record<string, string> = { measure: "measure", status: "status", asm: "asm", drawingCmd: "drawing", info: "help", surf: "surf", draft: "draft", edit: "edit", clash: "clash", clashfix: "clashfix", featurefix: "featurefix", api: "api", out: "out", check: "check", compare: "compare", dfm: "dfm", print: "print", strength: "strength", flow: "flow", belt: "belt", material: "material", heat: "heat", showError: "spots", tunnel: "tunnel", couple: "couple", channel: "channel", pneu: "pneu", pneuPart: "pneu", circuit: "circuit", airframe: "airframe", aero: "aero", wingload: "wingload", hydro: "hydro", system: "system", flight: "flight", cockpit: "cockpit", turbo: "turbo", develop: "develop", proof: "proof" };
 
 export class ConsoleLog {
   /** řádky operací s řádkem skriptu (konzole je vypíše seřazené podle řádku, stabilně) */

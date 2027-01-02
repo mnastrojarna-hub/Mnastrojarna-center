@@ -8,6 +8,7 @@
 //       plný rámeček, píše „H7“ → u rámečku „Petr · Přípona kóty: H7▍“.
 // Spuštění: E2E_BASE=http://localhost:3796 node e2e/cad-w24r5-live6.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const fs = require('fs');
 const sharp = require('sharp');
 
@@ -86,7 +87,7 @@ const towards = (before, after, col) => {
 };
 
 (async () => {
-  const b = await chromium.launch({ args: GL });
+  const b = mistniSit(await chromium.launch({ args: GL }));
   // ── A: zakladatelka – díl se dvěma kvádry a výkres s kótou, Sdílet → Živě ──
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');

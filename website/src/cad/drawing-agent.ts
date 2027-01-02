@@ -5,6 +5,7 @@
  * (tolerance, přípona, text) se podle klíče přenesou.
  * Příkazy pracují s aktivním listem (`výkres list N`, záložka listu ve výkresu) – viz `activeSheet`.
  */
+import { sheetPlaces, sheetPlacesText } from "./w28vazba/mista-listu";
 import { quiet } from "./w28hlaseni/quiet";
 import { splitSuffix } from "./dim-suffix";
 import { whyText } from "./w26vykres/tol-why";
@@ -2689,7 +2690,8 @@ async function sheetStatus(doc: CadDoc, idx: number, has: boolean, compute: Draw
   // překryvy na listu → ⚠ drawing.overlap s počtem a radou na řádku `výkres stav` (bod 17)
   const ovText0 = await (await import("./w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, sh.annotations); // kolo 15 (drw6): id listu aN + ověřená oprava
   const ovText = await (await import("./w25k17z/overlap-layout-fix")).withLayoutFix(ovText0, doc, idx, compute, extras, ov.total); // kolo 17a: formát / měřítko jen ověřené zkouškou
-  if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: ovText, sheetId: sh.id, data: { total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
+  const ovPlaces = sheetPlaces((await (await import("./w25drw6/overlap-fix")).withSheetIds(ov, sh.annotations)).hits, res, sh); // ZV28-07
+  if (ovText) issues.push({ level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: `${ovText}; ${sheetPlacesText(ovPlaces)}`, sheetId: sh.id, data: { places: ovPlaces, total: ov.total, byKind: ov.byKind, crossings: ov.crossings } });
   // BD28-15: tolerance v modelu se změnily – list zůstává, jen se to řekne
   if (!ctl && sheetBehind(doc, s)) {
     const text = tr("list {0}: tolerance v modelu se od výkresu liší – výkres aktualizovat tolerance", sheetName(doc, idx0(doc, s)));

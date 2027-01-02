@@ -24,6 +24,8 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 === run 2 ===
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 1: kolize „Deska #1“ × „Deska #2“ (23 134,1 mm³) – místo [60; 30; 5] · obálka 40 × 60 × 10 mm
+ nejspíš: díl je zasunutý do druhého · plochy „Deska #1“ F3 (rovina +Z), F5 (rovina −Z) +4 × „Deska #2“ F3 (rovina +Z), F5 (rovina −Z) +4 · nejkratší cesta ven 10 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Deska #2“ o [0; 0; 10] mm – sestava komponenta "#2" posun 0 0 10
 ✓ název = B2
 
 Dokument: „B2“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)

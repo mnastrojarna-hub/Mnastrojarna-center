@@ -34,7 +34,13 @@ Prvky:
 ✓ komponenta „Deska B“ vložena do sestavy
 kolize: 3 – skutečné 2 · dotyk 1
 ⚠ řádek 6: kolize „Deska A“ × „Šroub M12 [S4]“ (993,9 mm³) – místo [20; 30; 11,78] · obálka 18 × 18 × 20 mm
+ nejspíš: hlava Ø18 nemá zahloubení, sedí 20 mm v materiálu · plochy „Deska A“ F3 (rovina +Z), F5 (rovina −Z) +2 × „Šroub M12 [S4]“ F1 (válec Ø18), F3 (rovina −Z) +2 · nejkratší cesta ven 20 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Šroub M12 [S4]“ o [0; 0; 20] mm – sestava komponenta "S4" posun 0 0 20
+  nebo: vyvrtej v „Deska A“ díru Ø18 do hloubky 20 mm – sestava upravit "Deska A" ⏎ díra 18 hloubka 20 dno ploché v 20 30 20 směr 0 0 -1 ⏎ sestava hotovo
 ⚠ řádek 6: kolize „Deska A“ × „Šroub M12 [S5]“ (1 135,2 mm³) – místo [50; 30; 8,25] · obálka 12 × 12 × 18 mm
+ nejspíš: dřík Ø12 je o 8 mm delší než díra · plochy „Deska A“ díra Ø12, rovina +Z × „Šroub M12 [S5]“ F4 (válec Ø12), F5 (rovina −Z) · nejkratší cesta ven 8 mm
+  rada (vyzkoušená, průnik po ní zmizí): vyvrtej v „Deska A“ díru Ø12 do hloubky 8 mm – sestava upravit "Deska A" ⏎ díra 12 hloubka 8 dno ploché v 50 30 10 směr 0 0 -1 ⏎ sestava hotovo
+  nebo: posuň „Šroub M12 [S5]“ o [0; 0; 8] mm – sestava komponenta "S5" posun 0 0 8
 ✓ tolerance dotyku 0,00001 mm (průnik tenčí = dotyk, ne kolize)
 kolize po pravidlech: skutečné 3
 Kolize (zkontrolováno ?): skutečné 3 · zobrazeno 0 skupin (dotyk)

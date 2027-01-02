@@ -7,6 +7,7 @@
 //   + vysvětlení, stará pozvánka „neplatí – odebrán(a) Eva“; Karel se připojí NOVOU pozvánkou a vidí aktuální stav.
 // Spuštění: E2E_BASE=http://localhost:3796 node e2e/cad-w24r5-live7.e2e.cjs <složka>
 const { chromium } = require('playwright');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -57,7 +58,7 @@ const waitSize = (p, id, k, v, timeout = 20000) =>
 const codeOf = (url) => (url.split('#')[1] || '').trim();
 
 (async () => {
-  const b = await chromium.launch({ args: GL });
+  const b = mistniSit(await chromium.launch({ args: GL }));
   // ── A: zakladatelka ──
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');

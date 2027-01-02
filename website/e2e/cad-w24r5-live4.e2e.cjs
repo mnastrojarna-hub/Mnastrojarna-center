@@ -8,6 +8,7 @@
 //   OPP-6   nahlížející se jménem zakladatele (Jana) je v seznamu „nahlíží“ s ⚠ „není zakladatel“.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live4.e2e.cjs <složka>
 const { chromium, devices } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -100,8 +101,8 @@ async function dragPanelTo(p, y) {
 }
 
 (async () => {
-  const bA = await chromium.launch({ args: GL });
-  const bR = await chromium.launch({ args: SOFT });
+  const bA = mistniSit(await chromium.launch({ args: GL }));
+  const bR = mistniSit(await chromium.launch({ args: SOFT }));
   try {
     // ── A: zakladatelka na počítači 1440×900 ──
     const { p: A, errs: errA } = await openCad(bA, { viewport: { width: 1440, height: 900 } }, BASE + '/cad', 'Jana');

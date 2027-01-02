@@ -44,6 +44,8 @@ Kolize: žádný průnik · vůle nekontrolována (zkontrolováno ?) – NEPLAT�
 === run 4 ===
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 2: kolize „Deska K“ × „Přidržovač“ (1 000,0 mm³) – místo [45; 15; 35] · obálka 10 × 10 × 10 mm
+ nejspíš: díl je celý uvnitř druhého dílu · plochy „Deska K“ F7 (rovina −X), F9 (rovina +X) +3 × „Přidržovač“ F1 (rovina −X), F2 (rovina +X) +4 · nejkratší cesta ven 10 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Přidržovač“ o [-10; 0; 0] mm – sestava komponenta "Přidržovač" posun -10 0 0
 
 Dokument: „Sestava K“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Deska K [0; 0; 0] ⚓ · Přidržovač [40; 10; 30]

@@ -11,7 +11,7 @@
 // přesně jeden P hned za ním, `?` jen za P (nejvýš 6) a patička hlášení jen jako poslední. Rozbitý / chybějící blok = FAIL.
 'use strict';
 
-const J_LINE = /^J job=\S+ verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=(native|imported|undetermined) export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+( brief=changed:\d+)?$/;
+const J_LINE = /^J job=\S+ verified=[01] open=\d+ missing=\d+ cmd=(ok|fail|stop) solid=(valid|invalid|unchecked|none) origin=(native|imported|undetermined) export=(ok|fail|unchecked|none) link=(verified|broken|unverified|none) rev=\S+( physics=\w+)?( dims=mismatch)?( brief=changed:\d+)?$/;
 const P_LINE = /^P \S.*$/;
 const ADVICE_LINE = /^\? [a-z0-9]+(?:[.-][a-z0-9]+)* \S.* → \S.*$/;
 /** patička automatického hlášení v prohlížeči bez příjmu (cs / en / de, auto-report.ts) */

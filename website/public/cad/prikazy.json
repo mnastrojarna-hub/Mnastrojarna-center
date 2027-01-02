@@ -302,6 +302,7 @@
 "materiál údaje 42CrMo4 [tloušťka 50] / materiál porovnat POM-C; POM-H",
 "materiál použít 42CrMo4 [na EN]",
 "teplo teplota F1 100 | tok F3 5000 | výkon F2 200 | proudění ostatní 10 20 | zdroj 50 [čas 10 min] [výchozí 20] [dovoleno 120] [lambda=50 c=470] [síť 5] [obrázek] [graf] [pevnost volný | pevnost podpora F1 …]",
+"ukázat chybu [2]",
 "tunel vzduch 20 | voda 15 | tekutina hustota 1100 viskozita 5 cP rychlost 30 m/s [směr +X] [nahoru +Z] [rychle | jemně] [plocha 0.01 m2] [délka 100 mm] [dovoleno 5 N] [obrázek]",
 "souběh tunel vzduch 20 rychlost 40 m/s směr +X [výška 3000 m] [teplo zdroj 50 [výchozí 20] [dovoleno 80]] pevnost podpora -Z [bezpečnost 1.5] [průhyb 0.2 mm] [obrázek]",
 "souběh proudění voda 80 vstup 1 průtok 20 l/min výstup 2 tlak 6 bar [teplo proudění ostatní 10 20] pevnost podpora F1 [bezpečnost 1.5] [průhyb 0.2 mm]",

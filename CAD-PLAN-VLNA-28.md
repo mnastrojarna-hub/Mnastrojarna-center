@@ -842,16 +842,18 @@ Pravidlo pro celý program: kdo čeká nebo narazí, dostane odpověď od MCADu 
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| ZV28-01 | Soupis všech prací nad 2 s a všech kódů chyb: co z pravidla dnes chybí | tabulka kód × kde, o kolik, proč, co s tím; hlídá ji zkouška, nový kód bez místa neprojde | |
+| ZV28-01 | Soupis všech prací nad 2 s a všech kódů chyb: co z pravidla dnes chybí | tabulka kód × kde, o kolik, proč, co s tím; hlídá ji zkouška, nový kód bez místa neprojde | **hotovo**: `w28vazba/soupis.ts` (všechny kódy ✗ / ⚠, nový bez místa neprojde překladem typů ani zkouškou), každá dlouhá práce má vlastní popis |
 | ZV28-02 | Vadný STEP: místo vadné plochy, dotykový bod a rada | hláška obsahuje souřadnice, zkouška | **hotovo**, vydání 26 |
-| ZV28-03 | Jeden průběh pro všechny práce: krok, procenta, uplynulo, zbývá, čekat ano/ne | stejná data v okně, CLI, `mcad mcp` i vzdáleném pluginu | |
-| ZV28-04 | Plugin: průběh během volání (oznámení MCP), u práce delší než limit číslo úlohy a dotaz na stav | agent se dozví „62 %, zbývá 40 s“, práce se neztratí | |
-| ZV28-05 | Kolize a přesahy: dvojice dílů, plochy, souřadnice, hloubka, objem, nejspíš příčina, o kolik a kam posunout | zkouška na deseti typických chybách sestavy; po provedení rady kolize zmizí | |
-| ZV28-06 | Vazby a pohyb: která vazba brání, při jaké poloze se zasekne, které díly drhnou | zkouška na zaseklém mechanismu | |
-| ZV28-07 | Výkres: překryté kóty a texty s názvem listu, pohledu a polohou; obrázek s vyznačením | agent dostane souřadnice i obrázek | |
-| ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | |
-| ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | |
-| ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | |
+| ZV28-03 | Jeden průběh pro všechny práce: krok, procenta, uplynulo, zbývá, čekat ano/ne | stejná data v okně, CLI, `mcad mcp` i vzdáleném pluginu | **hotovo**: okno, CLI, `mcad mcp` i plugin; zbývající čas jen naměřený, jinak „neznámo“ |
+| ZV28-04 | Plugin: průběh během volání (oznámení MCP), u práce delší než limit číslo úlohy a dotaz na stav | agent se dozví „62 %, zbývá 40 s“, práce se neztratí | **hotovo**: `notifications/progress`, číslo `B-1` / `U-…`, `stav` s `wait` |
+| ZV28-05 | Kolize a přesahy: dvojice dílů, plochy, souřadnice, hloubka, objem, nejspíš příčina, o kolik a kam posunout | zkouška na deseti typických chybách sestavy; po provedení rady kolize zmizí | **hotovo**: 10 chyb, každá rada provedená a kolize zmizela; tlačítko v okně |
+| ZV28-06 | Vazby a pohyb: která vazba brání, při jaké poloze se zasekne, které díly drhnou | zkouška na zaseklém mechanismu | **hotovo**: krok, čas, motor, vazby, drhnoucí díly a příkaz nápravy |
+| ZV28-07 | Výkres: překryté kóty a texty s názvem listu, pohledu a polohou; obrázek s vyznačením | agent dostane souřadnice i obrázek | **hotovo**: list, pohled, mm na listu, obrázek s kroužkem |
+| ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | **hotovo**: `ukázat chybu`, okno i telefon, obrázek v `mcad mcp` i ve vzdáleném `stav` |
+| ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | **hotovo**: největší hodnota, hrany, které neprojdou nebo se kříží, posun nástroje mimo těleso; vše ověřené stavbou |
+| ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | nezačato: potřebuje agenta, který program nezná |
+| ZV28-11 | Nevyhovující výpočet je výsledek, ne chyba programu: řádek `P` radí změnit návrh a nehlásit, sám se nehlásí | jednotkově všechny kódy `*.fail` / `*.warn`; CLI, okno i plugin | **hotovo** (`w28vazba/zaver-vypoctu.ts`, `cad-w27-mcp` oddíl V) |
+| ZV28-12 | Nástroj `stav` a dialog rozliší neprošel / prošel s otevřenými body / prošel (`verdict`) | cs/en/de, starší stránka bez údaje, okno i plugin | **hotovo** (`cad-w27-mcp` oddíl V) |
 
 ## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
 

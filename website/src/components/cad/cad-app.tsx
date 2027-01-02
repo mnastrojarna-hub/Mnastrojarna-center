@@ -65,6 +65,8 @@ import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, fea
 import { START_SAMPLES, type StartSample } from "@/cad/w28motor/start-samples";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
+import { BadFeatureChip } from "./w28vazba/bad-feature-chip";
+import { FeatureAdviceBox } from "./w28vazba/feature-advice";
 import { ShapeHint } from "./w27tvary/shape-hint";
 import { presetFor, shapePresetItems } from "./shape-presets";
 import { extByTab, getExt, visibleExt, type ExtDef, type ExtTab } from "@/cad/ext/registry";
@@ -214,6 +216,10 @@ import type { Workspace } from "@/cad/engine/workspace";
 import { isAutomation } from "@/lib/automation";
 import { browserPoint, browserPoints, firstErrorLine, prefixOf, takeBrowserPoint } from "@/cad/w26pohyb/continue-run";
 import { progressLabel } from "./compute-chip";
+import { workJson } from "@/cad/w28vazba/prubeh";
+import { windowWork } from "./w28vazba/prubeh-okna";
+import { SpotBar } from "./w28vazba/mista-lista";
+import { showSpot, spotBall, spotGfx, useShownSpot } from "./w28vazba/misto-okna";
 import { discardEmptyTarget } from "./export-discard";
 import { exportNotes } from "./w27oznameni/export-notes";
 import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
@@ -1415,7 +1421,7 @@ export function CadApp() {
       present: () => ws.present(),
       cancelKernel: () => cancelRef.current(),
       exec: async (signal, stamp: RunStamp) => {
-        const { formatRun, runReport } = await loadTextEngine(); // stroj příkazů až s prvním během (VE28-11)
+        const { formatRun, runReport, takeAskedSpot } = await loadTextEngine(); // stroj příkazů až s prvním během (VE28-11)
         engineBusy.current++;
         engineSeq.current++;
         motionSignalHold.begin();
@@ -1462,6 +1468,8 @@ export function CadApp() {
           mediaIntoRun(r, m, MEDIA_WAIT_S, ws.present().name);
           if (!m) break; // nedoběhl / zrušeno – další export by čekal zbytečně
         }
+        const spot = takeAskedSpot(ws); // `ukázat chybu N`: místo se označí v okně
+        if (spot) showSpot(spot);
         // hlavička stavu v každé odpovědi (vlna 25 – engine/agent-state.ts): řádky J / P / ? za textem, JSON pole `agent`
         if (!r.agent) attachAgentState(r, ws.present());
         // vlna 25 hl: automatické hlášení ✗/⚠/STOP/pádu (auto-report-browser.ts) – JSON v poli autoReport, text na konci protokolu
@@ -1616,7 +1624,8 @@ export function CadApp() {
       rested = true;
       setTimeout(() => {
         const step = (p: Promise<unknown>) => p.catch((bug0) => quiet(bug0, "cad-app.rest", undefined));
-        void step(loadAllLangs()).then(preloadPanels).then(() => step(loadTips())).then(() => step(loadTextEngine())).then(() => step(import("@/cad/job-gui").then((m) => (jobGui.current = m)))).then(() => step(loadGuide()));
+        // stroj příkazů dřív než panely: po výpadku sítě se pracuje textem dál a nečeká se na připojení (ZV28-03)
+        void step(loadAllLangs()).then(() => step(loadTextEngine())).then(preloadPanels).then(() => step(loadTips())).then(() => step(import("@/cad/job-gui").then((m) => (jobGui.current = m)))).then(() => step(loadGuide()));
       }, 2000);
     };
     const startCore = (): void => {
@@ -1813,7 +1822,8 @@ export function CadApp() {
       openConsole: () => setAgentOpen(true),
       progress: () => {
         const p = cad.progress();
-        return p ? { label: progressLabel(p), op: p.op, phase: p.phase, index: p.index, total: p.total, name: p.name, seconds: (Date.now() - p.startedAt) / 1000 } : null;
+        const work = windowWork(); // ZV28-03: procenta, zbývající čas (null = neznámo) a jestli čekat
+        return p ? { label: progressLabel(p), op: p.op, phase: p.phase, index: p.index, total: p.total, name: p.name, seconds: (Date.now() - p.startedAt) / 1000, ...(work ? workJson(work) : {}) } : null;
       },
       cancel: () => {
         const running = cad.busy();
@@ -5396,6 +5406,26 @@ export function CadApp() {
   );
 
   // grafika jen platného měření; popisky kót (štítky ve 3D) v jednotkách a s desetinnými místy z Nastavení (QA3-B45, SETG-010)
+  // ZV28-08: místo chyby z hlášky – najet na ně a nechat ho označené
+  const spotNow = useShownSpot();
+  const spotRef = useRef<() => void>(() => {});
+  spotRef.current = () => {
+    const s = spotNow?.spot;
+    if (!s) return;
+    const other = s.doc && s.doc !== doc.name ? docTabsRef.current.find((t) => t.kind !== "drawing" && t.title === s.doc) : undefined;
+    if (other) activateTab(other.id);
+    if (s.sheet?.[0].sheetId) return void openDrawing(s.sheet[0].sheetId);
+    if (!s.model) return;
+    setDrawingOpen(false);
+    // po přepnutí záložky se model teprve kreslí
+    const go = () => {
+      const b = spotBall(s, (vp.current?.bounds().radius ?? 50) * 0.12);
+      vp.current?.focus(b.center, b.radius * 1.6);
+    };
+    setTimeout(go, other || drawingOpen ? 600 : 0);
+  };
+  useEffect(() => spotRef.current(), [spotNow?.seq]);
+  const spotLines = useMemo(() => (spotNow ? spotGfx(spotNow.spot, vp.current?.bounds().radius ?? 50) : null), [spotNow]);
   const measureGfx: MeasureGfx | null = measure && measureRes && measureOk ? { ...measureRes.gfx, labels: measureRes.gfx.labels.map((l) => ({ ...l, text: fmtResultText(l.text, prefs) })) } : null;
 
   const buildCommands = (): Command[] => {
@@ -5789,7 +5819,7 @@ export function CadApp() {
                   onPickMany={!refPick && !asmPick && !mate && !boltPick && !planePick && active?.type !== "hole" && !(active?.type === "ext" && getExtUi(active.ext)?.onFacePick) ? onPickMany : undefined}
                   leftDrag={prefs.leftDrag}
                   boxResolve={selFilter === "feature" && !isAsm && !measure && pickMode !== "edges" && pickMode !== "faces" ? (items, changed) => boxOwners.resolve(result?.mesh, items, (f, pt) => cad.faceOwner(doc, f, pt), changed) : undefined}
-                  measure={measureGfx ?? motionOverlay(isAsm ? motionShow.trace : null, isAsm ? motorHl : null) ?? (isAsm ? gearGfx : null)}
+                  measure={measureGfx ?? spotLines ?? motionOverlay(isAsm ? motionShow.trace : null, isAsm ? motorHl : null) ?? (isAsm ? gearGfx : null)}
                   gap={isAsm && motionShow.pose ? clearanceGapShow : null}
                   vertices={result?.vertices ?? null}
                   faceColors={bodyView.colors}
@@ -6160,9 +6190,10 @@ export function CadApp() {
               </FloatPanel>
             )}
             {isAsm && clashOpen && (
-              <ClashPanel key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
+              <ClashPanel onRun={(t) => void runAgentRef.current(t)} key={docKeyNow} doc={doc} docKey={docKeyNow} state={clashState} entry={clashEntry} id={resultIdOf(clashEntry)} busy={clashBusy === docKeyNow} progress={clashProgress} onStop={() => (clashStop.current = true)} top={explode > 0 ? 150 : 12} onRecheck={() => void runInterference()} onClose={() => setClashOpen(false)} onSelect={setAsmSel} onFocus={focusClash} focused={clashFocus} onRules={(add, del) => commit(add.reduce((d, r) => withRule(d, r), del ? withoutRule(doc, del) : doc))} onTol={(mm) => commit({ ...doc, clashTol: mm })} />
             )}
             <CloudCard doc={doc} docKey={docKeyNow} ready={isAsm && core === "ready" && !asmLoading && !asmHeld && leaves.length > 0 && leaves.every((l) => asmCache.current.has(l.key))} resultOf={(k) => asmCache.current.get(k)} />
+            {spotNow && <StackSlot name="note"><SpotBar spot={spotNow.spot} /></StackSlot>}
             {isAsm && <StackSlot name="note"><LightViewBar docKey={docKeyNow} hidden={lightHidden} focusName={(light.focus && doc.components?.find((c) => c.id === light.focus)?.name) || null} /></StackSlot>}
             {bigAsm && <StackSlot name="question2"><SlowCard docKey={docKeyNow} active={core === "ready" && !asmLoading} held={asmHeld} std={stdCount} pick={lightPick} onDisk={showCloudCard} /></StackSlot>}
             {bigAsm && <StackSlot name="note"><GpuNote parts={leaves.length} active={core === "ready" && !asmLoading} /></StackSlot>}
@@ -6202,11 +6233,11 @@ export function CadApp() {
                 ) : (
                   <Chip dark={bg.dark}>{tr("Prázdný model")}</Chip>
                 )}
-                {errors.length > 0 && <Chip warn>{errors.length} {tr("prvek s chybou")}</Chip>}
+                {errors.length > 0 && <Chip warn><BadFeatureChip kind="error" states={errors} features={doc.features} onOpen={selectFeature}>{errors.length} {tr("prvek s chybou")}</BadFeatureChip></Chip>}
                 {warnings.length > 0 && (
                   <Chip warn>
                     <span data-warn-chip title={warnings.map((w) => guiAdvice(w.warning)).join("\n")}>
-                      {warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}
+                      <BadFeatureChip kind="warn" states={warnings} features={doc.features} onOpen={selectFeature}>{warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}</BadFeatureChip>
                     </span>
                   </Chip>
                 )}
@@ -6289,9 +6320,9 @@ export function CadApp() {
                   {featureMissingInput(active) ? (
                     <p className="rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800">{tr("Doplňte výběr: {0}", featureMissingInput(active, { noBody: !result?.metrics?.faces })!)}</p>
                   ) : statusOf(formResult, active.id) && !statusOf(formResult, active.id)!.ok ? (
-                    <p data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}</p>
+                    <div data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{guiAdvice(statusOf(formResult, active.id)!.error)}{!viewStale && <FeatureAdviceBox f={active} doc={doc} error={statusOf(formResult, active.id)!.error} onPatch={(x) => updateFeature(active.id, x)} />}</div>
                   ) : statusOf(formResult, active.id)?.ok && statusOf(formResult, active.id)?.warning ? (
-                    <p data-form-warning data-vystraha="pozor" className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} /></p>
+                    <div data-form-warning data-vystraha="pozor" className={cn("rounded border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[12px] text-amber-800", viewStale && "opacity-50")}><ShapeHint f={active} result={formResult} text={guiAdvice(statusOf(formResult, active.id)!.warning)} onPlace={(x) => updateFeature(active.id, x)} />{!viewStale && <FeatureAdviceBox f={active} doc={doc} error={statusOf(formResult, active.id)!.warning} onPatch={(x) => updateFeature(active.id, x)} />}</div>
                   ) : formUnknown && formLast?.ok === false ? (
                     <p data-form-last data-vystraha="chyba" className={cn("rounded border border-brand/30 bg-brand/10 px-2.5 py-1.5 text-[12px] text-brand-600", viewStale && "opacity-50")}>{tr("Při poslední stavbě: {0} Po OK se ověří znovu.", guiAdvice(formLast.error ?? ""))}</p>
                   ) : (
@@ -6533,7 +6564,7 @@ export function CadApp() {
         <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
-        {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
+        {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, onProgress: cad.onProgress, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
         {sharePass && (
           <Modal
             title={tr("Sdílený dokument je chráněný heslem")}

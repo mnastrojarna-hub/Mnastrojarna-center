@@ -4,6 +4,7 @@
  * každým transportem – Web Worker v prohlížeči (`client.ts` → `cad.worker.ts`) i in-process ve vlákně běhu CLI
  * (`kernel-inprocess.ts`) – a obsluha `handleKernel` (`kernel-ops.ts`). Jen typy: modul se do prohlížeče nenačítá.
  */
+import type { ClashAdvice } from "./w28vazba/kolize-typ";
 import type { ClashOpts } from "./w26pohyb/clash-opts";
 import type { Look } from "./asm-color";
 import type { CadLang } from "./i18n";
@@ -76,6 +77,8 @@ export type KernelReq =
   | { id: number; op: "asmEnvelope"; doc: CadDoc }
   /** zařazení dvojic kolizí šroub × závit geometricky (clash-detail.ts, kap. 6.3) */
   | { id: number; op: "clashDetail"; doc: CadDoc; pairs: ClashPair[] }
+  /** proč se dvojice kříží a ověřená rada, jak kolizi odstranit (w28vazba/kolize-op.ts, ZV28-05) */
+  | { id: number; op: "clashAdvice"; doc: CadDoc; pairs: ClashPair[]; known: ClashPair[]; ms?: number }
   /** vůle mezi komponentami a spojitá kontrola úseku pohybu (clearance-kernel.ts, vlna 22 bod 6) */
   | { id: number; op: "clearance"; req: ClrReq }
   /** procesní vrstva pohybové studie – střih / otisk jako booleovské odebrání (process-kernel.ts, vlna 22 bod 4) */
@@ -144,6 +147,7 @@ export interface KernelResults {
   interference: Interference[] & { stats?: InterferenceStats };
   asmEnvelope: { bbox: [Vec3, Vec3] | null; leaves: number; turned: number; approx: number };
   clashDetail: ClashDetail[];
+  clashAdvice: ClashAdvice[];
   clearance: ClrRes;
   process: ProcRes;
   compare: CompareResult;

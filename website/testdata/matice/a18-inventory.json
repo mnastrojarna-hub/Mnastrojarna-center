@@ -2326,6 +2326,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "ukázat chybu": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "tunel vzduch": {
    "cat": "kontrola",
    "scenarios": [],

@@ -31,6 +31,9 @@ Prvky:
 ✓ komponenta „Šroub M12“ vložena do sestavy
 kolize: 8 – šroub v závitu 4, skutečné 4
 ⚠ řádek 8: 4× kolize „Přidržovač“ × „Šroub M12“ [#3, #4, #5, #6] (365,2 mm³) – místo [15; 30; 28,5] · obálka 18 × 18 × 3 mm; [45; 30; 28,5]; [75; 30; 28,5]; …
+ nejspíš: hlava Ø18 nemá zahloubení, sedí 3 mm v materiálu · plochy „Přidržovač“ F3 (rovina +Z), F7 (díra Ø13) × „Šroub M12 #3“ F1 (válec Ø18), F3 (rovina −Z) · nejkratší cesta ven 3 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Šroub M12 #3“ o [0; 0; 3] mm – sestava komponenta "#3" posun 0 0 3
+  nebo: vyvrtej v „Přidržovač“ díru Ø18 do hloubky 3 mm – sestava upravit "Přidržovač" ⏎ díra 18 hloubka 3 dno ploché v 15 30 10 směr 0 0 -1 ⏎ sestava hotovo
 Kolize (zkontrolováno ?): skutečné 4 · šroub v závitu 4 · zobrazeno 1 skupin (skutečná kolize)
  ! skutečná kolize: 4× kolize „Přidržovač“ × „Šroub M12“ [#3, #4, #5, #6] (365,2 mm³) – místo [15; 30; 28,5] · obálka 18 × 18 × 3 mm; [45; 30; 28,5]; [75; 30; 28,5]; …
 Kolize (zkontrolováno ?): skutečné 4 · šroub v závitu 4 · zobrazeno 1 skupin (šroub v závitu)
