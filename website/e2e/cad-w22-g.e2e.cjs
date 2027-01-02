@@ -146,6 +146,8 @@ const start = async (p, url) => {
   // ════════════ 3) strom prvků = protokol ════════════
   const rep = JSON.parse(await run(TREE, { protocol: 'json' }));
   await p.waitForFunction(() => document.querySelectorAll('[data-feature-row]').length === 5 && ![...document.querySelectorAll('[data-feature-row]')].some((r) => r.getAttribute('data-feature-state') === 'pending'), null, { timeout: 120000 });
+  // protokol nese přesnou kontrolu; strom ji dostane, až doběhne v klidu po stavbě (MT28-17, 1,2 s) – do té doby je „zběžně platné“
+  await p.waitForFunction(() => ![...document.querySelectorAll('[data-feature-row]')].some((r) => /zběžně/.test(r.getAttribute('data-feature-levels') || '')), null, { timeout: 30000 }).catch(() => {});
   const rows = await p.evaluate(() => [...document.querySelectorAll('[data-feature-row]')].map((r) => ({ name: r.getAttribute('data-feature-name'), state: r.getAttribute('data-feature-state'), effect: r.getAttribute('data-feature-effect'), body: r.getAttribute('data-feature-body'), levels: r.getAttribute('data-feature-levels'), warn: !!r.querySelector('[data-feature-warning]') })));
   fs.writeFileSync(S + 'w22g-tree.json', JSON.stringify({ rows, entries: rep.entries }, null, 1));
   const want = (name) => {

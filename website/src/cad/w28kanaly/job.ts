@@ -80,12 +80,39 @@ function voxels(s: Setup, n: number): { plan: Plan; walls: Walls; h: number } {
   return { plan, h, walls: wallsOf(Float64Array.from(s.tri, (v, i) => v / h + SHIFT[i % 3]), plan.levels[0], false, { port: s.port, from }) };
 }
 
-async function solve(s: Setup, n: number, until: number, w: Watch, part: [number, number]): Promise<Grid | "diverged" | { apart: number }> {
+/**
+ * Jak daleko tekutina teče: nejdelší z nejkratších cest od vstupů k výstupům dutinou [oka]. Zaslepené větve ustálení nezdrží,
+ * klikatý kanál je naopak delší než úhlopříčka dílu.
+ */
+function pathOf(w: Walls, [nx, ny]: V3, ports: Port[]): number {
+  const far = new Int32Array(w.mask.length).fill(-1);
+  const by = DIRS.slice(1).map((c) => c[0] + nx * (c[1] + ny * c[2]));
+  let now: number[] = [];
+  w.port!.forEach((p, k) => {
+    if (p < 0 || ports[p].flow === undefined || far[w.from[k]] === 0) return;
+    far[w.from[k]] = 0;
+    now.push(w.from[k]);
+  });
+  for (let d = 1; now.length; d++) {
+    const next: number[] = [];
+    for (const id of now) for (const o of by) if (w.mask[id + o] && far[id + o] < 0) {
+      far[id + o] = d;
+      next.push(id + o);
+    }
+    now = next;
+  }
+  const got = ports.map(() => Infinity);
+  w.port!.forEach((p, k) => p >= 0 && far[w.from[k]] >= 0 && (got[p] = Math.min(got[p], far[w.from[k]])));
+  // kroky po úhlopříčce jsou delší než oko
+  return Math.max(10, 1.2 * Math.max(...got.filter((v, i) => ports[i].flow === undefined && Number.isFinite(v)), 0));
+}
+
+async function solve(s: Setup, n: number, until: number, w: Watch, part: [number, number], /** hotová hrubší síť – odsud se začne místo z klidu */ from?: Grid): Promise<Grid | "diverged" | { apart: number }> {
   const t0 = now();
   const { plan, walls, h } = voxels(s, n);
   const [nx, ny, nz] = plan.levels[0].n;
   const { req } = s;
-  const long = Math.hypot(...plan.levels[0].n);
+  const long = pathOf(walls, [nx, ny, nz], req.ports);
   // malá rychlost kvůli nestlačitelnosti; tlak v síti smí být o pár procent nad klidem
   let u = Math.min(0.06, s.re / (6 * n));
   const rise = 3 * (((32 * u * u * n) / s.re) * (long / n ** 2) + 2 * u * u);
@@ -132,8 +159,9 @@ async function solve(s: Setup, n: number, until: number, w: Watch, part: [number
         b = x + 1;
       }
     if (b > a) {
-      if (b - a < 4) a = Math.max(1, b - 4);
-      if (b - a < 4) b = a + 4;
+      // úsek po čtyřech (jádro sčítá po čtveřicích); navíc jde jen plný materiál
+      b = Math.min(nx - 1, a + 4 * Math.ceil((b - a) / 4));
+      a = b - 4 * Math.ceil((b - a) / 4);
       span[2 * r] = a;
       span[2 * r + 1] = b;
     }
@@ -156,7 +184,13 @@ async function solve(s: Setup, n: number, until: number, w: Watch, part: [number
     last = now();
     if (now() > until) late = true;
   };
-  for (let i = 0; i < ramp && !late; i += 10) {
+  if (from) {
+    const at = sampler(from);
+    t.seed((x, y, z) => {
+      const m = at([x, y, z].map((v, i) => (v + lo[i] - SHIFT[i]) * h));
+      return m && [m[0] * u, m[1] * u, m[2] * u, m[3]! * 1.5 * u * u];
+    });
+  } else for (let i = 0; i < ramp && !late; i += 10) {
     t.open(0.5 - 0.5 * Math.cos((Math.PI * (i + 1)) / ramp));
     t.run(10);
     await pause((0.1 * i) / ramp);
@@ -364,8 +398,9 @@ export async function channel(req: ChannelReq, w: Watch = {}): Promise<ChannelOu
   const fits = (k: number) => bytesOf(planOf(s, k)) + bytesOf(planOf(s, k / RATIO)) <= req.bytes;
   while (n > 7 && !fits(n)) n -= 0.5;
   if (!fits(n)) return fail("slender");
+  const way = pathOf(v.walls, v.plan.levels[0].n, req.ports) / rough;
   const guess = (k: number, mlups: number) => {
-    const long = Math.hypot(...planOf(s, k).levels[0].n);
+    const long = way * k;
     const u = Math.min(0.05, re / (6 * k));
     return (fluid * (k / rough) ** 3 * 9 * long) / u / mlups / 1e6;
   };
@@ -384,7 +419,7 @@ export async function channel(req: ChannelReq, w: Watch = {}): Promise<ChannelOu
     const time = (k: number) => (a.run.ms / 1000) * (k / first) ** 4;
     while (n > 1.2 * first && time(n) > 0.9 * left) n = Math.max(1.2 * first, n - 0.5);
     if (!a.late && time(n) <= left) {
-      const b = await solve(s, n, stop, w, [0.25, 0.95]);
+      const b = await solve(s, n, stop, w, [0.25, 0.95], a);
       if (b === "diverged") return fail("diverged");
       if (!("apart" in b)) {
         out.runs.push(b.run);
@@ -406,7 +441,10 @@ export async function channel(req: ChannelReq, w: Watch = {}): Promise<ChannelOu
   const diff = two ? (out.runs[1].loss - out.runs[0].loss) / (r * r - 1) : 0;
   const k = two && re <= LAMINAR && g.loss ? 1 + Math.max(-0.15, Math.min(0.15, diff / g.loss)) : 1;
   const loss = g.loss * k;
-  const err = Math.hypot(two ? (k === 1 ? 1.5 : 1) * diff : 0.3 * g.loss, g.drift, 0.03 * loss) / Math.max(1e-30, Math.abs(loss));
+  // schodovitá stěna posouvá ztrátu na hrubé síti nahodile (kolem 1/4 oka na průměr); dopočet ze dvou blízkých sítí ten rozptyl
+  // zesílí – bez toho dvě různé dvojice sítí dávaly výsledky, jejichž pásma nejistoty se nepotkala
+  const stairs = two ? (0.25 / n) * (k === 1 ? 1 : Math.hypot(r * r, r) / (r * r - 1)) : 0;
+  const err = Math.hypot(stairs * loss, two ? (k === 1 ? 1.5 : 1) * diff : 0.3 * g.loss, g.drift, 0.03 * loss) / Math.max(1e-30, Math.abs(loss));
   const base = s.base;
   // co stěny na síti ztratí (kolem 1 %), se rozdělí na výstupy, aby součet seděl
   const gone = g.ports.reduce((a, p, i) => a + (req.ports[i].flow === undefined ? -p.q : 0), 0);

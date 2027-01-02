@@ -1,0 +1,8 @@
+nový díl "Vedení brzd zadní"
+číslo "LP-105"
+materiál 1.4301
+trubka ohýbaná 12 10 r 30 body 30 -256 1950; 30 -256 895; 30 -320 895
+stav
+výkres auto
+výkres stav
+export step

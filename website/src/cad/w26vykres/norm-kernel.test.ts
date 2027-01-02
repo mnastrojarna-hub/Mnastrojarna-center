@@ -81,6 +81,9 @@ describe("w26 nálezy konstruktéra – norma a čitelnost listu z PDF", async (
     ax[0] = [c[0], c[1] - 4];
     ax[1] = [c[0], c[1] + 4];
     expect(strayAxes(x.page)).toBeGreaterThan(0);
+    // LT28-19: týž kříž se středem v kružnici (díra nebo šroub říznutý napříč) nález není
+    const ring = Array.from({ length: 25 }, (_, k): Vec2 => [c[0] + 1.5 * Math.cos((k * Math.PI) / 12), c[1] + 1.5 * Math.sin((k * Math.PI) / 12)]);
+    expect(strayAxes({ ...x.page, lines: [...x.page.lines, ring] })).toBe(0);
     [ax[0], ax[1]] = saved;
     const y = await run([...model("striznice"), "výkres auto"]);
     expect(y.txt).toMatch(/−2 norma: řez neukazuje díry: Ø10,1 .*→ výkres auto lomený řez/);

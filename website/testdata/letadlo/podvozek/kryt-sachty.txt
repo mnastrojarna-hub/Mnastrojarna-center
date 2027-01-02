@@ -1,0 +1,20 @@
+nový díl "Kryt šachty podvozku"
+číslo "LP-102"
+materiál EN AW-2024
+kvádr 25 500 1000 v 0 -250 0
+kvádr 22 228 225 v 4 -238 20 odebrat
+kvádr 22 228 205 v 4 -238 295 odebrat
+kvádr 22 228 375 v 4 -238 520 odebrat
+kvádr 22 228 35 v 4 -238 945 odebrat
+kvádr 22 228 225 v 4 10 20 odebrat
+kvádr 22 228 205 v 4 10 295 odebrat
+kvádr 22 228 375 v 4 10 520 odebrat
+kvádr 22 228 35 v 4 10 945 odebrat
+díra 9 skrz kuželové 17,92 v 0 90 270 osa X
+díra 9 skrz kuželové 17,92 v 0 -90 270 osa X
+díra 9 skrz kuželové 17,92 v 0 90 920 osa X
+díra 9 skrz kuželové 17,92 v 0 -90 920 osa X
+stav
+výkres auto
+výkres stav
+export step

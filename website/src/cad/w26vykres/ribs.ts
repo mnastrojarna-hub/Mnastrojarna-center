@@ -8,7 +8,8 @@ import { isValidShape } from "../check";
 import type { FaceLoops } from "../drawing-views";
 import type { CadDoc, Vec2, Vec3 } from "../types";
 import { noteBug } from "../w28hlaseni/quiet";
-import { volumeOf } from "../w28motor/spline-mass";
+import { cutAll } from "../fastbool";
+import { quickVolume } from "../w28rychlost/quick-volume";
 import { lengthwise, withoutStruts } from "../w28vykresy2/struts";
 
 /** dokument bez žeber (null = díl žebro nemá); vlna 28: i bez ramen a vzpěr v kruhovém poli */
@@ -64,9 +65,9 @@ export type Ribs = { bare: r.Shape3D; solids: r.Shape3D[]; t: number };
  */
 function ribDiff(shape: r.Shape3D, bare: r.Shape3D): r.Shape3D {
   try {
-    const d = shape.clone().cut(bare.clone(), { optimisation: "commonFace" }) as r.Shape3D;
-    const [v, w] = [volumeOf(shape), volumeOf(bare)];
-    if (Math.abs(volumeOf(d) - (v - w)) <= 1e-7 * Math.abs(v) && isValidShape(d)) return d;
+    const d = cutAll(shape.clone() as r.Shape3D, [bare.clone() as r.Shape3D], { optimisation: "commonFace", checked: true }) as r.Shape3D;
+    const [v, w] = [quickVolume(shape), quickVolume(bare)];
+    if (Math.abs(quickVolume(d) - (v - w)) <= 1e-7 * Math.abs(v) && isValidShape(d)) return d;
     d.delete();
   } catch (bug0) {
     noteBug(bug0, "ribs.ribDiff");

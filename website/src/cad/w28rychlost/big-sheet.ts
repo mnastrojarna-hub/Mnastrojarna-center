@@ -4,6 +4,7 @@
  * pak nemá pro každou čáru vlastní prvek.
  */
 import type { DrawingResult } from "../drawing";
+import type { AsmComponent, CadDoc } from "../types";
 
 /** od kolika čar se list bere jako velký: společné cesty SVG */
 export const BIG_SHEET = 20_000;
@@ -27,3 +28,8 @@ export function withinPolys<T>(list: readonly T[], polys: (x: T) => number, limi
   let sum = 0;
   return list.slice(0, limit).filter((x, i) => (sum += polys(x)) <= max || i === 0);
 }
+
+/** od kolika součástí se sestava na výkres posílá po kouscích (doc-parts.ts – to se načte až s takovou sestavou) */
+export const PARTS_FROM = 2000;
+/** součásti, které se vyplatí poslat zvlášť (jen v okně; jinde zprávu nikdo nečeká) */
+export const packable = (doc: CadDoc | undefined): AsmComponent[] | null => (typeof document !== "undefined" && (doc?.components?.length ?? 0) >= PARTS_FROM ? doc!.components! : null);

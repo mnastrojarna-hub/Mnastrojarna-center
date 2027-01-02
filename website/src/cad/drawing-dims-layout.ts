@@ -381,7 +381,7 @@ export class DimLayout {
   private placeInside(req: CallReq, view: PlacedView, r: Box, cands: readonly { T: Vec2; tip: Vec2; u: Vec2; exit: number; C: Vec2 }[], lines: string[], rings: readonly { c: Vec2; r: number }[], circles: readonly { c: Vec2; r: number }[]): boolean {
     const w = Math.max(6, ...lines.map((l) => textWidth(l, dimTextSize()))) + 2;
     const ink = this.drawnIn(r);
-    const drawn = [...ink.list, ...this.axes];
+    const axes = flatSegs(this.axes);
     const onInk = (b: Box) => ink.near(b).some(([p, q]) => segHitsBox(p, q, b, 1)) || this.axes.some(([p, q]) => segHitsBox(p, q, b, 1));
     const out = 0.7 * Math.min(...cands.map((q) => q.exit));
     const big = (q: { T: Vec2; C: Vec2 }) => Math.hypot(q.T[0] - q.C[0], q.T[1] - q.C[1]) > 15;
@@ -391,17 +391,25 @@ export class DimLayout {
       for (const { T, tip, u, C } of all) {
         const K: Vec2 = [T[0] + u[0] * lead, T[1] + u[1] * lead];
         const right = u[0] >= 0;
-        const texts = calloutTexts(K, lines, right).map((t) => textBox(t));
         const shelf: Vec2 = [K[0] + (right ? w : -w), K[1]];
-        const area = [...texts, { x0: Math.min(K[0], shelf[0]), x1: Math.max(K[0], shelf[0]), y0: K[1] - 0.1, y1: K[1] + 0.1 }];
-        if (area.some((b) => b.x0 < r.x0 + 2 || b.x1 > r.x1 - 2 || b.y0 < r.y0 + 2 || b.y1 > r.y1 - 2)) continue;
+        // police mimo pohled vyřadí většinu míst dřív, než se skládají obdélníky textů (MO28-105)
+        const out2 = (b: Box) => b.x0 < r.x0 + 2 || b.x1 > r.x1 - 2 || b.y0 < r.y0 + 2 || b.y1 > r.y1 - 2;
+        const line: Box = { x0: Math.min(K[0], shelf[0]), x1: Math.max(K[0], shelf[0]), y0: K[1] - 0.1, y1: K[1] + 0.1 };
+        if (out2(line)) continue;
+        const texts = calloutTexts(K, lines, right).map((t) => textBox(t));
+        const area = [...texts, line];
+        if (area.some(out2)) continue;
         if (area.some((b) => this.boxes.some((o) => boxesOverlap(b, o, 1)) || this.segs.some(([p, q]) => segHitsBox(p, q, b, 1)) || onInk(b))) continue;
         const segs: Seg[] = [[T, K], [K, shelf]];
         if (this.boxes.some((o) => segHitsBox(T, K, o, 0.2)) || this.leaders.some(([p, q]) => segs.some(([m, n]) => segsCross(p, q, m, n)))) continue;
         // odkaz přes jinou díru se čte jako její popis
         if (circles.some((k) => k.r < 15 && Math.hypot(k.c[0] - C[0], k.c[1] - C[1]) > Math.max(0.3, k.r) && segHitsBox(T, K, grown({ x0: k.c[0], y0: k.c[1], x1: k.c[0], y1: k.c[1] }, k.r + 0.8), 0))) continue;
-        const cost = lead + 6 * drawn.filter(([p, q]) => segsCross(T, K, p, q)).length;
-        if (cost < Math.min(out, best?.cost ?? Infinity)) best = { cost, tip, K, texts, segs };
+        // přejeté čáry se počítají jen do ceny, se kterou místo ještě může vyhrát
+        const limit = Math.min(out, best?.cost ?? Infinity);
+        const most = Math.ceil((limit - lead) / 6) + 1;
+        const n = ink.crossed(T, K, most);
+        const cost = lead + 6 * (n >= most ? n : n + crossings(axes, T, K, most - n));
+        if (cost < limit) best = { cost, tip, K, texts, segs };
       }
     if (best) this.putCall(req, view, best.tip, best.K, rings, best.texts, best.segs);
     return !!best;
@@ -417,13 +425,39 @@ export class DimLayout {
 }
 
 /** čáry pohledu a jejich výběr kolem obdélníku (do 1 mm) – velký pohled má tisíce úseček a popis zkouší tisíce míst */
-type Ink = { list: Seg[]; near: (b: Box) => Seg[] };
+type Ink = { /** kolik čar kříží úsečka uvnitř pohledu (nejvýš `most`) */ crossed: (p: Vec2, q: Vec2, most: number) => number; near: (b: Box) => Seg[] };
+const flatSegs = (l: readonly Seg[]): Float64Array => {
+  const f = new Float64Array(4 * l.length);
+  l.forEach(([p, q], i) => f.set([p[0], p[1], q[0], q[1]], 4 * i));
+  return f;
+};
+/** kolik úseček (x0, y0, x1, y1 za sebou) kříží úsečku p–q – týž výpočet jako `segsCross`; počítá nejvýš do `most` */
+export function crossings(f: Float64Array, p: Vec2, q: Vec2, most = Infinity, only?: readonly number[]): number {
+  const [px, py, qx, qy] = [p[0], p[1], q[0], q[1]];
+  const [x0, x1, y0, y1] = [Math.min(px, qx), Math.max(px, qx), Math.min(py, qy), Math.max(py, qy)];
+  const [dx, dy] = [qx - px, qy - py];
+  let n = 0;
+  const len = only ? only.length : f.length / 4;
+  for (let k = 0; k < len && n < most; k++) {
+    const i = 4 * (only ? only[k] : k);
+    const [ax, ay, bx, by] = [f[i], f[i + 1], f[i + 2], f[i + 3]];
+    if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+    const u = dx * (ay - py) - dy * (ax - px);
+    const v = dx * (by - py) - dy * (bx - px);
+    if (Math.abs(u) < 1e-9 || Math.abs(v) < 1e-9 || u > 0 === v > 0) continue;
+    const s = (bx - ax) * (py - ay) - (by - ay) * (px - ax);
+    const t = (bx - ax) * (qy - ay) - (by - ay) * (qx - ax);
+    if (Math.abs(s) < 1e-9 || Math.abs(t) < 1e-9 || s > 0 === t > 0) continue;
+    n++;
+  }
+  return n;
+}
 function inkGrid(list: Seg[], r: Box): Ink {
   const C = 8;
-  const cells = new Map<number, Seg[]>();
+  const cells = new Map<number, number[]>();
   const nx = Math.ceil((r.x1 - r.x0) / C) + 1;
   const range = (a: number, b: number, o: number, end: number) => [Math.max(0, Math.floor((Math.min(a, b) - 1 - o) / C)), Math.min(Math.floor((end - o) / C), Math.floor((Math.max(a, b) + 1 - o) / C))];
-  for (const s of list) {
+  list.forEach((s, n) => {
     const [i0, i1] = range(s[0][0], s[1][0], r.x0, r.x1);
     const [j0, j1] = range(s[0][1], s[1][1], r.y0, r.y1);
     for (let j = j0; j <= j1; j++)
@@ -432,17 +466,39 @@ function inkGrid(list: Seg[], r: Box): Ink {
         if ((i1 > i0 || j1 > j0) && !segHitsBox(s[0], s[1], c, 1)) continue;
         const k = j * nx + i;
         const l = cells.get(k);
-        if (l) l.push(s);
-        else cells.set(k, [s]);
+        if (l) l.push(n);
+        else cells.set(k, [n]);
       }
-  }
+  });
+  const flat = flatSegs(list);
+  /** čára už vybraná v tomto dotazu (pořadí dotazu) */
+  const seen = new Int32Array(list.length);
+  let query = 0;
   return {
-    list,
+    crossed: (p, q, most) => {
+      query++;
+      const picked: number[] = [];
+      const [a, b] = p[1] <= q[1] ? [p, q] : [q, p];
+      const [j0, j1] = range(a[1], b[1], r.y0, r.y1);
+      // v každé řadě mřížky jen buňky, kterými úsečka vede (s 1 mm navíc – tak jsou čáry do buněk zařazené)
+      const at = (y: number) => a[0] + ((b[0] - a[0]) * Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1] || 1))));
+      for (let j = j0; j <= j1; j++) {
+        const y = r.y0 + j * C;
+        const [i0, i1] = range(at(y - 1), b[1] - a[1] > 1e-9 ? at(y + C + 1) : b[0], r.x0, r.x1);
+        for (let i = i0; i <= i1; i++)
+          for (const n of cells.get(j * nx + i) ?? [])
+            if (seen[n] !== query) {
+              seen[n] = query;
+              picked.push(n);
+            }
+      }
+      return crossings(flat, p, q, most, picked);
+    },
     near: (b) => {
       const [i0, i1] = range(b.x0, b.x1, r.x0, r.x1);
       const [j0, j1] = range(b.y0, b.y1, r.y0, r.y1);
       const out: Seg[] = [];
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) out.push(...(cells.get(j * nx + i) ?? []));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const n of cells.get(j * nx + i) ?? []) out.push(list[n]);
       return out;
     },
   };

@@ -1,0 +1,35 @@
+otevřít "Půlka objímky.mcad"
+otevřít "Půlka objímky s patkou.mcad"
+otevřít "Kryt šachty podvozku.mcad"
+otevřít "Držák vedení brzd.mcad"
+otevřít "Vedení brzd přední.mcad"
+otevřít "Vedení brzd zadní.mcad"
+otevřít "Šroub M10×50 ISO 4017.mcad"
+otevřít "Matice M10 ISO 4032.mcad"
+otevřít "Šroub M8×35 ISO 10642.mcad"
+nová sestava "Kryt a vedení na noze"
+vložit "Půlka objímky" v 0 0 1100 ukotvit
+vložit "Půlka objímky s patkou" v 0 0 1100 otočení 0 0 180
+vložit "Držák vedení brzd" v 0 0 1100
+vložit "Šroub M10×50 ISO 4017" v 19 -185 1120 otočení 0 90 0
+vložit "Šroub M10×50 ISO 4017" v 15 185 1120 otočení 0 90 0
+vložit "Matice M10 ISO 4032" v -15 -185 1120 otočení 0 -90 0
+vložit "Matice M10 ISO 4032" v -15 185 1120 otočení 0 -90 0
+vložit "Šroub M8×35 ISO 10642" v -260 90 1120 otočení 0 -90 0
+vložit "Šroub M8×35 ISO 10642" v -260 -90 1120 otočení 0 -90 0
+vložit "Půlka objímky" v 0 0 1750
+vložit "Půlka objímky s patkou" v 0 0 1750 otočení 0 0 180
+vložit "Držák vedení brzd" v 0 0 1750
+vložit "Šroub M10×50 ISO 4017" v 19 -185 1770 otočení 0 90 0
+vložit "Šroub M10×50 ISO 4017" v 15 185 1770 otočení 0 90 0
+vložit "Matice M10 ISO 4032" v -15 -185 1770 otočení 0 -90 0
+vložit "Matice M10 ISO 4032" v -15 185 1770 otočení 0 -90 0
+vložit "Šroub M8×35 ISO 10642" v -260 90 1770 otočení 0 -90 0
+vložit "Šroub M8×35 ISO 10642" v -260 -90 1770 otočení 0 -90 0
+vložit "Kryt šachty podvozku" v -260 0 850
+vložit "Vedení brzd přední" v 0 0 0
+vložit "Vedení brzd zadní" v 0 0 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

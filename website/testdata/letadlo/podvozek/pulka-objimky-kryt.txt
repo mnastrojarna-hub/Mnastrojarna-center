@@ -1,0 +1,17 @@
+nový díl "Půlka objímky s patkou"
+číslo "LP-101"
+materiál EN AW-6082
+trubka 330 300 40
+kvádr 360 400 60 v -359 -200 -10 odebrat
+kvádr 14 50 40 v 1 155 0 přidat
+kvádr 14 50 40 v 1 -205 0 přidat
+kvádr 70 90 40 v 155 -45 0 přidat
+kvádr 12 220 40 v 223 -110 0 přidat
+válec 11 30 v -5 185 20 osa X odebrat
+válec 11 30 v -5 -185 20 osa X odebrat
+díra závit M8 skrz v 235 90 20 osa X
+díra závit M8 skrz v 235 -90 20 osa X
+stav
+výkres auto
+výkres stav
+export step

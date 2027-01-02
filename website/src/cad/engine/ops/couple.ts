@@ -8,7 +8,7 @@ import { checkInput } from "../../w28soubeh/check";
 import { couple } from "../../w28soubeh/couple";
 import { coupleKv, coupleLines, inputKv, inputVerdict, judge } from "../../w28soubeh/text";
 import { thermOf } from "../../w28teplo/material";
-import { DESK } from "../../w28tunel/request";
+import { deskFor } from "../../w28tunel/request";
 import { runOf } from "../run-doc";
 import { coded, sayKv, sayProof, type OpHandler } from "./util";
 
@@ -33,7 +33,7 @@ export const coupleOp: OpHandler<"couple"> = async (op, ctx) => {
     return;
   }
   if (input.state === "bad" || !mech) throw new Error(tr("souběh: {0}", input.text.replace(/^[^:]+: /, "")));
-  const r = await couple(k, { doc: d, cmd, mech, therm, faces, count: t!.faces.length, budget: DESK }, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (_phase, part) => ctx.host.calc?.("couple", part) });
+  const r = await couple(k, { doc: d, cmd, mech, therm, faces, count: t!.faces.length, budget: deskFor(ctx.host.until) }, { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (_phase, part) => ctx.host.calc?.("couple", part) });
   const v = judge(r, cmd, mech, therm);
   const line = coupleKv(r, cmd, mech, v);
   sayKv(ctx, line, ...coupleLines(r, v, d.name));

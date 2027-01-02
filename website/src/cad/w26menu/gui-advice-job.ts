@@ -6,7 +6,7 @@
  * ukázkami („zakázka začít model "název"“, „kóta a4 doplní zákazník“). Konzole, CLI a protokol dostávají dál přesný příkaz.
  * Cesty odpovídají skutečným tlačítkům – hlídá to test `gui-advice-job.test.ts` a pokrytí `command-paths.test.ts`.
  */
-import { tr } from "../i18n";
+import { getLang, tr } from "../i18n";
 
 /** popisky tlačítek a záložek panelu – jediné místo, z něhož je bere pás karet, panel i rady */
 export const UI = {
@@ -105,10 +105,14 @@ export function jobAdviceTable(): Row[] {
   ];
 }
 
+let kept: { lang: string; rows: Row[] } | null = null;
 /** hlášky okna aplikace: hlava příkazu → cesta v menu; text bez známého příkazu beze změny */
 export function jobAdvice(text: string): string {
   let out = text;
-  for (const { re: r, gui } of jobAdviceTable()) if (out.search(r) >= 0) out = out.replace(r, gui());
+  // sestavení a první použití stovky výrazů stojí na telefonu čtvrt vteřiny a hláška přichází zrovna při otevření souboru
+  const lang = getLang();
+  if (kept?.lang !== lang) kept = { lang, rows: jobAdviceTable() };
+  for (const { re: r, gui } of kept.rows) if (out.search(r) >= 0) out = out.replace(r, gui());
   return out;
 }
 

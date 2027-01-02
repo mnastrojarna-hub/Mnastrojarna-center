@@ -25,7 +25,8 @@ import { PointIndex } from "./w28rychlost/axis-index";
 import { usedSketch } from "./w28profil/chosen";
 import { undercuts, withoutUndercuts } from "./w26vykres/undercut";
 import { dimTextHidesValue } from "./drawing-notes-rules";
-import { tr } from "./i18n";
+import { getLang, tr } from "./i18n";
+import { dimLook } from "./w27vykres/dim-look";
 import { auxInfo, countOf, expectedDims, presentDims, type DimKind } from "./dim-check";
 import { placementOf } from "./placements";
 import { threadOfFeature } from "./thread-spec";
@@ -1655,16 +1656,29 @@ export function cornerOfDraft(c: AngReq, d: Pick<DimReq, "ang" | "value">): bool
   return tangent.some((w) => Math.abs(dot(w.n, tangent[0].n)) < 0.9999);
 }
 
-/** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
-export function checkSheet(inp: SheetInput): DimCompleteResult {
-  // V26-07: popis „DIN 509-…“ / „DIN 76-…“ na listu dává rádius i výběh zápichu – samostatné kóty se pro ně nežádají
-  if (inp.brep && inp.annotations.some((x) => /DIN (509|76)-/.test(JSON.stringify(x)))) inp = { ...inp, brep: withoutUndercuts(inp.brep, undercuts(inp.brep, inp.doc)) };
+type Stage = { reqs: DimReq[]; aux: DimCompleteResult["aux"]; unchecked: string[]; split: ReturnType<typeof splitFreeform> | null; freeAx: ReturnType<typeof freeAxes> };
+const stages = new WeakMap<object, { doc: CadDoc; key: string; out: Stage }>();
+/** stav položek se zapisuje do jejich vlastních polí – mělká kopie stačí, geometrie prvků je společná */
+const copied = (x: Stage): Stage => ({ ...x, reqs: x.reqs.map((q) => ({ ...q })), unchecked: [...x.unchecked] });
+/**
+ * Co je třeba okótovat (položky z postupu a tělesa). Na kótách listu to nezávisí a rozmístění kót se ptá stokrát na tentýž díl,
+ * poslední seznam tělesa se proto drží (MO28-105).
+ */
+function stageOf(inp: SheetInput, bbox: [Vec3, Vec3] | null): Stage {
+  const { doc, brep } = inp;
+  if (!brep) return stageNow(inp, bbox);
+  const key = JSON.stringify([getLang(), dimLook(), bbox]);
+  const had = stages.get(brep);
+  const fields = (d: CadDoc) => Object.entries(d).filter(([k]) => k !== "drawings");
+  const same = (a: CadDoc, b: CadDoc) => ((x) => x.length === fields(b).length && x.every(([k, v]) => v === b[k as keyof CadDoc]))(fields(a));
+  if (had && had.key === key && same(had.doc, doc)) return copied(had.out);
+  const out = stageNow(inp, bbox);
+  stages.set(brep, { doc, key, out: copied(out) });
+  return out;
+}
+function stageNow(inp: SheetInput, bbox: [Vec3, Vec3] | null): Stage {
   const { doc } = inp;
-  // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
-  // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)
   const free = inp.brep?.springFree?.length ? inp.brep : null;
-  const bbox = inp.bbox ?? (free ? free.bbox : null) ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
-  const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
   const hist = requirements(holesFromMouth(wallHolesThrough(doc, inp.brep), inp.brep ?? bbox), bbox); // MO28-113: díra hlubší než stěna = skrz
   const { aux, unchecked } = hist;
   if (free) unchecked.push(...free.springFree!.map((b) => tr("těleso pružiny „{0}“ (rozměry určuje pružina – tabulka pružiny)", b)));
@@ -1726,6 +1740,20 @@ export function checkSheet(inp: SheetInput): DimCompleteResult {
   // hlášení „chybí R0 (F6)“: číselný zbytek jádra (špička rotace, kde oblouk končí na ose) – poloměr pod 0,01 mm se nevyrábí,
   // nekótuje a na listu se zobrazí jako „R0“
   reqs = reqs.filter((q) => !(q.kind === "size" && (q.dim === "rad" || q.dim === "dia") && q.value < 0.01));
+  return { reqs, aux, unchecked, split, freeAx };
+}
+
+/** Kontrola kót listu – co je na listu, co chybí, co se nekontroluje. */
+export function checkSheet(inp: SheetInput): DimCompleteResult {
+  // V26-07: popis „DIN 509-…“ / „DIN 76-…“ na listu dává rádius i výběh zápichu – samostatné kóty se pro ně nežádají
+  if (inp.brep && inp.annotations.some((x) => /DIN (509|76)-/.test(JSON.stringify(x)))) inp = { ...inp, brep: withoutUndercuts(inp.brep, undercuts(inp.brep, inp.doc)) };
+  const { doc } = inp;
+  // RES-INT4-SEDLO: výtah bez tělesa pružiny vedle desky – obálka dílu je obálka desky (pohledy kreslí i pružinu, ta by výšku
+  // desky 60 nahradila 66 přes vinutí a polohy horní plochy a dna sedla by „chyběly“)
+  const free = inp.brep?.springFree?.length ? inp.brep : null;
+  const bbox = inp.bbox ?? (free ? free.bbox : null) ?? viewsBbox(inp.views) ?? inp.brep?.bbox ?? null;
+  const baked = inp.dimensions === "auto" || inp.dimensions === "overall";
+  const { aux, unchecked, split, freeAx, reqs } = stageOf(inp, bbox);
   const am = applyMarks(doc, reqs, unchecked);
   const marked = am.n + (inp.dimFunctional?.length ?? 0);
   // texty kót listu (i vygenerované kóty mimo poznámky listu – celkové rozměry, popisy) pro položky párované hodnotou

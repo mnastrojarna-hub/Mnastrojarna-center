@@ -22,6 +22,7 @@ import { pairStoreIn } from "../w26pohyb/pair-store";
 import { freeMemoryMB } from "../w26pohyb/mem-start";
 import { KERNEL_ID } from "../w25step19/exact-cache";
 import { journalIn, type Journal } from "../w27hlaseni31/journal";
+import { partStoreIn, type PartStore } from "../w28rychlost/part-store";
 import { memoryFailure } from "../w25step19/kernel-memory";
 import { renewal } from "../w27hlaseni31/kernel-renew";
 import { MotionEstimate } from "../w27hlaseni31/motion-resume";
@@ -127,6 +128,8 @@ export type JobOut = { kind: "dir"; dir: string } | { kind: "memory" };
 
 /** jeden běh skriptu (CLI `run`, HTTP `POST /run`) */
 export type JobRequest = {
+  /** pevný konec běhu (ms od epochy) – doplní hlídač */
+  until?: number;
   /** ověření výstupu: počítat vše znovu, nic z dřívějších běhů (vlna 27) */
   recompute?: boolean;
   script: string;
@@ -519,7 +522,7 @@ function hostFonts(): Pick<EngineHost, "fonts" | "textFont"> {
 
 /* ───────────────────────── vlákno ───────────────────────── */
 
-type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief; /** hotové části výpočtu v nynější výstupní složce (vlna 27) */ journal: { now: Journal | null }; /** průběh pohybové studie běhu */ motion?: MotionLog; /** jádro spadlo – běh končí */ crashed?: boolean };
+type JobState = { kernel: KernelClient; transport: InProcessTransport; shims: InstalledShims; ws: MemoryWorkspace | null; init: JobInit; relief: MemRelief; /** hotové části výpočtu v nynější výstupní složce (vlna 27) */ journal: { now: Journal | null; /** hotové díly sestavy */ parts: PartStore | null }; /** průběh pohybové studie běhu */ motion?: MotionLog; /** jádro spadlo – běh končí */ crashed?: boolean };
 
 function post(m: FromJob, transfer?: ArrayBuffer[]) {
   parentPort!.postMessage(m, transfer);
@@ -582,6 +585,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // fáze výstupů (export: přestavba / převod / kontrola / zápis – engine/export-job.ts) → průběh hlídače (`--progress`)
   const host: EngineHost = gatedHost<OutWrite, OutFile, EngineHost>({ kernel: st.kernel, files: sink, inputs, ...hostFonts(), pdfjs: () => import("../w25fronta18/node-pdfjs").then((m) => m.nodePdfJs()), now: () => Date.now(), phase: (op, phase) => post({ t: "progress", id, op, phase }) }); // kolo 18: předloha PDF i v CLI
   let calcAt = 0;
+  if (req.until !== undefined) host.until = req.until;
   host.calc = (op, part) => {
     if (Date.now() - calcAt < 1000) return;
     calcAt = Date.now();
@@ -596,6 +600,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   // vlna 27: průběžný zápis hotových částí – přerušený pohyb s kolizemi i kontrola velké sestavy pokračují stejným příkazem
   const journal = req.out.kind === "dir" && !req.recompute ? journalIn(req.out.dir, `${KERNEL_ID}|${st.init.version}`) : null;
   st.journal.now = journal;
+  st.journal.parts = journal && req.out.kind === "dir" ? partStoreIn(req.out.dir, `${KERNEL_ID}|${st.init.version}`) : null; // 3470b995
   const estimate = new MotionEstimate();
   const log = new MotionLog(journal, (cid) => ws.present()?.components?.find((c) => c.id === cid)?.name ?? cid);
   st.motion = log;
@@ -730,6 +735,7 @@ async function handleRun(st: JobState, id: number, req: JobRequest): Promise<voi
   } finally {
     journal?.flush();
     st.journal.now = null;
+    st.journal.parts = null;
     if (live) await live.finish().catch((bug0) => quiet(bug0, "job.handleRun", undefined));
     closeDrawingMemo();
     closeSheets();
@@ -913,11 +919,12 @@ export async function jobMain(): Promise<void> {
   // vlna 26 (A1): mezipaměť teselací jen na přání (--cache / MCAD_CACHE)
   // vlna 26 (A8 / B5): velké sestavy (otevření, export, přesná kontrola) po dílech v pomocných vláknech
   const one = makeKernelClient(transport);
-  const journal: JobState["journal"] = { now: null };
+  const journal: JobState["journal"] = { now: null, parts: null };
+  const parts: PartStore = { get: async (p) => (await journal.parts?.get(p)) ?? null, put: async (p, r, ms) => journal.parts?.put(p, r, ms) };
   const read = new WeakMap<Journal, Record<string, KernelShapeStats>>();
   const statsOf = (j: Journal) => read.get(j) ?? (read.set(j, j.load("s:")), read.get(j)!);
   const stats: StatsStore = { get: (k) => (journal.now ? statsOf(journal.now)[k] : undefined), put: (k, v) => journal.now?.add("s:", { [k]: v }) };
-  const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0, stats)) : one;
+  const base = init.entry ? withAsmWorkers(one, cliWorkers(init.entry, init, init.maxMemMB ?? 0, stats, parts)) : one;
   // vlna 26 (C1): bez --cloud žádný požadavek; složka --cache má přednost
   installCloud(init.cloud);
   installSentLinks();

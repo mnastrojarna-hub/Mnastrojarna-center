@@ -116,6 +116,8 @@ export function noteShapes(raw: unknown): void {
 
 /** drží se tu nějaké tvary z otevřených souborů? */
 export const hasShapes = (): boolean => known.size > 0;
+/** jsou v paměti pořád všechny tyhle tvary? */
+export const shapesKept = (keys: readonly string[]): boolean => keys.every((k) => known.has(k));
 /** přišel tvar dílu hotový ze souboru nebo z odkazu a platí i v této verzi? */
 export const hasShape = (key: string, version = SHAPE_STAMP): boolean => known.get(key)?.app === version;
 

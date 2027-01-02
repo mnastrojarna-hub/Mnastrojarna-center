@@ -6,6 +6,7 @@
  */
 import { preciseVolume } from "./w28motor/volume";
 import { packSheet } from "./w28rychlost/big-pack";
+import { partsOf, takePart } from "./w28rychlost/doc-parts";
 import { ownHandles } from "./w28rychlost/owned-handles";
 import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
@@ -213,9 +214,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   let offStep: (() => void) | undefined;
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
+  if (m.op === "docPart") return takePart(m);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
   active++;
   try {
+    if (m.op === "drawing" && m.pack !== undefined) m.doc.components = partsOf(m.pack); // hned, než přijde další balík
     if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
     const more = !late && !firstProgramOnly(m);
@@ -228,7 +231,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
       await turn;
     }
     // prvním požadavkům (init, jednoduchý díl) může chybět – ty nic z toho nevolají (firstProgramOnly)
-    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashAdvice, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, heatOfDoc, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
+    const { asmEnvelope, asmOpBegin, asmPartJob, assemblyGLB, assemblyStepNames, cachedBody, clashAdvice, clashDetail, clearance, compareTransferables, compareWithReference, curveFaces, dfmOfDoc, drawingBody, drawingDoc, drawingMeta, drawingModelShapes, dropPart, exactForMain, dropPartData, ensureBody, exportShape, exportStats, featureAnchors, featureNames, findCylFace, hasTubes, hasWelds, heatOfDoc, interference, kernelLayout, knowSource, makeDrawing, makeSmartDrawing, markCurveArcs, markFreeArcs, mateEdgeInfo, mateFaceInfo, mateFaceMesh, mateVertexInfo, measureQuery, modelEdges, nameStepProducts, onDrawStep, paintStepOf, partEntry, partExact, partGeom, prepareStruts, processOp, realPartGeom, setCurve, shapeOfDoc, sourceDoc, splitStepAssembly, springOnlyBodies, stepStageText, stepStats, strengthOfDoc, surfQuery, tapeBody, taped, tapeRecording, textFaces, tubeFaces, unrollOfDoc, validityOfDoc, warmViews, weldBodyNames, weldMarksOf, withAnchors, withExactProgress, withoutFaces, withSlantDims } = (late ?? {}) as Late;
     const own = (m as { doc?: CadDoc }).doc;
     if (["build", "topology", "faceOwner", "measure", "surfA"].includes(m.op) && own) [bodyDoc, lostBody] = [own, false];
     else if (lostBody && bodyDoc && !NO_BODY.has(m.op)) {
@@ -369,6 +372,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
           const tp = Date.now();
           const e = await partEntry(p.key, p.source);
           if (Date.now() - tp > 50) perfMark("kernel.part", Date.now() - tp, { name: p.source.kind === "file" ? p.source.fileName : p.source.doc.name, triangles: (e.result.mesh?.triangles.length ?? 0) / 3 });
+          if (m.drop) await exactForMain(e, p.source);
           if (!e.result.vertices && e.body) {
             try {
               e.result.vertices = vertexPositions(e.body);
@@ -565,7 +569,7 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
         reply(post, m, await asmEnvelope(m.doc));
         break;
       case "clashDetail":
-        reply(post, m, await clashDetail(m.doc, m.pairs));
+        reply(post, m, await clashDetail(m.doc, m.pairs, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done - 1, total, name: "" } })));
         break;
       case "clashAdvice":
         reply(post, m, await clashAdvice(m.doc, m.pairs, m.known, m.ms, (done, total) => post({ id: m.id, progress: { phase: "feature", index: done, total, name: "" } })));

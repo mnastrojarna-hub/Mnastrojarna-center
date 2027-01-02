@@ -8,7 +8,7 @@
  */
 import { jamKv } from "./w28vazba/zasek";
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
-import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
+import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, leafOffer, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
 import type { MotorLeg } from "./motor-model";
 import { moveNotes } from "./w28pohyb/move-report";
@@ -63,7 +63,7 @@ export type MotionSignal = { play?: boolean; loop?: boolean; stop?: boolean; ste
 /* ───────────────────────── entity komponent ───────────────────────── */
 
 /** Entita komponenty ve světových souřadnicích: plocha / hrana / vrchol listového dílu. */
-export type EntRow = { leafId: string; part?: string; /** `part` bez pořadí stejných dílů */ base?: string; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
+export type EntRow = { leafId: string; part?: string; /** `part` bez pořadí stejných dílů */ base?: string; aliases?: string[]; index: number; ent?: "edge" | "vertex"; kind: EntKind; g: FaceGeo; size: number };
 const LIMIT = ENT_FIRST_LIMIT; // N19-09: první dávka hran / obecných ploch, zbytek dílu líně (`full`)
 
 /** Entity komponenty nejvyšší úrovně (u podsestavy všech jejích dílů): plochy (i obecné), hrany a vrcholy podle potřeby. */
@@ -130,12 +130,13 @@ const kindsText = (kinds: EntKind[]) => kinds.map((k) => tr(KIND_TEXT[k])).join(
  */
 export function pickEnt(spec: FaceSpec | undefined, rows: EntRow[], kinds: EntKind[], compName: string, what: string, prefer?: (r: EntRow) => boolean): EntRow {
   const ok = rows.filter((r) => accepts(kinds, r.kind));
+  if (spec?.leaf && !rows.some((r) => leafMatch(r, spec.leaf!))) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf) + "; " + leafOffer(rows));
   const offer = () => {
     const l = ok.slice(0, 12).map(entText).join(", ");
     return l ? tr("vhodné: {0}{1}", l, ok.length > 12 ? tr(" … (celkem {0})", ok.length) : "") : tr("žádná vhodná entita ({0})", kindsText(kinds));
   };
   if (spec?.index !== undefined) {
-    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || [r.part, r.base].some((x) => (x ?? "").toLowerCase().endsWith(spec.leaf!.toLowerCase()))));
+    const hit = rows.filter((r) => r.index === spec.index && r.ent === spec.ent && (!spec.leaf || leafMatch(r, spec.leaf) || [r.part, r.base].some((x) => (x ?? "").toLowerCase().endsWith(spec.leaf!.toLowerCase()))));
     if (!hit.length) throw new Error(tr("{0}komponenta „{1}“ nemá {2} – {3}", what, compName, spec.raw, offer()));
     if (!accepts(kinds, hit[0].kind)) throw new Error(tr("{0}{1} komponenty „{2}“ je {3} – vazba potřebuje {4}; {5}", what, spec.raw, compName, tr(KIND_TEXT[hit[0].kind]), kindsText(kinds), offer()));
     return hit[0];
@@ -553,9 +554,9 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     codes.push(...senseCodes(await gearSenses(doc, env)));
     // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede
     if (!isDyn(res) && doc.motion && studyMode(doc, doc.motion).mode === "kinematic") {
-      const { looseComps, looseText } = await import("./w26m1/volnosti");
+      const { looseInStudy, looseText } = await import("./w26m1/volnosti");
       const ready = await studyDoc(doc, env);
-      const loose = looseComps(ready, geoProvider(ready, env));
+      const loose = looseInStudy(ready, (d) => geoProvider(d, env), res.steps);
       if (loose.length) codes.push({ code: "motion.loose", args: [looseText(loose)] });
     }
     log.push(physicsLine(doc)); // KT28-13: spočítaný pohyb bez kritéria není ověřený

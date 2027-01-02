@@ -50,3 +50,5 @@ vložit "Matice M16 ISO 4032" v 503 0 200 otočení 0 90 0 jako "Matice"
 sestava pole "Matice" kruhové 16 osa X
 stav
 kolize limit 900
+výkres auto
+výkres stav

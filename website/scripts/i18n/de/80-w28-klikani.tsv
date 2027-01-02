@@ -29,7 +29,7 @@ Pole: {0}	Muster: {0}
 Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy	Klick bearbeitet das ganze Muster, der Pfeil klappt die Teile auf
 Sbalit pole	Muster zuklappen
 Rozbalit pole	Muster aufklappen
-⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)	⚠ Position {0}: Das Teil ist in allen Ansichten von anderen verdeckt, die Hinweislinie zeigt auf ein fremdes Teil – Schnitt hinzufügen (zeichnung schnitt …)
+⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez nebo pohled z druhé strany (výkres řez …, výkres pohledy …)	⚠ Position {0}: Das Teil ist in allen Ansichten von anderen verdeckt, die Hinweislinie zeigt auf ein fremdes Teil – Schnitt oder Ansicht von der anderen Seite hinzufügen (zeichnung schnitt …, zeichnung ansichten …)
 Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: Das Teil ist in allen Ansichten von anderen verdeckt – Schnitt einschalten.
 Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit die Teile im Inneren der Baugruppe sichtbar sind. Abschalten im Bereich Schnitt.
 Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Schnitt A–A hinzugefügt, damit das Innere des Teils sichtbar ist. Abschalten im Bereich Schnitt.

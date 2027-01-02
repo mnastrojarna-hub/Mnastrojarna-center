@@ -195,6 +195,9 @@ export function phaseInfo(c: Pick<Current, "phase" | "progress">): { phase: stri
   const exact = !!count && (p?.op === "validity" || p?.op === "exportStats");
   if (exact) return { phase: c.phase.phase, progress, text: tr(" (přesná kontrola: plocha {0})", count) };
   if (p?.name === "%") return { phase: c.phase.phase, progress, text: tr(" (výpočet hotov z {0} %)", p.index ?? 0) };
+  // 3470b995: „přestavba modelu, 63/141“ u sestavy byly díly, ne kroky – říct, co se počítalo
+  if (p?.op === "asmParts" && count) return { phase: c.phase.phase, progress, text: tr(" (ve fázi: stavba dílů sestavy, díl {0})", count) };
+  if (p?.op === "interference" && count) return { phase: c.phase.phase, progress, text: tr(" (ve fázi: kontrola kolizí, dvojice {0})", count) };
   const step = p?.mesh ? tr("síť modelu") : count;
   const what = exportPhaseText(c.phase.phase, fmt);
   return { phase: c.phase.phase, ...(progress ? { progress } : {}), text: tr(" (ve fázi: {0})", step ? `${what}, ${step}` : what) };
@@ -391,11 +394,12 @@ export class JobThread {
     const sess = c.req.out.kind === "dir" ? `${c.req.out.dir.replace(/[\\/]+$/, "")}/session.mcad-ws` : "session.mcad-ws";
     // kolo 19 (N19-05): poslední operace, čas v ní, od posledního posunu, poslední použitelný soubor
     const stall = kind === "crash" ? null : stallDetail(c, Date.now(), sess);
+    const keeps = kind !== "crash" && c.progress?.op === "asmParts" && c.req.out.kind === "dir" && !c.req.recompute ? tr(" – hotové díly jsou uložené, další běh se stejnou výstupní složkou postaví jen zbytek") : "";
     const saved = savedBefore(c.files, c.entries); // AU28-11: co z běhu zůstalo platné
     rb.code(INTERRUPTION_CODE[kind], {
       line,
       args,
-      ...(where || stall || more || saved ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${saved ? ` – ${saved.text}` : ""}${stall?.text ?? ""}${more}` } : {}),
+      ...(where || stall || more || saved || keeps ? { text: `${head ?? codeText(INTERRUPTION_CODE[kind], ...args)}${where?.text ?? ""}${keeps}${saved ? ` – ${saved.text}` : ""}${stall?.text ?? ""}${more}` } : {}),
       data: { op: c.inFlight?.op ?? null, detail, ...(where ? { phase: where.phase, ...(where.progress ? { progress: where.progress } : {}) } : {}), ...(stall ? { stall: stall.data } : {}), ...(saved ? { saved: saved.data } : {}) },
     });
     rb.memory(c.peak);
@@ -457,7 +461,7 @@ export class JobThread {
         () => {
           if (this.cur !== c) return;
           c.inFlight = null;
-          const msg: ToJob = { t: "run", id: c.id, req };
+          const msg: ToJob = { t: "run", id: c.id, req: call.deadline !== null && call.extendTo === undefined ? { ...req, until: call.deadline } : req };
           this.worker.postMessage(msg);
         },
         (bug0) => quiet(bug0, "watchdog.run", undefined),

@@ -1,0 +1,17 @@
+nový díl "Konzola zatahovacího válce příďová"
+číslo "PP-074"
+materiál 42CrMo4
+válec 80 25 v 0 20 0 osa Y
+válec 80 25 v 0 -45 0 osa Y přidat
+kvádr 80 25 65 v -40 20 0 přidat
+kvádr 80 25 65 v -40 -45 0 přidat
+kvádr 170 130 25 v -85 -65 60 přidat
+válec 30 110 v 0 -55 0 osa Y odebrat
+válec 13.5 40 v -65 45 55 odebrat
+válec 13.5 40 v -65 -45 55 odebrat
+válec 13.5 40 v 65 45 55 odebrat
+válec 13.5 40 v 65 -45 55 odebrat
+stav
+výkres auto
+výkres stav
+export step

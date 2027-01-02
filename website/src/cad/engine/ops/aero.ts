@@ -5,7 +5,7 @@ import { aeroTable, isa } from "../../w28drak/aero";
 import { settle } from "../../w28drak/aero-parse";
 import { aeroCsv, aeroJson, aeroJudge, aeroKv, aeroLines, aeroSvg, setLastAero, type AeroReport, type RefFrom } from "../../w28drak/aero-text";
 import { checkCraft } from "../../w28drak/check";
-import { parseCraft } from "../../w28drak/parse";
+import { craftOfDoc } from "../../w28drak/parse";
 import { weigh } from "../../w28drak/weigh";
 import { ensureLeaves } from "../asm-status";
 import { runOf } from "../run-doc";
@@ -15,7 +15,7 @@ export const aeroOp: OpHandler<"aero"> = async (op, ctx) => {
   const { cmd } = op;
   const doc = runOf(ctx).doc;
   const g = doc?.kind === "assembly" && doc.generator?.kind === "airframe" ? doc.generator : null;
-  const craft = cmd.craft ?? (g ? parseCraft(String(g.params.text ?? "")) : null);
+  const craft = cmd.craft ?? (g ? craftOfDoc(doc) : null);
   if (!craft) throw new Error(tr("součinitele: otevřený dokument není drak; postav ho příkazem drak, nebo ho napiš za středník, třeba: součinitele náběh 3; ukázka"));
   checkCraft(craft);
   const set = settle(craft, cmd.set);

@@ -139,7 +139,7 @@ const clevisPin = (id: string, std: string, name: string, head: boolean): Family
 export const clevisDin1444 = clevisPin("din1444", "DIN 1444", tr("Čep s hlavou (hřídelový čep)"), true);
 export const clevisDin1443 = clevisPin("din1443", "DIN 1443", tr("Čep bez hlavy"), false);
 
-const SPLIT_D = [1, 1.2, 1.6, 2, 2.5, 3.2, 4, 5, 6.3, 8];
+const SPLIT_D = [1, 1.2, 1.6, 2, 2.5, 3.2, 4, 5, 6.3, 8, 10, 13, 16, 20];
 export const splitPin: Family = {
   id: "iso1234",
   name: "Závlačka",

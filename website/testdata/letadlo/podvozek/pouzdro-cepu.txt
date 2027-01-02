@@ -1,0 +1,10 @@
+nový díl "Pouzdro čepu podvozku"
+číslo "LP-072"
+materiál CuAl10Ni5Fe4
+válec 200 150 osa Y
+válec 225 9 v 0 150 0 osa Y přidat
+válec 180 180 v 0 -10 0 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

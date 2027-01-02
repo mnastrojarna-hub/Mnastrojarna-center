@@ -17,7 +17,7 @@ import { subAssemblies } from "./w26podsestavy/bom-level";
 import { offSheetIssues } from "./drawing-outcheck";
 import { annRef } from "./w25e/ann-ids";
 import { docSupply } from "./bom-model";
-import { sourceKey, transformPoint } from "./assembly";
+import { composePlacement, MAX_DEPTH, sourceKey, transformPoint } from "./assembly";
 import { presentDims, type DimKind } from "./dim-check";
 import { requirements, viewsBbox } from "./dim-complete";
 import { annToSheet, bindDetailDims, type DrawingOptions, type DrawingResult } from "./drawing";
@@ -106,7 +106,10 @@ const unitV = (d: Vec3): Vec3 => {
 };
 const AXV: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] };
 /** osy rotačních prvků komponenty ve světě (válec, trubka, kužel, díra se zadanou polohou) – čep / šroub v díře základu */
-function compAxes(c: AsmComponent): { o: Vec3; d: Vec3 }[] {
+function compAxes(c: AsmComponent, depth = 0): { o: Vec3; d: Vec3 }[] {
+  // LT28-19: šroub uvnitř vložené podsestavy drží základ stejně jako šroub vložený přímo – díra není volná
+  if (c.source.kind === "asm")
+    return depth > MAX_DEPTH ? [] : (c.source.doc.components ?? []).filter((x) => !x.hidden).flatMap((x) => compAxes({ ...x, placement: composePlacement(c.placement, x.placement) }, depth + 1));
   if (c.source.kind !== "part") return [];
   const out: { o: Vec3; d: Vec3 }[] = [];
   for (const f of c.source.doc.features) {
@@ -143,7 +146,7 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
     });
     if (unknown) return null;
     const radii = refs.filter((r) => r.compId === b.id && r.radius && r.radius > 0).map((r) => r.radius!);
-    const axes = comps.filter((c) => c.id !== b.id && !c.hidden).flatMap(compAxes);
+    const axes = comps.filter((c) => c.id !== b.id && !c.hidden).flatMap((c) => compAxes(c));
     const pd = b.source.kind === "part" ? b.source.doc : null;
     if (!pd) continue;
     let own = 0;
@@ -163,7 +166,8 @@ export function asmConnectionDims(doc: CadDoc, bbox: [Vec3, Vec3] | null): { bas
       const grid = perp.every((k) => new Set(free.map((p) => Math.round(p[k] * 100))).size <= 2);
       if (free.length >= 3 && !grid) {
         const m: Vec3 = [0, 1, 2].map((k) => free.reduce((s, p) => s + p[k], 0) / free.length) as Vec3;
-        const rr = free.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2]));
+        // poloměr kolmo k ose děr: skupiny na protilehlých stranách dílu daly Ø 682,3 místo Ø 56 (LT28-19)
+        const rr = free.map((p) => Math.hypot(...perp.map((k) => p[k] - m[k])));
         if (Math.max(...rr) - Math.min(...rr) < 0.01 && rr[0] > 0.01) {
           dims.push({ kind: "dia", values: [2 * rr[0]], label: tr("roztečná kružnice Ø{0} ({1})", cfmt(2 * rr[0]), b.name) });
           continue;

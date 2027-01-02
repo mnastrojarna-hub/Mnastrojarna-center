@@ -1,7 +1,8 @@
 // Dohled nad veřejným MCP (AG28-09): initialize, tools/list a kontrola zápisu zkušební desky. Nic neukládá ani nehlásí.
 // node scripts/mcp-dohled.mjs [adresa …]   → řádek JSON za každou adresu, návratový kód 1 při poruše
 const URLS = process.argv.slice(2).length ? process.argv.slice(2) : ["https://www.mnastrojarna.cz/mcp"];
-const TOOLS = 25;
+// nástroje, bez kterých plugin neslouží; přesný počet se mezi sloučením a nasazením liší a hlásil by falešnou poruchu
+const MUSI = ["hledat", "kontrola_zapisu", "export_manufacturing_package", "stav", "simulate_flow"];
 const DESKA = 'nový díl "Deska"\nkvádr 100 60 12\ndíra 20 skrz v 50 30';
 
 async function rpc(url, id, method, params) {
@@ -22,11 +23,12 @@ async function jednou(url) {
   const t0 = Date.now();
   const init = await rpc(url, 1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "mcad-dohled", version: "1" } });
   const { tools } = await rpc(url, 2, "tools/list", {});
-  if (tools.length !== TOOLS) throw new Error(`tools/list: ${tools.length} nástrojů, čeká se ${TOOLS}`);
+  const chybi = MUSI.filter((n) => !tools.some((t) => t.name === n));
+  if (chybi.length) throw new Error(`tools/list: chybí ${chybi.join(", ")} (nástrojů ${tools.length})`);
   const c = await rpc(url, 3, "tools/call", { name: "kontrola_zapisu", arguments: { script: DESKA } });
   const text = c.content?.[0]?.text ?? "";
   if (c.isError || !/\bcmd=ok\b/.test(text)) throw new Error(`kontrola_zapisu: ${text.slice(0, 200)}`);
-  return { version: init.serverInfo?.version, ms: Date.now() - t0 };
+  return { version: init.serverInfo?.version, tools: tools.length, ms: Date.now() - t0 };
 }
 
 let bad = 0;
@@ -39,7 +41,7 @@ for (const url of URLS) {
       err = "";
       break;
     } catch (e) {
-      err = e instanceof Error ? e.message : String(e);
+      err = e instanceof Error ? e.message + (e.cause ? ` (${e.cause.code ?? e.cause.message})` : "") : String(e);
       if (i < 3) await new Promise((r) => setTimeout(r, 20_000));
     }
   }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
-import { BVH_MIN, buildBvh, enableBvhRaycast } from "./ray-bvh";
+import { BVH_MIN, buildBvh, bvhOf, BvhWarm, enableBvhRaycast } from "./ray-bvh";
 
 const key = (h: THREE.Intersection) => `${h.distance.toFixed(6)}|${h.faceIndex}|${h.index}|${h.face?.materialIndex}|${h.face ? [h.face.a, h.face.b, h.face.c].join("-") : ""}|${h.point.toArray().map((v) => v.toFixed(5)).join(",")}`;
 
@@ -100,5 +100,42 @@ describe("BVH raycast komponent sestavy", () => {
     const seen = new Set<number>();
     for (let i = 0; i < bvh.nodes; i++) if (bvh.start[i] >= 0) for (let k = 0; k < bvh.count[i]; k++) seen.add(bvh.prims[bvh.start[i] + k]);
     expect(seen.size).toBe(geo.index!.count / 3);
+  });
+  it("stavba předem v klidu po kouscích dá totéž co stavba naráz; sdílená geometrie jednou, strop paměti platí", () => {
+    const big = new THREE.TorusKnotGeometry(3, 1, 400, 60);
+    const small = new THREE.BoxGeometry();
+    const objects = [new THREE.Mesh(big), new THREE.Mesh(big), new THREE.Mesh(small)];
+    const warm = new BvhWarm();
+    warm.plan(objects, 1000);
+    expect(warm.pending).toBe(false); // nad strop se nestaví
+    warm.plan(objects);
+    let steps = 0;
+    while (warm.pending && steps++ < 10_000) warm.run(0); // každé volání jen jeden kousek
+    expect(steps).toBeGreaterThan(5);
+    expect(steps).toBeLessThan(10_000);
+    const kept = bvhOf(big, 3)!;
+    const once = buildBvh(big, 3)!;
+    expect(kept.nodes).toBe(once.nodes);
+    expect(kept.prims).toEqual(once.prims);
+    expect(kept.box).toEqual(once.box);
+    warm.plan(objects);
+    expect(warm.pending).toBe(false); // podruhé už není co stavět
+    // rozdělanou stavbu dotaz pod kurzorem dokončí
+    const half = new THREE.TorusKnotGeometry(3, 1, 400, 60);
+    warm.plan([new THREE.Mesh(half)]);
+    warm.run(0);
+    expect(bvhOf(half, 3)!.prims).toEqual(once.prims);
+  });
+  it("dotaz na velký díl bez hierarchie ji nestaví naráz (na mobilu čtvrt vteřiny), výsledek je stejný a v klidu se dostaví první", () => {
+    const big = new THREE.TorusKnotGeometry(3, 1, 600, 40);
+    const warm = new BvhWarm();
+    const [a, b] = [new THREE.Mesh(big, new THREE.MeshBasicMaterial()), new THREE.Mesh(big, new THREE.MeshBasicMaterial())];
+    enableBvhRaycast(b);
+    compare(a, b);
+    expect(warm.pending).toBe(true); // čeká na klid, při dotazu se nestavělo
+    while (warm.pending) warm.run(5);
+    compare(a, b);
+    expect(warm.pending).toBe(false);
+    warm.dispose();
   });
 });

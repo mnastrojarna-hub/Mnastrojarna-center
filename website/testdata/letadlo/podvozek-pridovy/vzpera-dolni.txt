@@ -1,0 +1,15 @@
+nový díl "Vzpěra příďová dolní"
+číslo "PP-041"
+materiál 300M
+válec 100 48 v 0 -24 0 osa Y
+kvádr 50 48 400 v -25 -24 0 přidat
+válec 90 48 v 0 -24 400 osa Y přidat
+kvádr 50 48 85 v -25 -24 400 přidat
+válec 50 48 v 0 -24 485 osa Y přidat
+válec 20 60 v 0 -30 485 osa Y odebrat
+válec 50 120 v 0 -60 0 osa Y odebrat
+válec 50 120 v 0 -60 400 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

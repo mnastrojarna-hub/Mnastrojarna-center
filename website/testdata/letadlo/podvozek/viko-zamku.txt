@@ -1,0 +1,9 @@
+nový díl "Víčko zámku vzpěry"
+číslo "LP-082"
+materiál 42CrMo4
+válec 49.8 5 osa Y
+válec 6 9 v 0 -2 0 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

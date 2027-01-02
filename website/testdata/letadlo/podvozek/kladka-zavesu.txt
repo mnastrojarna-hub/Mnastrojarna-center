@@ -1,0 +1,8 @@
+nový díl "Kladka závěsu"
+číslo "LP-092"
+materiál CuAl10Ni5Fe4
+trubka 70 30 38
+stav
+výkres auto
+výkres stav
+export step

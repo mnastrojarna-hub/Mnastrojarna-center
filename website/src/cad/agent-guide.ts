@@ -1781,6 +1781,7 @@ zpětné načtení STEP) se průběžně zapisují do výstupní složky (\`.mca
 pusťte stejný příkaz se stejným \`--out\` (nebo \`--continue\`, začne spadlým řádkem): hotové polohy i prokázané a
 neprokázané úseky mezi polohami se převezmou (ℹ \`clash.resumed\`) a výsledek je stejný jako bez přerušení;
 i jemnější kroky převezmou společné polohy. Změněný díl a jiná verze programu se počítají znovu, \`mcad overit\` nepřebírá nic.
+Stejně se ukládají i hotové díly sestavy (\`.mcad-dily/\`): když limit vyprší při jejich stavbě, další běh postaví jen zbytek.
 Další běh nejdřív řekne, kde minulý skončil (polohy, úseky, neprokázané dvojice s časy). Dlouhý pohyb s kolizemi po prvních
 polohách sám vypíše odhad času a paměti (i bez \`--progress\`). Strop 4096 MB jádra CAD je pevný a \`--max-mem\` (paměť celého
 procesu) ho nezvýší; při dlouhé kontrole se jádro před ním samo obnoví, výsledek se nemění.

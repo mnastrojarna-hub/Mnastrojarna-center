@@ -1,0 +1,8 @@
+nový díl "Pružina zámku vzpěry"
+číslo "LP-083"
+materiál DH
+pružina tlačná d 2,5 De 46 L0 82 n 3,5 konce broušené materiál DH L1 74 L2 24
+stav
+výkres auto
+výkres stav
+export step

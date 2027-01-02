@@ -1,0 +1,16 @@
+nový díl "Nůžky příďové horní"
+číslo "PP-031"
+materiál 300M
+válec 56 33 v 0 -16.5 0 osa Y
+kvádr 30 33 205 v -15 -16.5 0 přidat
+kvádr 30 90 25 v -15 -45 180 přidat
+kvádr 30 28 90 v -15 17 180 přidat
+kvádr 30 28 90 v -15 -45 180 přidat
+válec 56 28 v 0 17 270 osa Y přidat
+válec 56 28 v 0 -45 270 osa Y přidat
+válec 30 110 v 0 -55 0 osa Y odebrat
+válec 30 110 v 0 -55 270 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

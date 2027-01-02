@@ -2164,8 +2164,17 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
   const whole = uncut?.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => proj(cam, q))) }));
   return { view, split, ...faces, ...(whole?.length ? { whole } : {}) };
 }
-/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts) */
+const faceCache = new WeakMap<object, Map<string, FaceLoops | null>>();
+/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts); tytéž plochy žeber potřebuje každé zkušební rozvržení listu, drží se proto podle řezu (MO28-105) */
 function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[] = []): FaceLoops | null {
+  let m = faceCache.get(shape);
+  if (!m) faceCache.set(shape, (m = new Map()));
+  const k = sectionKey(sec, cam, springs);
+  let out = m.get(k);
+  if (out === undefined) m.set(k, (out = sectionFacesNow(shape, sec, cam, circles, springs)));
+  return out;
+}
+function sectionFacesNow(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[]): FaceLoops | null {
   const c0 = sectionCut(shape, sec.plane, sec.offset, cam, sec.kind === "half" ? circles() : null);
   return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, springs)?.loops) ?? null;
 }
@@ -2470,10 +2479,13 @@ function tipRing(shape: r.Shape3D, circles: readonly Circle[], w: Vec3): { k: nu
     if (Math.abs(w[k]) > 1e-6) continue;
     let big: Circle | null = null;
     for (const c of circles) if (Math.abs(c.a[k]) > 1 - 1e-6 && (!big || c.r > big.r)) big = c;
-    if (!big || tapeLacks(shape, `tips|${k}`)) continue;
+    if (!big) continue;
     const c = big.c;
     const flat = (q: Vec3): Vec2 => [q[(k + 1) % 3], q[(k + 2) % 3]];
-    const r = ringOutline(taped(shape, `tips|${k}`, () => edgeCloud(shape).map((l) => l.map(flat))), flat(c));
+    // do hotových pohledů ukázky jde jen výsledek – body hran by soubor zvětšily na pětinásobek
+    const key = `tips|${k}|${flat(c).map((x) => x.toFixed(4))}`;
+    if (tapeLacks(shape, key)) continue;
+    const r = taped(shape, key, () => ringOutline(edgeCloud(shape).map((l) => l.map(flat)), flat(c)));
     if (r) return { k, c, r };
   }
   return null;
@@ -3700,6 +3712,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     issues.push({ level: "warn", code: "drawing.warning", kind: "qr", text: t, data: {} });
   }
 
+  let svg: string | undefined, dxf: string | undefined;
   return {
     sheet: { name: sheet, w: SW, h: SH },
     views: [...placed.values()].map((p) => ({ key: p.key, ...(p.key === secKey && section && secKey !== "section" ? { sec: true as const } : {}), px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}), ...(meta.springPart ? { spring: true as const } : {}) })),
@@ -3708,8 +3721,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     scaleValue: scale,
     polys,
     texts,
-    svg: toSvg(SW, SH, polys, texts),
-    dxf: polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : "", // velký list: dopočítá klient jádra (big-sheet.ts)
+    // soubory až při čtení: zkušební rozvržení (drawing-dims.ts) se na ně nezeptá a kopie listu i odpověď jádra hodnotu přečtou
+    get svg() {
+      return (svg ??= toSvg(SW, SH, polys, texts));
+    },
+    get dxf() {
+      return (dxf ??= polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : ""); // velký list: dopočítá klient jádra (big-sheet.ts)
+    },
     warnings,
     ...(issues.length ? { issues } : {}),
     holes: holeRows.length ? holeRows : undefined,
@@ -4281,7 +4299,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   const d = p.cam.d;
   const s = p.s;
   const ext = 2.5;
-  const faceOn = new Map<string, { c: Vec2; r: number }>();
+  const faceOn = new Map<string, { c: Vec2; r: number; /** všechny poloměry na té ose */ all: number[] }>();
   const axes = new Map<string, { a: Vec3; base: Vec3; ts: number[]; rmax: number }>();
   for (const c of circles) {
     const ad = Math.abs(dot(c.a, d));
@@ -4291,7 +4309,11 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
       const q = at(p, c.c);
       const key = `${q[0].toFixed(2)},${q[1].toFixed(2)}`;
       const prev = faceOn.get(key);
-      if (!prev || prev.r < c.r) faceOn.set(key, { c: q, r: c.r });
+      if (!prev) faceOn.set(key, { c: q, r: c.r, all: [c.r] });
+      else {
+        prev.r = Math.max(prev.r, c.r);
+        prev.all.push(c.r);
+      }
     } else if (ad < 1e-3) {
       // osa leží v rovině pohledu → kreslí se osa válce
       // vlna 26: jednotná orientace osy – šum 1e-17 v první složce dal kružnicím jedné šikmé díry opačné směry a osa se nenakreslila
@@ -4309,11 +4331,15 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   }
   // sestava (vlna 27, MO28-96): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem nebo za kuželem
   // totéž v řezu dílu: díra před rovinou řezu (ústí z odříznuté strany) v řezu není, kříž by ležel v plném materiálu
-  const arcs = big || sectioned ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
-  for (const { c, r: rad } of faceOn.values()) {
+  const cut = big || sectioned;
+  const arcs = p.ents.flatMap((e) => (e.t === "arc" && !(cut && e.hidden) ? [toSheet(p, e.c)] : []));
+  // v obyčejném pohledu stačí i křivka proložená body kružnice (ústí díry na válci) nebo čárkovaná kružnice; díra otevřená jen
+  // z druhé strany dílu nemá v pohledu nic a kříž by ukazoval na prázdnou plochu
+  const drawn = (c: Vec2, all: readonly number[]) => p.polys.some((l) => l.pts.filter((q) => ((t) => all.some((x) => Math.abs(Math.hypot(t[0] - c[0], t[1] - c[1]) - x * s) < 0.05))(toSheet(p, q))).length > 2);
+  for (const { c, r: rad, all } of faceOn.values()) {
     const L = rad * s + ext;
     if (rad * s < 1) continue;
-    if (arcs && !arcs.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.05)) continue;
+    if (!arcs.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.05) && (cut || !drawn(c, all))) continue;
     polys.push({ layer: "center", pts: [[c[0] - L, c[1]], [c[0] + L, c[1]]] }, { layer: "center", pts: [[c[0], c[1] - L], [c[0], c[1] + L]] });
   }
   // MO28-61: osy paprskového pole děr končí u děr, střed pláště zůstane volný (w28vykresy2/radial-axes.ts)
@@ -5607,7 +5633,8 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
   if (isoP) byKey.set("iso", isoP);
   const order: string[] = [...(mainKey && byKey.has(mainKey) ? [mainKey] : []), ...BALLOON_VIEWS.filter((k) => k !== mainKey && byKey.has(k))];
   // velká sestava: díly uvnitř jsou vidět jen v samostatném řezu – pozice smí i k němu (vlna 27)
-  const secP = cutViews ? ortho.find((p) => p.key === "section") : undefined;
+  const cutP = ortho.find((p) => p.key === "section" && p.key !== mainKey);
+  const secP = cutViews ? cutP : undefined;
   if (secP) {
     byKey.set(secP.key, secP);
     order.push(secP.key);
@@ -5616,12 +5643,25 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     byKey.set(ortho[0].key, ortho[0]);
     order.push(ortho[0].key);
   }
-  const views: BView[] = order.map((k) => {
+  const toView = (k: string): BView => {
     const p = byKey.get(k)!;
     const own = p.brk ? null : ownerOf(p);
     const seen = own && { at: (q: Vec2) => own.at([p.x0 + (q[0] - p.px) / p.s, p.y0 + (q[1] - p.py) / p.s]), spots: (i: number) => own.spots(i).map((x) => ({ p: toSheet(p, x.p), d: x.d * p.s })), area: (i: number) => own.area(i) * p.s * p.s };
     return { key: k, rect: { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, project: (q: Vec3) => toSheet(p, proj(p.cam, q)), pad: opts.dimPads?.[k], ...(seen ? { seen } : {}) };
-  });
+  };
+  const views = order.map(toView);
+  // LT28-19: díl, který pohledy neukážou a řez ano (pojistný kroužek v díře), dostane pozici u řezu – dřív list radil „přidejte
+  // řez“, i když na něm řez s tím dílem byl
+  const unseen = (v: BView, i: number) => !v.seen?.spots(i).length;
+  if (!secP && cutP && views.length && views.every((v) => v.seen || v.key === "iso")) {
+    const dark = items.map((_, i) => i).filter((i) => views.every((v) => unseen(v, i)));
+    if (dark.length) {
+      byKey.set(cutP.key, cutP);
+      const v = toView(cutP.key);
+      if (v.seen && dark.some((i) => !unseen(v, i))) views.push(v);
+      else byKey.delete(cutP.key);
+    }
+  }
   // překážky: texty a kóty listu, ostatní pohledy (řez, pomocné, modely), razítko, tabulky
   const obstacles: Rect[] = [...blocked];
   for (const t of texts) {
@@ -7049,6 +7089,9 @@ export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
   return ag.texts.flatMap((t, i) => chosen.get(i) ?? (idx.has(i) ? [] : [t]));
 }
 
+/** list bez čtení souborů SVG a DXF (počítají se při prvním čtení – MO28-105) */
+const withoutFiles = (d: DrawingResult) => Object.fromEntries(Object.keys(d).flatMap((k) => (k === "svg" || k === "dxf" ? [] : [[k, d[k as keyof DrawingResult]]]))) as unknown as Omit<DrawingResult, "svg" | "dxf">;
+
 /** Výkres + uživatelské poznámky → nový výsledek (polys/texts/svg/dxf přepočítané). */
 export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation[]): DrawingResult {
   if (!annotations.length && !d.revZoneAt?.length) return d;
@@ -7080,7 +7123,7 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
   // SVG a DXF až při prvním čtení (vlna 27): rozmístění kót kreslí list i stokrát a soubor z něj nepotřebuje
   let svg: string | undefined, dxf: string | undefined;
   return {
-    ...d,
+    ...withoutFiles(d),
     polys,
     texts,
     warnings,
