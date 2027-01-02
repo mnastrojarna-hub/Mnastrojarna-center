@@ -2,9 +2,9 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { clearInterferenceCache } from "../asm-clash";
-import { clearClashDetailCache } from "../clash-detail";
+import { clashDetail, clearClashDetailCache } from "../clash-detail";
 import type { KernelApi } from "../engine/kernel";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runScript } from "../engine/run";
@@ -43,7 +43,7 @@ const go = async (text: string, d: string) => {
   const r = await runScript(ws, text, { ...hostOf(kernel as never), pairs: pairStoreIn(d, j, "v") });
   j.flush();
   const at = r.entries.filter((e) => /^clash/.test(e.code ?? "")).map((e) => `${e.code} ${e.text}`);
-  return { asked: asked.reduce((a, b) => a + b, 0), at, kept: JSON.stringify([...ws.asm.clash.values()].map((c) => (c.res as { stats?: { keys?: unknown } }).stats?.keys ?? null)) };
+  return { ws, asked: asked.reduce((a, b) => a + b, 0), at, kept: JSON.stringify([...ws.asm.clash.values()].map((c) => (c.res as { stats?: { keys?: unknown } }).stats?.keys ?? null)) };
 };
 
 it("druhý běh nic nezařazuje, změněný díl jen své dvojice, výsledek je stejný; jiná složka výsledky převezme", { timeout: 180_000 }, async () => {
@@ -61,4 +61,15 @@ it("druhý běh nic nezařazuje, změněný díl jen své dvojice, výsledek je 
   adoptPairs(dir, other);
   const e = await go(asm(20), other);
   expect([e.asked, e.at]).toEqual([0, a.at]);
+  // průběh zařazování: kolikátá dvojice z kolika
+  const [, c0] = [...a.ws.asm.clash.entries()][0];
+  let t = 0;
+  const now = vi.spyOn(Date, "now").mockImplementation(() => (t += 2000));
+  const seen: [number, number][] = [];
+  try {
+    await clashDetail(a.ws.present(), c0.res as never, (k, n) => void seen.push([k, n]));
+  } finally {
+    now.mockRestore();
+  }
+  expect(seen).toEqual([[1, 3], [2, 3]]);
 });
