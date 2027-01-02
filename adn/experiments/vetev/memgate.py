@@ -1,6 +1,7 @@
 """Hand-off by whether the memory supports the answer (gap E-20), read from the stored answers of series G4t.  No card.
 
     python -I memgate.py FOLDER [STUDENT_FILE_STEM]     FOLDER holds g4tdata, g4t_ans_*, g4t_tune_*_read_* (.json or .json.gz)
+    python -I memgate.py cover FOLDER                   how often the memory holds the answer at all (a look with no limits)
 
 The small level is the student trained to read the memory (its answers with the memory of the nearest records); the top is
 the larger model without memory.  For every probe question four signs by which the level may keep the question:
@@ -115,7 +116,43 @@ def main(folder, stem=None):
             print(f"  {name:56s} {sorts(sign[probe], mine[probe]):.3f}  {100 * kept:5.1f} %  {lost:5.2f}  {saving:.2f}x" + ("" if t is not None else "  (no threshold keeps the loss on the gate questions)"))
 
 
+def cover(folder):
+    """A look with no limits: how often the memory holds the answer to the question at all, and what the reader does then.
+    covered (gold)     one of the three records shown belongs to a stored question with the same right answer as this one
+    covered (teacher)  the answer of the larger model written in one of the three records is a right answer to this one
+    Read on the probe questions, for every size of the traffic a reader was trained for."""
+    data = opened(folder, "g4tdata")
+    stems = sorted((s for s in {f.split(".json")[0] for f in os.listdir(folder)} if s.startswith("g4t_tune_") and "_read_" in s), key=lambda s: int(s.rsplit("_", 1)[1]))
+    for stem in stems:
+        student = opened(folder, stem)
+        teacher = opened(folder, "g4t_ans_" + student["teacher"])
+        for s, D in data.items():
+            size = student["size"][s]
+            at, half = D["sizes"].index(size), sum(x["part"] == "probe" for x in D["probe"])
+            gold = np.array([any(agree(g, mine) for i, _ in D["near"][q][at] for g in D["traffic"][i]["a"] for mine in D["probe"][q]["a"]) for q in range(half)])
+            taught = np.array([any(right(teacher["sets"][s]["traffic"][i], D["probe"][q]["a"]) for i, _ in D["near"][q][at]) for q in range(half)])
+            ok = {arm: np.array([right(r, x["a"]) for r, x in zip(student["sets"][s][arm][:half], D["probe"])]) for arm in ("memory", "plain", "gold")}
+            share = lambda rows, mask: f"{100 * rows[mask].mean():5.1f}" if mask.any() else "    -"
+            print(f"{stem} {s}: traffic {size}; covered (gold) {100 * gold.mean():.1f} %, covered (teacher) {100 * taught.mean():.1f} % of {half} probe questions")
+            print(f"    the reader's right answers, %:     covered / the rest      (all)")
+            print(f"    with the memory, by teacher cover:  {share(ok['memory'], taught)} / {share(ok['memory'], ~taught)}   ({100 * ok['memory'].mean():.1f})")
+            print(f"    no memory, same questions:          {share(ok['plain'], taught)} / {share(ok['plain'], ~taught)}   ({100 * ok['plain'].mean():.1f})")
+            print(f"    right answers in records, by gold:  {share(ok['gold'], gold)} / {share(ok['gold'], ~gold)}   ({100 * ok['gold'].mean():.1f})")
+            print(f"    no memory, same questions:          {share(ok['plain'], gold)} / {share(ok['plain'], ~gold)}")
+            others = {"untrained, no memory": (stem.split("_tune_")[0] + "_base_" + stem.split("_tune_")[1].split("_read_")[0], "plain"),
+                      "untrained, with the memory": (stem.split("_tune_")[0] + "_base_" + stem.split("_tune_")[1].split("_read_")[0], f"memory|{size}"),
+                      "trained into weights, no memory": (stem.replace("_read_", "_weights_"), "plain"),
+                      "trained into weights, with the memory": (stem.replace("_read_", "_weights_"), "memory")}
+            for name, (other, arm) in others.items():  # the other forms of the same student on the same two groups of questions
+                if any(os.path.exists(f"{folder}/{other}{e}") for e in (".json", ".json.gz")):
+                    got = np.array([right(r, x["a"]) for r, x in zip(opened(folder, other)["sets"][s][arm][:half], D["probe"])])
+                    print(f"    {name + ', by teacher cover:':46s} {share(got, taught)} / {share(got, ~taught)}   ({100 * got.mean():.1f})")
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         raise SystemExit(__doc__)
-    main(*sys.argv[1:3])
+    if sys.argv[1] == "cover":
+        cover(sys.argv[2])
+    else:
+        main(*sys.argv[1:3])

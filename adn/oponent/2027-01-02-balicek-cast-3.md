@@ -185,6 +185,15 @@ přídavné matice, 10 000 neověřených odpovědí na podobné otázky). **Sla
 čtenáře (dodatek z oponentury se nestihl zabudovat do skriptu); zkoušky T4a a T5a se neměřily; čtenář je po
 třetím průchodu horší než po druhém (přeučení), takže číslo čtenáře je spíš podhodnocené; jen dva proudy otázek.
 
+**Dodatečný pohled bez mezí (dělení otázek podle toho, jestli paměť odpověď obsahuje; `memgate.py cover`).**
+Pokrytá = v některém ze tří podaných záznamů je odpověď většího modelu, která je správná i pro tuto otázku
+(8,6 % otázek z vyhledávače, 12,8 % kvízových; při 1 000 / 3 000 otázkách provozu 2,5 / 4,5 % a 4,0 / 6,6 %).
+Správně na pokrytých / ostatních: neupravený bez paměti 33,9 / 8,3 a 37,6 / 18,3 %; neupravený s pamětí
+76,6 / 7,2 a 72,5 / 18,8 %; doučený čtenář s pamětí 74,9 / 9,3 a 73,3 / 24,4 %; doučený „do vah“ bez paměti
+58,5 / 9,3 a 59,2 / 22,6 %. Čtu to tak, že meze nevyšly kvůli malému pokrytí, ne kvůli slabému čtení, a že
+doučení „číst paměť“ čtení nezlepšilo. Slabé místo: dělení je dodatečné a pokryté otázky jsou lehčí (i bez
+paměti 34 až 38 % proti 8 až 18 %).
+
 Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah), zatím jen čtenář: s pamětí 16,4 / 31,5 %,
 bez paměti 14,3 / 28,0 %, s náhodnými záznamy 14,3 / 28,3 %, se správným záznamem 18,5 / 32,2 % (na zkušebních
 i bránových otázkách dohromady). *Doplní se.*
@@ -229,7 +238,8 @@ i bránových otázkách dohromady). *Doplní se.*
 4. G1c: losování se při šířce 128 rozcházejí od 22,6 do 99,8 %. Je to vlastnost úlohy (zlom přichází náhodně),
    nebo chyba návrhu? Stačí G1d, aby to rozhodla?
 5. G4t: žádná mez nevyšla na obou proudech, na kvízu čtyři z pěti. Byly meze (5 a 3 body) nastavené rozumně
-   vzhledem ke stropu (správné odpovědi v záznamech: 18,0 a 31,6 %)? Je správné číst výsledek jako „paměť
-   podobných otázek k většímu modelu nevede“ a další měření postavit na paměti ověřených podkladů?
+   vzhledem ke stropu (správné odpovědi v záznamech: 18,0 a 31,6 %)? Obstojí dodatečné dělení na
+   pokryté a nepokryté otázky a výklad „malé pokrytí, ne slabé čtení“? Jakou mez a jaký proud s opakováním
+   byste chtěl pro další měření?
 6. G14: jdou meze R1 až R10 nesplnit? Co chybí, aby výsledek z malého světa říkal něco o velkém modelu?
 7. G17: existuje koeficient směru vybíraný dotazem u sítě učené od začátku pod jiným jménem?

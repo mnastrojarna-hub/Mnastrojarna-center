@@ -1816,8 +1816,8 @@ nemění. Zkoušky T4a a T5a z dodatku se neměřily.
 - **Obě cesty se dají spojit:** student doučený do vah umí paměť číst skoro stejně (14,2 a 30,1 %).
 - **Velký díl zisku dělá samo doučení,** i bez paměti (10,5 → 13,2 až 13,5 %; 20,8 → 27,2 až 27,3 %): student se
   naučí odpovídat krátce a věcně jako větší model. Paměť k tomu u naučeného čtenáře přidá 1,8 a 3,5 bodu.
-- **Desetkrát víc provozu přidá 2,5 až 4 body.** Tímhle tempem by na dorovnání většího modelu bylo třeba provozu
-  o mnoho řádů víc; samotné hromadění odpovědí na podobné otázky tedy k většímu modelu nevede.
+- **Desetkrát víc provozu přidá 2,5 až 4 body.** (Opraveno 01:16 UTC: původní dovětek „bylo by třeba provozu
+  o mnoho řádů víc“ neplatí, viz pohled na pokrytí níže: pokrytí roste asi dvakrát na každé ztrojnásobení provozu.)
 - **Čtenář se přeučuje:** na otázkách pro bránu je nejlepší po druhém průchodu (17,1 a 33,2 %), po třetím klesá
   (16,2 a 31,9 %).
 - **Po doučení už žádná brána nenajde práh,** při kterém by student na převzatých otázkách stačil většímu modelu
@@ -1838,6 +1838,55 @@ s pamětí od začátku; delší provoz a převod do vah po kolech (díry D-4, D
    z něj malé přídavné matice doučí; student doučený do vah paměť dál čte.
 3. **Učení čtenáře se zastavuje podle otázek pro bránu** (tady po druhém průchodu), ne po pevném počtu průchodů.
 4. **Předání většímu modelu zůstává nutné;** samotná paměť podobných otázek ho nenahradí (shodně se sérií G4).
+
+#### Kde paměť pomohla a kde ne (pohled bez mezí, 2. 1. 2027 01:16 UTC; dodatečné dělení, čeká na oponenta)
+
+Po výsledku jsem zkušební otázky rozdělil na dvě skupiny podle toho, jestli paměť odpověď vůbec obsahuje:
+**pokrytá** je otázka, u které je v některém ze tří podaných záznamů odpověď většího modelu, která je správnou
+odpovědí i na tuto otázku. Dělení nezávisí na odpovědích studenta. Skript `experiments/vetev/memgate.py cover`,
+data části a, provoz 10 000 otázek. Číslo je podíl správných odpovědí studenta (Qwen3, 1,7 mld. vah).
+
+| podoba studenta | otázky z vyhledávače: pokryté (8,6 % otázek) / ostatní | kvíz: pokryté (12,8 %) / ostatní |
+|---|---|---|
+| neupravený, bez paměti | 33,9 / 8,3 % | 37,6 / 18,3 % |
+| neupravený, s pamětí | **76,6** / 7,2 % | **72,5** / 18,8 % |
+| doučený číst paměť, s pamětí | 74,9 / 9,3 % | 73,3 / 24,4 % |
+| doučený číst paměť, bez paměti | 53,2 / 9,4 % | 55,3 / 23,0 % |
+| doučený „do vah“, bez paměti | 58,5 / 9,3 % | 59,2 / 22,6 % |
+| doučený „do vah“, s pamětí | 75,4 / 8,5 % | 76,9 / 23,2 % |
+
+Pokrytí roste s provozem: při 1 000 / 3 000 / 10 000 otázkách je pokryto 2,5 / 4,5 / 8,6 % otázek z vyhledávače
+a 4,0 / 6,6 / 12,8 % kvízových. Na každé ztrojnásobení provozu tedy pokrytí roste asi 1,8× až 1,9×.
+
+*Co to říká prostě:*
+
+- **Kde paměť odpověď má, zvedne malý model z 34 až 38 % na 73 až 77 %** (o 35 až 43 bodů), a to i bez jakéhokoli
+  doučení. **Kde ji nemá, neudělá nic** (−1 až +1,4 bodu).
+- **Doučení „číst paměť“ čtení nezlepšilo.** Na pokrytých otázkách čte neupravený student stejně dobře jako
+  doučený (76,6 proti 74,9; 72,5 proti 73,3). Rozdíl z meze T1 (+1,8 a +5,0 bodu) vzniká na nepokrytých otázkách:
+  doučený student tam odpovídá líp i bez paměti (naučil se odpovídat krátce a věcně).
+- **U opakovaných faktů je paměť o 16 bodů nad vahami** (75 proti 59 %). Váhy si část provozu zapamatují
+  (z 34 až 38 na 59 %), paměť k tomu přidá dalších 16 až 18 bodů. To souhlasí s převzatým dílem A16
+  (dohledání 87,5 % proti doučení 50 až 59 %).
+- **Celkové rozdíly jsou malé jen proto, že je pokryto 9 až 13 % otázek.** Průměr přes všechny otázky (+1,45
+  a +3,35 bodu paměť proti vahám) je těch 16 bodů zředěných pokrytím. Meze T1 až T5 tím dál neplatí za splněné;
+  mění se jen výklad, proč nevyšly: ne slabé čtení, ale malé pokrytí.
+- **Ani na pokrytých otázkách student nemá 100 %:** ve čtvrtině případů správný záznam mezi třemi nepozná. Tam je
+  místo pro učení „který záznam se k otázce hodí“ (předpis U31), které tahle série neučila.
+- Oprava dřívější věty: z bodů (+2,5 až +4 na desetinásobek provozu) jsem usoudil, že by bylo třeba provozu
+  o mnoho řádů víc. Pokrytí ale roste rychleji (asi dvakrát na ztrojnásobení); co se stane nad 10 000 otázek,
+  změřené není. Známé číslo (převzato, kapitola 8): v těchto sadách má asi 30 % zkušebních otázek skoro stejnou
+  otázku mezi desítkami tisíc učebních; paměť z 65 milionů otázek s odpověďmi dorovná hledání v textu (PAQ).
+
+*Co z toho plyne pro stavbu (zapsáno do předpisu U19 a U31):*
+
+1. **Paměť otázek a odpovědí se vyplatí přesně tolik, kolik provozu se opakuje.** Systém si proto sám měří
+   **pokrytí** (u kolika příchozích otázek měl v paměti potvrzenou odpověď) a hlásí ho jako hlavní číslo učení
+   z provozu. U tisíců agentů na podobné práci bude pokrytí řádově vyšší než u jednorázových otázek z vyhledávače.
+2. **Čtení záznamů „otázka → odpověď“ se učit nemusí;** učit se má výběr, který záznam se hodí (U31), a brána.
+3. **Opakovaná fakta nechat v paměti,** do vah převádět jen způsob odpovídání (souhlasí s U23).
+4. **Paměť předvyplnit:** nečekat jen na provoz, ale naplnit ji předem pravděpodobnými otázkami z ověřených
+   odstavců (známý postup PAQ, převzato).
 
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
@@ -2182,7 +2231,7 @@ na 1 % učení** (320 tisíc otázek), šířka 96, losování 0:
 | převod na 2 bity, bez doučení (`late2`) | 0,110 | 67,3 % | 11,6 % | |
 | převod na 2 bity a 1 % doučení, plná rychlost | 0,110 | 100 % | 16,6 % | 10,1 → 13,4 → 15,2 → 16,6 |
 | převod na 2 bity a 1 % doučení, třetinová rychlost | 0,110 | 100 % | 13,8 % | 9,5 → 10,6 → 14,0 → 13,8 |
-| převod na 2 bity a 5 % doučení, plná rychlost (01:08 UTC) | 0,110 | 100 % | 27,3 % | 15,0 → 20,9 → 25,6 → 27,3 |
+| převod na 2 bity a 5 % doučení, plná rychlost (01:05 UTC) | 0,110 | 100 % | 27,3 % | 15,0 → 20,9 → 25,6 → 27,3 |
 
 - **Krátké doučení po převodu hodně vrací při 4 bitech** (63,7 → 83,3 %) a fakta vrátí i při 2 bitech (67 → 100 %),
   ale odvozování při 2 bitech skoro ne (11,6 → 16,6 %). Všechny čtyři křivky na konci ještě rostly; rozhodne
@@ -2190,7 +2239,7 @@ na 1 % učení** (320 tisíc otázek), šířka 96, losování 0:
 - Pro pozorování `late4` proti `s8` (obojí 4 bity) je tím laťka soupeře aspoň 87,4 % (doučení 5 %, křivka ještě
   roste). Pro mez P5b (2 bity) je laťka soupeře zatím 27,3 % (doučení 5 %, křivka také ještě roste).
 
-**První podoba se součtem políček (01:08 UTC, losování 0, první blok 32 milionů otázek):** `s2` šířky 96, tedy
+**První podoba se součtem políček (01:05 UTC, losování 0, první blok 32 milionů otázek):** `s2` šířky 96, tedy
 skupina 8 vah = součet 2 políček, 1 bit na váhu.
 
 | síť | megabajty | zná fakta | odvodí správně | dva kroky | křivka odvození |
