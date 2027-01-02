@@ -3732,6 +3732,12 @@ Doplněno 03:20 UTC, losování 1, 10 000 náhodných věcí bez paměti, první
 plochá, 6,5 → 6,8 → 6,5 → 5,9; v losování 0 bylo po prvním bloku 24,4 %). V tomhle losování síť po 48 milionech
 otázek ještě doukládá fakta a odvozovat nezačala.
 
+Doplněno 03:40 UTC, třetí blok v losování 0 (sítě bez paměti): 2 000 věcí 97,8 → 98,9 % (**ustáleno**; síť
+s pamětí 99,9 %, rozdíl 1 bod), polovina náhodně 95,4 → 97,5 %, 5 000 věcí 56,6 → 79,2 → 88,8 % (roste). Běh „y“
+(návrat odvozování po přemazání), druhý blok: 61,9 → 81,9 %. Průběžné čtení k mezi D3: při 2 000 věcech síť bez
+paměti síť s pamětí po 144 milionech otázek skoro dohnala; u větších množství křivky ještě rostou. Zatím tedy
+**pomalejší učení, ne trvalá mez**; rozdíl je v tom, kolik učení to stojí (s pamětí 99,4 % po 48 milionech otázek).
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3876,7 +3882,10 @@ losování: přesná síť s pamětí 95,4 → 99,6 % po druhém bloku.
 | 4 bity | 0,100 | 62,8 % | 16,4 % | 99,4 % |
 | přesné | 0,369 | 98,5 % | 13,4 % (po čtyřech blocích 90,9 %) | 100 % |
 
-Paměť tedy pomáhá při každé hrubosti (+14, +34, +46 a +85 bodů po prvním bloku). Druhé losování, přesná síť bez
+Paměť tedy pomáhá při každé hrubosti (+14, +34, +46 a +85 bodů po prvním bloku). Doplněno 03:40 UTC: síť na
+1 bit s pamětí při 2 000 věcech odvodí 21,5 % (při 5 000 věcech 20,0 %): když fakta drží paměť, na počtu věcí
+nezáleží a strop dává místo na pravidla, což sedí s výkladem o kapacitě. Druhé losování: přesná síť s pamětí se
+ustálila na 99,9 % po třetím bloku. Druhé losování, přesná síť bez
 paměti: 17,4 → 51,4 % po druhém bloku (losování 0: 13,4 → 71,8 %).
 
 **Co ten pokus u hrubých sítí vlastně měří (výklad 03:15 UTC, pohled bez mezí).** Pravidla tohoto světa jsou
@@ -4176,6 +4185,39 @@ se vrátit užší sítí), megabajty paměti na disku (zákony 0,026 MB, fakta 
    knihoven je to známé úzké hrdlo.
 3. Delší zadání zvedá výpočet na otázku; úspora megabajtů se musí počítat spolu s ním.
 4. Jedno losování, procesor, krátké učení; výsledek je první čtení, ne konečný verdikt.
+
+### První vlna: výsledky (průběžně; doplňuje se, jak běhy dobíhají)
+
+**03:46 UTC, doběhly dvě úzké sítě (4 miliony otázek, jedno losování, procesor).** Sloupce: nevyptané dvojice /
+pravidla, která v učení nebyla / přepsaný zákon (v závorce podíl odpovědí podle starého zákona) / totéž bez
+řádků v paměti / dva kroky na nevyptaných dvojicích pravidel / dva kroky na nových pravidlech.
+
+| síť | megabajty | odvodí | nový zákon | přepsaný zákon | bez řádků | dva kroky | dva kroky, nové |
+|---|---|---|---|---|---|---|---|
+| 1 bit, šířka 16 (`b1_16`) | **0,0064** | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,3 % | 99,7 % | 100,0 % |
+| přesná, šířka 16 (`x16`) | 0,038 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,5 % | 100,0 % | **60,2 %** |
+| pro srovnání: přesná šířky 64, zákony ve vahách (G12, 64 mil. otázek) | 0,369 | 99,5 % | nejde | nejde bez učení | | 48,7 % | nejde |
+| pro srovnání: 1 bit šířky 64, zákony ve vahách (G12, 32 mil. otázek) | 0,032 | 20,0 % | nejde | nejde bez učení | | 10,0 % | nejde |
+
+Křivka sítě na 1 bit šířky 16 (odvodí po 0,25 / 0,5 / 1 / 2 / 3 / 4 milionech otázek): 6,8 → 13,0 → 59,9 → 91,0 →
+99,9 → 100,0 %. Přesná síť šířky 16 měla 100 % už po půl milionu otázek.
+
+- **Megabajty:** síť na 1 bit šířky 16 je 57,6× menší soubor než přesná síť šířky 64 ze série G12 (0,0064 proti
+  0,369 MB) a odvozuje stejně nebo líp. Zákony (0,026 MB) a fakta (0,005 MB) leží v paměti na disku; celek
+  (síť + paměť) je 0,037 proti 0,374 MB, tedy 10× menší.
+- **Výpočet:** zadání má 44 kousků místo 12, ale úzká síť počítá 22 tisíc násobení na kousek místo 187 tisíc:
+  0,97 milionu násobení na otázku se dvěma kroky proti 2,24 milionu, tedy 0,43×.
+- **Zákon zapsaný a přepsaný po učení platí hned** (100 %); podle starého zákona síť neodpoví nikdy. Bez řádků
+  v paměti hádá (6 %): ve vahách žádný zákon nemá.
+- **Skládání dvou kroků** vychází na 99,7 až 100 %; v sériích se zákony ve vahách zůstávalo u většiny sítí na
+  hádání.
+- **Slabé místo (přesná síť šířky 16):** dva kroky na nových pravidlech byly 99,9 / 99,2 / 100,0 / 99,8 % po 0,5 až
+  3 milionech otázek a v posledním měření spadly na 60,2 % (na naučených pravidlech zůstalo 100 %). Síť se tedy
+  ke konci učení začala opírat o jména pravidel, která zná. U sítě na 1 bit se to nestalo. Je to jedno losování;
+  pro předpis učení z toho plyne: zkoušku na zákonech, které v učení nebyly, měřit průběžně a učení podle ní
+  zastavit, a vyzkoušet učení, při kterém síť jméno pravidla nevidí vůbec (adresu stejně dodává paměť).
+
+Meze Z0 až Z4 se vyhodnotí, až doběhnou sítě šířky 64 a kontrola bez zákonů v paměti.
 
 ### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:37 UTC, před prvním během druhé vlny; první vlna ještě počítá)
 
