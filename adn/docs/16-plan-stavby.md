@@ -23,6 +23,22 @@ klíčových prací (C12, E13, E16, E17 a E1) přečetl druhý agent znovu pří
 - „Nenašlo se“ u děr neznamená „neexistuje“. U každé díry je, jak moc se hledalo.
 - Slepé cesty platí jen pro konfiguraci, která je u nich napsaná.
 
+**Stav po zpětné kontrole našich měření (2. 1. 2027, 10:40 UTC).** Tento dokument vypisuje cizí ověřené díly;
+co o nich říkají naše měření, je v [soupisu 18](18-soupis-pokusu-a-rozhodnuti.md) a v
+[kontrole 19](19-zpetna-kontrola-vysledku.md). Kde se starší věta tady liší, platí soupis. Hlavní změny:
+
+- **Modely se třemi hodnotami váhy (B3):** megabajty jsme dosud jen počítali (457 / 1 068 MB), modely u nás běžely
+  rozbalené. Sbalený provoz a srovnání s běžným 4bitovým souborem stejné velikosti měří série G21 (směr S4).
+  „Ztráta 6,6 až 7 bodů v počtech“ může být z velké části uříznutá odpověď: rozhoduje série G19c (směr S3).
+- **Krátké doučení po zhrubení (B1, předpis U11):** věta „bez megabajtů navíc“ změřená není; náš přídavek má
+  34,9 MB a do hrubých vah vložen nebyl.
+- **Paměť postupů (D2):** převzatá paměť osvědčených postupů práce platí dál. Naše paměť řešení PODOBNÝCH úloh
+  k počtům nepomohla ani po doučení čtení (G19t, druhá vlna; zavřeno Z26).
+- **Vnořená rodina modelů (E1, E2, E4):** převzatá možnost, u nás neověřená; naše pyramida na hotových modelech
+  dala prakticky 1,3 až 1,4× (strop 2,1 až 4,4×), pyramidu po oborech měří G14 (směr S7).
+- **Dvě cesty k první velké síti** (složená z potvrzených dílů; učená od začátku): [README](../README.md),
+  kap. 5b, oddíl „První velká síť: dvě cesty“.
+
 ---
 
 ## A. Znalosti mimo váhy a malé jádro, které uvažuje nad dodanými fakty

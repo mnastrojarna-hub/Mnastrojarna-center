@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 6: zpětná kontrola všech sérií, nové třídění a dva návrhy před výsledkem (2. 1. 2027, 10:45 UTC)
+# Balíček pro oponenta, část 6: zpětná kontrola všech sérií, nové třídění a dva návrhy před výsledkem (2. 1. 2027, 10:39 UTC)
 
 > Navazuje na [část 5](2027-01-02-balicek-cast-5.md) a na [posudek části 5](2027-01-02-posudek-cast-5.md). Posudek
 > části 5 jsme nerozporovali; jeho věcné výhrady jsou zapracované (dokument 19, oddíl o posudku).
