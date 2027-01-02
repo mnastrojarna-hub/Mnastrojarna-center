@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:39 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:50 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -451,4 +451,20 @@ na jiných úlohách chcete vidět, aby se dalo říct, že doučení neubralo j
 - **Jistota v procentech (čtvrtá vlna), polovina učení:** rozdíl hlášené jistoty od skutečnosti na kombinacích
   značek mimo učení 2,3 bodu (přesná síť) a 2,6 bodu (1 bit); součin značek bez sítě 4,4 bodu, šum asi 2 body.
   Verdikty J0 až J5 až z konce učení.
+- **Jistota v procentech (čtvrtá vlna) CELÁ (06:50): meze J0 až J5 všechny splněny.** Rozdíl hlášené jistoty od
+  skutečného podílu správných odpovědí: jeden krok 2,0 / 2,0 bodu (přesná síť / 1 bit), dva kroky na kombinacích
+  z učení 1,8 / 2,1, **dva kroky na kombinacích mimo učení 1,9 / 2,2** (mez 8); bez sítě: součin značek 4,4,
+  nejmenší značka 9,5, průměr 30,9. Obě sítě jdou podle ukázaných záznamů ve 100 %. Soubory 0,374 a 0,0344 MB.
+  **Oprava novosti (naše chyba v rešerši před během):** učení jistoty ze zpětné vazby „vyšlo / nevyšlo“ je známé
+  ([2601.11004](https://arxiv.org/abs/2601.11004)); za naše držíme jen daná procenta u záznamů, řetěz dvou kroků,
+  kombinace mimo učení a čtenář na 1 bit.
+  Otázky: (1) Je rozdíl 2 body při šumu asi 2 body vůbec rozlišitelný od „síť se naučila tabulku 216 kombinací“?
+  Kombinace mimo učení (43) jsou proti tomu jediná pojistka; stačí? (2) Síť je blíž než součin značek (1,9 proti
+  4,4), protože chybný záznam někdy náhodou dá správný výsledek. Není to vlastnost jen tohoto malého světa
+  (16 hodnot)?
+- **Pátá vlna (dva svědci pro jeden záznam; meze K0 až K5 zapsané 06:35 před během; běží):** fakt ukazuje paměť
+  dvakrát, každý záznam se svou značkou a nezávisle špatně; síť jde podle vyšší značky a hlásí jistotu. Kontrola
+  bez sítě: „značka svědka, podle kterého se jde“ je 9,2 bodu od skutečnosti, přesný počet 2,4, šum 1,8; kde dva
+  slabí svědci souhlasí, je skutečnost o 27 až 31 bodů nad značkou. Přiznaná chyba: mez K3 (9 bodů) je slabá,
+  prostý počet má 9,2; rozhodují K4 (pod 4,6 bodu) a K5 (směr).
 

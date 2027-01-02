@@ -3628,6 +3628,12 @@ Koeficient vybíraný každou vrstvou se 16 sadami (`e_d32_k16`, 0,1292 MB) po 2
 velikosti by podle křivky měla asi 81 %). Obraz se nemění: koeficient směru při stejných megabajtech nepřidává
 to, co meze chtěly; verdikty S1 až S7 se zapíší po ustálení, stroj se neprodlužuje.
 
+**Doplněno 06:45 UTC (z přehledu pomocníka 06:30; první losování, průběžné).** Koeficient vybíraný každou
+vrstvou při šířce 40 (`e_d40_k16`, 0,1845 MB) po 1. bloku 91,3 % (běžná síť šířky 40 po 1. bloku 89,2 %,
+koeficient podle buňky paměti 94,9 %). Při šířce 32 s 64 sadami (`e_d32_k64`, 0,1844 MB) po 2. bloku 77,1 %;
+za stejné megabajty má běžná síť šířky 40 ustálených 95,4 % při 0,1614 MB. Sady adres do společné tabulky
+(`s_d32_k16`, 0,1292 MB) po 1. bloku 75,7 %. Rovně: víc sad megabajty stojí a body nepřidává; obraz se nemění.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -4398,6 +4404,14 @@ věcech po 1. bloku 20,7 %. **Rozhodnutí o penězích (06:14):** stroj prvního
 což je strop; druhé losování se neprodlužuje (pojistka 06:51, zůstane u 2. bloku) a doměří se po dobití.
 Meze Q0 až Q4 se pro první losování přečtou po čtvrtém bloku klíčové dvojice.
 
+**Doplněno 06:45 UTC (z přehledů pomocníka 06:16 a 06:30; průběžné).** První losování: přesná síť s pamětí při
+2 000 věcech **ustálena** po 2. bloku na 98,4 % (96,7 → 98,4; 0,3689 MB; dva kroky 21,0 %). Bez paměti: síť na
+1 bit při 5 000 věcech po 3. bloku fakta 58,7 %, odvození 6,4 % (tři bloky na úrovni hádání; 0,0322 MB); síť na
+2 bity při 2 000 věcech po 1. bloku fakta 99,8 %, odvození 21,8 % (0,0549 MB); samotná fakta přesnou sítí 99,1 %.
+Druhé losování: síť na 4 bity s pamětí po 2. bloku 65,9 % (1. blok 62,2 %; poslední bod křivky spadl ze 72,2 %,
+učení ještě kolísá). Stroj prvního losování má pojistku 07:58 a smaže se dřív, jakmile klíčová dvojice 4 bitů
+doběhne čtvrtý blok; druhé losování končí v 06:51 u 2. bloku.
+
 ## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:24 UTC)
 
 ### Proč
@@ -4915,6 +4929,45 @@ kombinace značek, v bodech; menší je lepší). Pomůcka bez sítě: součin z
 
 Zatím obě sítě míří pod meze (J1 ≤ 5, J2 ≤ 7, J3 ≤ 8, J4 pod 4,75 bodu mimo učení) a jdou pod součin značek,
 tedy na úroveň šumu měření. Verdikt se píše až z konce učení a z podrobného souboru.
+
+### Čtvrtá vlna celá: verdikty J0 až J5 (06:49 UTC; obě sítě doběhly 4 miliony otázek; před oponentem)
+
+Čteno z podrobných souborů (`results/g18/cpu1/j64x.json`, `j64b.json`; klíč `sure_sets`). Rozdíl = o kolik bodů
+se jistota, kterou síť hlásí, liší od skutečného podílu správných odpovědí (průměr přes kombinace značek).
+
+| | přesná síť (`j64x`, 0,374 MB) | síť na 1 bit (`j64b`, 0,0344 MB) | součin značek | nejmenší značka | průměr značek |
+|---|---:|---:|---:|---:|---:|
+| jeden krok (36 kombinací) | 2,0 | 2,0 | 2,0 | 5,9 | 18,9 |
+| dva kroky, kombinace z učení (43) | 1,8 | 2,1 | 4,0 | 9,9 | 29,8 |
+| **dva kroky, kombinace mimo učení (43)** | **1,9** | **2,2** | 4,4 | 9,5 | 30,9 |
+| drží se ukázaných záznamů | 100 % | 100 % | | | |
+
+- **J0 splněna:** přesná síť se všemi značkami 100 %: dva kroky 100 %, nový zákon 100 %.
+- **J1 splněna:** přesná síť na kombinacích z učení 2,0 a 1,8 bodu (mez 5).
+- **J2 splněna:** síť na 1 bit 2,0 a 2,1 bodu (mez 7).
+- **J3 splněna:** mimo učení 1,9 a 2,2 bodu (mez 8).
+- **J4 splněna:** mimo učení je síť 5,0× (přesná) a 4,3× (1 bit) blíž skutečnosti než „nejmenší značka“ a 16× a 14×
+  blíž než „průměr značek“ (mez 2×).
+- **J5 splněna:** obě sítě jdou podle ukázaných záznamů ve 100 % (meze 99 a 98 %).
+
+Co to znamená, rovně:
+1. **Síť se naučí počítat s procenty přes řetěz** (fakt × první zákon × druhý zákon) jen z toho, jestli odpověď
+   nakonec vyšla, a platí to i pro kombinace procent, které v učení nikdy neviděla. Rozdíl asi 2 body je na
+   úrovni šumu měření.
+2. **Váhy na 1 bit na to stačí** (soubor 0,0344 MB, 11× menší než přesná síť; rozdíl 2,2 bodu proti 1,9).
+   Hrubá síť se to učí déle: v polovině učení měla 2,6 bodu, ve čtvrtině 6,2.
+3. Síť je u dvou kroků **blíž než prostý součin značek** (1,9 proti 4,4): součin nepočítá s tím, že chybný
+   záznam někdy náhodou dá správný výsledek; síť se to z výsledků naučila.
+4. Vedle, bez meze: když se vynechají odpovědi s jistotou pod 50 %, zůstane 31 až 54 % otázek a správných je
+   mezi nimi 66 až 73 % (mezi vynechanými 27 až 30 %). Uvnitř jedné kombinace značek síť špatný záznam nepozná
+   (rozdíl 0,0): nemá podle čeho, záznam vypadá stejně.
+
+Co je na tom nové a co ne (po opravě rešerše, viz pátá vlna níže): že se jistota dá učit ze zpětné vazby
+„vyšlo / nevyšlo“, je známé ([2601.11004](https://arxiv.org/abs/2601.11004)) a přebírá se. Naše je: daná
+procenta u záznamů, řetěz dvou kroků, kombinace mimo učení a síť na 1 bit. Slabá místa: umělý svět, jedno
+losování, záznamy jsou špatně nezávisle a náhodně, šest pevných značek (jiná čísla síť neviděla).
+Důsledky: pokyny U26 a U27 mají první vlastní důkaz (předběžně); do stavby: čtenář paměti hlásí ke každé
+odvozené odpovědi jistotu a učí se ji ze zpětné vazby (tabulka F, řádek vrstev jistoty).
 
 ### Pátá vlna: dva svědci pro jeden záznam (meze K0 až K5, zapsané 2. 1. 2027 v 06:35 UTC, před prvním během)
 
