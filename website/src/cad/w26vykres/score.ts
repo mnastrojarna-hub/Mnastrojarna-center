@@ -94,7 +94,7 @@ function cellText(p: RbPage, key: string): string | null {
 
 const WORD: Record<string, string> = { name: "název", number: "číslo", material: "materiál", date: "datum", revision: "revize", author: "kreslil" };
 
-export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** délka dílu vodorovně v hlavním pohledu [mm] – délka zapsaná souřadnicovými kótami jako kóta z papíru poznat nejde (MO28-74) */ wide?: number; /** pohled s přerušením – kóta přes přerušení měřítko neukazuje */ broken?: boolean; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
+export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) */ missing?: number; /** kóty těsně u rámu (V26-01) */ atFrame?: number; /** překryvy přesné kontroly listu, jehož soubor prošel zpětným čtením (R19) */ overlaps?: number; assembly?: boolean; /** směry šraf, které řez sestavy potřebuje (`DrawingResult.hatchDirs`) */ hatchDirs?: number; /** délka dílu vodorovně v hlavním pohledu [mm] – délka zapsaná souřadnicovými kótami jako kóta z papíru poznat nejde (MO28-74) */ wide?: number; /** pohled s přerušením – kóta přes přerušení měřítko neukazuje */ broken?: boolean; /** vlastní razítko firmy (vlna 28): políčka se hledají podle údajů listu, ne podle popisků */ title?: TitleBlockInfo; /** co z papíru poznat nejde pro kontrolu norem (norm.ts) */ norm?: NormInfo; /** obsah listu, který v souboru chybí (R19) */ mismatch?: string[]; /** pohledy mimo průmět bez označení (V26-04) */ askew?: string[]; /** úpravy ze zadání, které výkres neuvádí (V26-05) */ treat?: TreatGap[] } = {}): Score {
   const own = x.title?.keys ? x.title : null;
   const at = (key: string): string | null => {
     if (!own?.keys!.includes(key)) return cellText(p, key);
@@ -223,7 +223,7 @@ export function scorePage(p: RbPage, x: { /** chybějící rozměry dílu (R8) *
   const thin = [...new Set(W.map((w) => Math.round(w * 100) / 100))].filter((w) => w < 0.35);
   if (W.length && (!thick || !thin.length || Math.min(...thin) > 0.55 * thick)) lose("style", 2, tr("tloušťky čar nejsou 2 : 1 (tlustá {0}, tenká {1} mm)", thick || "—", thin.length ? Math.min(...thin) : "—"), "výkres auto");
   // sestava v řezu: sousední díly mají šrafy různého směru nebo rozteče (45° / 135°)
-  if (x.assembly && sections.length) {
+  if (x.assembly && sections.length && (x.hatchDirs ?? 0) > 1) {
     const dir = new Set(p.lines.filter((l) => l.length === 2 && Math.abs((lineWidthOf(l) ?? 0) - 0.18) < 0.03).map((l) => Math.round((Math.atan2(l[1][1] - l[0][1], l[1][0] - l[0][0]) * 180) / Math.PI + 180) % 180).filter((a) => a === 45 || a === 135));
     if (dir.size === 1) lose("style", 2, tr("šrafy všech dílů řezu mají stejný směr"), "výkres auto");
   }
