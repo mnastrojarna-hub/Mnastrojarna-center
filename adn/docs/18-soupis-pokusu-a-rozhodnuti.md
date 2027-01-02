@@ -1,4 +1,4 @@
-# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 08:18 UTC)
+# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 08:24 UTC)
 
 > Na žádost majitele: projít zpětně všechno, co se změřilo, a udělat z toho **jeden seznam, který se zužuje**.
 > Tady je. Každá věc je právě v jednom ze čtyř košů: rozhodnuto (jde do modelu), zavřeno (slepá cesta),
@@ -86,7 +86,7 @@ Zavřeno je vždy jen to, co stojí ve sloupci „v jaké podobě“. Poslední 
 | Z17 | Tvrzení „fakta ve vahách trvale vytlačí odvozování“ (G1c, G1d) | síť bez paměti se odvozovat naučí, jen aspoň 2× pomaleji a nespolehlivě | umělý svět, šířka 64, dvě losování do ustálení | paměť šetří megabajty a učení a dovoluje přepis (v modelu) | zčásti (G1c ano; výsledek G1d ne) |
 | Z18 | Zákon jako postup s odpovědí naráz, bez mezikroků (G18, 3. vlna) | úroveň hádání (6,7 a 6,5 %) | umělý svět, síť šířky 64, přesná i 1 bit | s psanými mezikroky 100 % (v modelu) | ne |
 | Z19 | Paměť řešených úloh jen přiložená hrubému modelu, bez učení (G19) | 73,0 → 68,2 %; u 4 mld. vah 84,2 → 85,6 % | veřejný model se třemi hodnotami váhy, 500 slovních úloh | naučené čtení paměti vlastních ověřených řešení (běží) | ne |
-| Z20 | Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna) | počty 73,0 → 61,2 % (bez paměti); rameno s pamětí po prvním kole 57,0 % (druhé kolo dobíhá) | veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola | ladění na vlastních úvahách přesné podoby (převzato; běží) | ne |
+| Z20 | Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna) | počty 73,0 → 61,2 % bez paměti a 59,2 % s pamětí (meze T1 a T2 nesplněny) | veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola | ladění na vlastních úvahách přesné podoby (převzato; běží) | ne |
 | Z21 | Koeficient směru a sady hodnot vybírané dotazem (G17; původní myšlenka majitele) | při stejných megabajtech nic: síť s koeficientem 95,3 % při 0,1845 MB, běžná síť 95,4 % při 0,1614 MB (průběžně; konečný verdikt S1 až S7 po 08:40) | umělý svět, síť šířky 32 až 40, 4 až 64 sad, učeno od začátku, jedno losování | nastavení vah podle buňky paměti (+2 až +3 body; rozhoduje se) | ne |
 | Z22 | Šachovnice učená od začátku uvnitř dílů pyramidy (G16 v plánované podobě) | odpadá: G3a a G3b žádnou podobu nevybraly | – | díly pyramidy v převzatých třech hodnotách váhy | zčásti (návrh ano) |
 | Z23 | Vrstvy jistoty jako zdroj přesnosti (G1, mez G1) | správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc | Qwen 0,5 až 7 mld. vah | vrstvy jako pojistka důvěry (v modelu) | ano (část 2) |
@@ -97,7 +97,7 @@ Zavřeno je vždy jen to, co stojí ve sloupci „v jaké podobě“. Poslední 
 
 | č. | Co | Stav | Co rozhodne | Kdy |
 |---|---|---|---|---|
-| O1 | Hrubý skutečný model čte z paměti vlastní ověřená řešení (G19t, 2. vlna) | první vlna (vzorová řešení sady) uškodila; druhá vlna startuje asi v 08:30 | mez W2: hrubý model (492 MB) aspoň 78,6 % na slovních úlohách proti 79,6 % přesného (3 441 MB) | dnes asi v 11:00 |
+| O1 | Hrubý skutečný model čte z paměti vlastní ověřená řešení (G19t, 2. vlna) | první vlna (vzorová řešení sady) uškodila s pamětí i bez ní; druhá vlna běží od asi 08:30 | mez W2: hrubý model (492 MB) aspoň 78,6 % na slovních úlohách proti 79,6 % přesného (3 441 MB) | dnes asi v 11:00 |
 | O2 | Jistota ze dvou svědků u sítě na 1 bit (G18, 5. vlna, prodloužené učení) | po 4 milionech otázek odpovídá správně (99,7 %), ale druhého svědka čte slabě: jistota 9,7 bodu od skutečnosti (mez 9), při souhlasu svědků ji zvedne o 5,8 bodu místo 27,1. Křivka ještě klesala (13,8 → 9,7 bodu), proto podle předem zapsaného pravidla jedno prodloužení na 16 milionů otázek | meze K0 až K5 | dnes odpoledne (asi 5 hodin na procesoru) |
 | O3 | Nastavení vah podle buňky paměti (G17, podoba „c“) | průběžně +2 až +3 body při stejných megabajtech (80,0 % proti asi 76,8 %; 98,1 % proti asi 96,1 %) | mez S4: aspoň +10 bodů nad běžnou sítí stejné velikosti | dnes po 08:40 |
 
@@ -179,7 +179,7 @@ návrhy čekají, až (2) a (3) řeknou, kam dál.
 | G18, vlna 5 | 2. 1. | 2 běhy | Jistota ze dvou svědků | majitel | přesná síť 1,7 bodu od skutečnosti (mez 9), K0 až K5 splněny; 1 bit 9,7 bodu, K2 až K5 nesplněny | přesná síť splnila K0 až K5 (v modelu); síť na 1 bit K2 až K5 nesplnila a jednou se prodlužuje |
 | G17 | 2. 1. | 44 běhů | Váha s více hodnotami podle dotazu | majitel | koeficient podle dotazu megabajty nešetří; podle buňky paměti +2 až +3 body (průběžně) | míří k zavření (verdikt po 08:40); jediná kladná podoba je „podle buňky paměti“ |
 | G19 | 2. 1. | 4 modely × 3 podání | Vrátí přiložená paměť řešených úloh hrubému modelu počty? | naše | 73,0 → 68,2 % | zavřeno |
-| G19t, 1. vlna | 2. 1. | 2 ramena | Totéž s doučením | naše | bez paměti 73,0 → 61,2 %; s pamětí po prvním kole 57,0 % | zavřeno (známý jev) |
+| G19t, 1. vlna | 2. 1. | 2 ramena | Totéž s doučením | naše | bez paměti 73,0 → 61,2 %; s pamětí 59,2 % (mez 78,6 %) | zavřeno (známý jev) |
 | G19t, 2. vlna | běží | 5 kroků | Paměť a cíle z vlastních ověřených řešení | naše + převzaté | výsledek asi v 11:00 | rozhoduje se |
 
 Podrobné tabulky, meze zapsané před během a křivky učení: [deník 15](15-adn-r-vyzkumna-vetev.md) (kapitola podle

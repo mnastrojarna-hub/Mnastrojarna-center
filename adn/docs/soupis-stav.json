@@ -1,7 +1,7 @@
 {
- "t_closed": "počty 73,0 → 61,2 % (bez paměti); rameno s pamětí po prvním kole 57,0 % (druhé kolo dobíhá)",
- "t_series": "bez paměti 73,0 → 61,2 %; s pamětí po prvním kole 57,0 %",
- "t_open": "první vlna (vzorová řešení sady) uškodila; druhá vlna startuje asi v 08:30",
+ "t_closed": "počty 73,0 → 61,2 % bez paměti a 59,2 % s pamětí (meze T1 a T2 nesplněny)",
+ "t_series": "bez paměti 73,0 → 61,2 %; s pamětí 59,2 % (mez 78,6 %)",
+ "t_open": "první vlna (vzorová řešení sady) uškodila s pamětí i bez ní; druhá vlna běží od asi 08:30",
  "g17_closed": "při stejných megabajtech nic: síť s koeficientem 95,3 % při 0,1845 MB, běžná síť 95,4 % při 0,1614 MB (průběžně; konečný verdikt S1 až S7 po 08:40)",
  "g17_open": "nastavení vah podle buňky paměti (+2 až +3 body; rozhoduje se)",
  "g17_idea": "koeficient podle dotazu megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); podle buňky paměti +2 až +3 body při stejných megabajtech (průběžně)",

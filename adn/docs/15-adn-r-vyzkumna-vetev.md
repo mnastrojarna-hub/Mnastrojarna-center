@@ -5614,6 +5614,30 @@ práce 2603.06604 jen ze shrnutí, stránka byla useknutá). Co z nich plyne pro
 
 Meze W0 až W4 se nemění.
 
+### Verdikt první vlny: rameno s pamětí je celé (08:24 UTC)
+
+`t17m` (hrubý veřejný model, 491,7 MB, malý přídavek doučený **číst paměť** čtyř nejpodobnějších řešených úloh
+sady, dvě kola) doběhl v 08:22 UTC. Soubor `experiments/vetev/results/g19t/w0/g19t_t17m.json`.
+
+| Rameno | po 1. kole | po 2. kole | vedle |
+|---|---:|---:|---|
+| `t17p`: učen na úloze samotné, ptán na úlohu samotnou | 57,4 % | 61,2 % | s pamětí 57,6 % |
+| `t17m`: učen s pamětí, ptán s pamětí | 57,0 % | **59,2 %** | bez paměti 57,8 % |
+| neučený hrubý model (G19) | úloha sama 73,0 % | s pamětí 68,2 % | přesný neučený 79,6 % |
+
+| Mez | Znění | Výsledek |
+|---|---|---|
+| T1 | hrubý čtenář s pamětí aspoň 78,6 % | 59,2 % [55,0; 63,6]: **nesplněno** |
+| T2 | aspoň o 2 body nad hrubým modelem učeným na úloze samotné | −2,0 bodu [−5,8; 2,0]: **nesplněno** |
+| T3 | přesné dvojče se stejným doučením nejvýš o 3,3 bodu výš | neměřeno (`q17m` neběžel) |
+
+**Rovně:** doučení na krátkých vzorových řešeních datové sady hrubý model zhoršilo o 12 až 14 bodů, s pamětí těch
+řešení stejně jako bez ní. Čtení paměti samo tedy nic nevrátilo; škodí to, **na čem** se učilo (krátké vzory místo
+vlastních úvah modelu). Je to známý jev (B21) a první vlna se zavírá s konfigurací: veřejný model se třemi
+hodnotami váhy 1,7 mld. vah, přídavek hodnosti 16, dvě kola po 1 870 krocích, cíle i záznamy paměti = vzorová
+řešení sady GSM8K. Co zavřené není: paměť a cíle z vlastních ověřených řešení přesné podoby (druhá vlna, meze W0
+až W4 výše; startuje hned po této).
+
 ## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
 
 ### Proč

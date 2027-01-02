@@ -35,7 +35,7 @@ oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), 
 | G13 | Pyramida z hotových modelů s doučeným „vím / nevím“? | úspora 1,40× proti 1,35× (strop 7,3 až 8,0×) | jen pojistka V7; zavřeno v této podobě | část 3 |
 | G4t | Provoz do paměti, nebo do vah? | čtenář s pamětí 15,0 a 30,7 %, nenaučený 13,2 a 25,7 % | žádná z mezí T1 až T5 na obou proudech | část 3 |
 | G19 | Vrátí přiložená paměť řešených úloh hrubému modelu počty? | hrubý model 73,0 → 68,2 %; přesný 79,6 → 78,4 % | V1 až V3 nesplněny; zavřeno v podobě bez učení | část 4, oddíl 8 |
-| G19t, 1. vlna | Totéž s doučením? | doučení na krátkých vzorech sady: 73,0 → 61,2 % (známý jev); rameno s pamětí: <!--Ta-->po prvním kole 57,0 % (neučený se stejnou pamětí 68,2 %); druhé kolo dobíhá<!--/Ta--> | <!--Tb-->průběžně: T1 a T2 nevychází; zavřeno jako známý jev (B21)<!--/Tb--> | tady, oddíl 3 |
+| G19t, 1. vlna | Totéž s doučením? | doučení na krátkých vzorech sady: 73,0 → 61,2 % (známý jev); rameno s pamětí: <!--Ta-->po dvou kolech 59,2 % (mez T1 78,6 %); o 2,0 bodu pod ramenem bez paměti<!--/Ta--> | <!--Tb-->T1 a T2 **nesplněny**, T3 neměřeno; zavřeno s konfigurací (známý jev, B21)<!--/Tb--> | tady, oddíl 3 |
 | G19t, 2. vlna | Paměť a cíle z vlastních ověřených řešení | běží, výsledek asi v 11:00 | **návrh a meze W0 až W4 k posouzení před výsledkem** | tady, oddíl 4 |
 | G20 | První hromada dílů na skutečném modelu | připraveno, čeká na kredit | **návrh a meze H0 až H4 k posouzení před prvním během** | tady, oddíl 5 |
 | G12b | Paměť × hrubé váhy u jazykového modelu na skutečném textu | připraveno, čeká na kredit | návrh a meze L0 až L6 | část 4, oddíl 1 |

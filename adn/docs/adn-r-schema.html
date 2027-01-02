@@ -76,7 +76,7 @@ button.tab{font:inherit}
 <body>
 <main>
 <h1>Jak bude náš model vypadat</h1>
-<p class="sub">Výzkum ADN-R, stav k 2. 1. 2027, 08:18 UTC, po konsolidaci. Čísla s označením „naše“ váží víc, když už prošla oponentem; to u nich stojí.</p>
+<p class="sub">Výzkum ADN-R, stav k 2. 1. 2027, 08:24 UTC, po konsolidaci. Čísla s označením „naše“ váží víc, když už prošla oponentem; to u nich stojí.</p>
 
 <div class="card" style="margin-top:14px">
 <p style="margin-top:0"><b>Kde jsme.</b> Prošli jsme zpětně všech 22 sérií pokusů (přes 350 běhů). Každá věc je právě v jednom koši a seznam se zužuje:</p>
@@ -129,7 +129,7 @@ button.tab{font:inherit}
 </ul></div>
 <div class="card"><div class="colhead"><i class="mk open"></i>Rozhoduje se (3)</div>
 <ul class="list">
-<li><b>Hrubý skutečný model čte z paměti vlastní ověřená řešení (G19t, 2. vlna)</b><span>první vlna (vzorová řešení sady) uškodila; druhá vlna startuje asi v 08:30. Rozhodne: mez W2: hrubý model (492 MB) aspoň 78,6 % na slovních úlohách proti 79,6 % přesného (3 441 MB). Kdy: dnes asi v 11:00.</span></li>
+<li><b>Hrubý skutečný model čte z paměti vlastní ověřená řešení (G19t, 2. vlna)</b><span>první vlna (vzorová řešení sady) uškodila s pamětí i bez ní; druhá vlna běží od asi 08:30. Rozhodne: mez W2: hrubý model (492 MB) aspoň 78,6 % na slovních úlohách proti 79,6 % přesného (3 441 MB). Kdy: dnes asi v 11:00.</span></li>
 <li><b>Jistota ze dvou svědků u sítě na 1 bit (G18, 5. vlna, prodloužené učení)</b><span>po 4 milionech otázek odpovídá správně (99,7 %), ale druhého svědka čte slabě: jistota 9,7 bodu od skutečnosti (mez 9), při souhlasu svědků ji zvedne o 5,8 bodu místo 27,1. Křivka ještě klesala (13,8 → 9,7 bodu), proto podle předem zapsaného pravidla jedno prodloužení na 16 milionů otázek. Rozhodne: meze K0 až K5. Kdy: dnes odpoledne (asi 5 hodin na procesoru).</span></li>
 <li><b>Nastavení vah podle buňky paměti (G17, podoba „c“)</b><span>průběžně +2 až +3 body při stejných megabajtech (80,0 % proti asi 76,8 %; 98,1 % proti asi 96,1 %). Rozhodne: mez S4: aspoň +10 bodů nad běžnou sítí stejné velikosti. Kdy: dnes po 08:40.</span></li>
 </ul>
@@ -188,7 +188,7 @@ button.tab{font:inherit}
 <li><b>Tvrzení „fakta ve vahách trvale vytlačí odvozování“ (G1c, G1d)</b> <span class="src">oponent zčásti</span><br>síť bez paměti se odvozovat naučí, jen aspoň 2× pomaleji a nespolehlivě. <span class="sub">Podoba: umělý svět, šířka 64, dvě losování do ustálení. Zavřené není: paměť šetří megabajty a učení a dovoluje přepis (v modelu).</span></li>
 <li><b>Zákon jako postup s odpovědí naráz, bez mezikroků (G18, 3. vlna)</b> <span class="src">před oponentem</span><br>úroveň hádání (6,7 a 6,5 %). <span class="sub">Podoba: umělý svět, síť šířky 64, přesná i 1 bit. Zavřené není: s psanými mezikroky 100 % (v modelu).</span></li>
 <li><b>Paměť řešených úloh jen přiložená hrubému modelu, bez učení (G19)</b> <span class="src">před oponentem</span><br>73,0 → 68,2 %; u 4 mld. vah 84,2 → 85,6 %. <span class="sub">Podoba: veřejný model se třemi hodnotami váhy, 500 slovních úloh. Zavřené není: naučené čtení paměti vlastních ověřených řešení (běží).</span></li>
-<li><b>Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna)</b> <span class="src">před oponentem</span><br>počty 73,0 → 61,2 % (bez paměti); rameno s pamětí po prvním kole 57,0 % (druhé kolo dobíhá). <span class="sub">Podoba: veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola. Zavřené není: ladění na vlastních úvahách přesné podoby (převzato; běží).</span></li>
+<li><b>Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna)</b> <span class="src">před oponentem</span><br>počty 73,0 → 61,2 % bez paměti a 59,2 % s pamětí (meze T1 a T2 nesplněny). <span class="sub">Podoba: veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola. Zavřené není: ladění na vlastních úvahách přesné podoby (převzato; běží).</span></li>
 <li><b>Koeficient směru a sady hodnot vybírané dotazem (G17; původní myšlenka majitele)</b> <span class="src">před oponentem</span><br>při stejných megabajtech nic: síť s koeficientem 95,3 % při 0,1845 MB, běžná síť 95,4 % při 0,1614 MB (průběžně; konečný verdikt S1 až S7 po 08:40). <span class="sub">Podoba: umělý svět, síť šířky 32 až 40, 4 až 64 sad, učeno od začátku, jedno losování. Zavřené není: nastavení vah podle buňky paměti (+2 až +3 body; rozhoduje se).</span></li>
 <li><b>Šachovnice učená od začátku uvnitř dílů pyramidy (G16 v plánované podobě)</b> <span class="src">oponent zčásti</span><br>odpadá: G3a a G3b žádnou podobu nevybraly. <span class="sub">Podoba: –. Zavřené není: díly pyramidy v převzatých třech hodnotách váhy.</span></li>
 <li><b>Vrstvy jistoty jako zdroj přesnosti (G1, mez G1)</b> <span class="src">po oponentuře</span><br>správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc. <span class="sub">Podoba: Qwen 0,5 až 7 mld. vah. Zavřené není: vrstvy jako pojistka důvěry (v modelu).</span></li>
@@ -399,7 +399,7 @@ button.tab{font:inherit}
 <tr><td class="n">G18, vlna 5</td><td>Jistota ze dvou svědků</td><td>majitel</td><td>přesná síť 1,7 bodu od skutečnosti (mez 9), K0 až K5 splněny; 1 bit 9,7 bodu, K2 až K5 nesplněny</td><td>přesná síť splnila K0 až K5 (v modelu); síť na 1 bit K2 až K5 nesplnila a jednou se prodlužuje</td></tr>
 <tr><td class="n">G17</td><td>Váha s více hodnotami podle dotazu</td><td>majitel</td><td>koeficient podle dotazu megabajty nešetří; podle buňky paměti +2 až +3 body (průběžně)</td><td>míří k zavření (verdikt po 08:40); jediná kladná podoba je „podle buňky paměti“</td></tr>
 <tr><td class="n">G19</td><td>Vrátí přiložená paměť řešených úloh hrubému modelu počty?</td><td>naše</td><td>73,0 → 68,2 %</td><td>zavřeno</td></tr>
-<tr><td class="n">G19t, 1. vlna</td><td>Totéž s doučením</td><td>naše</td><td>bez paměti 73,0 → 61,2 %; s pamětí po prvním kole 57,0 %</td><td>zavřeno (známý jev)</td></tr>
+<tr><td class="n">G19t, 1. vlna</td><td>Totéž s doučením</td><td>naše</td><td>bez paměti 73,0 → 61,2 %; s pamětí 59,2 % (mez 78,6 %)</td><td>zavřeno (známý jev)</td></tr>
 <tr><td class="n">G19t, 2. vlna</td><td>Paměť a cíle z vlastních ověřených řešení</td><td>naše + převzaté</td><td>výsledek asi v 11:00</td><td>rozhoduje se</td></tr>
 </tbody></table></div>
 <p class="sub">Co ještě neproběhlo, je nahoře v koši „Nehotovo“. Podrobnosti ke každé sérii: deník 15 v repozitáři.</p>
