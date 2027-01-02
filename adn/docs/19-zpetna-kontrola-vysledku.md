@@ -70,7 +70,7 @@ souhrn nezapočítal.
 | „57× menší“, „10× víc zákonů stejná síť“ | 57× platí jen pro čtenáře; s pamětí je celek asi 10× menší při 200 zákonech, při 2 000 menší není; při 2 000 zákonech potřebuje 100 % šířku 64 |
 | „hrubé sítě čtou nové zákony spolehlivěji“ | staženo |
 | „dvě kola po 1 870 krocích“, „škodí to, na čem se učilo“ (G19t) | 2 × 935 kroků; příčinu škody ze souborů určit nejde |
-| „přiložená paměť úloh zavřena“ pro obě velikosti | u 4 mld. vah je znaménko kladné (84,2 → 86,8 %) |
+| „přiložená paměť úloh zavřena“ pro obě velikosti | u 4 mld. vah je znaménko kladné: 84,2 → 85,6 % s podobnými ukázkami a 86,8 % s náhodnými; přínos samotného vyhledávání podobných úloh tedy doložen není (upřesněno po posudku části 6) |
 
 Úplný seznam s řádkem v dokumentu a přesnou opravou je v každé zprávě v oddíle „Errors in the records“.
 

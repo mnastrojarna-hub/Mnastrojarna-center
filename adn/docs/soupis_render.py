@@ -43,7 +43,7 @@ def bars(t):
 def funnel(c):
     return f"""| Koš | Počet | Co to znamená |
 |---|---|---|
-| **Potvrzeno: jde do plánu stavby** | **{c["confirmed"]}** | {c["adopted"]} převzatých dílů (ověřil je někdo jiný), {c["real"]} našich změřených na skutečném modelu, {c["toy"]} našich změřených jen v umělém světě; z {c["ours"]} našich prošlo oponentem {c["reviewed"]} |
+| **Potvrzeno: jde do plánu stavby** | **{c["confirmed"]}** | z toho **{c["ours"]} našich výsledků** ({c["real"]} na skutečném modelu, {c["toy"]} jen v umělém světě; oponentem prošlo {c["reviewed"]}) a **{c["adopted"]} převzatých dílů**, které ověřil někdo jiný a nejsou výsledky ADN-R. Výsledek z jediného losování sem nepatří (pokyn U50): je ve slibných |
 | **Slibné: určitě se tím zabýváme** | **{c["promising"]}** | každý směr má pokus a mez, která ho rozhodne; {c["running"]} z nich právě běží |
 | **Stojí za pohled: až po slibných** | **{c["look"]}** | dává smysl se na to podívat, ale ne teď; u každého je podmínka |
 | **Zavřeno: tím se už nezabýváme** | **{c["closed"]}** | {c["refuted"]} vyvráceno měřením (naším nebo cizím), {c["stopped"]} zastaveno pro nepříznivý výsledek bez ustálení; vždy jen v podobě, ve které se měřilo |
@@ -61,7 +61,8 @@ def doc18(d, now):
 > **Jeden seznam, který se zužuje.** Každý směr výzkumu je právě v jednom ze čtyř košů: **potvrzeno** (jde do plánu
 > stavby), **slibné** (určitě se tím zabýváme; má pokus a mez), **stojí za pohled** (až po slibných), **zavřeno**
 > (už se tím nezabýváme). Tento stav vznikl zpětnou kontrolou všech sérií nad surovými výsledkovými soubory
-> (2. 1. 2027; [dokument 19](19-zpetna-kontrola-vysledku.md)) a zapracováním posudku oponenta, část 5.
+> (2. 1. 2027; [dokument 19](19-zpetna-kontrola-vysledku.md)) a zapracováním posudků oponenta, části 5 a 6
+> (po části 6 přešly výsledky z jediného losování z „potvrzeno“ do „slibných“: P8 → S12, P9 a P11 → S11, P10 → S8).
 > „Převzato“ = ověřil to někdo jiný a neměříme to znovu. „Naše“ = nové, změřené tady; u každého stojí, na čem
 > (skutečný model, nebo jen umělý svět) a jestli to prošlo oponentem.
 > Vytvořeno programem z jednoho zdroje (`docs/soupis.py`, `docs/soupis_data.py`), ze kterého se plní i plán

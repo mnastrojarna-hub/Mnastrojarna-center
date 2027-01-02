@@ -6279,3 +6279,67 @@ nemění**; vše níže je dodatek a ve výsledcích bude tak označeno.
   rychlost jedné odpovědi je z osmi úloh po nejvýš 256 dílcích; čas do prvního dílku a spotřeba energie se
   neměří; běžný 4bitový model neběží ve svém obvyklém prostředí, ale v prostředí výrobce hrubých modelů.
 - **Verdikt ve dvou stupních** jako u G19c: „splněno bodově“ a „potvrzeno“ (vyhoví i krajní hodnota intervalu).
+
+## 29. Posudek oponenta, část 6: co z něj plyne (2. 1. 2027, 11:05 až 11:27 UTC)
+
+Posudek je uložen doslova v [`oponent/2027-01-02-posudek-cast-6.md`](../oponent/2027-01-02-posudek-cast-6.md).
+Posuzoval stav `31e1c823`. Verdikt: směr je správný; řádová úspora při zachování obecné inteligence prokázaná
+není; nejcennější jsou zpětná kontrola, G21 a zákony mimo síť.
+
+**Jeho přepočty jsem před převzetím spočítal znovu ze surových souborů (všechny sedí):**
+
+| Tvrzení oponenta | Můj přepočet | Soubor |
+|---|---|---|
+| dotaz znovu jen tam, kde odpověď nemá závěrečný řádek: s nejpodobnějšími / s náhodnými ukázkami (z 500 úloh) | přesný 1,7 mld.: 82,4 / 81,6 %; hrubý 1,7 mld.: 74,6 / 75,4 %; přesný 4 mld.: 93,0 / 93,0 %; hrubý 4 mld.: 88,0 / 87,6 % | `g19/w0/g19_*.json` |
+| hrubý 4 mld.: nejpodobnější minus náhodné | +0,4 bodu, pásmo −1,0 až +1,8; 7 úloh lépe, 5 hůř | `g19_t4.json` |
+| chyby přesný / hrubý 4 mld.: celkem 44 / 79, z toho bez závěrečného řádku 18 / 50 | sedí; náskok přesného: oba dopsali +10 (441 úloh), jen přesný dopsal +27 (37), jen hrubý −4 (7), nikdo +2 (15) | `g19_q4.json`, `g19_t4.json` |
+| modely se 4 mld. vah se liší ve správnosti u 61 úloh z 500 | 61 | tamtéž |
+| G19t: doučený bez paměti 75,2 → 69,6 % s pamětí; doučený s pamětí 73,6 → 73,8 % | 376 → 348 a 368 → 369 úloh z 500; rozdíl rozdílů +5,8 bodu, pásmo +1,2 až +10,8 (oponent: +0,9 až +10,7) | `g19t_t17v.json`, `g19t_t17w.json` |
+
+**Co z toho plyne (nové čtení našich čísel):**
+
+1. **Vyhledávání podobných řešení samo nic nedoložilo.** Dotaz „znovu“ pomáhá stejně s náhodnými ukázkami.
+   Jednodušší výklad: ukázky modelu ukážou, jak psát stručně a jak odpověď ukončit. Rozhodne dodatek D7 v G19c
+   (nejpodobnější / náhodné / pevné ukázky / jen pokyn „stručně“). Kdyby stačil pokyn nebo pevné ukázky, odpadá
+   u tohoto kroku paměť i vyhledávač.
+2. **„32 z 35 ztracených úloh jsou nedopsané“ je rozdíl počtů chyb v kategoriích, ne příčina u každé úlohy.**
+   Párově: 27 z 35 bodů náskoku přesného modelu leží v úlohách, kde dopsal jen on; 10 tam, kde dopsali oba.
+   Příčinu rozhodne G19c (D1, D2 a nově D2b).
+3. **Doučení s pamětí odstranilo škodu z paměti, ale nic nepřidalo** (rozdíl +5,8 bodu) a stálo 4,4× víc času
+   učení (2 496 proti 565 s). Nevíme, jestli model paměť čte, nebo se ji naučil přehlížet: nový směr L16
+   (levná zkouška bez učení). Přesnější název pokusu: doučení hrubého modelu na řešeních přesného učitele se
+   správným výsledným číslem (postup ověřen není).
+4. **„Pokrytá otázka“ v G4 je určena podle správné odpovědi**, kterou provoz nezná. Podíly 17,2 % a 35,5 % jsou
+   horní odhad; chybí brána, která pokrytí pozná sama (L13).
+
+**Co jsem změnil:**
+
+- **G19c:** dodatek D2b, D7, D8 a kontroly platnosti (kap. 27), zapsáno před výsledky; nový krok `again`
+  v `gpu/g19c.py` (zkoušeno v malém) poběží po skončení čtyř hlavních běhů. Původní meze D0 až D6 beze změny.
+- **G21:** dodatek E7 (spojení dvou faktů), platnost E1, každá velikost zvlášť, E8 a ekonomika (kap. 28),
+  zapsáno před prvním výsledkem. E0 se počítá společným přepočtem obou sérií u nás.
+- **Koš „potvrzeno“** (pokyn U50: nic z jediného losování): P8 → S12, P9 a P11 → S11, P10 → S8. Zůstává 7 našich
+  výsledků (5 na skutečném modelu, 2 v umělém světě) a 10 převzatých dílů, vedených zvlášť jako cizí výsledky.
+  Znění P3, P4, P5 a P20 zúženo.
+- **Zavřené směry** zúženy na změřenou podobu: Z3 (jen zkoušené sestavy pyramidy), Z13 (jen úplná náhrada),
+  Z20 (model se 4 mld. vah zavřen není; opraveno pořadí čísel 85,6 % podobné a 86,8 % náhodné), Z26 (jen tento
+  recept). Pokyn U41 zúžen stejně.
+- **Nový pokyn U51:** co se nesmí vydávat za důkaz (vypočtené megabajty, adresa od programu, víc dodaných
+  informací, rozdíl pod rozlišením sady); verdikt ve dvou stupních; hlavním měřítkem je změřená paměť karty a
+  cena za správně vyřešenou úlohu.
+- **Pořadí slibných:** S4, S3, S2, potom S6 (síť si zákon najde sama) a S11 (tři losování čtenáře zákonů) PŘED
+  velkou mřížkou S5 (G22); návrh G22 zpřesněn podle oponenta (pět podob paměti × 16 / 4 / 2 / 1 bit × tři
+  losování, adresa od sítě, srovnání s obyčejným programem).
+
+**Co zůstává otevřené z jeho seznamu „musí se opravit“:** chybějící surové soubory G7, G13 a část G4 / G4t
+(jsou na větvi pomocné relace; doplní se); jednotné měření ceny správně vyřešené úlohy včetně paměti mimo kartu
+(zavádí G21, pro ostatní série zpětně nejde); spotřeba energie a čas do prvního dílku se neměří.
+
+**Jeho doporučení, která přebírám bez pokusu:** zatím nedávat velkou část rozpočtu do učení vlastní velké sítě
+od začátku (cesta B počká na S6, S11 a S5); vést otevřenou větev „jedna naučená adresa vybírá paměť i díl
+sítě“ (součást S7 a S10) a srovnat ji se sestavou, kde má každá funkce vlastní mechanismus.
+
+**Co už svět zná (jeho rešerše; přebírám jako odkazy k prostudování, stránky jsem nečetl):** součet položek
+tabulek (AQLM), učení s rušivými dokumenty (RAFT), odhad spolehlivosti zdrojů, mezikroky na nástěnce
+(Scratchpads), kaskáda levný → drahý model hodnocená cenou (FrugalGPT), dohledávání jen podle potřeby
+(Adaptive-RAG). Většinu už vede dokument 16; u S9 (šachovnice) se AQLM použije jako přímá kontrola.
