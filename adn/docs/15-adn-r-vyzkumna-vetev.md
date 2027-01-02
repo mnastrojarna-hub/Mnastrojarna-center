@@ -6607,3 +6607,39 @@ stejný verdikt). Stropy jistoty 90 %, 97 %, 99 % a bez stropu; losování 0, 1 
 Pohled bez meze: o kolik (a) klesne mezi 5. a 8. kolem (jak rychle se paměť po změně světa opraví) a (d).
 Co výsledek neřekne: je to umělý svět s hodnotiteli podle vzorce, jedna síť; skuteční hodnotitelé (jazykové modely)
 se pletou jinak. Do předpisu učení půjde hodnota jen jako výchozí nastavení, které se na skutečném provozu přeměří.
+
+### 31.6 G19c: hlavní mez D1, přesný proti hrubému modelu se 4 mld. vah (2. 1. 2027, 12:01 UTC; před oponentem)
+
+Druhý model ze čtyř doběhl (přesný Qwen3 se 4 mld. vah, neupravený). Přepočteno u nás ze souborů
+`results/g19c/w0/g19c_q4.json.gz` a `g19c_t4.json.gz` programem `g19c.py limits`; řádky se shodují s těmi ze stroje.
+Čísla jsou podíl správně vyřešených slovních úloh na 819 nových úlohách (nikdy dřív nepoužitých).
+
+| Podání | Hrubý (tři hodnoty váhy, 1 068 MB vypočtených) | Přesný (neupravený) | Přesný minus hrubý (párově, pásmo 95 %) |
+|---|---:|---:|---|
+| odpověď uříznutá na 400 dílcích (jak se měřilo dřív) | 81,7 | 88,0 | 6,3 (3,9 až 8,9); lepší v 79, horší ve 27 |
+| **celá odpověď** (strop 1 024 dílků) | **88,3** | **91,1** | **2,8 (0,6 až 4,9)**; lepší v 52, horší ve 29 |
+| celá odpověď + dotaz znovu, kde chybí výsledek | 89,1 | 91,1 | 2,0 (bez meze) |
+| celá odpověď + paměť čtyř podobných řešených úloh | 87,1 | 88,9 | 1,8 (bez meze) |
+
+| Mez | Znění | Výsledek |
+|---|---|---|
+| D0 | platnost: prvních 500 úloh pod starým stropem jako v G2 (do 2 bodů) | splněna u obou (84,2 / 84,2 a 90,4 / 91,2) |
+| **D1 (hlavní)** | s celými odpověďmi je přesný minus hrubý nejvýš 3,0 bodu | **splněna bodově (2,8); nepotvrzena** (kraj pásma 4,9 je nad mezí) |
+| D2 | celé odpovědi přidají hrubému aspoň 3 body | potvrzena: +6,6 (4,9 až 8,3), opraveno 54, pokaženo 0; přesnému +3,1 (2,0 až 4,3), 25 / 0 |
+| D2b (dodatek) | hrubý získá celými odpověďmi aspoň o 2 body víc než přesný | splněna bodově: +3,5 (1,8 až 5,3) |
+| D3 (první půlka, hrubý) | dotaz znovu přidá pod starým stropem aspoň 2 body | potvrzena: +3,4 (2,1 až 4,9) |
+
+**Co to znamená (rovně).** Dřívější věta „hrubý model se 4 mld. vah ztrácí u počtů 6 až 7 bodů“ byla z větší půlky
+vada měření: odpovědi se řezaly a hrubý model píše delší (361 proti 326 dílkům; pod starým stropem nedopsal 12,6 %
+odpovědí, přesný 4,2 %). S celými odpověďmi zbývá **2,8 bodu**. Ta ztráta je ale skutečná: pásmo 0,6 až 4,9 nulu
+neobsahuje. Hlavní mez je tedy splněna jen bodově a věta „bez výhrady k počtům“ neplatí; platí „o 2,8 bodu horší
+(0,6 až 4,9) při 7,5× menším vypočteném souboru“.
+
+**Kontrola hodnocení.** Přesný model píše výsledek často až na řádek pod slovo „Answer:“ (v rámečku); 165 jeho
+správných odpovědí se proto bralo z čísla v textu, ne z řádku s výsledkem (u hrubého 5). Ukázky jsem prošel: číslo
+je správně přečtený výsledek. Stejné pravidlo čtení platí pro oba modely.
+
+**Co z toho plyne podle textu zapsaného předem (kap. 27):** v plánu se u hrubého základu se 4 mld. vah škrtá
+„u počtů ztrácí 6,6 až 7 bodů“ a píše se změřený rozdíl; pokyn U46 (odpovědi neřezat) zůstává; základem cesty A je
+hrubý model. Zbývá: meze D5 a D6 (modely s 1,7 mld. vah; běží), kontrolní krok s ukázkami (D7, D8) a hlavně
+G21: jestli „7,5× menší“ platí i na kartě, ne jen ve výpočtu.

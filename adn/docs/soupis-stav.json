@@ -1,5 +1,5 @@
 {
- "now": "11:47",
+ "now": "12:01",
  "counts": {
   "confirmed": 17,
   "real": 5,
@@ -8,7 +8,7 @@
   "reviewed": 6,
   "ours": 7,
   "promising": 10,
-  "running": 4,
+  "running": 3,
   "look": 17,
   "closed": 27,
   "refuted": 20,
@@ -50,7 +50,7 @@
    "sila": "A",
    "co": "Model se třemi hodnotami váhy učený výrobcem jako čtenář paměti (šachovnice v převzaté podobě); v počtech je větší hrubý model lepší než menší přesný (provozní převahu rozhoduje S4)",
    "odkud": "model převzatý (veřejné váhy výrobce); naše je měření s pamětí a srovnání velikostí",
-   "cislo": "G2 a G19, 500 otázek na sadu. Znalosti s pamětí: 42,9 proti 43,4 % (1,7 mld. vah) při shovívavém hodnocení (odpověď obsahuje správný výraz); při přísnějším hodnocení (shoda slov) hrubý ztrácí 2,9 a 4,9 bodu, u úlohy se dvěma fakty 9,7 a 10,1 bodu. Počty: 73,0 proti 79,6 % (1,7 mld.) a 84,2 proti 91,2 % (4 mld.). Hrubý se 4 mld. vah (1 068 MB vypočtených) proti přesnému s 1,7 mld. (3 441 MB): počty +4,6 bodu (59 úloh lepší, 36 horší), znalosti při přísném hodnocení stejné. Oba hrubé modely překonají přesný model s 0,6 mld. vah (1 192 MB) na všech sadách o 5 až 29 bodů",
+   "cislo": "G2 a G19, 500 otázek na sadu. Znalosti s pamětí: 42,9 proti 43,4 % (1,7 mld. vah) při shovívavém hodnocení (odpověď obsahuje správný výraz); při přísnějším hodnocení (shoda slov) hrubý ztrácí 2,9 a 4,9 bodu, u úlohy se dvěma fakty 9,7 a 10,1 bodu. Počty pod uříznutou odpovědí: 73,0 proti 79,6 % (1,7 mld.) a 84,2 proti 91,2 % (4 mld.); s celou odpovědí na 819 nových úlohách (G19c, před oponentem) 88,3 proti 91,1 % (4 mld.): rozdíl 2,8 bodu (pásmo 0,6 až 4,9). Hrubý se 4 mld. vah (1 068 MB vypočtených) proti přesnému s 1,7 mld. (3 441 MB): počty +4,6 bodu (59 úloh lepší, 36 horší), znalosti při přísném hodnocení stejné. Oba hrubé modely překonají přesný model s 0,6 mld. vah (1 192 MB) na všech sadách o 5 až 29 bodů",
    "omezeni": "megabajty jsou vypočtené (váhy × 2,125 bitu); u nás model běžel rozbalený ve 3 440 MB (S4). Proti běžné 4bitové podobě, což je skutečná laťka, je soubor jen asi 1,9× menší. U 4 mld. vah je 32 z 35 úloh, které hrubý model ztrácí, nedopsaná odpověď (S3). Kvalita mimo naše sady je tvrzení výrobce",
    "oponent": "zčásti (G2 ano; G19 a výpočet megabajtů v části 5: „vypočtená úspora úložiště vah“; část 6: výsledek v počtech je skutečný, provozní převaha čeká na S4)",
    "stavba": "vrstva 1 stavby (stupeň nad 4 bity); předpis U11, U12",
@@ -198,10 +198,10 @@
   },
   {
    "co": "Ztrácí hrubý model se 4 mld. vah počty, nebo jen nedopisuje odpověď? (nález zpětné kontroly)",
-   "vime": "odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem. G19c, první model ze čtyř (hrubý, 4 mld. vah) na 819 nových úlohách: celé odpovědi 88,3 % proti 81,7 % pod starým stropem, +6,6 bodu (pásmo +4,9 až +8,4; opraveno 54, pokaženo 0): mez D2 potvrzena. Dotaz znovu tam, kde chybí řádek s výsledkem, přidal pod starým stropem +3,4 bodu (+2,1 až +4,8). Paměť podobných řešených úloh ani s celými odpověďmi nepomohla (−1,2 bodu; −3,4 až +1,0)",
+   "vime": "odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem. G19c, první model ze čtyř (hrubý, 4 mld. vah) na 819 nových úlohách: celé odpovědi 88,3 % proti 81,7 % pod starým stropem, +6,6 bodu (pásmo +4,9 až +8,3; opraveno 54, pokaženo 0): mez D2 potvrzena. **Hlavní mez D1:** přesný model se 4 mld. vah má s celými odpověďmi 91,1 %, hrubý 88,3 %: rozdíl 2,8 bodu (pásmo 0,6 až 4,9) místo 6,3 bodu pod starým stropem; mez (nejvýš 3,0) splněna bodově, nepotvrzena. Ztráta se tedy z větší půlky ukázala jako vada měření, zbytek je skutečný. Dotaz znovu tam, kde chybí řádek s výsledkem, přidal pod starým stropem +3,4 bodu (+2,1 až +4,8). Paměť podobných řešených úloh ani s celými odpověďmi nepomohla (−1,2 bodu; −3,4 až +1,0)",
    "rozhodne": "bez učení: strop 1 024 dílků, uložené celé odpovědi a jejich délky, všech 1 319 zkušebních úloh; pravidlo „zeptej se znovu“ na 819 dosud nepoužitých úlohách proti prostému dotazu a proti delšímu stropu. Meze se zapíšou před během. Když ztráta zmizí, je hrubý model se 4 mld. vah na počtech roven přesnému při 7,5× menším vypočteném souboru",
    "cena": "asi 2 USD",
-   "stav": "běží (karta do 16:38 UTC): první model ze čtyř hotový (D0 a D2 splněny); hlavní mez D1 (přesný minus hrubý nejvýš 3,0 bodu) čeká na přesný model se 4 mld. vah, který běží",
+   "stav": "dva modely ze čtyř hotové: hlavní mez D1 splněna bodově (rozdíl 2,8 bodu, pásmo 0,6 až 4,9); běží modely s 1,7 mld. vah (D5, D6) a potom kontrolní krok s ukázkami (D7, D8); karta do 16:38 UTC",
    "id": "S3"
   },
   {
@@ -671,7 +671,7 @@
   [
    "**Šachovnice** (váha je adresa do tabulky čísel; každé číslo jednou; váha jako součet políček)",
    "(a) převzatý model se třemi hodnotami váhy učený výrobcem (G2, G19); (b) tabulka 3 čísel pro celou síť od prvního kroku (G3a); (c) čtyři váhy = jedno políčko tabulky 256 položek od prvního kroku (G3a); (d) součet 2 až 8 políček od prvního kroku a součet zapnutý v půli (G3b); (e) tabulka 16 nebo 4 čísel zapnutá po naučení (G3b); (f) tabulka na hotovém modelu bez učení (deník 14)",
-   "(a) vypočtený soubor 7,5× menší, znalosti skoro drží, počty −6,6 až −7 bodů; (b) **nad běžnou sítí stejných megabajtů o 4,7 až 12,3 bodu**; (c) stejná nebo horší; (d) od prvního kroku pod běžnou sítí, **zapnutý v půli +39,6 bodu proti témuž od prvního kroku**; (e) 16 čísel 87,4 % proti 67 až 80 %, 4 čísla zatím pod běžnou sítí; (f) 3,9× menší za 3 až 4 body",
+   "(a) vypočtený soubor 7,5× menší, znalosti skoro drží, počty pod uříznutou odpovědí −6,3 až −7 bodů, s celou odpovědí −2,8 bodu u 4 mld. vah (G19c); (b) **nad běžnou sítí stejných megabajtů o 4,7 až 12,3 bodu**; (c) stejná nebo horší; (d) od prvního kroku pod běžnou sítí, **zapnutý v půli +39,6 bodu proti témuž od prvního kroku**; (e) 16 čísel 87,4 % proti 67 až 80 %, 4 čísla zatím pod běžnou sítí; (f) 3,9× menší za 3 až 4 body",
    "**v modelu v podobě (a)**; podoby (b), (d v půli), (e) slibné (S9); (c), (d od prvního kroku), (f) zavřené",
    "S9 (tři losování při stejných megabajtech a stejném učení); S4 (sbalený provoz)"
   ],
@@ -800,7 +800,7 @@
    "6 modelů × 4 sady",
    "Hromada převzatých dílů; vrátí paměť, co vzaly hrubé váhy?",
    "naše",
-   "znalosti při shovívavém hodnocení ano, při přísnějším −2,9 a −4,9 bodu; počty ne (−6,6 až −7,0); větší hrubý model je lepší než menší přesný",
+   "znalosti při shovívavém hodnocení ano, při přísnějším −2,9 a −4,9 bodu; počty pod uříznutou odpovědí −6,6 až −7,0, s celou odpovědí −2,8 bodu u 4 mld. vah (G19c); větší hrubý model je lepší než menší přesný",
    "potvrzeno s omezením (megabajty vypočtené); počty řeší S2 až S4",
    "zčásti"
   ],
@@ -1017,7 +1017,7 @@
  ],
  "text": {
   "kam": "**Kam míříme.** Velký převzatý hrubý model (jistě 4 bity na váhu, slibně tři hodnoty váhy), který fakta, pravidla\na postupy nedrží ve vahách, ale čte je z vrstvené paměti se jistotou v procentech; ví, kdy neví, a pak dohledá nebo se\nzeptá většího modelu; provozem se zlepšuje paměť, ne váhy. Vlastní nové díly (šachovnice ve vahách, pyramida po oborech,\nváha podle dotazu) se rozhodují v koši „slibné“.",
-  "skutecny": "**Dvě laťky, proti kterým počítáme.** Neupravený model v 16 bitech a běžný model ve 4 bitech, který svět\nuž má. Jisté převzaté násobky: paměť 4× (4 bity) a výpočet asi 10× (směs odborníků). Tři hodnoty váhy dávají proti\nneupravenému modelu 7,5× menší vypočtený soubor, proti 4bitové laťce nejvýš asi 1,9×, zatím za cenu 6,6 až 7 bodů\nu počtů. Náš jediný velký násobek (čtenář 57× menší) je z umělého světa, z jednoho losování a s adresou dodanou\nprogramem; s pamětí je celek asi 10× menší.",
+  "skutecny": "**Dvě laťky, proti kterým počítáme.** Neupravený model v 16 bitech a běžný model ve 4 bitech, který svět\nuž má. Jisté převzaté násobky: paměť 4× (4 bity) a výpočet asi 10× (směs odborníků). Tři hodnoty váhy dávají proti\nneupravenému modelu 7,5× menší vypočtený soubor, proti 4bitové laťce nejvýš asi 1,9×, za cenu 2,8 bodu u počtů\nu modelu se 4 mld. vah (s celými odpověďmi; pásmo 0,6 až 4,9) a 4 až 6 bodů u modelu s 1,7 mld. vah. Náš jediný velký násobek (čtenář 57× menší) je z umělého světa, z jednoho losování a s adresou dodanou\nprogramem; s pamětí je celek asi 10× menší.",
   "stop": "**Brána (pokyn majitele z 2. 1. 2027).** Nové pokusy se spouštějí až po dokončení tohoto pořádku; běžící se\nnechávají doběhnout. Potom nejslibnější první: S3 (nedopsané odpovědi, bez učení), S4 (sbalený provoz), oprava běhu\nse 64 obory v G14, S5, S6, S9.",
   "poctive": "Potvrzené díly dávají dnes jistě 4× na paměti a asi 10× na výpočtu proti neupravenému modelu; to je převzaté\na svět to má. Co je naše a změřené na skutečném modelu: paměť faktů nahradí 4 až 5× větší model u otázek na fakta,\nvrstvy jistoty řídí důvěru, větší hrubý model je lepší než menší přesný, paměť odpovědí většího modelu dá stejný zisk\njako doučení do vah. Co je naše a jen z umělého světa: zákony a postupy v paměti s čtenářem na 1 bit, jistota\nv procentech, rušení paměti, opravy. Na skutečném modelu zatím paměť nahrazuje váhy u faktů, ne u počtů a úvahy. První hromada (G20, jedno doučení):\nhrubý model s jedním přídavkem čte paměť faktů a spojuje dvě fakta lépe než nedoučené přesné dvojče (46,7 proti 43,4 %;\n62,5 proti 46,3 %), počty nedohání (75,6 proti 79,6 %). Zbytek rozhodnou S2 až S5. Řádová úspora na skutečném modelu prokázaná není.",
   "sance": "**Šance na násobky** (úsudek hlavního řešitele, ne měření): 7× proti neupravenému modelu při stejné kvalitě asi\n50 %. Nad to, co svět už má (4 bity + paměť + směs odborníků): aspoň 2× asi 1 ku 3, 3 až 5× asi 1 ku 6, celý řád asi\n1 ku 15. Důvod: na skutečných modelech paměť zatím nahrazuje váhy u faktů, ne u počtů a úvahy, a náš jediný velký\nnásobek je z umělého světa.",
@@ -1039,7 +1039,7 @@
     "tři hodnoty váhy (převzatý model, naše měření)",
     "vypočtený soubor 7,5×",
     "nejvýš asi 1,9×",
-    "počty zatím −4 až −7 bodů, i s hromadou (G20); sbalený provoz se měří (S4)"
+    "počty −2,8 bodu u 4 mld. vah s celou odpovědí (G19c), −4 až −6 bodů u 1,7 mld. i s hromadou (G20); sbalený provoz se měří (S4)"
    ],
    [
     "paměť faktů (naše měření)",

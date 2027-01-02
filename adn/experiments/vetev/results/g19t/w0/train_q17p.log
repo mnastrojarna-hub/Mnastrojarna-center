@@ -1,0 +1,5 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 6192.93it/s]
+model Qwen/Qwen3-1.7B | own weights 1720574976 (frozen) | added part 17432576 numbers on 196 layers | megabytes 3476.0
+11:58:27 round 1 step 25 of 1870 loss 1.1039 seconds 12
+11:58:39 round 1 step 50 of 1870 loss 0.5731 seconds 23
+11:58:49 round 1 step 75 of 1870 loss 0.5370 seconds 33

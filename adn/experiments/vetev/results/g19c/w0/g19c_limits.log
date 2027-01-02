@@ -1,10 +1,11 @@
 D0  not run          q17
 D0  not run          t17
-D0  not run          q4
+D0  met              q4, the first 500 problems under the old cap: 90.4 % here, 91.2 % in series G2 (limit: within 2 points)
 D0  met              t4, the first 500 problems under the old cap: 84.2 % here, 84.2 % in series G2 (limit: within 2 points)
-D1  not run          q4 and t4
-D2  not run          q4 and t4
+D1  met              exact minus coarse, 4 billion weights, fresh problems, whole replies: 2.8 points [0.6, 4.9] (better in 52, worse in 29 of 819) (limit: at most 3); under the old cap: 6.3 points [3.9, 8.9] (better in 79, worse in 27 of 819)
+D2  met              coarse 4 billion, whole replies minus the old cap: 6.6 points [4.9, 8.3] (better in 54, worse in 0 of 819) (limit: at least 3); exact: 3.1 points [2.0, 4.3] (better in 25, worse in 0 of 819)
 D3  not run          all four runs
+D4  reported         q4 fresh: plain_cut 88.0 % at 321 pieces | plain 91.1 % at 326 pieces | near_cut 88.8 % at 851 pieces | near 88.9 % at 852 pieces | rule_cut 90.4 % at 362 pieces | rule 91.1 % at 327 pieces | asked again: old cap 4.2 %, whole replies 0.1 %
 D4  reported         t4 fresh: plain_cut 81.7 % at 324 pieces | plain 88.3 % at 361 pieces | near_cut 82.5 % at 931 pieces | near 87.1 % at 966 pieces | rule_cut 85.1 % at 461 pieces | rule 89.1 % at 416 pieces | asked again: old cap 12.6 %, whole replies 3.8 %
 D5  not run          q17 and t4
 D6  not run          q17 and t17
