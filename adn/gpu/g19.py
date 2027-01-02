@@ -96,7 +96,7 @@ def run(work, name, model_name, args):
     for cond in CONDITIONS:
         problems, prompts = prompts_of(tok, d, cond, c["limit"])
         t0 = time.time()
-        texts, pieces = g2.write(model, tok, device, prompts, max(1, batch if cond == "plain" else batch // 2), c["most"])
+        texts, pieces = g2.write(model, tok, device, prompts, batch, c["most"])  # plain: exactly the call of series G2; a too large batch is halved by write()
         replies = [g2.last_number(x) for x in texts]
         shown_answers = [[] if cond == "plain" else [d["store"][i]["answer"] for i in p["near" if cond == "near4" else "rand"]] for p in problems]
         rows = [dict(id=p["id"], reply=r[:40], ok=bool(g2.same_number(r, p["answers"][0])), copied=bool(any(g2.same_number(r, a) for a in s)),
