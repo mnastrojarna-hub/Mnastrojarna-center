@@ -168,6 +168,8 @@ async function windowPath(b, name, opts, tap) {
     const t = await rules();
     ok(/duplicitní kóta/.test(t) && /a5 .*a10 .*\[pohled horní\]/.test(t), `${name} 23: nález má čísla kót a pohled (${t.slice(0, 260)})`);
     await V.shot(p, `${name}-23-nalez`);
+    const drop = (await p.locator('[data-dim-rule-drop]').first().innerText()).trim();
+    ok(drop === 'Odebrat a5', `${name} 23: tlačítko má totéž číslo jako nález (${drop})`);
     await press(p, '[data-dim-rule-drop]', tap);
     await calc(p);
     const l = (await texts(p)).filter((x) => /Ø10/.test(x));
