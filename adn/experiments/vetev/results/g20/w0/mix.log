@@ -9,3 +9,5 @@
 08:53:55 vectors 51200 of 73656
 08:54:08 vectors 61440 of 73656
 08:54:20 vectors 71680 of 73656
+training examples: nq 6000 (of 18000 looked at; the answer stands in the three found paragraphs) | hotpot 6000 | gsm 6217 | memory paragraphs 73656
+e.g. ["what do dc stand for in washington dc", "District of Columbia", "Which magazine was started first Arthur's Magazine or First for Women", "Arthur's Magazine"]
