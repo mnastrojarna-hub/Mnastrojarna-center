@@ -1,3 +1,6 @@
 Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 8528.63it/s]
 08:25:47 solved 1024 of 7473 | right 84.0 | seconds 151
 08:28:15 solved 2048 of 7473 | right 84.3 | seconds 299
+08:30:41 solved 3072 of 7473 | right 84.8 | seconds 445
+08:33:13 solved 4096 of 7473 | right 85.2 | seconds 597
+08:35:43 solved 5120 of 7473 | right 84.9 | seconds 746
