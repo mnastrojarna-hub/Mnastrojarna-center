@@ -5353,3 +5353,91 @@ Pracovně G20; návrh a meze se zapíší po prvním výsledku G19t, poběží p
 - **Nenašlo se:** skutečný model se třemi hodnotami váhy doučený číst paměť faktů i paměť postupů naráz,
   změřený na několika druzích úloh proti svému přesnému dvojčeti, s megabajty. To je otázka G20.
 
+## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
+
+### Proč
+
+Hodinové čtení zadání v 06:30 ukázalo, co k první metě („náš Qwen 2× až 3× lepší než standardní“) chybí: jedno
+číslo na skutečném modelu **napříč druhy úloh**, ne na jedné sadě. G2 ukázala, kde hrubý veřejný model proti
+svému přesnému dvojčeti ztrácí (počty 73,0 proti 79,6 %, dvě fakta 44,4 proti 46,3 %) a kde ne (znalosti
+s pamětí 42,9 proti 43,4 %). G19 ukázala, že paměť postupů jen přiložená nepomůže; G19t měří učené čtení na
+jedné sadě. G20 skládá díly dohromady: **jeden hrubý model, jeden malý přídavek, dvě paměti (fakta a postupy),
+tři druhy úloh**, proti přesnému dvojčeti, v megabajtech.
+
+### Co je převzaté a neměří se znovu
+
+- Větší hrubý model místo menšího přesného (B2) a veřejný model se třemi hodnotami váhy (B3).
+- Model doučený odpovídat z dodaného textu (A3; u nás v G2: OCC s 1,7 mld. vah má na dvou faktech 59,8 % proti
+  46,3 % obecného modelu stejné velikosti). Učení číst dohledané texty i s rušivými
+  ([RAFT](https://arxiv.org/abs/2403.10131)).
+- Krátké cílené doučení vrací hrubému modelu počty (B17); přídavek doučený do hrubých vah (B18); převod na tři
+  hodnoty doučením pro jednu úlohu srovnatelný s přesným (B19).
+- Naše čísla neučených modelů ze sérií G2 a G19 (500, 1 000 a 2 000 otázek; stejné sady i tady). Neměří se znovu,
+  jen se u hrubého modelu jednou ověří, že tu vycházejí stejně (mez H0).
+
+### Co je nové (rešerše 06:31: nenašlo se)
+
+Jeden skutečný model se třemi hodnotami váhy, doučený **jedním** přídavkem číst paměť faktů i paměť postupů,
+měřený na několika druzích úloh proti přesnému dvojčeti při poctivém počítání megabajtů, a k tomu kontrola, že
+doučení nerozbilo to, co model uměl bez paměti.
+
+### Jak je to postavené
+
+- Modely: hrubý `prism-ml/Ternary-Bonsai-1.7B-unpacked` (457 MB) a přesné dvojče `Qwen/Qwen3-1.7B` (3 441 MB).
+  Váhy modelu zamčené; učí se přídavek nízkého řádu (řád 16 na všech vrstvách bloků, asi 35 MB; počítá se
+  do megabajtů). Stejný přídavek a stejné učení pro obě ramena.
+- Učicí směs (jedno kolo, zamíchaná; vše z učicích částí sad, nic ze zkušebních otázek):
+  (a) **fakta z paměti:** otázky Natural Questions z učicí části série G1 se třemi odstavci nalezenými naučenou
+  adresou → krátká odpověď; (b) **dvě fakta:** HotpotQA, učicí část, deset odstavců → krátká odpověď;
+  (c) **postupy z paměti:** GSM8K, učicí část, čtyři nejpodobnější jiné řešené úlohy → postup a „Answer: N“
+  (jako G19t). Po 6 000 příkladech z (a) a (b), všech 7 473 z (c).
+  Zadání mají přesně tvar ze sérií G2 a G19, aby neučená čísla byla srovnatelná.
+- Zkouška: sady G2 beze změny (2 000 otázek NQ, 1 000 HotpotQA, 500 GSM8K) ve všech podmínkách G2 a k tomu
+  počty s pamětí řešených úloh (jako G19).
+- Ramena: `t17s` (hrubý + hromada; před učením se jednou změří neučený), `q17s` (přesný + totéž).
+- Počítání megabajtů: soubor modelu + přídavek (16 bitů na číslo). Paměť leží na disku a uvádí se zvlášť.
+
+### Meze (zapsané před prvním během)
+
+Tři hlavní podmínky: **znalosti s pamětí** (`nq_dense`), **dvě fakta z dodaných odstavců** (`hotpot_given`),
+**počty s pamětí řešených úloh** (`gsm` + čtyři nejpodobnější). Přesné dvojče bez učení má 43,4 / 46,3 / 79,6 %
+(počty na úloze samotné; s pamětí 78,4 %).
+
+- **H0 platnost:** neučený hrubý model tady dá na každé podmínce G2 číslo do 2 bodů od série G2
+  (42,9 / 44,4 / 73,0 % na hlavních) a zkouška chodu projde (ztráta klesá, odpovědi mají tvar).
+- **H1 (hlavní, megabajty při stejné kvalitě):** hrubý model s hromadou (asi 492 MB) je na **každé** ze tří
+  hlavních podmínek nejvýš 1 bod pod přesným dvojčetem bez učení (3 441 MB): aspoň 42,4 / 45,3 / 78,6 %.
+  Vyjde-li: soubor 7× menší při stejné kvalitě na třech druzích úloh.
+- **H2 (nic se nerozbilo):** na podmínkách bez paměti (`nq_closed`, `hotpot_closed`, počty na úloze samotné)
+  ztratí hrubý model s hromadou proti neučenému hrubému nejvýš 2 body na každé.
+- **H3 (cena hrubých vah po stejném učení):** přesné dvojče se stejnou hromadou je na každé hlavní podmínce
+  nejvýš 3,3 bodu nad hrubým.
+- **H4 (směr „lepší než standardní“):** hrubý model s hromadou je aspoň na jedné hlavní podmínce o 5 bodů **nad**
+  přesným dvojčetem bez učení a na žádné není víc než 1 bod pod ním.
+- Vedle, bez meze: podmínky `nq_gold`, `nq_word`; co model dělá, když odpověď v paměti není (špatně / odmítne);
+  rychlost; křivka ztráty; každý druh úloh zvlášť po učení směsi proti učení jen jednoho druhu (z G19t).
+
+### Co znamená výsledek
+
+- H1 a H2 vyjdou: první číslo k metě na skutečném modelu: 7× menší soubor, stejná kvalita na třech druzích úloh,
+  nic rozbitého. Další krok: totéž u dvojice se 4 mld. vah (1 068 MB proti 8 045 MB) a širší sada oborů.
+- H1 nevyjde jen na počtech: paměť postupů a krátké doučení nestačí, počty u hrubého modelu chtějí jiný díl
+  (větší hrubý model, delší doučení, výpočet mimo síť).
+- H3 nevyjde: hrubé váhy stojí body i po učení; megabajtová výhoda platí jen proti neučenému dvojčeti a musí se
+  to tak říkat.
+- H2 nevyjde: přídavek se musí zapínat jen s pamětí, nebo se do směsi přidají úlohy bez paměti (pokyn do předpisu).
+
+### Slabá místa (vlastní)
+
+(1) Učí se na učicích částech stejných sad, ze kterých jsou zkoušky: je to doučení „na druh úlohy“, jak to dělá
+i převzatá práce; přenos na nový obor tím změřený není. (2) H1 srovnává učený hrubý model s **neučeným** přesným;
+proto je tu H3. (3) Jedna velikost, jedno losování, jeden řád přídavku. (4) Vyhledávač a paměť jsou dané,
+neučí se. (5) Tři druhy úloh nejsou „celé spektrum“.
+
+### Cena a kdy
+
+Jedno kolo směsi je asi 18 milionů kousků textu, tedy asi 70 až 115 minut na kartě A40; zkouška všech podmínek
+asi 20 minut, u hrubého modelu dvakrát. Dvě ramena dohromady asi 4 až 5 hodin, tedy asi 2,5 až 3 USD. Pustí se
+po prvním výsledku G19t (ten řekne, jestli učení přídavku na hrubém modelu funguje a jak rychle běží) a **po
+dobití kreditu** (teď by po sérii nezůstala rezerva 3 USD).
+
