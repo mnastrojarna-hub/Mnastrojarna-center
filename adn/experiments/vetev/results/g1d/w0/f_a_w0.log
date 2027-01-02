@@ -1,0 +1,4 @@
+step 0 of 39062 loss 6.2930 right 0.000 seconds 1
+step 200 of 39062 loss 0.0858 right 1.000 seconds 6
+step 400 of 39062 loss 0.0000 right 1.000 seconds 12
+{"share": 0.0128, "questions_million": 0.256, "fact": 1.0, "one_seen": 0.0587, "one_apart": 0.0643, "two_seen": 0.0693, "two_apart": 0.0557, "fact_bare": 1.0, "fact_wrong": 1.0, "one_apart_bare": 0.0643, "one_apart_wrong": 0.0643, "given_one_seen": 0.0567, "given_one_apart": 0.067, "given_two_seen": 0.0663, "step2_two_seen": 0.0647, "given_two_apart": 0.0563, "step2_two_apart": 0.0637, "given_one_apart_bare": 0.067, "given_one_apart_wrong": 0.067, "facts_one_apart": 0.0567}

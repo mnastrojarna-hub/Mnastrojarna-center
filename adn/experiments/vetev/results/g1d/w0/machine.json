@@ -1,9 +1,9 @@
 {
- "card": "NVIDIA GeForce RTX 4090",
- "cloud": "COMMUNITY",
- "price": 0.34,
+ "card": "NVIDIA A40",
+ "cloud": "SECURE",
+ "price": 0.59,
  "commit": "2126d8b5c616583031ddd1a2588b0b4d48bf0a08",
- "created": "2027-01-02T01:04:48Z",
- "started": null,
+ "created": "2027-01-02T01:15:24Z",
+ "started": "2027-01-02T01:15:46Z",
  "deleted": null
 }
