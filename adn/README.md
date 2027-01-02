@@ -444,8 +444,8 @@ na sítích do 5 milionů vah učených minuty (kola R01 až R09); podobu učeno
 | Otázka | Proč na ní záleží | Kdo rozhodne |
 |---|---|---|
 | Uvolní paměť síti místo na uvažování? | hlavní sázka: malé jádro s pamětí místo velké sítě | série G1c (dvě losování ze tří celá, třetí do 02:10) a G1d (běží od 01:15, meze D0 až D5). Při stejném rozpočtu učení ano (viz B). Čtyřikrát větší síť bez paměti: od 20 000 věcí výš odvodí jen 7 až 20 % (při 60 000 věcech 19,5 a 7,1 %), i když fakta zná. Síť s pamětí odvodí 99 až 100 % při každém počtu věcí, v každém losování a při obou šířkách. Mez C1 číselně vyšla v obou hotových losováních (rozdíl 80 a 93 bodů), C6 ve všech třech; C2 a C3 verdikt nedostaly, protože sítě bez paměti nebyly ustálené. Jestli je to trvalé, rozhodne G1d: stejná pravidla, učení do ustálení, fakta podle pravidla proti náhodným, obrácené pořadí |
-| Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti; podle oponenta hlavní osa | série G12: první vlna připravená (váhy na 16, 4, 2, 1 bit učené od začátku, s pamětí a bez ní; meze Q0 až Q4); losování 0 je ve frontě na kartu (po G17), spustí se při zůstatku aspoň 15 USD |
-| Váha s více hodnotami podle dotazu: koeficient směru; nastavení vah podle rozsvícené oblasti paměti | majitel: stejný počet uložených vah, víc účinných hodnot; u velkého modelu stojí sada pod setinu procenta souboru | série G17: první vlna připravená (meze S1 až S7). Zkouška na kartě 2. 1. 2027 v 00:59 spadla na chybě v kódu (počítání na procesoru místo na kartě), opraveno (commit 4a4bc6ea), jde na kartu znovu |
+| Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti; podle oponenta hlavní osa | série G12: první vlna připravená (váhy na 16, 4, 2, 1 bit učené od začátku, s pamětí a bez ní; meze Q0 až Q4); losování 0 je na kartě od 2. 1. 2027 01:28 UTC (stroj `adn-g12w0`, pojistka 06:28) |
+| Váha s více hodnotami podle dotazu: koeficient směru; nastavení vah podle rozsvícené oblasti paměti | majitel: stejný počet uložených vah, víc účinných hodnot; u velkého modelu stojí sada pod setinu procenta souboru | série G17: první vlna připravená (meze S1 až S7). Zkouška na kartě 2. 1. 2027 v 00:59 spadla na chybě v kódu (počítání na procesoru místo na kartě), opraveno (commit 4a4bc6ea); losování 0 je na kartě znovu od 01:28 UTC (stroj `adn-g17w0`, pojistka 08:27) |
 | Šachovnice učená se sítí | majitelova podoba hrubých vah | série G3a, losování 0 (dobíhá). Podoba s jednou položkou: meze K1, K2 a K3 při 32 milionech otázek nevyšly (šířka 128 odvodí 62,5 %, mez 95 %; viz kap. 7), ale síť se na konci ještě učila. Dobíhá: šířka 192, vlastní tabulka, součet dvou položek, tři hodnoty váhy šířky 128. Malý svět (K7) se nepouští, otázku přebírá G12. O majitelově podobě (součet více políček) rozhoduje G3b |
 | Kolik políček tabulky sčítat do váhy (2 až 20) | majitel: klíčová osa škálování šachovnice | série G3b (meze P1 až P5 a dodatek P5b až P7; losování 0 běží na kartě od 22:34 UTC). Hotová jsou dvě povinná srovnání: přesná síť převedená po učení na 4 bity odvodí 63,7 %, na 2 bity 11,6 %; s doučením s tabulkou na 5 % učení 87,4 % a 27,3 % (křivky ještě rostly). **První vlastní podoby, první blok učení, šířka 96:** součet 2 políček (1 bit na váhu, 0,062 MB) odvodí 22,0 %, součet 4 políček (2 bity, 0,111 MB) 34,9 % a ještě roste; přesná síť stejné velikosti má 33,7 a 44,0 %, šachovnice s jedním políčkem 46,3 %. Měřidlo zaplnění: při 2 políčkách je využito 96,9 % kombinací (plno), při 4 políčkách 27,6 % (volno). Podoby se součtem políček běží; každá se doučí po blocích do ustálení, přibylo doučení po převodu (dodatek oponenta) a tabulka zapnutá v půlce učení |
 | Šachovnice uvnitř dílů pyramidy | majitel: i když šachovnice sama megabajty nešetří, v pyramidě může dát víc dílů za stejné megabajty | série G16 (návrh; po G3b, G13, G14) |
@@ -483,7 +483,7 @@ každém výsledku):
    20 000 věcí 7 až 20 %, i čtyřikrát větší; rozdíl při 60 000 věcech 80 a 93 bodů. Sítě bez paměti nebyly ustálené,
    takže příčina (místo, nebo pomalé učení) rozhodnutá není. Rozhoduje série G1d (běží od 01:15 UTC: stejná pravidla,
    učení do ustálení, fakta podle pravidla proti náhodným; 30 % rozpočtu), potom osa „přesnost vah × paměť“
-   (G12; 25 %; losování 0 ve frontě na kartu) a vlastní jazykový model učený od nuly s pamětí.
+   (G12; 25 %; losování 0 na kartě od 01:28 UTC) a vlastní jazykový model učený od nuly s pamětí.
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených
    modelů dává 1,5×. G13 (15 % rozpočtu), první patro: doučení „vím / nevím“ do hotového modelu
    dalo jen 1,40× místo 1,35× (strop 3,1×); kvalitu nezhoršilo. Ani paměť minulých výsledků
@@ -501,7 +501,7 @@ každém výsledku):
    jdou převzaté hrubé váhy. K tomu **váha s více hodnotami podle dotazu a
    koeficient směru** (G17): původní myšlenka majitele, kdysi zkoušená jen v maličkém. První vlna je připravená
    (koeficient vybíraný každou vrstvou, první vrstvou, nebo buňkou paměti; meze S1 až S7); zkouška na kartě spadla
-   na chybě v kódu, je opravená a série jde na kartu znovu (majitel: ověřit).
+   na chybě v kódu, je opravená a losování 0 je na kartě znovu od 01:28 UTC (majitel: ověřit).
 4. **Učení z provozu:** do paměti, nebo do vah. G4t, část a (hotová): provoz 10 000 odpovědí většího modelu zvedne
    studenta z 10,5 na 15,0 % a z 20,8 na 30,7 % (větší model 27,8 a 53,6 %); paměť je o 1,45 a 3,35 bodu nad vahami,
    žádná z mezí T1 až T5 nevyšla na obou proudech. Důvod je **malé pokrytí**, ne slabé čtení: paměť odpověď
@@ -515,7 +515,7 @@ každém výsledku):
 
 | Kombinace | Proč může dát víc než součet | Kde se měří |
 |---|---|---|
-| paměť × hrubé váhy | síť, která fakta nedrží, může snést méně bitů na váhu | G12 (připravená) |
+| paměť × hrubé váhy | síť, která fakta nedrží, může snést méně bitů na váhu | G12 (losování 0 na kartě) |
 | koeficient směru × paměť | jedna adresa vybere buňku paměti i nastavení vah pro tu oblast (díra E-19) | G17, podoba „c“; učená adresa s G15 |
 | koeficient směru × pyramida | nulový koeficient vypíná část sítě: výběr sady je zároveň výběr, co počítat | G17 druhá vlna, G14 |
 | šachovnice × pyramida | díly se společnou tabulkou: víc dílů za stejné megabajty | G16 |
