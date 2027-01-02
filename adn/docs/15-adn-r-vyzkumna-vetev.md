@@ -2957,7 +2957,96 @@ doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědí
 polovina (01:06 UTC): 57,7 % správně (neupravené 54,3 %), naučené znamení 0,76 (prostý odstup doučeného modelu
 0,75; na neupravených odpovědích 0,79). Patro 7 mld. vah, neupravené (01:17 UTC): 59,7 % správně, jistota třídí
 na 0,77. Na všech patrech je tedy obraz stejný: doučení přidá 2 až 3 body správných odpovědí a znamení třídí
-o 0,01 až 0,03 lépe než prostý odstup. Patro 7 mld. vah, doučené na první polovině (01:39 UTC): 62,2 % správně (neupravené 59,5 %), naučené znamení třídí 0,777, odstup doučeného 0,769, naučené znamení na neupravených odpovědích 0,804. Zbývá druhá polovina (konec kolem 02:00 UTC).
+o 0,01 až 0,03 lépe než prostý odstup. Patro 7 mld. vah, doučené na první polovině (01:39 UTC): 62,2 % správně (neupravené 59,5 %), naučené znamení třídí 0,777, odstup doučeného 0,769, naučené znamení na neupravených odpovědích 0,804. Druhá polovina (02:00 UTC): 63,7 % správně (neupravené 60,0 %), naučené znamení 0,776, na neupravených
+odpovědích 0,810.
+
+#### Konečný výsledek celé série G13 (2. 1. 2027 02:10 UTC; závěr platí až po kontrole oponenta)
+
+Obě části doběhly bez chyby (část b 122 minut), stroje jsou smazané. Data: větev `claude/adn-g1b-karta`, commit
+`47f0bb15`, složky `results/g13/a` a `results/g13/b`; tabulku a meze počítá `pyramid_trained.py table` nad oběma
+částmi dohromady. Patra jsou **neupravené** veřejné modely Qwen1.5 a jejich podoby s **naším** doučeným znamením
+„vím / nevím“ (převzatý recept, malé přídavné váhy); vrcholy jsou neupravené modely téže rodiny z veřejných
+záznamů. 14 042 otázek z 57 oborů; prahy se volí na jedné polovině, čte se z druhé.
+
+| patro | neupravené: správně | doučené: správně | jistota třídí: prostý odstup | naučené znamení | naučené znamení na neupravených odpovědích |
+|---|---|---|---|---|---|
+| 0,5 mld. vah | 38,2 % | 40,5 % | 0,637 | 0,667 | 0,676 |
+| 1,8 mld. | 45,1 % | 47,5 % | 0,680 | 0,715 | 0,728 |
+| 4 mld. | 54,2 % | 56,9 % | 0,742 | 0,753 | 0,778 |
+| 7 mld. | 59,7 % | 62,9 % | 0,771 | 0,777 | 0,807 |
+| 14 mld. | 66,0 % | 67,6 % | 0,797 | 0,802 | 0,821 |
+
+(„Třídí“ = jak často má správná odpověď vyšší jistotu než špatná; 0,5 je náhoda, 1 dokonalost.)
+
+Úspora výpočtu proti samotnému vrcholu při povolené ztrátě 1 bod (modely zvlášť, vybraná patra):
+
+| vrchol | strop (patro přesně ví, kdy neví) | neupravená patra, prostý odstup | doučená patra, naučené znamení |
+|---|---|---|---|
+| 14 mld. vah | 3,5× | 1,03× | 1,13× |
+| 32 mld. | 4,7× | 1,09× | 1,15× |
+| 72 mld. | 6,7× | 1,27× | 1,29× |
+| 110 mld. | 7,3× (doučená patra 8,0×) | 1,35× | 1,40× |
+
+| mez | výsledek | verdikt |
+|---|---|---|
+| V1: doučené patro 14 mld. si nechá aspoň o 10 bodů víc otázek | 41,2 % proti 38,9 % (+2,3 bodu) | nevyšla |
+| V2: úspora s doučenými patry aspoň 1,5× větší než s neupravenými | 1,398× proti 1,354× | nevyšla |
+| V3: u vrcholu 110 mld. aspoň 2× větší úspora než u vrcholu 14 mld. | 1,398× proti 1,125× | nevyšla (roste, ale ne dvojnásobně) |
+| V4: dvě a víc pater pod vrcholem aspoň o 10 % lepší než jedno | 1,257× (patra 7 a 14 mld.) proti 1,398× (jen 14 mld.) | nevyšla |
+| V5: aspoň 3× při ztrátě do 1 bodu | 1,398× při ztrátě 1,07 bodu | nevyšla |
+| V6: podíl otázek vyřízených patry do 7 mld. vah se mezi nejlehčí a nejtěžší pětinou oborů liší aspoň o 30 bodů | 0 % a 0 % (vybraná pyramida má jen patro 14 mld.) | nevyšla |
+| V7: doučení nezhorší odpovědi o víc než 1 bod | +2,3 / +2,4 / +2,7 / +3,2 / +1,7 bodu (zlepší) | **vyšla** |
+
+Dodatečné kontroly podle posudku části 2 (zapsané před čtením výsledků): V1+, V3+ a V7+ vyšly, V2+, V4+ a V6+ ne.
+Všech pět pater naráz s neupravenou jistotou je dražších než vrchol sám (0,91×; s naučeným znamením 0,97×).
+
+*Co to říká prostě:*
+
+- **Mezi stropem 7× až 8× a skutečností 1,4× leží jen jedna věc: model neví dost dobře, kdy se mýlí.** Znamení
+  třídí na 0,64 až 0,82; doučení do hotového modelu ho zlepší o setiny. Víc pater se slabým znamením škodí:
+  každé patro navíc stojí výpočet a málo otázek si nechá.
+- **Majitelova hypotéza „čím větší vrchol, tím větší efekt“ ve směru platí:** strop roste z 3,5× na 7,3× až 8,0×
+  a skutečná úspora z 1,03× na 1,35× (neupravená) a z 1,13× na 1,40× (doučená). Mez V3 (dvojnásobek) nevyšla.
+- **Doučení znamení odpovědi nezhorší, zlepší je o 1,7 až 3,2 bodu** na všech pěti patrech. Pozor na výklad:
+  doučovalo se na druhé polovině stejné sady otázek (stejný tvar úlohy), takže zlepšení je nejspíš zvyk na tvar
+  otázek, ne vyšší inteligence. Pojistka V7 říká jen to, že učení znamení neškodí.
+- **Lepší třídění samo úsporu nedalo.** Naučené znamení přenesené na neupravené odpovědi třídí lépe (0,82 proti
+  0,80), ale úspora je stejná (1,345× proti 1,354×): o úspoře rozhoduje jen horní konec jistoty, kde si patro
+  otázku smí nechat, a tam se znamení nezlepšilo.
+
+*Pohled bez mezí: obory (2. 1. 2027 02:12 UTC; skript `experiments/vetev/g13_subjects.py`; dodatečné dělení,
+čeká na oponenta).* Obory jsou seřazené podle toho, jak v nich odpovídá vrchol na polovině pro prahy; čte se
+z druhé poloviny. Nejlehčí pětina = 11 oborů, kde má vrchol 91 % správně; nejtěžší pětina = 11 oborů s 59 %.
+
+| pyramida (naučené znamení, vrchol 110 mld. vah) | otázky vyřízené pod vrcholem: nejtěžší / nejlehčí pětina oborů | z toho patry do 7 mld. vah | úspora: nejtěžší / nejlehčí pětina / vše |
+|---|---|---|---|
+| patro 14 mld. | 17,0 / 62,5 % | 0 / 0 % | 1,07× / **2,06×** / 1,40× |
+| patra 7 a 14 mld. | 12,2 / 57,0 % | 10,3 / 47,5 % | 0,95× / 1,85× / 1,26× |
+| patra 4, 7 a 14 mld. | 7,1 / 48,3 % | 5,5 / 39,1 % | 0,88× / 1,53× / 1,12× |
+| všech pět pater | 3,3 / 33,1 % | 2,6 / 25,9 % | 0,83× / 1,18× / 0,97× |
+
+- **Úspora silně závisí na oboru.** V nejlehčí pětině oborů vyřídí patro se 14 mld. vah 62 % otázek a ušetří
+  2,06× při ztrátě 1,1 bodu; v nejtěžší pětině 17 % a neušetří skoro nic. Po oborech: dějepis, právo a
+  psychologie 72 až 83 % otázek, matematika 3 až 6 %, morální úsudky 0 %. Po skupinách oborů: společenské vědy
+  54 %, humanitní 34 %, přírodní vědy a technika 31 %.
+- **Strop malých pater:** kdyby patro přesně vědělo, kdy neví, vyřídily by modely do 7 mld. vah (16× menší než
+  vrchol) 69 % všech otázek; v nejlehčí pětině oborů 84 %, v nejtěžší 48 %.
+- **U pyramidy se dvěma patry je rozdíl mezi nejlehčí a nejtěžší pětinou 37 bodů** (47,5 proti 10,3 % otázek
+  vyřízených patry do 7 mld. vah). Mez V6 chtěla 30 bodů, ale byla definovaná na vybrané pyramidě (jen patro
+  14 mld.), takže podle písmene nevyšla; tohle je dodatečný pohled, ne verdikt.
+- **Co z toho plyne a co ne.** Pohled říká, *kde* pyramida šetří: v oborech, kde je i malý model dobrý. Neříká,
+  že by stačilo přidat obor jako další vodítko k jistotě: to jsme zkoušeli výše (pohled z 00:10 UTC) a úsporu to
+  nezvedlo (1,35× → 1,36×), protože jistota už informaci o oboru nese. Pro pyramidu po oborech (G14, G16) je
+  užitečné číslo stropu: v lehkých oborech by malý díl stačil na 84 % otázek, v těžkých na 48 %. Jestli to síť
+  z dílů po oborech, učená od začátku, opravdu vytěží, změří až G14; tam se díl vybírá podle tématu uvnitř jedné
+  sítě, ne podle pocitu jistoty hotového modelu.
+
+*Co se zavírá a co ne.* Zavírá se (v této konfiguraci): pyramida podle velikosti z hotových modelů jako pater, se
+znamením „vím / nevím“ doučeným dodatečně malými přídavnými váhami, jeden práh pro všechny obory, otázky
+s výběrem ze čtyř možností, rodina Qwen1.5, vrchol do 110 mld. vah. Zavřené není: patra učená společně od
+začátku jako jedna síť; znamení opřené o paměť ověřených faktů nebo o výpočet mimo síť; rozhodování podle oboru
+(pyramida po oborech, G14 a G16); otázky s volnou odpovědí; vrcholy nad 110 mld. vah.
+Zbývá druhá polovina (konec kolem 02:00 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 
