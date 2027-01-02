@@ -317,7 +317,8 @@ got = [wrapper("g4", "part=b", "up", "card=A40"), wrapper("g1b", "part=h3", "sta
        wrapper("g3b", "part=w0", "up", "hours=7"), wrapper("g3b", "status"), wrapper("g3b", "part=w3", "up"),
        wrapper("g14", "part=w0", "up", "hours=7"), wrapper("g14", "status"), wrapper("g14", "part=w7", "up"), wrapper("g14", "part=w4", "status"),
        *[wrapper(n, *a) for n in ("g1d", "g17", "g12") for a in (("part=w0", "up", "hours=7"), ("status",), ("part=w3", "up"))],
-       wrapper("g19", "up", "hours=3"), wrapper("g19", "part=b", "status"), wrapper("g19", "part=c", "up")]
+       wrapper("g19", "up", "hours=3"), wrapper("g19", "part=b", "status"), wrapper("g19", "part=c", "up"),
+       wrapper("g19t", "up", "hours=2"), wrapper("g19t", "status")]
 print("--- wrappers:", got)
 must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=status"), (0, "series=g2b args=fleet"), (0, "series=g1c7t args=pull"),
                  (0, "series=g4 args=status"), (0, "series=g4a args=pull")] and got[6][0] == 1 and "series=" not in got[6][1] and got[7] == (0, "series=g7 args=up hours=3")
@@ -330,7 +331,8 @@ must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=stat
      and got[26] == (0, "series=g14w4 args=status")  # the growing pyramid has five draws (its limits ask for four of five)
      and all(got[27 + 3 * i: 29 + 3 * i] == [(0, f"series={n}w0 args=up hours=7"), (0, f"series={n} args=status")] and got[29 + 3 * i][0] == 1 and "series=" not in got[29 + 3 * i][1]
              for i, n in enumerate(("g1d", "g17", "g12")))
-     and got[36:38] == [(0, "series=g19 args=up hours=3"), (0, "series=g19b args=status")] and got[38][0] == 1 and "series=" not in got[38][1],
+     and got[36:38] == [(0, "series=g19 args=up hours=3"), (0, "series=g19b args=status")] and got[38][0] == 1 and "series=" not in got[38][1]
+     and got[39:41] == [(0, "series=g19t args=up hours=2"), (0, "series=g19t args=status")],
      "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
