@@ -3693,8 +3693,8 @@ dva kroky za sebou):
 | a: bez paměti, nic k zapamatování | 99,1 / 46,4 | **99,7 / 59,3 (ustáleno)** | 99,8 / 89,3 |
 | n: bez paměti, 2 000 náhodných věcí | 95,8 / 6,6 | 97,8 / 6,8 | 94,1 / 6,9 |
 | b: bez paměti, polovina z 10 000 náhodně | 85,9 / 8,1 | 95,4 / 7,7 | 77,0 / 8,3 |
-| n: bez paměti, 5 000 náhodných věcí | 56,6 / 5,8 | běží | 28,2 / 8,4 |
-| c: bez paměti, 10 000 náhodných věcí | 24,4 / 6,7 | běží | běží (fakta se do stropu uložila jen na 67,4 %) |
+| n: bez paměti, 5 000 náhodných věcí | 56,6 / 5,8 | 79,2 / 6,6 | 28,2 / 8,4 |
+| c: bez paměti, 10 000 náhodných věcí | 24,4 / 6,7 | 72,1 / 6,9 | běží (fakta se do stropu uložila jen na 67,4 %) |
 
 Čtení (stále bez verdiktu mezí): sítě bez paměti ve druhém bloku dál rostou a blíží se síti s pamětí (2 000 věcí
 97,8 %, polovina náhodně 95,4 %; síť s pamětí 99,9 %). Druhé losování dává po prvním bloku stejné pořadí jako první
@@ -3703,6 +3703,14 @@ musí pamatovat, tím později se naučí odvozovat, ale učí se. Skládání d
 z něj o paměti nejde říct nic: síť s pamětí 86,3 % v losování 0 a 12,1 % v losování 1, síť bez paměti s fakty podle
 pravidla 59,3 % a 89,3 %. U sítí, které si musí pamatovat náhodná fakta, je ale ve všech běhech na úrovni
 hádání (6 až 8 %).
+
+Doplněno 03:12 UTC. Druhý blok doběhl i u dvou nejtěžších běhů bez paměti: 5 000 věcí 56,6 → 79,2 %, 10 000
+náhodných věcí 24,4 → 72,1 %; obě křivky rostou dál. **Obrácené pořadí, druhá polovina meze D4 (běh „y“, první
+blok):** síť, které uložení faktů do vah odvozování přemazalo (99,4 → 6,0 %), se při společném učení faktů
+a pravidel bez paměti vrací: fakta 99,8 %, odvodí 61,9 % (křivka 15,4 → 30,3 → 48,5 → 61,9, roste). Verdikt D4 až
+po ustálení. Pohled bez mezí: síť učená od nuly na stejném světě bez paměti (běh c) měla po stejných 48 milionech
+otázek 24,4 %; síť, která pravidla už jednou uměla, se je tedy učí znovu rychleji (má za sebou ale o 59 milionů
+otázek víc).
 
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
@@ -3828,12 +3836,44 @@ od přesné podoby) je po prvním bloku daleko; Q1 potřebuje i sítě bez pamě
 nevíme: (1) hrubé váhy se učí několikrát pomaleji (G3a, G3b), další bloky mohou rozdíl zmenšit; křivka 4 bitů ale
 na konci bloku stojí (65,3 → 62,8); (2) jak dopadnou stejně hrubé sítě bez paměti. Při stejných megabajtech: síť
 na 4 bity šířky 64 (0,100 MB, 62,8 %) je zhruba tam, kde přesná síť šířky 32 v sérii G17 (0,111 MB, 69,1 %; jiný
-počet věcí, takže jen orientačně). Hrubé váhy tu tedy zatím megabajty nešetří ani s pamětí. Poctivý výklad, pokud
-to další bloky nezmění: v tomto světě je úzké hrdlo **odvozování**, ne fakta, a odvozování potřebuje přesnost vah
-(nebo šířku) bez ohledu na paměť. To je ve shodě s tím, co jsme naměřili na veřejném modelu se třemi hodnotami
-váhy (znalosti s pamětí drží, počty a úvaha padají; U11) a s převzatým B16 (hrubé váhy berou hlavně fakta,
-dovednosti drží jen zčásti). Pro stavbu by to znamenalo: hrubé váhy do části, která čte a skládá fakta z paměti,
-přesnější váhy do jádra, které odvozuje.
+počet věcí, takže jen orientačně). Hrubé váhy tu tedy zatím megabajty nešetří ani s pamětí. První výklad
+(03:00 UTC) zněl „úzké hrdlo je odvozování a to potřebuje přesnost vah“; **ve 03:15 UTC ho opravuji**, viz
+odstavec „Co ten pokus u hrubých sítí vlastně měří“ níže: jde o kapacitu, protože pravidla tohoto světa jsou
+tabulky, které musí ležet ve vahách.
+
+**Hrubá síť bez paměti (03:10 UTC; 4 bity, první blok):** fakta 99,4 %, odvodí 16,4 % (křivka 6,4 → 6,6 → 12,3 →
+16,4; dva kroky 7,5 %). Při 4 bitech je tedy po prvním bloku síť s pamětí o 46 bodů výš (62,8 proti 16,4 %);
+u přesných sítí to bylo 98,5 proti 13,4 %. Paměť pomáhá i hrubé síti, jen ji nedostane na úroveň přesné. Druhé
+losování: přesná síť s pamětí 95,4 → 99,6 % po druhém bloku.
+
+**Co ten pokus u hrubých sítí vlastně měří (výklad 03:15 UTC, pohled bez mezí).** Pravidla tohoto světa jsou
+skryté tabulky: 200 pravidel × 256 buněk × 4 bity = 204 800 bitů (0,026 MB). Nikde nejsou zapsaná; síť je musí
+mít ve vahách. Fakta o 5 000 věcech jsou proti tomu jen 40 000 bitů (0,005 MB). „Odvodit“ tu znamená „znát buňku
+tabulky pravidla“. Z podílu správných odpovědí jde dopočítat, kolik bitů tabulek síť drží (správně = podíl
+známých buněk + šestnáctina u neznámých):
+
+| váhy sítě s pamětí | megabajty | odvodí | drží z tabulek pravidel | bitů na jednu váhu | bitů souboru na bit pravidla |
+|---|---|---|---|---|---|
+| 1 bit | 0,032 | 20,0 % | 30 tisíc bitů (15 %) | 0,17 | 8,6 |
+| 2 bity | 0,055 | 39,4 % | 72 tisíc bitů (35 %) | 0,40 | 6,1 |
+| 4 bity | 0,100 | 62,8 % | 124 tisíc bitů (60 %) | 0,68 | 6,5 |
+| přesné (16 bitů) | 0,369 | 98,5 % | 202 tisíc bitů (98 %, u stropu) | 1,09 | nejvýš 14,6 |
+
+Všechny tři hrubé sítě využijí asi 17 až 20 % svých uložených bitů a drží tolik pravidel, kolik odpovídá jejich
+megabajtům. Je to **otázka kapacity**, ne doklad, že úvaha potřebuje přesné váhy: hrubá síť stejné šířky je 4× až
+11× menší soubor a vejde se do ní úměrně méně tabulek. Na megabajt jsou hrubé sítě po prvním bloku stejně dobré
+nebo lepší než přesná (6 až 9 bitů souboru na bit pravidla proti nejvýš 14,6; přesná síť je u stropu, její
+skutečná hodnota může být nižší). Stejně vychází ukládání faktů bez paměti: síť na 1 bit uložila 19,6 tisíce bitů
+faktů (0,11 bitu na váhu). Přímé srovnání při stejných megabajtech v sérii chybí (přesné sítě jsou jen šířky 64):
+proto **doplněk G12m** (přesné sítě s pamětí šířky 16, 24 a 32, tedy 0,036 / 0,069 / 0,111 MB, stejný svět; doplněk
+po zapsání mezí, meze Q0 až Q4 se nemění, čte se jako pohled bez mezí).
+
+Co z toho plyne (hypotéza, ne výsledek): (1) u znalostí uložených ve vahách rozhoduje počet bitů, ne to, jestli
+jde o „fakta“, nebo o „pravidla“; hrubé váhy samy megabajty nešetří, mění šířku za přesnost. (2) Megabajty na kartě
+ušetří to, co se z vah vystěhuje. Paměť faktů vystěhovala 40 000 bitů; tabulky pravidel, které ve vahách zůstaly,
+jsou 5× větší. Druhá vrstva paměti, kterou majitel navrhl hned na začátku („přepisovatelné zákony“), říká právě
+tohle: **zákony patří do paměti také** a ve vahách má zůstat jen dovednost číst a skládat. To je série G18
+(kapitola 21).
 
 **Kolik faktů udrží hrubé váhy bez paměti (02:09 UTC; 5 000 věcí, losování 0, jen ukládání faktů, rozpočet
 10 milionů otázek):**
@@ -4013,4 +4053,90 @@ cíle okna v ní nejsou, ale síť bez paměti tuhle informaci nemá odkud vzít
 **Co série neřekne:** nic o síti s miliardami vah, o psaném textu ani o otázkách s jednou správnou odpovědí; měří
 předpověď dalšího kousku textu. Zkušební i učicí text jsou z jedné encyklopedie. Odhad ceny první vlny: 6 až
 9 USD (dvě karty, několik hodin); třetí velikost asi 13 USD.
+
+## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:25 UTC)
+
+### Proč
+
+Série G12 ukázala po prvním bloku (kap. 20, výklad 03:15 UTC), že v našem světě pravidel zabírají ve vahách nejvíc
+místa **pravidla sama**: jsou to skryté tabulky o 204 800 bitech, fakta o 5 000 věcech mají jen 40 000 bitů. Paměť
+faktů tedy z vah vystěhovala tu menší část. Hrubá síť je menší soubor a udrží úměrně méně pravidel (1 bit 15 %,
+2 bity 35 %, 4 bity 60 %); totéž řekla série G3a (šachovnice při stejných megabajtech jen +2,3 bodu proti přesné
+síti). Megabajty na kartě tedy neušetří hrubost sama, ale to, co ve vahách vůbec nemusí být.
+
+Majitel navrhl paměť o třech vrstvách: ověřené konstanty, **přepisovatelné zákony**, domněnky. Dosud jsme do paměti
+dávali jen fakta. Tady se zkouší druhá vrstva v naučené podobě (pravidlo 12): zákon leží v paměti, síť ho z ní čte
+a ve vahách jí zůstává jen dovednost číst a skládat.
+
+### Co už ve světě je (rešerše 2. 1. 2027; jen z výsledků hledání, práce nečteny celé, čísla nepřevzata)
+
+- Velké jazykové modely umějí použít pravidlo, které dostanou v zadání, a knihovna pravidel naučená z příkladů jim
+  zlepšuje úvahu ([Hypotheses-to-Theories, 2310.07064](https://arxiv.org/abs/2310.07064)). Pravidla vedou i dohledávání
+  dokladů ([RuleRAG, 2410.22353](https://arxiv.org/abs/2410.22353)). Když knihovna pravidel roste, úzkým hrdlem se
+  stává **nalezení správného pravidla** ([2505.10870](https://arxiv.org/abs/2505.10870)).
+- Síť se dá naučit tak, aby z informace v zadání zobecňovala podle pravidla, a ne podle podobných příkladů
+  ([2210.05675](https://arxiv.org/abs/2210.05675)).
+- Teorie: čtení tabulky podané na vstupu zvládne malá síť; jsou známé meze na její velikost a přesnost
+  ([2503.22076](https://arxiv.org/abs/2503.22076)).
+
+Přebíráme jako fakt: pravidlo podané v zadání síť použít umí. **Nenašlo se:** síť učená od nuly s hrubými vahami,
+která fakta i zákony čte z paměti, se srovnáním megabajtů proti síti, která zákony drží ve vahách; zákon zapsaný
+nebo přepsaný po učení u takové sítě; druhé čtení paměti adresované tím, co síť sama napsala.
+
+### Jak je to postavené (`experiments/vetev/laws.py`)
+
+Svět je stejný jako v G12 (5 000 věcí se dvěma vlastnostmi, 200 pravidel, každé je tabulka 16 × 16). Otázka se
+odpovídá po krocích a každý krok je jedno čtení paměti:
+
+1. čtení faktů: záznam věci (obě vlastnosti), jako dosud; síť obě vlastnosti napíše;
+2. čtení zákona: paměť vrátí řádek pravidla pro první vlastnost, **kterou síť sama napsala** (16 buněk, jedna pro
+   každou hodnotu druhé vlastnosti); síť z řádku vybere buňku a napíše odvozenou hodnotu;
+3. u dvou kroků za sebou: další čtení řádku druhého pravidla pro hodnotu, kterou síť právě napsala.
+
+Hledání adresy se neučí (stejně jako u faktů): pravidlo je jmenované v otázce. Učí se jen čtení. Při učení se
+čte podle správných hodnot, při zkoušce podle toho, co síť napsala (špatně napsaná vlastnost přinese špatný řádek).
+Varianta `laws=0` má na místech řádků prázdno, zákony tedy musí do vah (stav série G12 při stejné délce zadání).
+
+Zkoušky (3 000 otázek každá): dvojice (věc, pravidlo), na kterou se při učení nikdo neptal; **pravidla, která
+v učení nebyla vůbec** (40 z 200: zákon zapsaný do paměti po učení); **přepsaný zákon** (řádek v paměti ukazuje jiné
+hodnoty než při učení; správně je odpověď podle paměti, měří se i podíl odpovědí podle starého zákona); totéž bez
+řádků (co síť drží sama); dva kroky za sebou na dvojicích pravidel, které po sobě v učení nešly, a na nových
+pravidlech.
+
+První vlna (procesor, jedno losování, 4 miliony otázek na běh): přesná síť šířky 64 a 16; síť na 1 bit šířky 64,
+32 a 16; kontrola bez zákonů v paměti (1 bit, šířka 64).
+
+### Meze (zapsané 2. 1. 2027 ve 03:25 UTC, před prvním během; zkouška chodu předtím běžela jen na zmenšeném světě 500 věcí a 20 pravidel)
+
+Délka učení: 4 miliony otázek. Když křivka v poslední čtvrtině ještě stoupne aspoň o 2 body a mez není splněna,
+běh se jednou zopakuje se 16 miliony otázek a čte se tam.
+
+- **Z0 platnost:** přesná síť šířky 64 se zákony v paměti odvodí na nevyptaných dvojicích aspoň 95 %. Jinak
+  stavba nefunguje a ostatní meze se nečtou.
+- **Z1 hlavní, hrubé váhy:** síť na 1 bit šířky 64 se zákony v paměti odvodí aspoň 95 %. (Stejně široká síť na
+  1 bit, která zákony musela držet ve vahách, měla v G12 po 32 milionech otázek 20,0 %.)
+- **Z2 megabajty:** existuje síť se souborem nejvýš 0,02 MB (18× menší než přesná síť šířky 64 v G12, 0,369 MB),
+  která odvodí aspoň 95 % a dva kroky za sebou aspoň 90 %.
+- **Z3 zákon zapsaný a přepsaný po učení:** sítě, které splní Z1 nebo Z2, odpoví u pravidel, která v učení vůbec
+  nebyla, aspoň na 90 %, a u přepsaného zákona odpoví podle paměti aspoň v 90 % a podle starého zákona nejvýš
+  v 10 % případů.
+- **Z4 skládání:** dva kroky za sebou na dvojicích pravidel, které po sobě v učení nešly, aspoň 90 % u přesné sítě
+  i u sítě na 1 bit šířky 64; na nových pravidlech aspoň 85 %.
+
+Co znamená nesplnění: Z0 ano a Z1 ne = i samotné čtení potřebuje při této šířce jemnější váhy; hledá se počet
+bitů, který projde (2, 4). Z1 ano a Z3 ne = síť se naučená pravidla naučila do vah a čtení se nepřenáší; zákony
+v paměti by pak v této podobě nešly přepisovat bez učení.
+
+Vedle mezí se hlásí: výpočet na otázku (zadání má 44 kousků místo 12, tedy asi 3,7× víc při stejné šířce; musí
+se vrátit užší sítí), megabajty paměti na disku (zákony 0,026 MB, fakta 0,005 MB) a kontrola bez zákonů v paměti.
+
+### Slabá místa (vlastní)
+
+1. Pravidla tohoto světa jsou tabulky, takže „zákon v paměti“ je tu čtení tabulky. Skutečné zákony (jazyka, vědy)
+   tabulky nejsou. Pokus ukazuje princip uložení a cenu čtení, ne že jazykový model umí číst zákony z paměti; to je
+   věc stupně na skutečném textu (G12b a další).
+2. Adresa zákona je daná (pravidlo je jmenované v otázce). Nalezení správného zákona se nezkouší; u velkých
+   knihoven je to známé úzké hrdlo.
+3. Delší zadání zvedá výpočet na otázku; úspora megabajtů se musí počítat spolu s ním.
+4. Jedno losování, procesor, krátké učení; výsledek je první čtení, ne konečný verdikt.
 
