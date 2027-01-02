@@ -4107,8 +4107,12 @@ a ve vahách jí zůstává jen dovednost číst a skládat.
   zlepšuje úvahu ([Hypotheses-to-Theories, 2310.07064](https://arxiv.org/abs/2310.07064)). Pravidla vedou i dohledávání
   dokladů ([RuleRAG, 2410.22353](https://arxiv.org/abs/2410.22353)). Když knihovna pravidel roste, úzkým hrdlem se
   stává **nalezení správného pravidla** ([2505.10870](https://arxiv.org/abs/2505.10870)).
-- Síť se dá naučit tak, aby z informace v zadání zobecňovala podle pravidla, a ne podle podobných příkladů
-  ([2210.05675](https://arxiv.org/abs/2210.05675)).
+- Sítě učené od nuly na umělých datech zobecňují z informace v zadání spíš podle podobných příkladů; modely
+  předučené na jazyce výrazně podle pravidla, větší víc ([2210.05675](https://arxiv.org/abs/2210.05675); abstrakt
+  přečten 2. 1. 2027). Pro nás to je výstraha: u sítě učené od nuly není samozřejmé, že se zákonem z paměti
+  opravdu řídí. Proto zkoušky s novým a přepsaným zákonem.
+- Knihovna pravidel podle abstraktu: +10 až 30 bodů přesnosti u úloh na vztahy, počty a pojmy, pravidla přenosná
+  na jiný model (převzato do plánu stavby jako A21).
 - Teorie: čtení tabulky podané na vstupu zvládne malá síť; jsou známé meze na její velikost a přesnost
   ([2503.22076](https://arxiv.org/abs/2503.22076)).
 
@@ -4173,7 +4177,7 @@ se vrátit užší sítí), megabajty paměti na disku (zákony 0,026 MB, fakta 
 3. Delší zadání zvedá výpočet na otázku; úspora megabajtů se musí počítat spolu s ním.
 4. Jedno losování, procesor, krátké učení; výsledek je první čtení, ne konečný verdikt.
 
-### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:38 UTC, před prvním během druhé vlny; první vlna ještě počítá)
+### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:37 UTC, před prvním během druhé vlny; první vlna ještě počítá)
 
 První body křivek první vlny (čtvrt až dva miliony otázek, průběžně) ukazují, že čtení zákonů z paměti se učí
 rychle i u sítě na 1 bit. Druhá vlna proto zkouší to, co z toho má plynout pro hlavní cíl, a dvě vlastní slabá
