@@ -100,12 +100,14 @@ describe("U12 – jádro: dotyk, hrana spoje, výkres sestavy", () => {
     expect(m.anchor!.p[0]).toBeGreaterThanOrEqual(45 - 1e-6);
     expect(m.anchor!.p[0]).toBeLessThanOrEqual(55 + 1e-6);
     // posun žebra nahoru o 20 mm → nová značka mezi nimi = ✗ s naměřenou vzdáleností
-    const r2 = await runScript(ws, ['sestava komponenta "Žebro" poloha 45 0 30', 'sestava svar "Deska" "Žebro" hrana E1', "sestava svar 1 smazat", "sestava svary", "sestava svar 1 smazat"].join("\n"), host());
+    const r2 = await runScript(ws, ['sestava komponenta "Žebro" poloha 45 0 30', 'sestava svar "Deska" "Žebro" hrana E1', "sestava svar 1 smazat", "sestava svary", "sestava svar 1 smazat", "sestava svar 2 smazat"].join("\n"), host());
     const e2 = r2.entries.filter((e) => e.level === "error").map((e) => `${e.line}: ${e.text}`);
     expect(e2[0]).toMatch(/^2: .*komponenty „Deska“ a „Žebro“ se nedotýkají – vzdálenost 20 mm \(nejvýš 3 mm\)/);
     expect(r2.entries.find((e) => e.line === 3 && e.level === "ok")?.text).toMatch(/značka svaru 1 „Svar 1“ smazána/);
     expect(r2.entries.filter((e) => e.line === 4).map((e) => e.text).join("\n")).toMatch(/značky svarů sestavy: žádné/);
-    expect(e2[1]).toMatch(/^5: .*značka svaru 1 v sestavě není – sestava zatím žádnou nemá/);
+    // AU28-17: totéž smazání podruhé je poznámka, smazání nikdy neexistující značky dál chyba
+    expect(r2.entries.find((e) => e.line === 5)).toMatchObject({ level: "note", text: expect.stringContaining("už proběhlo na řádku 3") });
+    expect(e2[1]).toMatch(/^6: .*značka svaru 2 v sestavě není – sestava zatím žádnou nemá/);
   }, 180_000);
 
   it("hrana spoje žebra → šipka na hraně; hrana daleko od desky = ✗; výkres sestavy nakreslí značku (SVG) a skript ji přenese", async () => {
