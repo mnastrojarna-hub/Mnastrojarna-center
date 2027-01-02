@@ -2153,14 +2153,18 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
     | šachovnice `c2own`, šířka 96 | 0,136 | 41,5 % | 17,1 % |
     | šachovnice `c2s` (součet dvou položek při 2 bitech), šířka 64 | 0,063 | 21,8 % | 14,2 % |
     | tři hodnoty váhy `t3`, šířka 128 | 0,148 | 65,5 % | 13,5 % |
+    | šachovnice `c2s` (součet dvou položek při 2 bitech), šířka 96 (doplněno 02:00 UTC) | 0,118 | 37,1 % | 15,4 % |
 
     - **Mez K5 v losování 0 vyšla: jedna tabulka pro celou síť stačí.** Společná tabulka `c2` má při šířce 64
       30,1 % proti 30,8 % u vlastních tabulek (o 0,7 bodu méně, mez dovolovala 3) a při šířce 96 46,3 % proti
       41,5 % (o 4,8 bodu víc). Soubor je přitom o 18 až 30 % menší (0,112 proti 0,136 MB; 0,057 proti 0,082 MB).
       Jedno losování, 32 milionů otázek, sítě neustálené: předběžně.
-    - **Mez K6 zatím nevychází:** součet dvou položek `c2s` šířky 64 má 21,8 %, jedna položka `c2` 30,1 %
-      (o 8,3 bodu méně, mez chtěla o 3 víc). Rozhodne šířka 96 (dobíhá). Podoba součtu v G3b je jiná (políčka
-      z jedné společné tabulky, učení po blocích do ustálení), takže o ní K6 nerozhoduje.
+    - **Mez K6 v losování 0 nevyšla:** součet dvou položek `c2s` má při šířce 64 21,8 % a při šířce 96 37,1 %,
+      jedna položka `c2` 30,1 a 46,3 % (o 8,3 a 9,2 bodu méně; mez chtěla aspoň při jedné šířce o 3 víc). Platí
+      pro 32 milionů otázek a neustálené sítě. Podoba součtu v G3b je jiná (políčka z jedné společné tabulky,
+      učení po blocích do ustálení), takže o ní K6 nerozhoduje; číslo 37,1 % je tam srovnáním pro mez P4.
+    - **Série G3a je tím uzavřená (02:00 UTC):** stroj je smazaný, losování 0 má 19 velkých běhů. K1 až K3 a K6
+      nevyšly při 32 milionech otázek (sítě se ještě učily), K5 vyšla, K4 a K7 se nečtou. Dál rozhoduje G3b.
     - **Mez K4 se v losování 0 přečíst nedá:** do šířky 128 neodvodí 80 % žádná síť `c2`, `c1` ani `t3`
       (na `t3` šířky 192 se nečeká). K pozorování: známé tři hodnoty váhy jsou na megabajt lepší než šachovnice
       s jednou položkou (65,5 % při 0,148 MB proti 62,5 % při 0,185 MB) a leží nad přesnou sítí podobné velikosti
@@ -2577,9 +2581,9 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
-**Losování 0 a 1 celá, losování 2 skoro (2. 1. 2027 01:22 UTC; 109 běhů; závěr platí až po kontrole oponenta).**
-Oba stroje doběhly bez chyby a jsou smazané; třetí losování doběhne kolem 02:10 (chybí mu dva největší světy
-bez paměti při šířce 128). Data: větev `claude/adn-g1-karta`, složky `results/g1c/w0`, `w1`, `w2`; meze počítá
+**Konečný stav: všechna tři losování celá (2. 1. 2027 02:00 UTC; 114 běhů, žádný nespadl; závěr platí až po
+kontrole oponenta).** Všechny tři stroje doběhly bez chyby a jsou smazané (třetí v 01:51 UTC). Data: větev
+`claude/adn-g1-karta` (commit `f97208ec`), složky `results/g1c/w0`, `w1`, `w2`; meze počítá
 `experiments/vetev/g1c_limits.py`. Číslo je podíl správně odvozených odpovědí, když síť dostane správné
 vlastnosti (`given_one_apart`); hvězdička = číslo se na konci učení ještě hýbalo o víc než 2 body (podle meze C5
 bez verdiktu); vykřičník = síť zná méně než 90 % faktů.
@@ -2591,28 +2595,33 @@ bez verdiktu); vykřičník = síť zná méně než 90 % faktů.
 | | 2 | 97,9* | 47,9* | 12,5* | 6,9! | 10,5! | 11,6! |
 | bez paměti, šířka 128 (1,3 MB) | 0 | 96,2* | 79,0* | 99,8* | 18,3* | 8,3 | 19,5* |
 | | 1 | 64,2* | 69,0* | 22,6* | 10,4* | 8,9 | 7,1 |
-| | 2 | 86,4* | 26,8* | 42,4* | 18,2* | běží | běží |
+| | 2 | 86,4* | 26,8* | 42,4* | 18,2* | 7,0 | 21,6* |
 | **s pamětí, šířka 64** | 0 / 1 / 2 | 94,8* / 94,4* / 96,6* | | | 99,9 / 99,6* / 99,8 | | 99,3 / 99,5* / 99,9 |
-| **s pamětí, šířka 128** | 0 / 1 / 2 | 100 / 99,9 / – | | | 100 / 100 / – | | **100 / 100 / 100** |
+| **s pamětí, šířka 128** | 0 / 1 / 2 | 100 / 99,9 / 100 | | | 100 / 100 / 100 | | **100 / 100 / 100** |
 
 | mez | výsledek | verdikt |
 |---|---|---|
-| C1: při 60 000 věcech a šířce 128 je síť s pamětí aspoň o 10 bodů nad sítí bez paměti (dvě losování ze tří) | 100 proti 19,5 (losování 0) a 100 proti 7,1 (losování 1) | **číselně vyšla v obou** (rozdíl 80 a 93 bodů). Podle C5 je ustálené jen losování 1; formální verdikt počká na losování 2 |
+| C1: při 60 000 věcech a šířce 128 je síť s pamětí aspoň o 10 bodů nad sítí bez paměti (dvě losování ze tří) | 100 proti 19,5; 100 proti 7,1; 100 proti 21,6 | **číselně vyšla ve všech třech losováních** (rozdíl 78 až 93 bodů). Podle C5 je ustálené jen losování 1 (tam vyšla); ve dvou dalších síť bez paměti na konci ještě stoupala (7 → 20 % a 8 → 22 %), takže formálně **bez verdiktu** |
 | C2: u šířky 64 pokles aspoň 15 bodů; síť s pamětí se změní nejvýš o 5 bodů | pokles 80,0 / 76,9 / 85,4 bodu; síť s pamětí se **zlepší** o 4,5 / 5,1 / 3,3 bodu | **bez verdiktu** (běhy neustálené). Podle písmene: první půlka vyšla všude, druhá v losování 1 těsně ne (zlepšení 5,1 místo nejvýš 5) |
-| C3: u šířky 128 je pokles nejvýš poloviční | 76,7 proti 80,0; 57,1 proti 76,9; 68,2 proti 85,4 | **bez verdiktu** (neustálené); podle písmene nevyšla |
-| C4: síť fakta opravdu drží | 25 z 34 běhů bez paměti zná aspoň 90 % faktů | platnost |
-| C5: učení doběhlo | ustáleno 9 z 34 běhů bez paměti a 11 z 16 s pamětí | platnost |
+| C3: u šířky 128 je pokles nejvýš poloviční | 76,7 proti 80,0; 57,1 proti 76,9; 64,8 proti 85,4 | **bez verdiktu** (neustálené); podle písmene nevyšla |
+| C4: síť fakta opravdu drží | 27 z 36 běhů bez paměti zná aspoň 90 % faktů | platnost |
+| C5: učení doběhlo | ustáleno 10 z 36 běhů bez paměti a 13 z 18 s pamětí | platnost |
 | C6: druhý krok se správným mezivýsledkem aspoň 80 % (s pamětí, šířka 128, 60 000 věcí) | 100 / 100 / 99,7 % | **vyšla ve všech třech losováních** |
 
 *Co to říká prostě:*
 
 - **Síť s pamětí odvodí 99 až 100 % při každém počtu věcí, v každém losování, při obou šířkách.** Síť bez
   paměti se stejným rozpočtem učení spadne od 20 000 věcí na 7 až 19 %, i když je čtyřikrát větší a fakta zná
-  skoro na 100 %. Rozdíl při 60 000 věcech je 80 až 93 bodů.
+  skoro na 100 %. Rozdíl při 60 000 věcech je 78 až 93 bodů.
 - **Proč síť bez paměti padá, tahle série nerozhodla.** Čísla sítí bez paměti se na konci učení ještě hýbala
-  (v losování 0 při 60 000 věcech 7 → 12 → 16 → 20 %), u menších světů „naskočí“ odvozování v náhodnou dobu
+  (při 60 000 věcech v losování 0: 7 → 12 → 16 → 20 %, v losování 2: 9 → 11 → 15 → 22 %, v losování 1 stojí
+  na 6 až 7 %), u menších světů „naskočí“ odvozování v náhodnou dobu
   (šířka 128, losování 0: 79 % při 5 000 věcech, ale 99,8 % při 10 000). Jestli jde o místo ve vahách, nebo
   o pomalé učení, rozhodne série G1d (běží od 01:15 UTC), která délku učení a množství faktů oddělí.
+- **Jak se série zapisuje (konečně):** žádná z mezí C1 až C3 nemá formální verdikt, protože pravidlo ustálení
+  (C5) splnilo jen 10 z 36 běhů bez paměti. Co platí bez výhrady: mez C6 (všechna tři losování) a pozorování, že
+  síť s pamětí odvodí 99 až 100 % ve všech 18 bězích. Příště se učí po blocích do ustálení (G1d, G12 a G17 to
+  tak už mají), aby meze verdikt měly.
 - **Pro stavbu je závěr stejný v obou případech:** s fakty v paměti stačí síti stejný rozpočet učení na 100 %,
   bez paměti nestačí ani čtyřnásobná síť. Paměť tedy šetří buď velikost sítě, nebo délku učení, nebo obojí.
 - **Síti s pamětí počet faktů učení nezpomaluje.** Při šířce 128 dosáhne 95 % odvození ve třetím až čtvrtém
@@ -2621,8 +2630,8 @@ bez verdiktu); vykřičník = síť zná méně než 90 % faktů.
   věcí výš už ne.
 - **Skládání dvou kroků chce větší síť:** druhý krok se správným mezivýsledkem zvládne síť s pamětí šířky 128
   na 99,7 až 100 %, síť šířky 64 jen na 12 až 99 % (podle losování a počtu věcí nespolehlivě).
-- **Fakta napřed, nebo vše naráz:** při 2 000 věcech a šířce 128 odvodí síť učená vše naráz 99,5 a 95,7 %,
-  síť učená „nejdřív fakta“ 96,2 a 64,2 %; při šířce 64 je to naopak (87,5 / 69,3 / 80,7 % proti 98,9 / 95,6 /
+- **Fakta napřed, nebo vše naráz:** při 2 000 věcech a šířce 128 odvodí síť učená vše naráz 99,5 / 95,7 / 99,9 %,
+  síť učená „nejdřív fakta“ 96,2 / 64,2 / 86,4 %; při šířce 64 je to naopak (87,5 / 69,3 / 80,7 % proti 98,9 / 95,6 /
   97,9 %). Pořadí učení samo rozdíl nevysvětluje.
 
 ## 14. Pyramida na cizích uložených odpovědích: pomáhá víc u velkého modelu a širokého záběru? (hypotéza majitele)
@@ -3586,8 +3595,12 @@ a 4 bity na váhu i přesná síť čtou fakta z paměti na 100 % (soubory 0,032
 faktů do hrubých vah to neříká nic. *Oprava 01:50 UTC:* původně jsem ty čtyři běhy mylně zapsal jako fakta
 uložená ve vahách; v těchto bězích je paměť zapnutá. První běh větve **bez paměti** (01:45 UTC): přesná síť si
 5 000 faktů uložila do vah jen na 87 % v rozpočtu 10 milionů otázek (pro započítání do mezí musí umět 99 %;
-rozhodne až číslo po učení pravidel). Druhé losování je zařazené za prvním; zatím se nezaložilo, protože nebyla
-volná karta pod cenovým stropem 0,45 USD za hodinu.
+rozhodne až číslo po učení pravidel). Síť bez paměti se 4 bity na váhu (0,100 MB) si fakta uložila na 99 %.
+
+**První blok učení pravidel (02:00 UTC; 5 000 věcí, přesné sítě, losování 0):** síť **s pamětí** odvodí po prvním
+bloku 98,5 %; síť **bez paměti** (fakta zná na 100 %) 13,4 %. To je stejný obraz jako v G1c. Hrubé sítě ještě
+běží. Druhé losování běží od 01:52 UTC na stroji `adn-g12w1` (pojistka 06:51; karta za 0,59 USD za hodinu, protože
+levnější nebyla volná).
 
 ### Druhý stupeň: jazykový model na skutečném textu (návrh, 2. 1. 2027 01:48 UTC; meze až před prvním během)
 
