@@ -164,7 +164,7 @@ vpředu: 4 políčka 34,9 % proti převodu na 2 bity 27,3 % při 0,11 MB).
 
 Zatím jen čtyři otázky k návrhu G12b v části 1.
 
-## 7. Série G18: zákony v paměti (návrh k posouzení; první vlna běží na procesoru od 03:25 UTC)
+## 7. Série G18: zákony v paměti (návrh k posouzení; první vlna běží na procesoru od 03:25 UTC, první výsledky níže)
 
 Vzniklo z výkladu G12 výše: megabajty na kartě šetří to, co ve vahách vůbec nemusí být, a pravidla jsou v našem
 světě 5× větší než fakta. Majitelova druhá vrstva paměti („přepisovatelné zákony“) v naučené podobě: paměť drží
@@ -175,6 +175,21 @@ návrh, rešerše, meze Z0 až Z4 (zapsané 03:24 UTC před prvním během) a vl
 Převzato: pravidlo podané v zadání velký model použít umí ([2310.07064](https://arxiv.org/abs/2310.07064),
 [2210.05675](https://arxiv.org/abs/2210.05675)). Nové: síť učená od nuly s hrubými vahami, megabajty proti síti se
 zákony ve vahách, zákon zapsaný a přepsaný po učení, čtení adresované vlastním výstupem.
+
+První výsledky (03:46 UTC; 4 miliony otázek, jedno losování, procesor; meze Z0 až Z4 se čtou až po doběhnutí sítí
+šířky 64 a kontroly bez zákonů v paměti):
+
+| síť | megabajty | odvodí | zákon, který v učení nebyl | přepsaný zákon (podle starého) | dva kroky | dva kroky, nové zákony |
+|---|---|---|---|---|---|---|
+| 1 bit, šířka 16 | 0,0064 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 99,7 % | 100,0 % |
+| přesná, šířka 16 | 0,038 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 100,0 % | 60,2 % (předtím 99,8 %) |
+| srovnání G12: přesná šířky 64, zákony ve vahách | 0,369 | 99,5 % | nejde | nejde bez učení | 48,7 % | nejde |
+
+Výpočet na otázku se dvěma kroky: 0,97 milionu násobení (44 kousků, úzká síť) proti 2,24 milionu (12 kousků, síť
+šířky 64), tedy 0,43×. Paměť zákonů 0,026 MB a faktů 0,005 MB leží na disku. Pád na 60,2 % u přesné sítě na konci
+učení zapisujeme jako slabé místo (síť se začala opírat o jména naučených pravidel). Druhá vlna s mezemi Z5 až Z7
+zapsanými před během: 2 000 zákonů se stejnou sítí; čtyři podobné řádky s klíčem, z nichž si síť správný najde
+sama; nejmenší čtenář (deník 15, kap. 21).
 
 Otázky pro oponenta: (1) Je výklad G12 jako kapacity správný, nebo něco přehlížíme? (2) Není G18 v tomto světě
 samozřejmost (čtení tabulky), která o jazykovém modelu nic neřekne? Jaký nejmenší další stupeň by to řekl?
