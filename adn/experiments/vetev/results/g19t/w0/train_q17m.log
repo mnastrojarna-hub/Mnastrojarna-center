@@ -19,3 +19,27 @@ model Qwen/Qwen3-1.7B | own weights 1720574976 (frozen) | added part 17432576 nu
 11:06:54 round 1 step 425 of 1870 loss 0.4871 seconds 751
 11:07:39 round 1 step 450 of 1870 loss 0.5300 seconds 797
 11:08:24 round 1 step 475 of 1870 loss 0.4858 seconds 841
+11:09:05 round 1 step 500 of 1870 loss 0.4942 seconds 883
+11:09:47 round 1 step 525 of 1870 loss 0.5043 seconds 924
+11:10:31 round 1 step 550 of 1870 loss 0.4877 seconds 968
+11:11:16 round 1 step 575 of 1870 loss 0.5287 seconds 1013
+11:12:00 round 1 step 600 of 1870 loss 0.5008 seconds 1057
+11:12:41 round 1 step 625 of 1870 loss 0.4807 seconds 1098
+11:13:26 round 1 step 650 of 1870 loss 0.4866 seconds 1144
+11:14:11 round 1 step 675 of 1870 loss 0.5300 seconds 1188
+11:14:58 round 1 step 700 of 1870 loss 0.4961 seconds 1235
+11:15:43 round 1 step 725 of 1870 loss 0.5049 seconds 1280
+11:16:27 round 1 step 750 of 1870 loss 0.5012 seconds 1325
+11:17:15 round 1 step 775 of 1870 loss 0.4944 seconds 1372
+11:17:59 round 1 step 800 of 1870 loss 0.5130 seconds 1416
+11:18:47 round 1 step 825 of 1870 loss 0.4990 seconds 1464
+11:19:31 round 1 step 850 of 1870 loss 0.5205 seconds 1508
+11:20:14 round 1 step 875 of 1870 loss 0.4820 seconds 1551
+11:20:56 round 1 step 900 of 1870 loss 0.4897 seconds 1593
+11:21:40 round 1 step 925 of 1870 loss 0.4726 seconds 1637
+11:24:53 asked near4 500 right 64.6 | pieces per second 245.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", " $2 per egg, so she makes 12 * 2 = $24 every day.\nAnswer: 24", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "r.\nSo in total, it takes 2 + 1 = 3 bolts of fiber.\nAnswer: 3", "3"]]
+11:25:19 round 2 step 950 of 1870 loss 0.3861 seconds 1856
+11:26:03 round 2 step 975 of 1870 loss 0.4060 seconds 1900
+11:26:47 round 2 step 1000 of 1870 loss 0.3904 seconds 1944
+11:27:31 round 2 step 1025 of 1870 loss 0.3853 seconds 1988
+11:28:15 round 2 step 1050 of 1870 loss 0.3937 seconds 2032
