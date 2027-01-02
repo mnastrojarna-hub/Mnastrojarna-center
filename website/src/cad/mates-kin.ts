@@ -178,8 +178,9 @@ function ujState(PA: Pose, gA: FaceGeo, PB: Pose, gB: FaceGeo): { t1: number; t2
 /**
  * Výchozí stav vazby (zachytí se při prvním řešení z aktuálních poloh): Ozubení [θA°, θB°, čím se měří], Hřeben [θ°, s], Šroub [φ°, d],
  * Kardan [θ1°, θ2°], Závěs bez dosedacích rovin [axiální odsazení], Zámek `rel`. Vrací stejnou vazbu, když nic nepotřebuje.
+ * `loose` = některé kolo Ozubení nedrží žádná jiná vazba: měří se od pevného směru, od spojnice os by se kolo místo otočení odvalilo jinam.
  */
-export function initMate(m: Mate, ctx: KinCtx): Mate {
+export function initMate(m: Mate, ctx: KinCtx, loose = false): Mate {
   if (m.type === "lock") {
     if (m.rel) return m;
     const PA = ctx.pose(m.a.compId);
@@ -197,7 +198,7 @@ export function initMate(m: Mate, ctx: KinCtx): Mate {
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6 || 0;
   switch (m.type) {
     case "gear": {
-      const ref = gearRef(PA, gA, PB, gB);
+      const ref = loose ? 0 : gearRef(PA, gA, PB, gB);
       const [a, b] = gearSpins(PA, gA, PB, gB, ref);
       return { ...m, phase: [r6(a * DEG), r6(b * DEG), ...(ref ? [ref] : [])] };
     }

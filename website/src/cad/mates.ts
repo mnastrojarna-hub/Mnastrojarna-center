@@ -322,7 +322,17 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
       for (const id of pre.moved) moved.add(id);
     }
     const ctx0 = kinCtx(posesNow(), kgeo);
-    const next = mates0.map((m) => (mateOff(m) ? m : initMate(m, ctx0)));
+    const held = (id: string) => isFixed(id) || mates0.some((m) => !mateOff(m) && !["gear", "rack", "fixed"].includes(m.type) && [m.a, m.b, m.c, m.d].some((r) => r?.compId === id));
+    const next = mates0.map((m) => {
+      if (mateOff(m)) return m;
+      const loose = m.type === "gear" && !(held(m.a.compId) && held(m.b.compId));
+      // kolo mezitím dostalo uložení (nebo jde o starší dokument): sedící převod se dál měří od spojnice os
+      if (m.type === "gear" && !loose && m.phase?.length === 2 && resNorm(kinResidual(m, ctx0)) < KIN_SATISFIED) {
+        const now = initMate({ ...m, phase: undefined }, ctx0);
+        return now.phase!.length > 2 ? now : m;
+      }
+      return initMate(m, ctx0, loose);
+    });
     if (next.some((m, i) => m !== mates0[i])) mates = initMates = next;
   }
   /** projekce jedné pokročilé vazby: pohne jen pohyblivou komponentou (nejmenší změna polohy) */

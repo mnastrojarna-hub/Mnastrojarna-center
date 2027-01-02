@@ -56,4 +56,15 @@ describe("ozubení měřené od spojnice os", () => {
     const want = 90 * (1 + 1 / I);
     expect(Math.min(Math.abs(turned - want), Math.abs(turned - (360 - want)))).toBeLessThan(1e-3);
   });
+  it("kolo bez uložení převod jen natočí, nikam ho neposune; jakmile ho uložení drží, měří se od spojnice os", () => {
+    const r0 = solveMates(doc([comp("A", at([0, 0, 0]), true), comp("B", at([162, 0, 0]))], [gear]), geo);
+    const r1 = solveMates(doc([comp("A", at([0, 0, 0], [0, 0, 44]), true), comp("B", at([162, 0, 0]))], r0.mates!), geo);
+    const b = r1.components.find((c) => c.id === "B")!.placement;
+    expect(b.position).toEqual([162, 0, 0]);
+    expect(Math.abs(b.rotation[2])).toBeCloseTo(44 / I, 4);
+    const frame = comp("frame", at([0, 0, 0]), true);
+    const r2 = solveMates(doc([frame, comp("A", at([0, 0, 0])), comp("B", at([162, 0, 0]))], [...bearings, ...r0.mates!]), geo);
+    const all = doc([comp("frame", at([0, 0, 0], [0, 0, 90]), true), comp("A", at([0, 0, 0], [0, 0, 90]), true), comp("B", at(rotZ([162, 0, 0], 90), [0, 0, 90]), true)], r2.mates!);
+    expect(solveMates(all, geo).status.gear).toBe("ok");
+  });
 });
