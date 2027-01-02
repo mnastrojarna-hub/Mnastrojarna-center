@@ -2256,6 +2256,18 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
     i při 60 000 věcech. Síť šířky 128 bez paměti se 60 000 faktů naučí až po 109 milionech otázek (losování 0),
     v losování 1 jich po 120 milionech zná 87,5 %. Meze C1 až C6 se čtou z úplné tabulky. Průběžně: C6 v losování 0
     vychází (síť s pamětí zvládne druhý krok ve 100 %, mez 80 %).
+  - **Co říkají křivky učení (00:45 UTC; skript [`g1c_limits.py`](../experiments/vetev/g1c_limits.py) na 42 hotových
+    bězích).** Síť bez paměti se odvozovat naučí, ale **čím víc faktů drží, tím později se „chytí“**: při 2 000
+    věcech je zlom po čtvrtině učení, při 5 000 po polovině až třech čtvrtinách, při 10 000 na samém konci nebo
+    ještě ne, od 20 000 věcí se do 48 milionů otázek nechytí vůbec (křivka se plazí od 6 k 10 až 18 %). Čtyřikrát
+    větší síť se nechytá dřív. Na konci roste skoro každý běh: podle meze C5 je ustálených jen 6 z 29 běhů bez
+    paměti, takže C2 a C3 verdikt nedostanou („nedoučeno“). Průběžně podle litery: pokles u šířky 64 je 77 až 85
+    bodů (mez 15), síť s pamětí se pohne o 4,5 / 5,1 / 3,3 bodu (mez 5); u šířky 128 pokles poloviční není
+    (78 / 55 / 44 bodů).
+    Co z toho plyne jistě: **při stejném rozpočtu učení stojí fakta ve vahách síť schopnost odvozovat, a síť
+    s pamětí má tutéž schopnost hned.** Jestli je to jen zpoždění (dá se dohnat delším učením), nebo trvalá mez,
+    rozhodne G1d, který učí do ustálení. Pro úsporu je důležité obojí: i pouhé zpoždění znamená několikrát
+    dražší učení.
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
