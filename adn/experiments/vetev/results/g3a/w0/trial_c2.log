@@ -1,0 +1,8 @@
+step 0 of 97 loss 6.2687 right 0.000 seconds 1
+{"share": 0.0625, "questions_million": 0.003, "fact": 0.0, "one_seen": 0.0, "one_apart": 0.0, "two_seen": 0.0, "two_apart": 0.0, "fact_bare": 0.0, "fact_wrong": 0.0, "one_apart_bare": 0.0, "one_apart_wrong": 0.0}
+{"share": 0.125, "questions_million": 0.006, "fact": 0.0, "one_seen": 0.0, "one_apart": 0.0, "two_seen": 0.0, "two_apart": 0.0, "fact_bare": 0.0, "fact_wrong": 0.0, "one_apart_bare": 0.0, "one_apart_wrong": 0.0}
+{"share": 0.25, "questions_million": 0.012, "fact": 0.0533, "one_seen": 0.07, "one_apart": 0.068, "two_seen": 0.076, "two_apart": 0.0623, "fact_bare": 0.0577, "fact_wrong": 0.0503, "one_apart_bare": 0.0513, "one_apart_wrong": 0.0627}
+{"share": 0.5, "questions_million": 0.025, "fact": 0.06, "one_seen": 0.061, "one_apart": 0.0507, "two_seen": 0.0557, "two_apart": 0.0647, "fact_bare": 0.06, "fact_wrong": 0.06, "one_apart_bare": 0.0507, "one_apart_wrong": 0.0507}
+{"share": 0.75, "questions_million": 0.037, "fact": 0.06, "one_seen": 0.061, "one_apart": 0.0507, "two_seen": 0.0557, "two_apart": 0.0647, "fact_bare": 0.06, "fact_wrong": 0.06, "one_apart_bare": 0.0507, "one_apart_wrong": 0.0507}
+step 96 of 97 loss 5.0256 right 0.031 seconds 5
+{"share": 1.0, "questions_million": 0.05, "fact": 0.0667, "one_seen": 0.069, "one_apart": 0.0773, "two_seen": 0.0593, "two_apart": 0.0573, "fact_bare": 0.0557, "fact_wrong": 0.055, "one_apart_bare": 0.074, "one_apart_wrong": 0.0767}
