@@ -19,6 +19,11 @@ it("mezera 4 mm u křídla dlouhého 27 m: bez průniku; posunutý nosník do po
   const at = (z: number) => pairGap("k", wing, "n", spar, [1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, z], false, true);
   expect(at(0)?.separated).toBe(true);
   expect(pairGapStats.separated2).toBe(1);
+  // druhý dotaz na tytéž plochy síť nepočítá znovu (potah křídla sousedí s desítkami žeber) a závěr se nemění
+  const made = pairGapStats.tris2;
+  expect(made).toBeGreaterThan(0);
+  expect(at(0)?.separated).toBe(true);
+  expect(pairGapStats.tris2).toBe(made);
   // nosník o 6 mm výš zasahuje do potahu
   expect(at(6)).toBeNull();
 });
