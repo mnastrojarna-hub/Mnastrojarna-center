@@ -1,0 +1,8 @@
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 9103.33it/s]
+10:40:29 vectors 0 of 500
+10:40:29 vectors 0 of 5708
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 8243.78it/s]
+10:40:34 vectors 0 of 5708
+10:40:38 vectors 0 of 5708
+memory of verified solutions: {"teacher": "own_t17", "model": "prism-ml/Ternary-Bonsai-1.7B-unpacked", "problems": 7473, "right": 77.4, "ended": 93.7, "kept": 5708, "left_out_as_too_long": 43, "characters_of_a_kept_solution": 563, "right_number_among_shown_near": 6.0, "right_number_among_shown_random": 4.4}
+e.g. ["Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How m", "ril.  \nIn May, she sold half as many clips as in April, which is $ \\frac{48}{2} = 24 $ clips.  \n\nTo find the total number of clips sold in April and May, add the two amounts:  \n$ 48 + 24 = 72 $ clips.", "72"]
