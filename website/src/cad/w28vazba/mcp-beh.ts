@@ -5,6 +5,7 @@
  */
 import type { ToolResult } from "../cli/mcp";
 import { tr } from "../i18n";
+import { noteBug } from "../w28hlaseni/quiet";
 import { workJson, workLine, workText, type WorkState } from "./prubeh";
 
 type Json = Record<string, unknown>;
@@ -33,12 +34,13 @@ export class LongCalls {
     const now = this.open;
     if (now) return now.key === key ? this.wait(now, this.waitSec) : this.busy(name)!;
     const ready = this.list.find((b) => !b.told);
-    const b: Beh = { id: `B-${++this.n}`, name, key, at: Date.now(), p: run(), done: null, told: false };
+    const p = run().catch((e: unknown): ToolResult => {
+      noteBug(e, "mcp-beh.run");
+      return { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
+    });
+    const b: Beh = { id: `B-${++this.n}`, name, key, at: Date.now(), p, done: null, told: false };
     this.list = [...this.list, b].slice(-KEEP);
-    void b.p.then(
-      (r) => void (b.done = r),
-      (e) => void (b.done = { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true }),
-    );
+    void p.then((r) => void (b.done = r));
     const r = await this.wait(b, this.waitSec);
     return ready ? { ...r, text: `${tr("Běh {0} mezitím doběhl – výsledek vrátí nástroj stav s task=\"{0}\".", ready.id)}\n\n${r.text}` } : r;
   }
@@ -59,7 +61,7 @@ export class LongCalls {
   private async wait(b: Beh, sec: number): Promise<ToolResult> {
     const until = Date.now() + sec * 1000;
     // krátké čekání po kouscích: časovač delší než běh by držel proces po jeho konci
-    while (!b.done && Date.now() < until) await Promise.race([b.p.catch(() => undefined), new Promise((r) => setTimeout(r, Math.min(500, Math.max(1, until - Date.now()))))]);
+    while (!b.done && Date.now() < until) await Promise.race([b.p, new Promise((r) => setTimeout(r, Math.min(500, Math.max(1, until - Date.now()))))]);
     if (!b.done) return this.running(b);
     b.told = true;
     return b.done;

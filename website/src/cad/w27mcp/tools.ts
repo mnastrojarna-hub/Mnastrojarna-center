@@ -65,7 +65,7 @@ const obj = (properties: Json, required: string[] = []): Json => ({ type: "objec
 /** pole, která nese každá strojová odpověď */
 const COMMON = {
   ok: { type: "boolean", description: "povedlo se / succeeded" },
-  verified: { type: "boolean", const: false, description: "vždy false, tady se nepočítá / always false, not computed here" },
+  verified: { type: "boolean", const: false, description: "vždy / always false" },
   next: { type: "string", description: "další krok / next step" },
 };
 const out = (p: Json, required: string[] = []): Json => ({ type: "object", properties: { ...COMMON, ...p }, required: ["ok", "verified", "next", ...required] });
@@ -131,7 +131,7 @@ export function remoteToolDefs(): Json[] {
       title: "zakázka stav / job status",
       description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. While it is computing: percent, remaining time and whether to wait; `wait` holds the answer until it is done. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
       inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), wait: { type: "integer", minimum: 0, maximum: WAIT_MAX, description: "kolik sekund na výsledek počkat / seconds to wait for the result (default 0)" }, lang: LANG }, ["code"]),
-      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, verdict: { type: "string", enum: ["passed", "open", "failed"], description: "jen po doběhnutí / only when finished: prošel, prošel s otevřenými body, neprošel" }, progress: { type: "object", description: "jen running / only while running: percent, remaining_s (null = neznámo / unknown), wait, ask_again_s" }, browser_reports: { type: "object" } }, ["state"]),
+      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, verdict: { type: "string", enum: ["passed", "open", "failed"], description: "po doběhnutí / when finished" }, progress: { type: "object", description: "running: percent, remaining_s (null = unknown), wait, ask_again_s" }, browser_reports: { type: "object" } }, ["state"]),
       annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     {

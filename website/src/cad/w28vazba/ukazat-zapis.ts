@@ -9,10 +9,12 @@ const NOUN = new Set(["chybu", "chyby", "error", "errors", "fehler"]);
 /** null = jiný příkaz */
 export function parseShowLine(line: string): ShowCmd | null {
   const w = line.trim().split(/\s+/);
+  const usage = () => new Error(tr("ukázat chybu [číslo místa], např. ukázat chybu 2"));
+  if (w.length === 1 && VERB.has(fold(w[0]))) throw usage(); // nedopsaný příkaz: ukázat zápis, ne „neznámý příkaz“
   if (w.length < 2 || !VERB.has(fold(w[0])) || !NOUN.has(fold(w[1]))) return null;
   if (w.length === 2) return {};
   const no = Number(w[2]);
-  if (w.length > 3 || !Number.isInteger(no) || no < 1) throw new Error(tr("ukázat chybu [číslo místa], např. ukázat chybu 2"));
+  if (w.length > 3 || !Number.isInteger(no) || no < 1) throw usage();
   return { no };
 }
 export const SHOW_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
