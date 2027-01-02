@@ -1,0 +1,89 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:  10%|▉         | 30/310 [00:00<00:00, 299.75it/s]Loading weights:  19%|█▉        | 60/310 [00:00<00:01, 183.74it/s]Loading weights:  26%|██▌       | 81/310 [00:00<00:01, 144.13it/s]Loading weights:  32%|███▏      | 98/310 [00:00<00:01, 150.40it/s]Loading weights:  37%|███▋      | 115/310 [00:00<00:01, 122.29it/s]Loading weights:  42%|████▏     | 129/310 [00:00<00:01, 125.69it/s]Loading weights:  46%|████▋     | 144/310 [00:01<00:01, 131.69it/s]Loading weights:  51%|█████▏    | 159/310 [00:01<00:01, 106.98it/s]Loading weights:  55%|█████▌    | 171/310 [00:01<00:01, 91.38it/s] Loading weights:  62%|██████▏   | 191/310 [00:01<00:01, 114.30it/s]Loading weights:  66%|██████▌   | 205/310 [00:01<00:00, 119.66it/s]Loading weights:  71%|███████   | 219/310 [00:01<00:00, 124.47it/s]Loading weights:  75%|███████▌  | 233/310 [00:01<00:00, 103.45it/s]Loading weights:  79%|███████▉  | 245/310 [00:02<00:00, 106.35it/s]Loading weights:  83%|████████▎ | 257/310 [00:02<00:00, 109.07it/s]Loading weights:  87%|████████▋ | 271/310 [00:02<00:00, 117.08it/s]Loading weights:  92%|█████████▏| 284/310 [00:02<00:00, 96.51it/s] Loading weights:  97%|█████████▋| 300/310 [00:02<00:00, 110.54it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 123.54it/s]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+06:39:35 asked near4 6 right 50.0 | pieces per second 62.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "e per day:** 9 eggs * $2 = $18\n\n### Final Answer:\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " \\text{ bolt of white fiber} = 3 \\text{ bolts}\n$$\n\nAnswer: 3", "3"]]
+Fetching 21 files:   0%|          | 0/21 [00:00<?, ?it/s]Fetching 21 files:  10%|▉         | 2/21 [00:00<00:01, 17.47it/s]Fetching 21 files:  52%|█████▏    | 11/21 [00:00<00:00, 57.59it/s]Fetching 21 files:  95%|█████████▌| 20/21 [00:00<00:00, 70.01it/s]Fetching 21 files: 100%|██████████| 21/21 [00:00<00:00, 64.22it/s]
+06:40:02 round 1 step 8 of 8 loss 0.9981 seconds 42
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_http.py", line 880, in hf_raise_for_status
+    response.raise_for_status()
+  File "/usr/local/lib/python3.12/dist-packages/httpx2/_models.py", line 843, in raise_for_status
+    raise HTTPStatusError(message, request=request, response=self)
+httpx2.HTTPStatusError: Client error '429 Too Many Requests' for url 'https://huggingface.co/api/kernels/kernels-community/rotary/refs'
+For more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/429
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/code/g19t.py", line 251, in <module>
+    dict(data=lambda a: data(a[0], a[1:]), train=lambda a: train(a[0], a[1], a[2], a[3:]), table=lambda a: table(a[0], a[1]), limits=lambda a: limits(a[0]))[sys.argv[1]](sys.argv[2:])
+  File "/workspace/code/g19t.py", line 251, in <lambda>
+    dict(data=lambda a: data(a[0], a[1:]), train=lambda a: train(a[0], a[1], a[2], a[3:]), table=lambda a: table(a[0], a[1]), limits=lambda a: limits(a[0]))[sys.argv[1]](sys.argv[2:])
+                                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/code/g19t.py", line 174, in train
+    model.eval()
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py", line 5105, in eval
+    return self.train(False)
+           ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py", line 5100, in train
+    self.kernels_mode = Mode.INFERENCE if not mode else Mode.TRAINING
+    ^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/torch/nn/modules/module.py", line 2066, in __setattr__
+    super().__setattr__(name, value)
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py", line 4855, in kernels_mode
+    self.set_use_kernels(value is not None, mode=value)
+  File "/usr/local/lib/python3.12/dist-packages/transformers/modeling_utils.py", line 3922, in set_use_kernels
+    kernelize(self, device_map=device_map)
+  File "/usr/local/lib/python3.12/dist-packages/transformers/utils/generic.py", line 341, in wrapper
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/transformers/integrations/hub_kernels.py", line 569, in kernelize
+    _kernels_kernelize(model, device=used_device, mode=used_mode, use_fallback=KernelizeFallback.ALL)
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/layer/kernelize.py", line 273, in kernelize
+    kernelize_layer(
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/layer/layer.py", line 690, in kernelize_layer
+    layer = _get_layer_memoize(repo, module_class)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/layer/layer.py", line 822, in _get_layer_memoize
+    layer = repo.load()
+            ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/layer/layer.py", line 148, in load
+    kernel = get_kernel(
+             ^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/load.py", line 194, in get_kernel
+    return get_kernel_with_resolver(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/load.py", line 114, in get_kernel_with_resolver
+    tree = resolve_kernel_tree(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/deps.py", line 115, in resolve_kernel_tree
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel) if resolver else None
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/resolver.py", line 293, in resolve
+    location = resolver.resolve(api=api, backend=backend, kernel=kernel)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/resolver.py", line 317, in resolve
+    revision = resolve_kernel_version(kernel.repo_id, kernel.version, local_files_only=False)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/_versions.py", line 214, in resolve_kernel_version
+    version_ref = resolve_version_spec_as_ref(repo_id, version.version, local_files_only=local_files_only)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/_versions.py", line 74, in resolve_version_spec_as_ref
+    versions = _get_available_versions(repo_id, local_files_only=local_files_only)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/kernels/_internals/_versions.py", line 29, in _get_available_versions
+    refs = _get_hf_api().list_repo_refs(repo_id=repo_id, repo_type="kernel")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/hf_api.py", line 4398, in list_repo_refs
+    hf_raise_for_status(response)
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_http.py", line 1007, in hf_raise_for_status
+    raise _format(HfHubHTTPError, message, response) from e
+huggingface_hub.errors.HfHubHTTPError: (Request ID: Root=1-6b389bc8-22b349ae02709acb55bd73b5;ea1b804f-371f-4359-8539-f5ddfcb4022f)
+
+429 Too Many Requests: you have reached your 'api' rate limit.
+Retry after 108 seconds (0/500 requests remaining in current 300s window).
+Url: https://huggingface.co/api/kernels/kernels-community/rotary/refs.
+We had to rate limit your IP (69.30.85.103). To continue using our service, create a HF account or login to your existing account, and make sure you pass a HF_TOKEN if you're using the API.

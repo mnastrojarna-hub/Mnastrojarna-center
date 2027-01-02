@@ -1,0 +1,6 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  68%|██████▊   | 135/199 [00:00<00:00, 1349.62it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1410.41it/s]
+06:38:41 vectors 0 of 500
+06:38:41 vectors 0 of 7473
+problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 6.0 % random 2.2 %
+e.g. ["Janet\u2019s ducks lay 16 eggs per day. She eats three for breakfast every morning and bakes muffins for her friends every da", "Janet bought some muffins at the bakery. Each muffin is 75 cents. Janet paid $20 and got $11 in change back. How many mu"]

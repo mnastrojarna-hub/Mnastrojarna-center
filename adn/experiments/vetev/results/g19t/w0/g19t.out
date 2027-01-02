@@ -1,0 +1,26 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+runs here: t17m t17p q17m q17p 
+06:38 start data   [0 min since the start]
+problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 6.0 % random 2.2 %
+06:38 start near   [0 min since the start]
+solved problems to learn from 7473 | neighbours each 4 | the right number stands among the shown answers: 5.8 %
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+06:39:35 asked near4 6 right 50.0 | pieces per second 62.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "e per day:** 9 eggs * $2 = $18\n\n### Final Answer:\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " \\text{ bolt of white fiber} = 3 \\text{ b
+06:40:02 round 1 step 8 of 8 loss 0.9981 seconds 42
+TRIAL FAILED - nothing else was started. Last lines of /workspace/g19t/trial.log:
+    refs = _get_hf_api().list_repo_refs(repo_id=repo_id, repo_type="kernel")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_validators.py", line 89, in _inner_fn
+    return fn(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/hf_api.py", line 4398, in list_repo_refs
+    hf_raise_for_status(response)
+  File "/usr/local/lib/python3.12/dist-packages/huggingface_hub/utils/_http.py", line 1007, in hf_raise_for_status
+    raise _format(HfHubHTTPError, message, response) from e
+huggingface_hub.errors.HfHubHTTPError: (Request ID: Root=1-6b389bc8-22b349ae02709acb55bd73b5;ea1b804f-371f-4359-8539-f5ddfcb4022f)
+
+429 Too Many Requests: you have reached your 'api' rate limit.
+Retry after 108 seconds (0/500 requests remaining in current 300s window).
+Url: https://huggingface.co/api/kernels/kernels-community/rotary/refs.
+We had to rate limit your IP (69.30.85.103). To continue using our service, create a HF account or login to your existing account, and make sure you pass a HF_TOKEN if you're using the API.
+run19t.sh ended with 1
