@@ -13,8 +13,8 @@ import { parseCircuitLine } from "../w28obvody/parse";
 import { parsePneuLine } from "../w28pneu/parse";
 import { fold } from "../w28potrubi/units";
 import { dimOf } from "./blocks";
-import { id, moveDim, SysError, type Arg, type BodyEl, type Bound, type Dim, type El, type Goal, type Jump, type Near, type SignalEl, type Sys } from "./model";
-import { isNum, readNum, unitKind, type Kind } from "./units";
+import { id, moveDim, SysError, type Arg, type BodyEl, type Bound, type Dim, type El, type Goal, type Jump, type Near, type SignalEl, type Sys, pullDim } from "./model";
+import { isNum, readNum, signalDim, unitKind, type Kind } from "./units";
 import { optOf, wordOf, type Opt, type Word } from "./words";
 
 export type SystemCmd = { k: "run"; sys: Sys; chart: boolean; scheme: boolean; /** co doplnil program */ notes: string[] };
@@ -67,7 +67,7 @@ class Seg {
     if (!Number.isFinite(r.v)) return this.bad(tr("{0} má neplatnou hodnotu {1}", what, this.w[this.i]));
     this.i = r.next;
     const k = r.kind;
-    return { v: r.v, dim: k && !["Hz", "%", "kg", "J", "k", "kt", "c", "ct", "1"].includes(k) ? (k as Dim) : "" };
+    return { v: r.v, dim: signalDim(k) };
   }
   ref(what = tr("signál")): string {
     const t = this.w[this.i];
@@ -185,6 +185,9 @@ function element(name: string, kind: Word, s: Seg, c: Ctx): El[] {
     case "series": case "table": {
       const src = kind === "table" ? s.ref() : "";
       const pts: [number, number][] = [];
+      // jednotka hned za vstupem platí pro hodnoty vlevo od dvojtečky
+      const ux = kind === "table" ? unitKind(s.w[s.i]) : undefined;
+      if (ux) s.i++;
       for (; /:/.test(s.w[s.i] ?? ""); s.i++) {
         const p = s.w[s.i].split(":");
         const [x, y] = p.map((q) => readNum([q], 0)?.v ?? NaN);
@@ -196,8 +199,11 @@ function element(name: string, kind: Word, s: Seg, c: Ctx): El[] {
       const u = unitKind(s.w[s.i]);
       if (u) s.i++;
       const k = u?.[0] ?? 1;
-      const dim = u && !["Hz", "%", "kg", "J", "k", "kt", "c", "ct", "1"].includes(u[1]) ? (u[1] as Dim) : "";
-      if (kind === "table") return one({ k: "table", in: src, pts: pts.map(([x, y]) => [x, y * k]) });
+      const dim = signalDim(u?.[1]);
+      if (kind === "table") {
+        const xdim = signalDim(ux?.[1]);
+        return one({ k: "table", in: src, pts: pts.map(([x, y]) => [x * (ux?.[0] ?? 1), y * k]), ...(xdim ? { xdim } : {}), ...(dim ? { dim } : {}) });
+      }
       if (pts[0][0] < 0) s.bad(tr("čas nemůže být záporný"));
       return one({ k: "series", pts: pts.map(([x, y]) => [x, y * k]), dim });
     }
@@ -384,8 +390,9 @@ function element(name: string, kind: Word, s: Seg, c: Ctx): El[] {
         return [{ ...two, k: "spring", c: k, x0, pre }];
       }
       if (kind === "damper") {
-        const k = s.num(tr("tlumení"), ["c", "ct"], nonneg);
-        return [{ ...two, k: "damper", c: k, quad: s.take("quad") }];
+        const q2 = readNum(s.w, s.i)?.kind === "c2";
+        const k = s.num(tr("tlumení"), ["c", "c2", "ct"], nonneg);
+        return [{ ...two, k: "damper", c: k, quad: s.take("quad") || q2 }];
       }
       const side = s.take("above") ? 1 : s.take("below") ? -1 : s.bad(tr("chybí, kde doraz začíná: nad nebo pod polohou"));
       const at = s.num(tr("poloha dorazu"), ["m", "rad"]);
@@ -541,7 +548,7 @@ function dimsOf(els: readonly El[]): (ref: string) => Dim {
       if (key === "pa" || key === "pb" || key === "ps") return "Pa";
       if (e.k === "motor") return ({ i: "A", u: "V", m: "Nm" } as Record<string, Dim>)[key] ?? "";
       if (e.k === "circuit") return ({ i: "A", u: "V", m: "Nm" } as Record<string, Dim>)[tail[0]] ?? "";
-      return "";
+      return key === "f" ? pullDim(e, els) : "";
     }
     if (busy.has(q) || ["mass", "gear", "spring", "damper", "stopper", "force", "motor", "circuit", "hydro", "pneu", "model"].includes(e.k)) return "";
     busy.add(q);

@@ -6,6 +6,7 @@
  *   pevnost kmity 6 podpora F1
  */
 import { tr } from "../i18n";
+import { isAxis, isPart } from "./face-part";
 import type { SurfaceKind } from "./fatigue";
 import type { V3 } from "./mesh";
 import type { MechGiven } from "./material";
@@ -96,7 +97,17 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
   const isNum = () => i < w.length && NUM.test(w[i]);
   const rule = (what: string): Rule => {
     const r: string[] = [];
-    while (i < w.length && !KEYS[fold(w[i])] && !NUM.test(w[i]) && !w[i].includes("=")) r.push(w[i++]);
+    while (i < w.length && !KEYS[fold(w[i])] && !NUM.test(w[i]) && !w[i].includes("=") && !isPart(w[i])) r.push(w[i++]);
+    if (r.length && isPart(w[i])) {
+      r.push(w[i++]);
+      if (!isAxis(w[i])) bad(tr("pevnost: část plochy potřebuje osu a meze v mm, např. část Z 690 850"));
+      while (isAxis(w[i])) {
+        r.push(w[i++]);
+        const [a, b] = [0, 1].map(() => (isNum() ? w[i++] : bad(tr("pevnost: část plochy potřebuje osu a meze v mm, např. část Z 690 850"))));
+        if (num(a) === num(b)) bad(tr("pevnost: část plochy má nulovou délku ({0} až {1} mm)", a, b));
+        r.push(a, b);
+      }
+    }
     if (!r.length) bad(tr("pevnost: za „{0}“ chybí plochy (např. horní, -X, F3;F5, válcové)", what));
     return r;
   };
@@ -224,9 +235,9 @@ export const hasLoads = (c: StrengthCmd): boolean => !!(c.force.length || c.pres
 
 export const STRENGTH_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
-    cmd: "pevnost podpora F1 [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] [lopatky F12;F13 118 0.35 kg poloměr 480] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
-    en: "strength support F1 [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] [blades F12;F13 118 0.35 kg radius 480] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
-    de: "festigkeit lager F1 [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] [schaufeln F12;F13 118 0.35 kg radius 480] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
+    cmd: "pevnost podpora F1 [část Z 0 40] [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] [lopatky F12;F13 118 0.35 kg poloměr 480] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
+    en: "strength support F1 [within Z 0 40] [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] [blades F12;F13 118 0.35 kg radius 480] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
+    de: "festigkeit lager F1 [teil Z 0 40] [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] [schaufeln F12;F13 118 0.35 kg radius 480] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
     desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku"),
   },
   {

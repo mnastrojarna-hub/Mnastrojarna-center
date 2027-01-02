@@ -4,16 +4,17 @@
  * Jednotky: mm, N, MPa, hustota kg/m³, úhlová rychlost rad/s. Soustava se řeší sdruženými gradienty; předpodmínění je
  * souměrný Gauss–Seidel a hrubá soustava z pohybů tuhých kousků sítě (Notay 2010) – počet kroků pak neroste se štíhlostí dílu.
  */
+import { inPart, type Box } from "./face-part";
 import type { TetMesh, V3 } from "./mesh";
 
 export type Mat = { E: number; nu: number; /** kg/m³ */ rho: number; /** 1/K */ alpha?: number };
 export type Loads = {
   /** síla [N] rozložená rovnoměrně na plochu */
-  force?: { faces: number[]; f: V3; /** skutečné těžiště ploch (job.ts) */ at?: V3 }[];
+  force?: { faces: number[]; box?: Box; f: V3; /** skutečné těžiště ploch (job.ts) */ at?: V3 }[];
   /** tlak [MPa] kolmo na plochu; kladný tlačí do materiálu */
-  pressure?: { faces: number[]; p: number }[];
+  pressure?: { faces: number[]; box?: Box; p: number }[];
   /** krouticí / ohybový moment (N·mm) rozložený po plochách tečným tlakem úměrným vzdálenosti od těžiště ploch */
-  moment?: { faces: number[]; m: V3 }[];
+  moment?: { faces: number[]; box?: Box; m: V3 }[];
   /** tíhové nebo jiné zrychlení [m/s²] */
   accel?: V3;
   /** otáčení kolem osy [rad/s] – odstředivé síly */
@@ -28,7 +29,7 @@ export type Loads = {
   skin?: { x: ArrayLike<number>; f: ArrayLike<number>; p: ArrayLike<number>; /** vzdálenost nejvzdálenějšího vrcholu od středu mm; část plochy dál od dat zůstane bez tlaku */ r: ArrayLike<number> };
 };
 /** vetknutá plocha (`n` chybí), nebo plocha posuvná po rovině či válci (drží jen ve směru normály) */
-export type Support = { faces: number[]; slide?: boolean };
+export type Support = { faces: number[]; /** jen část ploch */ box?: Box; slide?: boolean };
 export type Result = {
   /** posunutí uzlů [mm] */
   u: Float64Array;
@@ -200,7 +201,7 @@ export function holds(m: TetMesh, sup: readonly Support[]): Hold {
     const F = new Set(s.faces);
     const N = new Map<number, V3>();
     for (let i = 0; i < m.bf.length; i++) {
-      if (!F.has(m.bf[i])) continue;
+      if (!F.has(m.bf[i]) || !inPart(m, i, s.box)) continue;
       const v = triNormal(m, i);
       for (let k = 0; k < 6; k++) {
         const p = m.bt[6 * i + k];
@@ -294,11 +295,12 @@ function skinAt(s: NonNullable<Loads["skin"]>): (p: number[], face: number, h: n
 export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
   const f = new Float64Array(m.x.length);
   const x = m.x;
-  const surf = (faces: number[], put: (n: number[], N: V3, w: number, ids: number[], face: number) => void) => {
+  const surf = (q: number[] | { faces: number[]; box?: Box }, put: (n: number[], N: V3, w: number, ids: number[], face: number) => void) => {
+    const { faces, box } = Array.isArray(q) ? { faces: q, box: undefined } : q;
     const F = new Set(faces);
     let hit = false;
     for (let i = 0; i < m.bf.length; i++) {
-      if (!F.has(m.bf[i])) continue;
+      if (!F.has(m.bf[i]) || !inPart(m, i, box)) continue;
       hit = true;
       const ids = [0, 1, 2, 3, 4, 5].map((k) => m.bt[6 * i + k]);
       for (const [s, t, w] of TRI) {
@@ -318,7 +320,7 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
     }
     if (!hit) throw new SolveError("face");
   };
-  for (const p of l.pressure ?? []) surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] -= p.p * N[i] * n[k] * w))));
+  for (const p of l.pressure ?? []) surf(p, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] -= p.p * N[i] * n[k] * w))));
   if (l.skin) {
     const near = skinAt(l.skin);
     const own = new Set(Array.from(l.skin.f));
@@ -337,36 +339,36 @@ export function loadVector(m: TetMesh, mat: Mat, l: Loads): Float64Array {
   for (const p of l.force ?? []) {
     let area = 0;
     const c = [0, 0, 0];
-    surf(p.faces, (n, N, w, ids) => {
+    surf(p, (n, N, w, ids) => {
       const dA = Math.hypot(...N) * w;
       area += dA;
       for (let i = 0; i < 3; i++) c[i] += ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0) * dA;
     });
-    surf(p.faces, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += (p.f[i] / area) * Math.hypot(...N) * n[k] * w))));
+    surf(p, (n, N, w, ids) => ids.forEach((q, k) => [0, 1, 2].forEach((i) => (f[3 * q + i] += (p.f[i] / area) * Math.hypot(...N) * n[k] * w))));
     if (!p.at) continue;
     // síť u tenkých stěn srazí hrany zatížené plochy a těžiště se posune; výslednice má projít skutečným těžištěm plochy
     const d = p.at.map((v, i) => v - c[i] / area);
-    if (Math.hypot(...d) > 1e-4 * Math.sqrt(area)) moments.push({ faces: p.faces, m: [d[1] * p.f[2] - d[2] * p.f[1], d[2] * p.f[0] - d[0] * p.f[2], d[0] * p.f[1] - d[1] * p.f[0]] });
+    if (Math.hypot(...d) > 1e-4 * Math.sqrt(area)) moments.push({ faces: p.faces, box: p.box, m: [d[1] * p.f[2] - d[2] * p.f[1], d[2] * p.f[0] - d[0] * p.f[2], d[0] * p.f[1] - d[1] * p.f[0]] });
   }
   for (const p of moments) {
     // napětí t = a × (x − c); a z momentu setrvačnosti ploch, aby ∫ (x − c) × t dA = M a výsledná síla byla nulová
     const c = [0, 0, 0];
     let area = 0;
     const at = (n: number[], ids: number[]) => [0, 1, 2].map((i) => ids.reduce((a, q, k) => a + n[k] * x[3 * q + i], 0));
-    surf(p.faces, (n, N, w, ids) => {
+    surf(p, (n, N, w, ids) => {
       const dA = Math.hypot(...N) * w;
       area += dA;
       at(n, ids).forEach((v, i) => (c[i] += v * dA));
     });
     const I = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
-    surf(p.faces, (n, N, w, ids) => {
+    surf(p, (n, N, w, ids) => {
       const dA = Math.hypot(...N) * w;
       const r = at(n, ids).map((v, i) => v - c[i] / area);
       const q = r[0] ** 2 + r[1] ** 2 + r[2] ** 2;
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) I[i][j] += ((i === j ? q : 0) - r[i] * r[j]) * dA;
     });
     const a = solve3(I, p.m);
-    surf(p.faces, (n, N, w, ids) => {
+    surf(p, (n, N, w, ids) => {
       const dA = Math.hypot(...N) * w;
       const r = at(n, ids).map((v, i) => v - c[i] / area);
       const t = [a[1] * r[2] - a[2] * r[1], a[2] * r[0] - a[0] * r[2], a[0] * r[1] - a[1] * r[0]];

@@ -13,7 +13,7 @@ import { addCircuit, motorName, motorsOf, nameCircuit } from "./circuit";
 import { addCylinders, addModel, nameCylinder } from "./fluid";
 import { Flow, type Loop } from "./graph";
 import { Mech, rigid } from "./mech";
-import { id, SysError, type Custom, type Dim, type El, type PlantEl, type SignalEl, type Sys } from "./model";
+import { id, SysError, type Custom, type Dim, type El, type PlantEl, type SignalEl, type Sys, pullDim } from "./model";
 
 const MECH = new Set(["mass", "gear", "spring", "damper", "stopper", "force"]);
 const PLANT = new Set(["circuit", "motor", "hydro", "pneu", "model"]);
@@ -82,7 +82,7 @@ export class Sim {
         custom.set(e, m);
         return m.outputs.forEach((q) => b.output(e.name, q.key, q.dim));
       }
-      if (!isSignal(e)) b.output(e.name, "F", "");
+      if (!isSignal(e)) b.output(e.name, "F", pullDim(e, els));
     };
     for (const e of els) plain(e);
     b.names.forEach((n, i) => dims.set(id(n), b.dims[i]));

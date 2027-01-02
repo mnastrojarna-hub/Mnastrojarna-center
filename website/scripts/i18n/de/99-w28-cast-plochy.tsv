@@ -1,0 +1,3 @@
+pevnost: část plochy potřebuje osu a meze v mm, např. část Z 690 850	Festigkeit: Teil einer Fläche braucht Achse und Grenzen in mm, z. B. teil Z 690 850
+pevnost: část plochy má nulovou délku ({0} až {1} mm)	Festigkeit: Teil der Fläche hat die Länge null ({0} bis {1} mm)
+Jen část plochy	Nur ein Teil der Fläche

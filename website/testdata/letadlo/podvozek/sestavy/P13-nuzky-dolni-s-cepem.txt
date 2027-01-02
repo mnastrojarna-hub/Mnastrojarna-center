@@ -1,0 +1,11 @@
+otevřít "Nůžky dolní.mcad"
+otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×50.mcad"
+nová sestava "Nůžky dolní s čepem"
+vložit "Nůžky dolní" v 0 0 0 ukotvit
+vložit "Čep 30x90" v -45 0 370 otočení 0 90 0 jako "Čep střední"
+vložit "Podložka čepu 30" v 45 0 370 otočení 0 90 0
+vložit "Závlačka 8×50" v 55 0 336.2 otočení 0 0 90
+stav
+kolize limit 900

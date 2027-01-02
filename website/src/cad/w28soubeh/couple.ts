@@ -5,6 +5,7 @@
  * Síly: tlak se přenáší místo po místě; co výpočet proudění naměřil navíc (tření o stěny), se rozloží rovnoměrně na obtékaný povrch,
  * takže součet sil na díl se rovná odporu a vztlaku z tunelu.
  */
+import { splitPart } from "../w28pevnost/face-part";
 import { tr } from "../i18n";
 import type { KernelApi } from "../engine/kernel";
 import type { CadDoc } from "../types";
@@ -176,7 +177,7 @@ export async function couple(k: Kernel, s: Setup, o: { signal?: AbortSignal; pro
   const { doc, cmd } = s;
   const run = { signal: o.signal, progress: (p: number) => o.progress?.("flow", p) };
   const m = mediumOfFlow(cmd.flow);
-  const hold = new Set([...cmd.strength.fixed, ...cmd.strength.slide].flatMap(s.faces));
+  const hold = new Set([...cmd.strength.fixed, ...cmd.strength.slide].flatMap((r) => s.faces(splitPart(r).rule)));
   const body = await bodyOf(k, doc);
   const sizes = [0, 1, 2].map((c) => {
     let [a, b] = [Infinity, -Infinity];

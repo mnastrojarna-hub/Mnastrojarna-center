@@ -23,7 +23,7 @@ import { Num } from "./props";
 import { Btn, FloatPanel, Toggle } from "./ui";
 
 type Kind = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "blades" | "gravity" | "heat";
-type Row = { kind: Kind; faces: number[]; v: V3; axis: 0 | 1 | 2 };
+type Row = { kind: Kind; faces: number[]; v: V3; axis: 0 | 1 | 2; /** jen část plochy v mm */ part?: { axis: 0 | 1 | 2; a: number; b: number } };
 /** druhy, které patří k plochám */
 const ON_FACE: readonly Kind[] = ["fixed", "slide", "force", "pressure", "moment", "blades"];
 const kindLabel = (k: Kind): string =>
@@ -34,7 +34,7 @@ const AX = ["X", "Y", "Z"] as const;
 function cmdOf(rows: readonly Row[], modes: boolean, cycles: number, reversed: boolean, given: MechGiven): StrengthCmd {
   const c: StrengthCmd = { fixed: [], slide: [], force: [], pressure: [], moment: [], load: reversed ? "reversed" : "pulsating", surface: "machined", given, picture: false, ...(modes ? { modes: 6 } : {}), ...(cycles ? { cycles } : {}) };
   for (const r of rows) {
-    const rule = r.faces.map(String);
+    const rule = [...r.faces.map(String), ...(r.part && r.part.a !== r.part.b ? ["část", "xyz"[r.part.axis], String(r.part.a), String(r.part.b)] : [])];
     if (r.kind === "fixed") c.fixed.push(rule);
     else if (r.kind === "slide") c.slide.push(rule);
     else if (r.kind === "force") c.force.push({ rule, f: r.v });
@@ -162,6 +162,23 @@ export function StrengthPanel({ doc, store, faces, onSelect, onView, onClose }: 
                 </>
               )}
               {(r.kind === "spin" || r.kind === "gravity") && axis(i, r)}
+              {ON_FACE.includes(r.kind) && r.kind !== "blades" && (
+                <>
+                  <label className="mt-1 flex min-h-8 items-center gap-2 text-[12px]">
+                    <input type="checkbox" data-strength-part checked={!!r.part} onChange={(e) => patch(i, { part: e.target.checked ? { axis: 2, a: 0, b: 50 } : undefined })} />
+                    {tr("Jen část plochy")}
+                  </label>
+                  {r.part && (
+                    <div className="grid grid-cols-3 gap-1">
+                      <select aria-label={tr("Osa")} value={r.part.axis} onChange={(e) => patch(i, { part: { ...r.part!, axis: Number(e.target.value) as Row["axis"] } })} className="min-h-8 w-full self-end rounded border border-[#cfd6de] bg-white px-2 text-[12px]">
+                        {AX.map((a, k) => <option key={a} value={k}>{a}</option>)}
+                      </select>
+                      <Num label={tr("od")} suffix="mm" value={r.part.a} onChange={(x) => patch(i, { part: { ...r.part!, a: x } })} />
+                      <Num label={tr("do")} suffix="mm" value={r.part.b} onChange={(x) => patch(i, { part: { ...r.part!, b: x } })} />
+                    </div>
+                  )}
+                </>
+              )}
             </li>
           ))}
         </ul>

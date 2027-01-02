@@ -2,7 +2,9 @@
 import { n3 } from "../w28potrubi/text";
 import type { Dim } from "./model";
 
-export type Kind = Dim | "Hz" | "%" | "kg" | "J" | "k" | "kt" | "c" | "ct" | "1";
+export type Kind = Dim | "Hz" | "%" | "kg" | "J" | "k" | "kt" | "c" | "c2" | "ct" | "1";
+/** rozměr signálu; tuhost, tlumení, hmotnost a poměr signálem nejsou */
+export const signalDim = (k: Kind | undefined): Dim => (k && !["Hz", "%", "kg", "J", "k", "kt", "c", "c2", "ct", "1"].includes(k) ? (k as Dim) : "");
 const T: Record<string, [number, Kind]> = {
   m: [1, "m"], mm: [1e-3, "m"], cm: [1e-2, "m"], km: [1e3, "m"], "µm": [1e-6, "m"], "μm": [1e-6, "m"], um: [1e-6, "m"],
   "m/s": [1, "m/s"], "mm/s": [1e-3, "m/s"], "m/min": [1 / 60, "m/s"], "km/h": [1 / 3.6, "m/s"], "m/s2": [1, "m/s2"], "m/s²": [1, "m/s2"],
@@ -16,7 +18,8 @@ const T: Record<string, [number, Kind]> = {
   kg: [1, "kg"], g: [1e-3, "kg"], t: [1e3, "kg"],
   kgm2: [1, "J"], "kg·m2": [1, "J"], "kg.m2": [1, "J"], "kg·m²": [1, "J"], kgcm2: [1e-4, "J"], gm2: [1e-3, "J"],
   "N/m": [1, "k"], "N/mm": [1e3, "k"], "kN/mm": [1e6, "k"], "kN/m": [1e3, "k"], "Nm/rad": [1, "kt"], "Nm/°": [180 / Math.PI, "kt"],
-  "Ns/m": [1, "c"], "N.s/m": [1, "c"], "N·s/m": [1, "c"], "Nms/rad": [1, "ct"], "N.m.s/rad": [1, "ct"], Nms: [1, "ct"],
+  "Ns2/m2": [1, "c2"], "Ns²/m²": [1, "c2"], "N·s²/m²": [1, "c2"], "kNs2/m2": [1e3, "c2"], "kNs²/m²": [1e3, "c2"],
+  "Ns/m": [1, "c"], "kNs/m": [1e3, "c"], "N.s/m": [1, "c"], "N·s/m": [1, "c"], "Nms/rad": [1, "ct"], "N.m.s/rad": [1, "ct"], Nms: [1, "ct"],
 };
 const at = (u: string): [number, Kind] | undefined => (Object.hasOwn(T, u) ? T[u] : undefined);
 const NUM = /^([+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?)(\D.*)?$/i;

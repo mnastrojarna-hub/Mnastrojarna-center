@@ -1,0 +1,31 @@
+otevřít "Vnitřní válec s vidlicí.mcad"
+otevřít "Vodicí kroužek pístu.mcad"
+otevřít "O-kroužek 250×5.mcad"
+otevřít "Vahadlo podvozku.mcad"
+otevřít "Čep vahadla.mcad"
+otevřít "Podložka čepu vahadla.mcad"
+otevřít "Závlačka 10×200.mcad"
+otevřít "Náprava kol.mcad"
+otevřít "Kolo podvozku s brzdou.mcad"
+otevřít "Čep 40x130.mcad"
+otevřít "Podložka čepu 40.mcad"
+otevřít "Závlačka 8×63.mcad"
+nová sestava "Pohyblivá část nohy"
+vložit "Vnitřní válec s vidlicí" v 0 0 0 ukotvit
+vložit "Vodicí kroužek pístu" v 0 0 1350
+vložit "O-kroužek 250×5" v 0 0 1383.25
+vložit "Vahadlo podvozku" v 0 0 0
+vložit "Čep vahadla" v 0 0 0
+vložit "Podložka čepu vahadla" v -173 0 0 otočení 0 90 0
+vložit "Závlačka 10×200" v -179 0 -123.5 otočení 0 0 90
+vložit "Náprava kol" v 0 740 0 jako "Náprava přední"
+vložit "Náprava kol" v 0 -740 0 jako "Náprava zadní"
+vložit "Kolo podvozku s brzdou" v 0 740 0 jako "Kolo přední pravé"
+vložit "Kolo podvozku s brzdou" v 0 740 0 otočení 0 0 180 jako "Kolo přední levé"
+vložit "Kolo podvozku s brzdou" v 0 -740 0 jako "Kolo zadní pravé"
+vložit "Kolo podvozku s brzdou" v 0 -740 0 otočení 0 0 180 jako "Kolo zadní levé"
+vložit "Čep 40x130" v -65 -190 195 otočení 0 90 0 jako "Čep nůžek dolní"
+vložit "Podložka čepu 40" v 65 -190 195 otočení 0 90 0
+vložit "Závlačka 8×63" v 75 -190 153.2 otočení 0 0 90
+stav
+kolize limit 900

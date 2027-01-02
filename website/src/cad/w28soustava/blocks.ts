@@ -45,6 +45,11 @@ export function dimOf(e: Sig, dim: (ref: string) => Dim): Dim {
     case "der": return derived(dim(e.in));
     case "cmp": same([e.a, e.b], [undefined, e.dim]); return "";
     case "switch": return same([e.a, e.b]);
+    case "table": {
+      const got = dim(e.in);
+      if (e.xdim && got && e.xdim !== got) throw new SysError(e.name, tr("{0} je v {1}, ale {2} v {3}", e.in, got, tr("tabulka"), e.xdim), tr("za vstup tabulky napiš jednotku téže veličiny, jako má vstup"));
+      return e.dim ?? "";
+    }
     default: return "";
   }
 }

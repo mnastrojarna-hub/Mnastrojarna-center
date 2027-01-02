@@ -2,6 +2,7 @@
  * Vlna 28, MO28-08 – výpočet pevnosti v jádře (worker / vlákno CLI): stavba dílu, dvě sítě po sobě (hrubší a jemnější, aby
  * bylo vidět, jestli se špička napětí ještě mění), statika, vlastní kmity.
  */
+import { clip, inPart, type Box } from "./face-part";
 import { buildDoc } from "../build";
 import type { CadDoc } from "../types";
 import { cutSector } from "./sector-cut";
@@ -92,10 +93,10 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
     return at < 0 ? null : { v, p: [m.x[3 * at], m.x[3 * at + 1], m.x[3 * at + 2]], face: face[at] };
   };
   // prvky, které se dotýkají vetknuté plochy, a jejich sousedé
-  const fixed = new Set(req.supports.flatMap((s) => (s.slide ? [] : s.faces)));
+  const fixed = req.supports.filter((s) => !s.slide).map((s) => ({ F: new Set(s.faces), box: s.box }));
   const near = new Uint8Array(n);
   let any = false;
-  for (let i = 0; i < m.bf.length; i++) if (fixed.has(m.bf[i])) for (let k = 0; k < 6; k++) any = !!(near[m.bt[6 * i + k]] = 1);
+  for (let i = 0; i < m.bf.length; i++) if (fixed.some((s) => s.F.has(m.bf[i]) && inPart(m, i, s.box))) for (let k = 0; k < 6; k++) any = !!(near[m.bt[6 * i + k]] = 1);
   if (any)
     for (let ring = 0; ring < 2; ring++) {
       const was = near.slice();
@@ -174,18 +175,21 @@ function cleanMesh(s: Surface, h: number, planes: readonly V3[], p: V3): TetMesh
 /** výsek souměrného dílu: čísla rovin řezu, kolikrát je výsek v dílu, povrch bez řezů */
 type SectorJob = { sym: Sector; cuts: number[]; normals: V3[]; parts: number; h?: number; area: number };
 
-/** těžiště zadaných ploch tělesa z trojúhelníků povrchu */
-function centreOf(s: Surface, faces: readonly number[]): V3 {
+/** těžiště zadaných ploch tělesa (nebo jejich části) z trojúhelníků povrchu */
+function centreOf(s: Surface, faces: readonly number[], box?: Box): V3 {
   const F = new Set(faces);
   const c: V3 = [0, 0, 0];
   let all = 0;
   for (let i = 0; i < s.f.length; i++) {
     if (!F.has(s.f[i])) continue;
-    const [a, b, d] = [0, 1, 2].map((k) => [0, 1, 2].map((j) => s.v[3 * s.t[3 * i + k] + j]));
+    const P = clip([0, 1, 2].map((k) => [0, 1, 2].map((j) => s.v[3 * s.t[3 * i + k] + j])), box);
+    for (let q = 2; q < P.length; q++) {
+    const [a, b, d] = [P[0], P[q - 1], P[q]];
     const [u, v] = [b, d].map((q) => q.map((z, j) => z - a[j]));
     const A = Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
     all += A;
     for (let j = 0; j < 3; j++) c[j] += (A * (a[j] + b[j] + d[j])) / 3;
+    }
   }
   return c.map((v) => v / (all || 1)) as V3;
 }
@@ -202,7 +206,7 @@ export function strengthOf(s: Surface & { volume: number; area: number }, req: S
   let m: TetMesh | null = null;
   // tah lopatek je zadaný pro celý díl
   const own = req.loads?.pull && sector ? { ...req.loads, pull: req.loads.pull.map((q) => ({ ...q, f: q.f / parts })) } : req.loads;
-  const loads = own?.force ? { ...own, force: own.force.map((q) => ({ ...q, at: centreOf(s, q.faces) })) } : own;
+  const loads = own?.force ? { ...own, force: own.force.map((q) => ({ ...q, at: centreOf(s, q.faces, q.box) })) } : own;
   /** jemnější síť se nevejde: pro srovnání se spočítá hrubší, výsledek zůstává z jemnější (runs jde vždy od hrubé k jemné) */
   const coarser = (part: SectorJob) => {
     const h = 1.4 * out.runs[0].h;
@@ -306,7 +310,7 @@ function everySlot(s: ReturnType<typeof surfaceOf>, l: Loads): Loads["pull"] | n
 /** MO28-06: rotující díl souměrný kolem osy → půlka jedné rozteče; null = počítá se celý díl */
 function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]>, whole: ReturnType<typeof surfaceOf>, req: StrengthReq): { s: ReturnType<typeof surfaceOf>; job: SectorJob } | null {
   const l = req.loads;
-  if (!l?.spin || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp || l.skin) return null;
+  if (!l?.spin || [...req.supports, ...(l.pressure ?? [])].some((q) => q.box) || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp || l.skin) return null;
   const { p, d } = l.spin;
   const sym = symmetryOf(whole, p, d);
   if (!sym || ![...req.supports, ...(l.pressure ?? []), ...(l.pull ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;

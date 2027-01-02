@@ -61,7 +61,7 @@ export type SignalEl =
   | { k: "play"; in: string; d: number }
   | { k: "delay"; in: string; T: number }
   | { k: "relay"; in: string; on: number; off: number; hi: number; lo: number }
-  | { k: "table"; in: string; pts: readonly (readonly [number, number])[] }
+  | { k: "table"; in: string; pts: readonly (readonly [number, number])[]; /** rozměr vstupu a výstupu, jsou-li zapsané */ xdim?: Dim; dim?: Dim }
   | { k: "map"; a: string; b: string; xs: readonly number[]; ys: readonly number[]; z: readonly (readonly number[])[] }
   | { k: "cmp"; a: string; op: ">" | "<"; b: Arg; /** rozměr čísla */ dim?: Dim }
   | { k: "and" | "or"; in: readonly string[] }
@@ -140,3 +140,14 @@ export const id = (s: string): string => s.toLowerCase();
 export const moveDim = (rot: boolean, key: "x" | "v" | "a"): Dim => ({ x: rot ? "rad" : "m", v: rot ? "rad/s" : "m/s", a: rot ? "rad/s2" : "m/s2" })[key] as Dim;
 export const derived = (d: Dim): Dim => (({ m: "m/s", "m/s": "m/s2", rad: "rad/s", "rad/s": "rad/s2" }) as Partial<Record<Dim, Dim>>)[d] ?? "";
 export const integrated = (d: Dim): Dim => (({ "m/s": "m", "m/s2": "m/s", "rad/s": "rad", "rad/s2": "rad/s" }) as Partial<Record<Dim, Dim>>)[d] ?? "";
+
+/** rozměr síly pružiny, tlumiče, dorazu nebo zadané síly `jméno.F`: na otáčivém tělese moment, na posuvném síla */
+export function pullDim(e: El, els: readonly El[]): Dim {
+  const on = e.k === "force" ? e.on : e.k === "spring" || e.k === "damper" || e.k === "stopper" ? e.a : undefined;
+  if (on === undefined) return "";
+  const base = on.toLowerCase().split(".")[0];
+  const b = els.find((q) => q.name.toLowerCase() === base);
+  if (!b) return "";
+  const rot = b.k === "mass" || b.k === "gear" ? b.rot : b.k === "motor" || b.k === "circuit";
+  return rot ? "Nm" : "N";
+}

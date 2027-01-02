@@ -5148,6 +5148,7 @@ na jednom řádku. Plochy se zadávají pravidlem (\`horní\`, \`-X\`, \`válcov
 | \`podpora F1\` | plocha držená ve všech směrech |
 | \`posuvná F3;F5\` | plocha se nesmí pohnout kolmo k sobě, klouzat může; hodí se i na rovinu souměrnosti |
 | \`síla horní 0 0 -1000\` | celková síla na plochu v N |
+| \`síla F5 část Z 690 850 0 2000 0\`, \`podpora F5 část Z 690 850\` | jen kus plochy mezi souřadnicemi v mm (ložisko na dlouhém válci); i víc os \`část X 0 20 Z 0 50\`; výslednice jde přesně středem té části |
 | \`tlak válcové 5\` | MPa, kladný tlačí na plochu |
 | \`moment F2 0 0 20\` | N·m |
 | \`otáčky 3000 osa X [bod x y z]\` | odstředivé zatížení, ot/min; samotné otáčky podporu nepotřebují |
@@ -5567,6 +5568,7 @@ do tlaku válce, moment do proudu motoru.
 - **Zápis:** prvky odděluje středník, na pořadí nezáleží, velikost písmen ve jménech nerozhoduje. Signál z jiného prvku se bere jménem:
   \`e = w - M.x\`, \`y = 3 * u\`, \`a = M.x > 50 mm\`. U tělesa je \`.x\` poloha, \`.v\` rychlost, \`.a\` zrychlení; u válce navíc \`.pa\`, \`.pb\`, \`.ps\` tlaky
   (přetlak) a \`.F\` síla tlaku; u motoru \`.i\`, \`.u\`, \`.M\`; u pružiny, tlumiče a síly \`.F\`; u obvodu \`O.u.B\` napětí uzlu, \`O.i.R1\` proud, \`O.M1\` motor.
+- **Charakteristika tabulkou:** \`Fp = tabulka s mm 0:180 200:330 400:1470 kN\` – jednotka za vstupem platí pro hodnoty vlevo, jednotka na konci pro hodnoty vpravo. Bez první jednotky jsou hodnoty vlevo v základních jednotkách (m, rad, Pa). Tlumič, jehož síla roste s druhou mocninou rychlosti: \`B = tlumič M N 190 kNs2/m2\`.
 - **Jednotky:** signály z mechaniky mají jednotku, proto ji pište i k žádané hodnotě: \`w = skok 100 mm\`. Chybějící nebo cizí jednotku příkaz odmítne.
   Regulátor počítá v základních jednotkách (m, rad, m/s, rad/s, Pa, N), zesílení P 400 je tedy 400 N na metr odchylky.
 - **Regulátor:** \`pid e P … I … D …\` nebo \`P … Ti … Td …\`, \`meze -10 10\` (integrál se při omezení zastaví), \`filtr 5 ms\` pro derivaci,
