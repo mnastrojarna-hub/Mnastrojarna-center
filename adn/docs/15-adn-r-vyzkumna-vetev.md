@@ -2090,6 +2090,7 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
 | tři hodnoty váhy `t3` (známá podoba), šířka 64 | 0,046 | 30,7 % | 12,8 % |
 | tři hodnoty váhy `t3`, šířka 80 | 0,066 | 38,4 % | 14,8 % |
 | tři hodnoty váhy `t3`, šířka 96 (doplněno 2. 1. 2027 01:00 UTC) | 0,090 | 43,6 % | 16,9 % |
+| šachovnice `c2own` (každá matice vlastní tabulku), šířka 64 (doplněno 01:38 UTC) | 0,082 | 30,8 % | 13,7 % |
 | přesná síť šířky 24 (pro srovnání) | 0,069 | 33,7 % | 6,9 % |
 | přesná síť šířky 32 (pro srovnání) | 0,111 | 44,0 % | 10,6 % |
 
@@ -3327,6 +3328,8 @@ počítal podíl využití skupin na procesoru, i když síť běžela na kartě
 zkouška v malém neodhalila. Stroj se sám zastavil, nic dalšího nepustil a pomocná relace ho po 8 minutách smazala
 (asi 0,08 USD). Oprava: commit `4a4bc6ea` (řádek počítá na zařízení vstupu a dává stejná čísla jako předtím;
 stejnou věc jsem opravil u kvantilu tabulky a ve skriptu série G14). Série jde na kartu znovu s opraveným kódem.
+**Druhá zkouška na kartě, 01:32 UTC: prošla celá** (stroj `adn-g17w0`, commit `4a4bc6ea`, pojistka 08:27); běhy
+prvního losování jedou.
 Poučení pro další skripty: před odesláním projít všechna místa, kde vzniká nové pole čísel bez udání zařízení.
 
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
@@ -3557,3 +3560,8 @@ jistoty přijdou ve druhé vlně. Odhad ceny: 3 až 4 USD za losování.
 Stav 2. 1. 2027 00:05 UTC: kód a skript jsou hotové; zkouška v malém na procesoru prošla celá (28 běhů, žádná chyba; jen kontrola chodu, čísla nic neříkají). Na kartu půjde po G17 a G1d, až to
 dovolí kredit.
 
+**Na kartě od 2. 1. 2027 01:28 UTC** (stroj `adn-g12w0`, commit `caf8d7ec`, pojistka 06:28): zkouška na kartě
+prošla, běhy prvního losování jedou. První čtyři běhy jsou sítě, které se učí jen fakta (kontrola Q0, že se fakta
+do sítě vejdou i s hrubými vahami): 5 000 věcí, fakta umí na 100 % při 1 bitu na váhu (0,032 MB), při 2 bitech
+(0,055 MB), při 4 bitech (0,100 MB) i přesná síť (0,369 MB). Hrubé váhy tedy samy o sobě uložení faktů nebrání;
+o odvozování to zatím nic neříká. Druhé losování je zařazené za prvním.
