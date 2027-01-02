@@ -457,7 +457,7 @@ export class JobThread {
         () => {
           if (this.cur !== c) return;
           c.inFlight = null;
-          const msg: ToJob = { t: "run", id: c.id, req };
+          const msg: ToJob = { t: "run", id: c.id, req: call.deadline !== null && call.extendTo === undefined ? { ...req, until: call.deadline } : req };
           this.worker.postMessage(msg);
         },
         (bug0) => quiet(bug0, "watchdog.run", undefined),

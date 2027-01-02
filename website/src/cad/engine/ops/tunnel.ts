@@ -1,7 +1,7 @@
 /** `tunel …` (vlna 28, SI28-04) – obtékání dílu nebo sestavy: odpor, vztlak, tlak na povrchu, nejistota. Model nemění. */
 import { tr } from "../../i18n";
 import { strengthPicture } from "../../w28pevnost/picture";
-import { bodyOf, DESK, mediumOf, paOf, runTunnel, tunnelReq } from "../../w28tunel/request";
+import { bodyOf, deskFor, mediumOf, paOf, runTunnel, tunnelReq } from "../../w28tunel/request";
 import { judge, tunnelKv, tunnelLines, tunnelWhy } from "../../w28tunel/text";
 import { runOf } from "../run-doc";
 import { coded, sayKv, sayProof, type OpHandler } from "./util";
@@ -11,7 +11,7 @@ export const tunnelOp: OpHandler<"tunnel"> = async (op, ctx) => {
   const d = runOf(ctx).doc;
   const m = mediumOf(cmd.fluid);
   const body = await bodyOf(ctx.host.kernel, d);
-  const r = await runTunnel(tunnelReq(cmd, m, body, DESK), { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (part) => ctx.host.calc?.("tunnel", part) });
+  const r = await runTunnel(tunnelReq(cmd, m, body, deskFor(ctx.host.until)), { signal: (ctx.opts as { signal?: AbortSignal } | undefined)?.signal, progress: (part) => ctx.host.calc?.("tunnel", part) });
   if (r.why) throw new Error(tunnelWhy(r.why));
   const v = judge(r, cmd, m);
   sayKv(ctx, tunnelKv(r, cmd, m, v), ...tunnelLines(r, cmd, m, v, d.name, body.names));
