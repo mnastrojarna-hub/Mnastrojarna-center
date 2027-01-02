@@ -1,11 +1,61 @@
-# Balíček pro oponenta, část 5: rozpracováno (stav 2. 1. 2027, 07:43 UTC)
+# Balíček pro oponenta, část 5: souhrn za celou noc a nové výsledky (2. 1. 2027, 08:03 UTC)
 
-> **Ještě se nepředává.** Sbírá se, co přibylo po předání [části 4](2027-01-02-balicek-cast-4.md) (07:02 UTC).
-> Předá se, až budou verdikty G17 (po 08:27), páté vlny G18 (asi 08:10) a obou vln G19t (asi 10:30).
+> **Kompletní podklad k oponentuře všeho, co vzniklo od posudku části 2.** Tento soubor stačí číst jako první:
+> nahoře je souhrn celé noci v jedné tabulce, pod ním nové výsledky podrobně. Starší podrobnosti jsou
+> v [části 3](2027-01-02-balicek-cast-3.md) a [části 4](2027-01-02-balicek-cast-4.md), úplné tabulky a meze
+> v [deníku 15](../docs/15-adn-r-vyzkumna-vetev.md), plán v [README](../README.md) (kap. 6, oddíl „Konsolidace“).
 
-Pravidla čtení: každé číslo říká, co měří. „Převzato“ = ověřil to někdo jiný a neměříme to znovu. „Nové“ = rešerše
-nenašla, že by to někdo změřil. Závěry platí až po kontrole. Úplné tabulky, meze a výklad:
-[deník 15](../docs/15-adn-r-vyzkumna-vetev.md).
+## Zadání pro oponenta
+
+Jsi nezávislý oponent výzkumu ADN-R. Cíl výzkumu: řádově snížit náročnost nejvýkonnějších jazykových modelů při
+stejné kvalitě; první meta je „náš Qwen 2× až 3× lepší než standardní“. Pravidla výzkumu: co je ověřené jinde, se
+přebírá a neměří znovu; zkoumá se jen nové; každá myšlenka se zkouší v naučené podobě; meze se píší před prvním
+během; slepá cesta se zavírá jen pro konfiguraci, ve které padla.
+
+Prosíme o posudek, který u každé části řekne: (1) jestli závěr plyne z čísel, (2) jestli mez byla poctivě
+postavená a nebyla po výsledku změněná, (3) co je ve skutečnosti známé a my to vydáváme za nové, (4) která slepá
+cesta je zavřená moc široce nebo moc úzce, (5) co by měl být další pokus a proč. Pořadí čtení: souhrn níže, potom
+oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), potom 1, 7, 8, 3, 2.
+
+## Souhrn celé noci (od posudku části 2)
+
+„Převzato“ = ověřil to někdo jiný. „Naše“ = nové, změřené tady. Vše je předběžné do posudku.
+
+| Série | Otázka | Výsledek | Verdikt | Podrobně |
+|---|---|---|---|---|
+| G1c | Berou fakta ve vahách síti místo na odvozování? | síť s pamětí odvodí 99 až 100 %; síť bez paměti od 20 000 věcí 7 až 22 % (tři losování, 114 běhů); sítě bez paměti nebyly ustálené | číselně ano, příčinu rozhodla G1d | část 3 |
+| G1d | Je to množství k zapamatování, nebo jen pomalé učení? | síť bez paměti se odvozovat naučí také, jen aspoň 2× pomaleji a nespolehlivě (po 192 mil. otázek 90 % v jednom losování, 27 % ve druhém; s pamětí 99,8 až 99,9 % po 96 mil.) | hlavní mez D1 nesplněna: trvalé vytlačení se nepotvrdilo | část 4, oddíl 9 |
+| G12 | Dovolí paměť faktů hrubší váhy beze ztráty? | s pamětí: přesné 99,5 %, 4 bity 87,3 %, 2 bity 40,0 %, 1 bit 23,0 %; při stejných megabajtech 87,3 proti 55,8 % | hlavní mez Q1 **nesplněna**; zavřeno s konfigurací (pravidla ve vahách) | tady, oddíl 1 |
+| G18, vlny 1 až 3 | Mohou z vah do paměti odejít i zákony? | síť na 1 bit, 0,0064 MB: 100 %, nový zákon 100 %, přepsaný 100 %; zákon jako postup jen s psanými mezikroky | meze Z0 až Z4 splněny; postup bez mezikroků zavřen | část 4, oddíly 7 a 11 |
+| G18, mez Z5 | Desetkrát víc zákonů, stejná síť? | 2 000 zákonů, 0,036 MB, nové zákony 100 % | **splněno** | tady, oddíl 2 |
+| G18, vlna 4 | Umí síť hlásit jistotu v procentech? | rozdíl od skutečnosti mimo učení 1,9 bodu (přesná) a 2,2 bodu (1 bit) | J0 až J5 splněny | část 4, oddíl 11 |
+| G18, vlna 5 | Jistota ze dvou svědků (souhlas, odpor)? | přesná síť: jistota 1,7 bodu od skutečnosti na kombinacích mimo učení (mez 9), souhlas svědků ji zvedne o 27,8 bodu (skutečně 27,2), odpor sníží o 5,4; síť na 1 bit: odpovídá správně (99,7 %), jistota 9,7 bodu, souhlas jen +5,8 | přesná síť K0 až K5 splněny; 1 bit K2 až K5 **nesplněny**, jedno prodloužení učení běží | tady, oddíl 8 |
+| G17 | Váha s více hodnotami podle dotazu (koeficient směru)? | <!--G17a-->průběžně (41 běhů hotových, stroj do 08:38): koeficient vybíraný dotazem megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); nastavení podle buňky paměti +2 až +3 body při stejných megabajtech<!--/G17a--> | <!--G17b-->průběžně: hlavní meze nevychází; konečné verdikty S1 až S7 se doplní<!--/G17b--> | tady, oddíl 7 |
+| G3a, G3b | Šachovnice učená se sítí (jedna položka; součet políček)? | +2,3 bodu při stejných megabajtech (mez 15); součet 2 / 4 / 6 / 8 políček odvodí 22,0 / 34,9 / 32,1 / 11,3 % | nevyšlo, zavřeno s konfigurací | části 3 a 4 |
+| G13 | Pyramida z hotových modelů s doučeným „vím / nevím“? | úspora 1,40× proti 1,35× (strop 7,3 až 8,0×) | jen pojistka V7; zavřeno v této podobě | část 3 |
+| G4t | Provoz do paměti, nebo do vah? | čtenář s pamětí 15,0 a 30,7 %, nenaučený 13,2 a 25,7 % | žádná z mezí T1 až T5 na obou proudech | část 3 |
+| G19 | Vrátí přiložená paměť řešených úloh hrubému modelu počty? | hrubý model 73,0 → 68,2 %; přesný 79,6 → 78,4 % | V1 až V3 nesplněny; zavřeno v podobě bez učení | část 4, oddíl 8 |
+| G19t, 1. vlna | Totéž s doučením? | doučení na krátkých vzorech sady: 73,0 → 61,2 % (známý jev); rameno s pamětí: <!--Ta-->po prvním kole 57,0 % (neučený se stejnou pamětí 68,2 %); druhé kolo dobíhá<!--/Ta--> | <!--Tb-->průběžně: T1 a T2 nevychází; zavřeno jako známý jev (B21)<!--/Tb--> | tady, oddíl 3 |
+| G19t, 2. vlna | Paměť a cíle z vlastních ověřených řešení | běží, výsledek asi v 11:00 | **návrh a meze W0 až W4 k posouzení před výsledkem** | tady, oddíl 4 |
+| G20 | První hromada dílů na skutečném modelu | připraveno, čeká na kredit | **návrh a meze H0 až H4 k posouzení před prvním během** | tady, oddíl 5 |
+| G12b | Paměť × hrubé váhy u jazykového modelu na skutečném textu | připraveno, čeká na kredit | návrh a meze L0 až L6 | část 4, oddíl 1 |
+
+**Hlavní poučení, které z noci vyvozujeme (prosíme o kritiku):** hrubé váhy stačí tam, kde síť jen čte z paměti
+(G18: 1 bit, 100 %); stojí body tam, kde musí něco držet sama (G12: pravidla ve vahách, ztráta 12 až 77 bodů).
+Do paměti proto patří fakta, pravidla i postupy a ve vahách má zůstat dovednost číst a skládat. Na skutečném
+modelu to zatím doložené není; rozhoduje druhá vlna G19t a G20.
+
+**Sedm hlavních otázek na oponenta:**
+
+1. Je hlavní poučení oprávněné, když stojí na dvou různých sériích (G12 a G18) a ne na jednom pokusu s jedinou změnou?
+2. G18: zákon je tabulka nebo krátký postup a adresu dává paměť. Jak daleko je to od hledání pravidla ve skutečném textu a jaký pokus by tu mezeru změřil nejlevněji?
+3. Druhá vlna G19t: je mez W2 (hrubý model 492 MB aspoň 78,6 % proti 79,6 % přesného při 3 441 MB) správná hlavní mez pro první metu? Čím lépe oddělit přínos paměti od přínosu doučení?
+4. G20: stačí tři druhy úloh a jedna velikost modelu na tvrzení „stejná kvalita při 7× menším souboru“? Co by muselo přibýt?
+5. Co z toho, co vedeme jako nové, je podle tebe známé? (Sami jsme po rešerši přeřadili do převzatého: doučení na krátkých vzorech škodí; hrubý model se ladí na vlastních úvahách přesné podoby.)
+6. Jsou slepé cesty zavřené se správnou konfigurací (G12, G19, G3a, G3b, G13, G17)? Která jiná konfigurace by mohla mít velký vliv?
+7. Většina nových výsledků je z umělého světa. Je pořadí dalších kroků (G19t druhá vlna → G20 → G12b) správné, nebo něco důležitějšího vynecháváme?
+
+## Obsah této části
 
 | Část | Co | Stav | Deník 15 |
 |---|---|---|---|
@@ -15,8 +65,8 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole. Úplné ta
 | 4 | G19t druhá vlna: paměť a cíle z vlastních ověřených řešení | **návrh a meze W0 až W4 k posouzení před výsledkem** | kap. 23 |
 | 5 | G20: první hromada dílů na skutečném modelu | **návrh a meze H0 až H4 k posouzení před prvním během** | kap. 24 |
 | 6 | Nově převzaté cizí výsledky (B21, B22) | zapsáno | dok. 16 |
-| 7 | G17: váha s koeficientem směru | verdikty S1 až S7 po 08:27 | kap. 18 |
-| 8 | G18 pátá vlna: dva svědci pro jeden záznam | verdikty K0 až K5 asi v 08:10 | kap. 21 |
+| 7 | G17: váha s koeficientem směru | <!--G17c-->průběžně; konečné verdikty se doplní<!--/G17c--> | kap. 18 |
+| 8 | G18 pátá vlna: dva svědci pro jeden záznam | hotovo: přesná síť splnila, 1 bit ne | kap. 21 |
 
 ## 1. G12: paměť × hrubé váhy ve světě pravidel (první losování celé)
 
@@ -134,6 +184,53 @@ druhé vlny G19t přepíše na vlastní ověřená řešení. Čeká na dobití 
 Rovně: obě převzetí stojí na shrnutích z vyhledávání. Plné texty dvou hlavních prací (2608.01078, 2603.06604)
 přečteme před během G20 a stav B21 podle toho upravíme.
 
-## 7. a 8. (doplní se po doběhnutí)
+## 7. G17: váha s více hodnotami podle dotazu a koeficient směru
 
-G17 (váha s koeficientem směru; verdikty S1 až S7) a pátá vlna G18 (dva svědci; verdikty K0 až K5).
+<!--G17s-->Návrh, rešerše a meze S1 až S7: deník 15, kap. 18. Původní myšlenka majitele: váha má jednu uloženou hodnotu a dotaz
+k ní vybere koeficient (nebo jednu z několika sad). Vše učené od začátku, umělý svět, jedno losování, 44 běhů.
+Stroj dobíhá (pojistka 08:38 UTC); tabulka je průběžná, konečné verdikty se doplní.
+
+| Síť | Megabajty | Odvodí (%) | Stav |
+|---|---:|---:|---|
+| běžná, šířka 32 | 0,1107 | 73,5 | ustáleno |
+| koeficient podle první vrstvy, 4 sady | 0,1148 | 75,0 | ustáleno |
+| koeficient podle každé vrstvy, 4 sady | 0,1153 | 75,3 | ustáleno |
+| **nastavení podle buňky paměti**, šířka 32 | 0,1184 | 80,0 | ustáleno |
+| koeficient podle první / každé vrstvy, 16 sad | 0,1271 / 0,1292 | 77,8 / 77,4 | ustáleno |
+| sady adres do společné tabulky, 16 sad | 0,1292 | 79,9 | po 2. bloku |
+| běžná, šířka 40 | 0,1614 | 95,4 | ustáleno |
+| nastavení podle buňky paměti, šířka 40 | 0,1710 | 98,1 | po 2. bloku |
+| koeficient podle první / každé vrstvy, 64 sad | 0,1763 / 0,1844 | 80,4 / 81,9 | po 3. bloku |
+| koeficient podle každé vrstvy, šířka 40, 16 sad | 0,1845 | 95,3 | po 2. bloku |
+| běžná, šířka 48 | 0,2214 | 99,6 | ustáleno |
+
+Čtení průběžně: megabajty utracené za sady koeficientů dají méně než stejné megabajty utracené za širší běžnou
+síť (81,9 % při 0,1844 MB proti 95,4 % při 0,1614 MB). Jediná podoba nad křivkou běžné sítě je nastavení podle
+buňky paměti: +2 až +3 body (80,0 proti asi 76,8 %; 98,1 proti asi 96,1 %), pod mezí S4 (+10 bodů).<!--/G17s-->
+
+## 8. G18, pátá vlna: jistota ze dvou svědků
+
+Návrh, rešerše a meze K0 až K5 (zapsané 06:35 UTC před prvním během): deník 15, kap. 21. Dva záznamy o téže věci
+od dvou svědků, každý se značkou jistoty (100 až 30 %) a podle ní nezávisle špatně; síť jde podle svědka s vyšší
+značkou a po odpovědi hlásí, jak moc si věří. 43 z 216 kombinací značek v učení nebylo. Síť šířky 64, 4 miliony
+otázek, jedno losování, procesor.
+
+| Mez | Přesná síť (0,3744 MB) | Síť na 1 bit (0,0348 MB) |
+|---|---|---|
+| K0 platnost (dva kroky ≥ 99 %, nový zákon ≥ 90 %) | 100,0 a 100,0 %: splněno | – |
+| K1 jde podle určeného svědka (≥ 99 / 98 %) | 100,0 %: splněno | 99,7 %: splněno |
+| K2 kombinace z učení (≤ 6 / 8 bodů) | 2,4: splněno | 10,0: **nesplněno** |
+| K3 kombinace mimo učení (≤ 9 bodů) | 1,7: splněno | 9,7: **nesplněno** |
+| K4 aspoň 2× blíž než opsaná značka (9,2) a součet značek (9,3) | 5,4× a 5,5×: splněno | 9,7 proti 9,2: **nesplněno** |
+| K5 směr (souhlas ≥ +10 bodů, odpor pod) | +27,8 (skutečně +27,2) a −5,4 (skutečně −5,4): splněno | +5,8 (skutečně +27,1) a −1,6 (skutečně −5,4): **nesplněno** |
+
+Síť na 1 bit tedy odpovídá správně, ale její jistota je stejně dobrá jako pouhé opsání značky svědka, podle
+kterého jde. Její křivka na konci ještě klesala (13,8 → 9,7 bodu v poslední čtvrtině), proto podle pravidla
+zapsaného před během jedno prodloužení na 16 milionů otázek (běží na procesoru).
+
+**Vlastní slabá místa:** pravidlo „jdi podle vyšší značky“ dává vzor, síť ho neobjevuje; chyby svědků jsou
+nezávislé (skuteční svědci opisují); umělý svět, jedno losování; u přesné sítě je rozdíl (1,7) pod šumem měření
+(asi 1,8), takže „lepší než přesný počet“ (2,4) nic neznamená.
+
+**Otázky:** (1) Je správné vyvodit „jistotu z více zdrojů má počítat část s jemnějšími vahami“, nebo je to jen
+krátké učení sítě na 1 bit? (2) Jaký nejlevnější pokus by ukázal totéž se závislými svědky?

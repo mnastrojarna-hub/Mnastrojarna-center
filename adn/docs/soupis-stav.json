@@ -1,0 +1,17 @@
+{
+ "t_closed": "počty 73,0 → 61,2 % (bez paměti); rameno s pamětí po prvním kole 57,0 % (druhé kolo dobíhá)",
+ "t_series": "bez paměti 73,0 → 61,2 %; s pamětí po prvním kole 57,0 %",
+ "t_open": "první vlna (vzorová řešení sady) uškodila; druhá vlna startuje asi v 08:30",
+ "g17_closed": "při stejných megabajtech nic: síť s koeficientem 95,3 % při 0,1845 MB, běžná síť 95,4 % při 0,1614 MB (průběžně; konečný verdikt S1 až S7 po 08:40)",
+ "g17_open": "nastavení vah podle buňky paměti (+2 až +3 body; rozhoduje se)",
+ "g17_idea": "koeficient podle dotazu megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); podle buňky paměti +2 až +3 body při stejných megabajtech (průběžně)",
+ "g17_state": "míří k zavření (verdikt po 08:40); jediná kladná podoba je „podle buňky paměti“",
+ "g17_series": "koeficient podle dotazu megabajty nešetří; podle buňky paměti +2 až +3 body (průběžně)",
+ "c_open": "průběžně +2 až +3 body při stejných megabajtech (80,0 % proti asi 76,8 %; 98,1 % proti asi 96,1 %)",
+ "c_when": "dnes po 08:40",
+ "k_open": "po 4 milionech otázek odpovídá správně (99,7 %), ale druhého svědka čte slabě: jistota 9,7 bodu od skutečnosti (mez 9), při souhlasu svědků ji zvedne o 5,8 bodu místo 27,1. Křivka ještě klesala (13,8 → 9,7 bodu), proto podle předem zapsaného pravidla jedno prodloužení na 16 milionů otázek",
+ "k_when": "dnes odpoledne (asi 5 hodin na procesoru)",
+ "k_idea": "dva svědci (přesná síť): 1,7 bodu od skutečnosti, souhlas zvedá (+27,8 bodu; skutečně +27,2), odpor snižuje (−5,4; skutečně −5,4); síť na 1 bit zatím 9,7 bodu",
+ "k_state": "přesná síť splnila K0 až K5 (v modelu); síť na 1 bit K2 až K5 nesplnila a jednou se prodlužuje",
+ "k_series": "přesná síť 1,7 bodu od skutečnosti (mez 9), K0 až K5 splněny; 1 bit 9,7 bodu, K2 až K5 nesplněny"
+}
