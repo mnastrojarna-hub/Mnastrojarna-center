@@ -4459,8 +4459,10 @@ K hodnot s měřítkem řádku, učeno od prvního kroku, jedno celé losování
 3. **Proč hrubé váhy berou body i s pamětí:** pravidel je 200 a leží ve vahách. V sérii G18 leží v paměti i
    pravidla („zákony v paměti“) a síť s vahami na 1 bit je čte na 98,7 %. Obě série dohromady říkají: **hrubé
    váhy stačí tam, kde síť jen čte; berou body tam, kde musí něco držet sama.** To je přímo pokyn pro stavbu:
-   do paměti patří fakta **i** pravidla; ve vahách má zůstat jen dovednost číst a skládat. Přímé měření tohoto
-   spojení (stejný svět, pravidla jednou ve vahách a jednou v paměti, stejné megabajty) je další pokus (G12c).
+   do paměti patří fakta **i** pravidla; ve vahách má zůstat jen dovednost číst a skládat. Přímé srovnání už
+   existuje: série G18 je postavená na stejném druhu světa a liší se jen tím, že pravidla leží v paměti (síť na
+   1 bit šířky 16, 0,0064 MB: 100 %; tady síť na 1 bit šířky 64, 0,0322 MB: 23 %). Chybí totéž na skutečném
+   modelu (G19u, G20).
 
 Nedoběhlo a nečte se jako výsledek: sítě bez paměti při 2 bitech a 1 bitu (čtvrtý blok), druhé losování od
 třetího bloku. Pokračování druhého losování jen po dobití kreditu.
