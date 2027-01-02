@@ -1,4 +1,4 @@
-# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 08:14 UTC)
+# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 08:18 UTC)
 
 > Na žádost majitele: projít zpětně všechno, co se změřilo, a udělat z toho **jeden seznam, který se zužuje**.
 > Tady je. Každá věc je právě v jednom ze čtyř košů: rozhodnuto (jde do modelu), zavřeno (slepá cesta),

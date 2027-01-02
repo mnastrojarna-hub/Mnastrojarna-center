@@ -357,6 +357,11 @@ Nedoměřené zbytky: """ + " ".join(TODO_REST) + """
 """
     open(sys.argv[4], "w", encoding="utf-8").write(block)
 
+if len(sys.argv) > 5:  # the same lists as data, for the page with the schema
+    json.dump(dict(now=now, decided=DECIDED, closed=CLOSED, open=OPEN, ready=TODO_READY, design=TODO_DESIGN, rest=TODO_REST, ideas=IDEAS, series=SERIES,
+                   counts=dict(decided=len(DECIDED), adopted=only_adopted, ours=ours, reviewed=reviewed, partly=partly, waiting=waiting, closed=len(CLOSED),
+                               open=len(OPEN), ready=len(TODO_READY), design=len(TODO_DESIGN), total=total)),
+              open(sys.argv[5], "w", encoding="utf-8"), ensure_ascii=False)
+
 open(out, "w", encoding="utf-8").write(doc)
-json.dump(dict(reviewed=reviewed, partly=partly, waiting=waiting, decided=len(DECIDED), adopted=only_adopted, ours=ours, closed=len(CLOSED), open=len(OPEN), ready=len(TODO_READY), design=len(TODO_DESIGN), total=total), open(out + ".counts.json", "w"))
 print("written", out, "| decided", len(DECIDED), "(adopted", only_adopted, ", ours", ours, ") closed", len(CLOSED), "open", len(OPEN), "ready", len(TODO_READY), "design", len(TODO_DESIGN), "total", total)
