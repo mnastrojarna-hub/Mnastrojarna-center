@@ -2928,7 +2928,7 @@ doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědí
 polovina (01:06 UTC): 57,7 % správně (neupravené 54,3 %), naučené znamení 0,76 (prostý odstup doučeného modelu
 0,75; na neupravených odpovědích 0,79). Patro 7 mld. vah, neupravené (01:17 UTC): 59,7 % správně, jistota třídí
 na 0,77. Na všech patrech je tedy obraz stejný: doučení přidá 2 až 3 body správných odpovědí a znamení třídí
-o 0,01 až 0,03 lépe než prostý odstup. Zbývá doučení patra 7 mld. vah (konec kolem 01:52 UTC).
+o 0,01 až 0,03 lépe než prostý odstup. Patro 7 mld. vah, doučené na první polovině (01:39 UTC): 62,2 % správně (neupravené 59,5 %), naučené znamení třídí 0,777, odstup doučeného 0,769, naučené znamení na neupravených odpovědích 0,804. Zbývá druhá polovina (konec kolem 02:00 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 

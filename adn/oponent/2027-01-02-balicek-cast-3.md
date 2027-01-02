@@ -72,7 +72,7 @@ doučený model viděl otázky stejného druhu (odtud +1,65 bodu); jedna rodina 
 | 0,5 mld. vah | 38,2 % | 0,64 | 40,0 a 41,1 % | 0,67 |
 | 1,8 mld. vah | 45,1 % | 0,68 | 48,0 a 47,1 % | 0,72 |
 | 4 mld. vah | 54,2 % | 0,74 | 56,2 a 57,7 % | 0,75 a 0,76 |
-| 7 mld. vah | 59,7 % | 0,77 | běží | běží |
+| 7 mld. vah | 59,7 % | 0,77 | 62,2 % a běží | 0,78 a běží |
 
 „Třídí“ = jak dobře číslo odliší správné odpovědi od špatných (0,5 = náhoda, 1 = dokonale). Meze V2 až V6 (víc
 pater, šíře oborů) se přečtou skriptem `pyramid_trained.py`, až budou všechna patra. *Doplní se.*
