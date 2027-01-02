@@ -1,0 +1,1 @@
+{"teacher": "own_t17", "model": "prism-ml/Ternary-Bonsai-1.7B-unpacked", "problems": 7473, "right": 77.4, "ended": 93.7, "kept": 5708, "left_out_as_too_long": 43, "characters_of_a_kept_solution": 563, "right_number_among_shown_near": 6.0, "right_number_among_shown_random": 4.4}
