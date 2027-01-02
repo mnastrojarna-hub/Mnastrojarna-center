@@ -15,3 +15,11 @@ it("táhlo zužující se k oku má R17 bez druhé kóty 34", async () => {
 it("třmen s okem R14 a šikmými boky", async () => {
   expect(await issues('nový díl "Třmen"\nskica YZ: čára -14 0 -28 25; čára -28 25 -28 42; čára -28 42 28 42; čára 28 42 28 25; čára 28 25 14 0; čára 14 0 -14 0\nvysunout 3 symetricky\nválec 28 3 v -1.5 0 0 osa X přidat\nválec 8.4 5 v -2.5 0 0 osa X odebrat')).toEqual([]);
 }, 120_000);
+it("řada děr prořízlých drážkou má jednu kótu rozteče, ne kótu u každé díry", async () => {
+  const r = await runReal('nový díl "Lišta"\nkvádr 40 300 16 v -20 -150 -16\nkvádr 23 300 8 v -11.5 -150 -12 odebrat\nkvádr 12 300 4 v -6 -150 -4 odebrat\nválec 21 12 v 0 -137.5 -12 osa Z odebrat\npole 12 rozteč 25 směr Y\nvýkres auto\nvýkres stav');
+  const all = JSON.stringify(r.entries);
+  expect(r.entries.filter((e) => e.level === "warn").map((e) => e.text)).toEqual([]);
+  expect(r.entries.filter((e) => e.level === "error").map((e) => e.text)).toEqual([]);
+  expect(all).toContain("11× 25 (=275)");
+  expect(all).not.toMatch(/a\d+ 62,5 /);
+}, 120_000);

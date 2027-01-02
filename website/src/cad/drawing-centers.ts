@@ -409,7 +409,11 @@ function dimEndsOf(view: string, anns: readonly DrawingAnnotation[]): [number[],
       const dy = Math.abs(d.b[1] - d.a[1]);
       const along = d.kind === "horizontal" ? 0 : d.kind === "vertical" ? 1 : dy < 1e-6 ? 0 : dx < 1e-6 ? 1 : -1;
       if (d.ord) return along === k || d.kind === "aligned" ? [d.a[k], d.b[k]] : [];
-      return along === k ? [d.a[k], d.b[k]] : [];
+      if (along !== k) return [];
+      // LT28-29: „31× 25 (=775)“ určuje všechny středy řady, ne jen první dva
+      const n = d.text ? 1 : Number(/^(\d+)×\s*$/.exec(d.prefix ?? "")?.[1] ?? 1);
+      const row = n > 1 && /^\s*\(=/.test(d.suffix ?? "") ? Math.min(n, 500) : 1;
+      return Array.from({ length: row + 1 }, (_, i) => d.a[k] + i * (d.b[k] - d.a[k]));
     });
   return [of(0), of(1)];
 }

@@ -15,7 +15,7 @@ it("výchozí velikost každé rodiny je platné těleso", async () => {
   for (const f of LIBRARY) {
     const values = Object.fromEntries(f.params.map((p) => [p.key, p.default]));
     const r = (await (await realKernel()).build(f.make(values as never)));
-    if (r.metrics?.valid === false || !r.metrics || r.metrics.solids < 1 || r.status.some((s) => !s.ok)) bad.push(`${f.id}: valid ${r.metrics?.valid}, těles ${r.metrics?.solids}, ${r.status.filter((s) => !s.ok).map((s) => s.error).join("; ")}`);
+    if (r.metrics?.valid === false || !r.metrics || !r.metrics.solids || r.status.some((s) => !s.ok)) bad.push(`${f.id}: valid ${r.metrics?.valid}, těles ${r.metrics?.solids}, ${r.status.filter((s) => !s.ok).map((s) => s.error).join("; ")}`);
   }
   expect(bad).toEqual([]);
 }, 600_000);
