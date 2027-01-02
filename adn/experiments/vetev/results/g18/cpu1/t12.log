@@ -1,0 +1,48 @@
+step 0 of 7812 loss 6.2752 right 0.000 seconds 0
+step 200 of 7812 loss 3.4726 right 0.018 seconds 35
+step 400 of 7812 loss 2.1283 right 0.053 seconds 69
+{"share": 0.0625, "questions_million": 0.25, "fact": 0.3387, "one_apart": 0.0687, "one_new": 0.0723, "one_rewritten": 0.0653, "one_rewritten_old": 0.0644, "one_bare": 0.0647, "two_apart": 0.063, "two_new": 0.0667}
+step 600 of 7812 loss 1.7796 right 0.107 seconds 108
+step 800 of 7812 loss 1.6567 right 0.164 seconds 142
+{"share": 0.125, "questions_million": 0.5, "fact": 0.6237, "one_apart": 0.0743, "one_new": 0.0697, "one_rewritten": 0.0667, "one_rewritten_old": 0.0601, "one_bare": 0.062, "two_apart": 0.0657, "two_new": 0.0607}
+step 1000 of 7812 loss 1.5219 right 0.137 seconds 184
+step 1200 of 7812 loss 1.4529 right 0.137 seconds 222
+step 1400 of 7812 loss 1.2644 right 0.184 seconds 259
+step 1600 of 7812 loss 1.1573 right 0.252 seconds 295
+step 1800 of 7812 loss 1.3162 right 0.209 seconds 330
+{"share": 0.25, "questions_million": 1.0, "fact": 0.9337, "one_apart": 0.1267, "one_new": 0.1163, "one_rewritten": 0.1047, "one_rewritten_old": 0.059, "one_bare": 0.0633, "two_apart": 0.075, "two_new": 0.0713}
+step 2000 of 7812 loss 1.2113 right 0.215 seconds 370
+step 2200 of 7812 loss 1.3285 right 0.189 seconds 408
+step 2400 of 7812 loss 1.1166 right 0.281 seconds 448
+step 2600 of 7812 loss 1.2035 right 0.193 seconds 489
+step 2800 of 7812 loss 1.2113 right 0.205 seconds 525
+step 3000 of 7812 loss 1.1758 right 0.215 seconds 561
+step 3200 of 7812 loss 1.1446 right 0.223 seconds 598
+step 3400 of 7812 loss 1.3425 right 0.211 seconds 634
+step 3600 of 7812 loss 1.1282 right 0.240 seconds 671
+step 3800 of 7812 loss 1.0881 right 0.264 seconds 706
+{"share": 0.5, "questions_million": 2.0, "fact": 0.9407, "one_apart": 0.1147, "one_new": 0.1067, "one_rewritten": 0.1137, "one_rewritten_old": 0.0629, "one_bare": 0.0717, "two_apart": 0.066, "two_new": 0.075}
+step 4000 of 7812 loss 1.1337 right 0.236 seconds 748
+step 4000 of 7812 loss 1.1337 right 0.236 seconds 748
+step 4200 of 7812 loss 1.0807 right 0.279 seconds 782
+step 4400 of 7812 loss 1.1043 right 0.246 seconds 817
+step 4600 of 7812 loss 1.0799 right 0.273 seconds 852
+step 4800 of 7812 loss 1.1304 right 0.230 seconds 891
+step 5000 of 7812 loss 1.0881 right 0.236 seconds 926
+step 5200 of 7812 loss 1.0999 right 0.230 seconds 960
+step 5400 of 7812 loss 1.2110 right 0.197 seconds 998
+step 5600 of 7812 loss 1.0745 right 0.250 seconds 1035
+step 5800 of 7812 loss 1.0963 right 0.229 seconds 1071
+{"share": 0.75, "questions_million": 3.0, "fact": 1.0, "one_apart": 0.1263, "one_new": 0.1187, "one_rewritten": 0.1173, "one_rewritten_old": 0.0644, "one_bare": 0.0557, "two_apart": 0.0723, "two_new": 0.0687}
+step 6000 of 7812 loss 1.0720 right 0.246 seconds 1113
+step 6200 of 7812 loss 1.0369 right 0.277 seconds 1148
+step 6400 of 7812 loss 1.0422 right 0.271 seconds 1182
+step 6600 of 7812 loss 1.0534 right 0.273 seconds 1217
+step 6800 of 7812 loss 1.1275 right 0.227 seconds 1252
+step 7000 of 7812 loss 1.0859 right 0.252 seconds 1290
+step 7200 of 7812 loss 1.0833 right 0.264 seconds 1329
+step 7400 of 7812 loss 1.0835 right 0.232 seconds 1366
+step 7600 of 7812 loss 1.1068 right 0.234 seconds 1401
+step 7800 of 7812 loss 1.0767 right 0.264 seconds 1439
+step 7811 of 7812 loss 1.1073 right 0.252 seconds 1441
+{"share": 1.0, "questions_million": 4.0, "fact": 1.0, "one_apart": 0.1153, "one_new": 0.0993, "one_rewritten": 0.118, "one_rewritten_old": 0.0583, "one_bare": 0.0547, "two_apart": 0.0747, "two_new": 0.063}
