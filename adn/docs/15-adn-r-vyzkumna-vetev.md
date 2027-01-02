@@ -4412,6 +4412,59 @@ Druhé losování: síť na 4 bity s pamětí po 2. bloku 65,9 % (1. blok 62,2 %
 učení ještě kolísá). Stroj prvního losování má pojistku 07:58 a smaže se dřív, jakmile klíčová dvojice 4 bitů
 doběhne čtvrtý blok; druhé losování končí v 06:51 u 2. bloku.
 
+### První losování je celé po čtvrtém bloku klíčové dvojice: verdikty Q0 až Q4 (2. 1. 2027, 07:16 UTC)
+
+Stroje `adn-g12w0` (smazán 07:04) a `adn-g12w1` (smazán 06:53); výsledky v `results/g12/w0` a `w1` na větvi
+pomocníka. Čísla: „odvodí“ = správně na věcech, kde pravidlo při učení nikdy nevidělo (jeden krok); „dva kroky“ =
+dvě pravidla za sebou; hádání je 6,25 %. Soubor = váhy sítě; tabulka paměti 5 000 věcí má navíc 0,005 MB.
+
+| 5 000 věcí, losování 0 | soubor | s pamětí: fakta / odvodí / dva kroky | bez paměti: fakta / odvodí / dva kroky |
+|---|---:|---|---|
+| přesné váhy | 0,3689 MB | 100 / **99,5** / 48,7 (ustáleno) | 100 / **90,9** / 6,2 (po 4 blocích ještě roste) |
+| 4 bity | 0,1004 MB | 100 / **87,3** / 71,2 (ustáleno) | 99,1 / **55,8** / 7,6 (po 4 blocích ještě roste) |
+| 2 bity | 0,0549 MB | 100 / **40,0** / 18,0 (ustáleno) | 97,9 / 13,4 / 7,6 (fakta neudržela) |
+| 1 bit | 0,0322 MB | 100 / **23,0** / 8,5 (ustáleno) | 58,7 / 6,4 / 6,3 (fakta neudržela) |
+
+Při 2 000 věcech: s pamětí přesná 98,4, 2 bity 39,3, 1 bit 21,8; bez paměti přesná 97,1, 2 bity 21,8 (po prvním
+bloku, fakta 99,8), 1 bit 6,4 (fakta 93,1). Losování 1 (neúplné, stroj skončil): s pamětí přesná 99,9 (ustáleno),
+4 bity po druhém bloku 65,9 (losování 0 ve stejném místě 72,2), 2 bity 40,7, 1 bit 21,4 (ustáleno); bez paměti
+přesná 84,4 po 4 blocích, 4 bity 45,4 po druhém bloku.
+
+**Verdikty (losování 0; jedno losování = předběžně, druhé je neúplné a ukazuje stejným směrem):**
+
+- **Q0 platnost: splněno.** Přesné sítě při 2 000 věcech odvodí 98,4 % (s pamětí) a 97,1 % (bez).
+- **Q1 (hlavní) paměť snižuje potřebnou přesnost vah: NESPLNĚNO.** Síť s pamětí není při žádné hrubosti do
+  5 bodů od své přesné podoby: při 4 bitech ztrácí 12,2 bodu (87,3 proti 99,5), při 2 bitech 59,5, při 1 bitu
+  76,5. Druhá půlka meze platí (síť bez paměti ztrácí při 4 bitech 35 bodů a při 2 a 1 bitu neudrží fakta),
+  ale mez chce obojí.
+- **Q2 úspora megabajtů 2×: NESPLNĚNO.** 90 % odvodí s pamětí jen přesná síť (0,374 MB s tabulkou), bez paměti
+  taky jen přesná (0,369 MB): poměr 1×.
+- **Q3 dávka: nerozhodnuto, na hraně.** Výhoda paměti při 2 bitech je při 5 000 věcech 26,6 bodu, při 2 000
+  věcech 17,5 bodu: rozdíl 9,1 (mez 10). Sítě bez paměti při 2 bitech nebyly ustálené; s jejich posledními
+  body z křivky vychází 12,7. Nepočítá se ani jako splněno, ani jako nesplněno.
+- **Q4 do 5 bodů ještě při 2 bitech: NESPLNĚNO** (40,0 proti 99,5).
+
+**Co z toho plyne (rovně).** Myšlenka „paměť na fakta dovolí hrubší váhy bez ztráty“ se v této konfiguraci
+nepotvrdila: hrubé váhy berou body i síti s pamětí. Zapisuje se jako slepá cesta **s konfigurací**: síť tří
+vrstev šířky 64, 200 pravidel **ve vahách**, 2 000 a 5 000 věcí, paměť jen na fakta, jedna společná tabulka
+K hodnot s měřítkem řádku, učeno od prvního kroku, jedno celé losování a druhé neúplné.
+
+**Co vyšlo kladně (vedle, bez meze, k ověření oponentem):**
+
+1. **Při stejných megabajtech je síť s pamětí výrazně lepší.** Při 0,1004 MB (4 bity) odvodí 87,3 proti 55,8 %
+   a dva kroky za sebou složí 71,2 proti 7,6 %. Hrubá síť s pamětí (0,10 MB) je skoro tam, kde přesná síť bez
+   paměti (0,37 MB: 90,9 %), při souboru 3,7× menším; chybí jí 3,6 bodu, takže to **není** „stejná kvalita“.
+2. **Fakta drží paměť při každé hrubosti (100 %)**, síť bez paměti je při 2 bitech a 1 bitu ztrácí (97,9 a
+   58,7 %).
+3. **Proč hrubé váhy berou body i s pamětí:** pravidel je 200 a leží ve vahách. V sérii G18 leží v paměti i
+   pravidla („zákony v paměti“) a síť s vahami na 1 bit je čte na 98,7 %. Obě série dohromady říkají: **hrubé
+   váhy stačí tam, kde síť jen čte; berou body tam, kde musí něco držet sama.** To je přímo pokyn pro stavbu:
+   do paměti patří fakta **i** pravidla; ve vahách má zůstat jen dovednost číst a skládat. Přímé měření tohoto
+   spojení (stejný svět, pravidla jednou ve vahách a jednou v paměti, stejné megabajty) je další pokus (G12c).
+
+Nedoběhlo a nečte se jako výsledek: sítě bez paměti při 2 bitech a 1 bitu (čtvrtý blok), druhé losování od
+třetího bloku. Pokračování druhého losování jen po dobití kreditu.
+
 ## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:24 UTC)
 
 ### Proč
@@ -5353,6 +5406,45 @@ Pracovně G20; návrh a meze se zapíší po prvním výsledku G19t, poběží p
 - **Nenašlo se:** skutečný model se třemi hodnotami váhy doučený číst paměť faktů i paměť postupů naráz,
   změřený na několika druzích úloh proti svému přesnému dvojčeti, s megabajty. To je otázka G20.
 
+### Rameno s pamětí se nevešlo do karty (chyba v mé pojistce) a první výsledek ramene bez paměti (07:16 UTC)
+
+**Co se stalo.** Rameno `t17m` (hrubý model, učený a tázaný s pamětí čtyř řešených úloh) spadlo po 4 minutách
+učení: karta A40 (46 GB) nepobrala dávku 8 dlouhých zadání. Program má na to pojistku (dávka se rozpůlí), ale
+napsal jsem ji špatně: půlky se zkoušely uvnitř bloku, ve kterém neúspěšný pokus ještě držel svou paměť, takže
+spadly taky. Zkouška v malém to neukázala (64 krátkých příkladů). Skript šel sám dál na rameno bez paměti.
+**Oprava (commit `d3c41057`):** dávka se dělí předem podle počtu kousků textu (nejvýš 6 000 na část; gradient
+je stejný) a když karta přesto nestačí, krok začne znovu až po opuštění neúspěšného pokusu a jeho gradienty se
+zahodí. Ověřeno tady náhradou modelu (dělení, nový začátek kroku, čistý gradient, jasná chyba u jednoho příkladu).
+Pomocník dostal v 07:15 pokyn k novému startu; `t17m` má doběhnout asi v 08:30, do pojistky 09:08 se stihne
+ještě první kolo přesného dvojčete `q17m`.
+
+**První výsledek: rameno bez paměti (`t17p`, hrubý model doučený na úlohách samotných, 491,7 MB).**
+
+| | správně z 500 úloh |
+|---|---:|
+| hrubý model neučený (G19) | 73,0 % |
+| **hrubý model po prvním kole doučení na vzorových řešeních sady** | **57,4 %** |
+| přesné dvojče neučené | 79,6 % |
+
+Doučení na řešeních, která jsou u sady GSM8K (krátká, dva až čtyři řádky), hrubý model **zhoršilo o 15,6 bodu**.
+Ztráta při učení přitom klesala (0,53 po prvním kole, 0,43 po druhém). Ukázka odpovědi po doučení: u úlohy
+o vejcích model rovnou napíše „16 × 2 = 32“ a vynechá odečtení snědených vajec. Model se naučil **psát krátce
+jako vzor** a přestal si úlohu rozepisovat po svém; rozepisování je ale to, čím neučený model počítá správně.
+Druhé kolo a dotaz s pamětí doplním, až je pomocník pošle.
+
+**Co z toho plyne (předběžně, jedno rameno, jedno kolo):**
+
+- Mez T1 (hrubý čtenář s pamětí aspoň 78,6 %) v této podobě nejspíš nevyjde: stejné krátké vzory se učí i rameno
+  s pamětí. Mez T2 (paměť přidá aspoň 2 body proti rameni bez paměti) se změřit dá a rozhodne ji `t17m`.
+- **Zpětně to nabízí vysvětlení výsledku G19:** i tam dostal model před úlohu čtyři krátká vzorová řešení a
+  zhoršil se (73,0 → 68,2). Možná nevadila paměť, ale **styl jejích záznamů**. To je domněnka, ne výsledek.
+- **Další pokus (G19u, návrh a meze před během, po dobití):** záznamy paměti i cíle učení budou **vlastní
+  ověřená řešení modelu** (řešení, která napsalo přesné dvojče nebo větší model a vyšla správně), ne vzory ze
+  sady. To sedí na hlavní myšlenku samozdokonalování: systém si do paměti postupů ukládá vlastní ověřenou práci
+  ve vlastním stylu. Převzaté: vlastní řešení modelu jako ukázky fungují stejně jako ručně psané
+  ([Auto-CoT](https://arxiv.org/abs/2210.03493)); doučení malého modelu na řešeních většího je běžná destilace.
+  Nové: totéž u modelu se třemi hodnotami váhy, s megabajty, a jako paměť, která roste provozem.
+
 ## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
 
 ### Proč
@@ -5440,4 +5532,12 @@ Jedno kolo směsi je asi 18 milionů kousků textu, tedy asi 70 až 115 minut na
 asi 20 minut, u hrubého modelu dvakrát. Dvě ramena dohromady asi 4 až 5 hodin, tedy asi 2,5 až 3 USD. Pustí se
 po prvním výsledku G19t (ten řekne, jestli učení přídavku na hrubém modelu funguje a jak rychle běží) a **po
 dobití kreditu** (teď by po sérii nezůstala rezerva 3 USD).
+
+### Úprava návrhu před prvním během (07:16 UTC, po prvním výsledku G19t)
+
+Rameno G19t bez paměti ukázalo, že doučení na krátkých vzorových řešeních sady GSM8K hrubý model zhorší
+(73,0 → 57,4 %). Část (c) směsi proto **nebude** používat řešení ze sady jako cíle ani jako záznamy paměti.
+Cíle i záznamy budou vlastní ověřená řešení (napsaná přesným dvojčetem nebo větším modelem, ponechaná jen ta se
+správným výsledkem), stejně jako v G19u. Meze H0 až H4 se nemění; žádný běh G20 ještě nebyl. Program `g20.py`
+je napsaný pro původní návrh a prošel tady zkouškou přípravy dat; část (c) se upraví podle výsledku G19u.
 
