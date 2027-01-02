@@ -1864,6 +1864,15 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
     položek, 2 bity na váhu, zapnutá od prvního kroku, tři vrstvy, 32 milionů otázek, svět pravidel s pamětí, je
     v této konfiguraci zavřená (jedno losování; čeká na oponenta). Zavřené není: tabulka zapnutá až po části
     učení, součet více políček (série G3b) a šachovnice uvnitř dílů pyramidy (G16).
+  - **Oprava podle křivky učení (00:15 UTC).** Síť se šachovnicí se na konci ještě učila. Odvození po 8 / 16 /
+    24 / 32 milionech otázek: šířka 128: 23,7 → 42,7 → 56,5 → 62,5 %; šířka 96: 20,5 → 33,6 → 41,0 → 46,3 %.
+    Za poslední čtvrtinu přibylo 6,0 a 5,3 bodu. Meze K1 až K3 tedy nevyšly **při rozpočtu 32 milionů otázek**;
+    kde by se síť ustálila, změřeno není. Co platí jistě: šachovnice se učí několikrát pomaleji než přesná síť
+    (ta má při stejné šířce 99,9 % ve stejném rozpočtu). Do slepých cest jde jen s touto výhradou a „delší
+    učení“ je zapsané mezi tím, co zavřené není. Poučení pro další série: u hrubých vah se učí po blocích do
+    ustálení (série G12 a G17 to tak už mají).
+  - Šachovnice `c2` šířky 192: 0,386 MB, odvodí 74,6 % (dva kroky 15,0 %). Přesná síť podobné velikosti
+    (šířka 64, 0,369 MB) má 94,1 %.
   - **Co se stane se strojem:** jakmile doběhnou `c2` a `c1` šířky 192, `t3` šířky 128 a čtyři běhy `c2own`
     a `c2s`, výsledky se stáhnou a stroj se smaže; na `t3` šířky 192 se nečeká. Malý svět téže série (mez K7:
     bere šachovnice víc síti bez paměti?) se nepouští: stejnou otázku měří série G12 s běžnými hrubými vahami,
@@ -1948,7 +1957,23 @@ s novým dvanáctým scénářem. Série je předaná pomocné relaci ke spušt�
 **Stav 22:36 UTC:** losování 0 běží na kartě RTX 6000 Ada se 48 GB (stroj `adn-g3bw0`, kód `a54290d9`, pojistka
 vypnutí 05:34 UTC).
 
-**Výsledky:** zatím žádné.
+**Výsledky, průběžně (2. 1. 2027 00:10 UTC, losování 0, první dva běhy; obojí jsou povinná srovnání, ne
+šachovnice):**
+
+| síť | megabajty | zná fakta | odvodí správně | dva kroky |
+|---|---|---|---|---|
+| přesná síť šířky 96 převedená na 16 hodnot váhy (4 bity) v posledních 0,05 % učení (`late4`) | 0,205 | 99,7 % | 63,7 % | 13,6 % |
+| totéž na 4 hodnoty váhy (2 bity) (`late2`) | 0,110 | 67,3 % | 11,6 % | 7,8 % |
+| pro srovnání ze série G3a: šachovnice `c2` šířky 96, 2 bity od prvního kroku | 0,112 | 100 % | 46,3 % | 15,5 % |
+
+- **Převod až po učení na 2 bity síť rozbije** (11,6 %, fakta 67 %); tabulka učená od prvního kroku při stejné
+  velikosti odvodí 46,3 %. To je ve směru meze P5 (chce +10 bodů pro `s4` proti `late2`); sama mez se čte až
+  s během `s4` a s dodatkem oponenta (doučení po převodu 1 % a 5 %).
+- Převod na 4 bity stojí 36 bodů (z 99,9 na 63,7 %) při doučení jen 0,05 %.
+- Pozor na rozpočet učení: v sérii G3a se síť se šachovnicí po 32 milionech otázek ještě učila (kapitola 11).
+  U každého běhu téhle série se proto čte i křivka; podoba, která vyjde nejlíp, se před závěrem doučí do
+  ustálení.
+
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 
@@ -2147,6 +2172,10 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
     běhy jsou velké, takže z jednotlivých čísel se závěr nedělá. Rozhodne série G1d (stejná pravidla pro všechny
     počty věcí, učení po blocích do ustálení).
   - Dva kroky za sebou: 68,2 % (2 000 věcí) a 59,8 % (10 000 věcí) v losování 0; jinde kolem 10 %.
+  - **Doplněno 00:15 UTC, losování 1, šířka 128 bez paměti** (fakta 100 %): 5 000 věcí 69,0 %, 10 000 věcí
+    22,6 %, 20 000 věcí 10,4 %. V tomto losování tedy i čtyřikrát větší síť s počtem věcí padá (64 → 69 → 23 →
+    10 %), kdežto v losování 0 měla při 10 000 věcech 99,8 %. Stejné nastavení, jiné losování, opačný obraz:
+    to je přesně to, co oponent namítal. Mez C3 se z toho vynést nedá; rozhodne G1d.
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
@@ -2463,7 +2492,12 @@ hlavní majitelova hypotéza o pyramidě. Zároveň se do plánu zapisuje nová 
 z vlastního pocitu sítě** (kapitola 6 H v plánu: pyramida × paměť). V malém světě to umíme změřit hned: patro
 předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou.
 
-**Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:15 UTC).**
+**Druhá část, průběžně (00:10 UTC):** nejmenší patro (0,5 mld. vah) je hotové. Neupravené: 38,2 % správně,
+jistota třídí správné od špatných na 0,64. Doučené: 40,0 a 41,1 % správně, naučené znamení 0,67 (na neupravených
+odpovědích 0,67 a 0,69). Obraz je stejný jako u patra se 14 mld. vah: doučení odpovědi nezhorší a znamení přidá
+jen kolem 0,03. Běží patro 1,8 mld. vah.
+
+**Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 
 *Co už existuje (z výsledků hledání, práce nečteny celé):* rozhodovač, který se podívá na nejpodobnější dřívější
 otázky a jejich výsledek, je stejně dobrý jako složitě učené rozhodovače
@@ -2811,7 +2845,7 @@ Když S1 nevyjde, koeficient směru vybíraný dotazem megabajty nešetří **v 
 32 až 40, 200 pravidel v 8 oborech, fakta v paměti, učení do ustálení) a zapíše se jako slepá cesta s touto
 konfigurací. Sady adres do jedné tabulky se měří spolu s G16 (díly se společnou tabulkou).
 
-Stav 23:45 UTC: kód běží ve všech podobách a zkouška skriptu v malém na procesoru prošla (jen kontrola chodu). První losování
+Stav 2. 1. 2027 00:05 UTC: kód běží ve všech podobách a celý skript v malém na procesoru doběhl bez chyby (26 běhů, všechny bloky ustálené; jen kontrola chodu). První losování
 půjde na kartu, až se uvolní místo; další dvě po dobití kreditu.
 
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
@@ -3039,6 +3073,6 @@ Je to umělý svět a malá síť. Řekne, jestli jev existuje a jak je tu velk�
 pro další krok (vlastní model učený od nuly, 10 až 100 milionů vah), ne důkaz. Nespolehlivá paměť a vrstvy
 jistoty přijdou ve druhé vlně. Odhad ceny: 3 až 4 USD za losování.
 
-Stav 23:45 UTC: kód a skript jsou hotové, zkouška v malém na procesoru běží. Na kartu půjde po G17 a G1d, až to
+Stav 2. 1. 2027 00:05 UTC: kód a skript jsou hotové; zkouška v malém na procesoru prošla celá (28 běhů, žádná chyba; jen kontrola chodu, čísla nic neříkají). Na kartu půjde po G17 a G1d, až to
 dovolí kredit.
 
