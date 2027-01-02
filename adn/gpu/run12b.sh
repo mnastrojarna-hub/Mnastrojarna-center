@@ -4,7 +4,9 @@
 # (docs/15-adn-r-vyzkumna-vetev.md, chapter 20; the limits L0 to L6 were written there before the first run).
 #   x = exact weights (16 bits);  t = three values a weight;  b = 1 bit a weight   (one table for the whole network,
 #       a scale per row, coarse from the first step: net.py group=1 codes=K)
-#   m1 = two looked-up chunks of the training text stand in front of the window;  m0 = the window's own earlier text
+#   every network reads 128 pieces of its own earlier text; in front of them stand
+#   m1 = two looked-up chunks of the memory;  m0 = still earlier own text   (both read 384 pieces)
+# The memory holds the rest of every article; the limits are read on held blocks that were never trained on.
 # Every network reads the whole training text once (134 million target pieces).
 #
 #   bash run12b.sh WORK_DIR     (memtext.py, net.py, prep.py and wt103_tokenizer.json lie next to this script)
@@ -63,7 +65,7 @@ if [ ! -f trial.done ]; then
     python $CODE/memtext.py train $W/slice $W/trial trial_${f}_m$m memory=$m $T ${FORM[$f]} > trial_${f}_m$m.out 2>&1
   done
   python $CODE/memtext.py table $W/trial > trial_table.out 2>&1
-  if ls trial/trial_x_m1.json trial/trial_x_m0.json trial/trial_t_m1.json trial/trial_b_m0.json > /dev/null 2>&1 && grep -q "L0 (the memory works here" trial_table.out && python -c "
+  if ls trial/trial_x_m1.json trial/trial_x_m0.json trial/trial_t_m1.json trial/trial_b_m0.json > /dev/null 2>&1 && grep -q "layout checked" trial_near.out && grep -q "L0 (the memory works here" trial_table.out && python -c "
 import json, sys; x, c = (json.load(open(f'trial/trial_{n}.json'))['megabytes'] for n in ('x_m1', 't_m1')); sys.exit(0 if c < 0.5 * x else 1)"; then say "trial passed"; touch trial.done
   else say "TRIAL FAILED - nothing else was started"; tail -n 5 trial_*.out; exit 1; fi
 fi
