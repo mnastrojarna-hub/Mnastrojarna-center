@@ -1,0 +1,25 @@
+Loading weights:   0%|          | 0/387 [00:00<?, ?it/s]Loading weights: 100%|██████████| 387/387 [00:00<00:00, 5639.44it/s]
+01:34:25 curve {"step": 0, "seconds": 0, "right": 58.5, "auroc_sign": 0.4439, "auroc_margin": 0.7848}
+7B half 1: 7295 training questions (own answer right in 59.5 %), 1455 batches, weights change every 2 batches, answers the other 7032 questions
+2.30 s a batch; the whole training is 1455 batches = 0.93 h (without the looks at the curve)
+01:35:28 batch 100 of 1455 loss 0.5847
+01:36:31 batch 200 of 1455 loss 0.0919
+01:37:35 curve {"step": 242, "seconds": 186, "right": 61.8, "auroc_sign": 0.7359, "auroc_margin": 0.763}
+01:38:12 batch 300 of 1455 loss 0.5229
+01:39:13 batch 400 of 1455 loss 0.3496
+01:40:44 curve {"step": 485, "seconds": 376, "right": 60.3, "auroc_sign": 0.7877, "auroc_margin": 0.798}
+01:40:54 batch 500 of 1455 loss 0.6645
+01:41:58 batch 600 of 1455 loss 0.4581
+01:43:00 batch 700 of 1455 loss 0.6984
+01:43:54 curve {"step": 727, "seconds": 566, "right": 60.7, "auroc_sign": 0.7899, "auroc_margin": 0.788}
+01:44:40 batch 800 of 1455 loss 0.2473
+01:45:42 batch 900 of 1455 loss 0.5017
+01:47:04 curve {"step": 970, "seconds": 756, "right": 62.5, "auroc_sign": 0.7612, "auroc_margin": 0.7645}
+01:47:24 batch 1000 of 1455 loss 0.6308
+01:48:27 batch 1100 of 1455 loss 0.115
+01:49:30 batch 1200 of 1455 loss 1.0546
+01:50:15 curve {"step": 1212, "seconds": 946, "right": 62.2, "auroc_sign": 0.7905, "auroc_margin": 0.7761}
+01:51:11 batch 1300 of 1455 loss 0.2413
+01:52:14 batch 1400 of 1455 loss 0.2753
+01:53:25 curve {"step": 1455, "seconds": 1136, "right": 63.5, "auroc_sign": 0.7963, "auroc_margin": 0.772}
+7B tuned on half 1: right 63.68 % (unmodified 59.97 %) | how well the certainty sorts right from wrong: taught sign 0.7757, margin of the tuned model 0.7619, taught sign on the unmodified answers 0.8097 | training 19.6 min
