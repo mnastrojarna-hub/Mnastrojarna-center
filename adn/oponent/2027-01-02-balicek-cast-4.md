@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:10 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:24 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -281,6 +281,24 @@ bez mezikroků nedává při učení nápovědu ([2204.02892](https://arxiv.org/
 zapsaného předem u Z8 běží **dodatek: síť píše mezikroky** (f[první], g[druhá], součet, výsledek; 4 psané kousky
 na jedno použití zákona; meze Z13 až Z16 se stejnými prahy, zapsané 04:42 UTC před během). Do předpisu učení
 šel pokyn U39 (složený zákon učit s mezikroky).
+
+**Výsledek dodatku s psanými mezikroky (05:22 UTC; 4 mil. otázek, 2 000 zákonů, jedno losování): vyšlo, Z13 až
+Z16 splněny.** Čísla v procentech, hádání 6,25 %:
+
+| síť | MB | odvodí | nový zákon | přepsaný (podle starého) | dva kroky | dva kroky, nové | bez receptu v paměti |
+|---|---|---|---|---|---|---|---|
+| přesná, šířka 64 (`w64x`) | 0,3725 | 100,0 | 100,0 | 100,0 (0,0) | 100,0 | 100,0 | 6,3 |
+| 1 bit, šířka 64 (`w64b`) | 0,0339 | 100,0 | 100,0 | 100,0 (0,0) | 100,0 | 100,0 | 6,1 |
+
+Křivka sítě na 1 bit (nový zákon / dva kroky na nových): 13,5 / 7,5 po 0,25 mil. otázek; 73,6 / 51,2 po 0,5 mil.;
+97,9 / 95,7 po 1 mil.; 100,0 / 99,3 po 2 mil.; 100 / 100 po 3 a 4 mil. Přesná síť má 100 % po 0,5 mil. otázek.
+Zákony v paměti: 0,003 MB (2 000 receptů po třech jménech; jako tabulky 0,256 MB). Otázka na dva kroky: 24
+kousků (tabulky 44). Převzaté: psané mezikroky dělají složenou úlohu naučitelnou. Naše: vykonavatel na 1 bit,
+recept z paměti, nový a přepsaný zákon po učení, megabajty.
+**Otázky pro oponenta:** (1) Je „400 receptů ze 4 096, které síť nikdy neviděla“ dostatečná zkouška nového zákona,
+když všech 16 základních úkonů síť zná z ostatních receptů? (2) Paměť vrací přesně ten recept, který je třeba:
+jak moc to výsledek nadsazuje proti hledání mezi podobnými? (3) Plyne z toho něco pro skutečný model, nebo je to
+jen ukázka, že malá síť umí tabulkový výpočet s nápovědou?
 
 **Kontrola první vlny (04:43 UTC):** síť na 1 bit šířky 64 bez zákonů v paměti odvodí 12,9 %, nový zákon 6,4 %.
 

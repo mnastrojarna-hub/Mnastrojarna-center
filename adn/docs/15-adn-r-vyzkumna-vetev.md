@@ -4632,6 +4632,55 @@ hrubých vah (přesná síť dopadla stejně). Pokračuje dodatek s psanými mez
 **Pro předpis učení (U39):** zákon, který je postup z několika úkonů, se s přímou odpovědí nenaučí; učicí program
 má u takových zákonů nechat síť psát mezikroky.
 
+### Dodatek s psanými mezikroky: konečný výsledek (2. 1. 2027, 05:23 UTC)
+
+Oba běhy doběhly v 05:21 a 05:22 (4 miliony otázek, 2 000 zákonů, z toho 1 600 v učení a 400 zapsaných až po něm;
+3 vrstvy, šířka 64, jedno losování, procesor). Čísla v procentech; hádání je 6,25 %.
+
+| síť | MB | fakta | odvodí | nový zákon | přepsaný (podle starého) | dva kroky | dva kroky, nové | bez receptu v paměti |
+|---|---|---|---|---|---|---|---|---|
+| přesná, šířka 64 (`w64x`) | 0,3725 | 100,0 | 100,0 | 100,0 | 100,0 (0,0) | 100,0 | 100,0 | 6,3 |
+| 1 bit, šířka 64 (`w64b`) | 0,0339 | 100,0 | 100,0 | 100,0 | 100,0 (0,0) | 100,0 | 100,0 | 6,1 |
+| pro srovnání: odpověď naráz, 1 bit (`r64b`) | 0,0331 | 100,0 | 6,5 | 5,9 | 6,2 (6,4) | 6,8 | 6,4 | 6,2 |
+
+Křivka sítě na 1 bit (nový zákon / dva kroky na nových zákonech): po 0,25 mil. otázek 13,5 / 7,5; po 0,5 mil.
+73,6 / 51,2; po 1 mil. 97,9 / 95,7; po 2 mil. 100,0 / 99,3; po 3 a 4 mil. 100,0 / 100,0. Přesná síť má 100 % už po
+půl milionu otázek. Síť na 1 bit tedy potřebuje asi 4× víc otázek, ale skončí stejně.
+
+**Verdikt (rovně, jedno losování, před oponentem):** Z13 **vyšla** (100,0 % proti mezi 95 %), Z14 **vyšla** (nový
+zákon 100,0 %, přepsaný 100,0 %, podle starého 0,0 %), Z15 **vyšla** (síť na 1 bit: totéž), Z16 **vyšla** (dva
+kroky 100,0 %, na nových zákonech 100,0 %, obě sítě). Opakování na 16 milionů otázek není třeba.
+
+**Co to znamená.**
+
+1. **Hrubá síť umí provést postup, který v učení nikdy neviděla**, když ho dostane z paměti a smí psát
+   dílčí výsledky. V učení bylo 1 600 receptů ze 4 096 možných; zbylých 400 zkoušených síť nikdy neviděla a provede
+   je bez chyby. Bez receptu v paměti je na úrovni hádání (6,1 %): zákon tedy opravdu čte, nedrží ho ve vahách.
+2. **Přepsaný zákon platí okamžitě:** po přepsání receptu v paměti odpovídá síť podle nového (100 %) a podle
+   starého nikdy (0 %). Nic se nedoučuje.
+3. **Megabajty:** síť na 1 bit má 0,0339 MB, přesná 0,3725 MB, tedy 11× menší soubor se stejným výsledkem.
+   Zákony v paměti stojí 0,003 MB (2 000 receptů po třech jménech); stejný počet zákonů jako tabulky by stál
+   0,256 MB. Zákon jako postup je tedy v paměti 85× úspornější než zákon jako tabulka, protože se odkazuje na
+   úkony, které síť umí.
+4. **Výpočet:** otázka na dva kroky má 24 kousků (tabulková podoba 44, přímá odpověď 18), výpočet na kousek je
+   stejný (192 tisíc násobení), tedy proti tabulce 1,9× méně výpočtu na otázku. Za mezikroky se platí 6 kousky
+   výstupu navíc proti přímé odpovědi, která se ale nenaučí vůbec.
+5. **Co je převzaté a co naše:** že psané mezikroky dělají složenou úlohu naučitelnou, je známé
+   ([2204.02892](https://arxiv.org/abs/2204.02892), [2112.00114](https://arxiv.org/abs/2112.00114)) a přebíráme
+   to. Naše (nenašlo se jinde): vykonavatel s vahami na 1 bit, recept čtený z paměti vedle faktů, nový a přepsaný
+   zákon po učení, účet megabajtů.
+
+**Vlastní slabá místa.** (1) Jedno losování, umělý svět, 16 základních úkonů, recept vždy ze tří úkonů stejného
+tvaru; délka receptu se nemění. (2) Paměť vrací přesně ten recept, který je třeba; hledání mezi podobnými recepty
+se neměřilo (u tabulek to měří Z6). (3) Základní úkony drží síť ve vahách (16 tabulek po 16 hodnotách); nový
+úkon by se musel doučit nebo podat jako tabulka. (4) Šířka 16 (`w16b`) a 200 zákonů (`w64b_200`) teprve poběží.
+
+**Pro stavbu a předpis učení:** U39 se mění z „otevřené“ na „předběžně“ u hrubých vah: čtenář zákonů má
+poznámkový blok (píše dílčí výsledky) a zákon jako postup se učí s mezikroky; do stavby (README kap. 5b, 6 F)
+jde „paměť zákonů má dvě podoby: tabulka pro hodnoty, postup pro odvozování; postup je v paměti úspornější“.
+Další krok na procesoru: nejmenší vykonavatel (`w16b`), potom recept, který volá jiný recept z paměti, a hledání
+správného receptu mezi podobnými (návrh a meze před během).
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
