@@ -358,7 +358,7 @@ describe("hranice klienta jádra", () => {
     expect(valueImports("kernel-protocol.ts")).toEqual([]);
     const kc = valueImports("kernel-client.ts");
     expect(kc.sort()).toEqual(["./blobs", "./i18n", "./kernel-errors", "./perf-log", "./w28hlaseni/kernel-fails", "./w28hlaseni/quiet", "./w28razitko/right", "./w28rychlost/big-sheet", "./w28rychlost/mate-faces", "./w28rychlost/same-sheet"]);
-    expect(valueImports("w28rychlost/doc-parts.ts")).toEqual(["./breathe"]); // součásti velké sestavy po kouscích, načte se až s ní
+    expect(valueImports("w28rychlost/doc-parts.ts")).toEqual(["../w28hlaseni/quiet", "./breathe"]); // součásti velké sestavy po kouscích, načte se až s ní
     expect(valueImports("w28rychlost/breathe.ts")).toEqual(["../yield-main"]);
     expect(valueImports("yield-main.ts")).toEqual([]);
     expect(valueImports("w28rychlost/big-sheet.ts")).toEqual([]); // velké listy: jen meze a líné DXF

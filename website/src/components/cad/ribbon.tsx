@@ -75,6 +75,7 @@ export function Ribbon({ groups: source, right, pinRight: pin, ctx, families, ti
   };
   useEffect(() => hideTip(), [key, ctx]);
   const show = useRef<string | null>(null);
+  const home = useRef(false);
   const frame = useRef<number | null>(null);
   // jiná karta začíná vlevo; nově zapnutý příkaz se posune do záběru (na téže kartě)
   useLayoutEffect(() => {
@@ -82,14 +83,16 @@ export function Ribbon({ groups: source, right, pinRight: pin, ctx, families, ti
     if (!el) return;
     const was = seen.current;
     const tab = `${ctx}`;
-    if (was.key !== tab) el.scrollLeft = 0;
+    if (was.key !== tab) home.current = true;
     const now = was.key === tab ? activeIds.find((x) => !was.ids.includes(x)) : undefined;
     seen.current = { key: tab, ids: activeIds };
-    // až se snímkem: čtení polohy hned po překreslení by vynutilo rozložení celé stránky v téže úloze (VE28-02)
+    // až se snímkem (ještě před vykreslením): čtení i nastavení polohy hned po překreslení by vynutilo rozložení celé stránky v téže úloze (VE28-02)
     if (now) show.current = now;
     frame.current ??= requestAnimationFrame(() => {
       frame.current = null;
       if (!el.isConnected) return;
+      if (home.current) el.scrollLeft = 0;
+      home.current = false;
       if (show.current) reveal(el, el.querySelector(`[data-cmd="${CSS.escape(show.current)}"]`));
       show.current = null;
       measureEdges();

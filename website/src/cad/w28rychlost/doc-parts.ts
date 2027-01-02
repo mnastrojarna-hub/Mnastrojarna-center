@@ -7,6 +7,7 @@
 import type { KernelInstance } from "../kernel-client";
 import type { KernelEnvelope } from "../kernel-protocol";
 import type { AsmComponent, ComponentSource } from "../types";
+import { quiet } from "../w28hlaseni/quiet";
 import { breathe } from "./breathe";
 
 const CHUNK = 1000;
@@ -77,7 +78,7 @@ export function sendPack(to: KernelInstance, comps: readonly AsmComponent[], ali
     }
     if (alive()) done(g.pack!);
   });
-  g.turn = job.catch(() => {});
+  g.turn = job.catch((e) => quiet(e, "doc-parts.sendPack", undefined)); // chybu dostane volající, další balík jede dál
   return job;
 }
 
