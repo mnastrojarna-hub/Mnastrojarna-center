@@ -102,3 +102,22 @@ step 19600 of 46875 loss 0.6000 right 0.582 parts 2 seconds 2298
 step 19800 of 46875 loss 0.5341 right 0.621 parts 2 seconds 2334
 step 20000 of 46875 loss 0.5079 right 0.611 parts 4 seconds 2371
 step 20200 of 46875 loss 0.4650 right 0.650 parts 8 seconds 2407
+step 20400 of 46875 loss 0.4608 right 0.650 parts 12 seconds 2444
+step 20600 of 46875 loss 0.4869 right 0.646 parts 4 seconds 2480
+step 20800 of 46875 loss 0.4367 right 0.668 parts 8 seconds 2515
+step 21000 of 46875 loss 0.4353 right 0.676 parts 8 seconds 2552
+step 21200 of 46875 loss 0.4727 right 0.635 parts 4 seconds 2588
+step 21400 of 46875 loss 0.4529 right 0.641 parts 12 seconds 2625
+step 21600 of 46875 loss 0.5457 right 0.578 parts 2 seconds 2661
+step 21800 of 46875 loss 0.4424 right 0.656 parts 8 seconds 2697
+step 22000 of 46875 loss 0.4250 right 0.678 parts 12 seconds 2734
+step 22200 of 46875 loss 0.4586 right 0.639 parts 12 seconds 2770
+step 22400 of 46875 loss 0.5434 right 0.600 parts 2 seconds 2807
+step 22600 of 46875 loss 0.4312 right 0.676 parts 8 seconds 2843
+step 22800 of 46875 loss 0.4225 right 0.658 parts 8 seconds 2880
+step 23000 of 46875 loss 0.4193 right 0.646 parts 4 seconds 2942
+step 23200 of 46875 loss 0.5000 right 0.643 parts 2 seconds 3004
+step 23400 of 46875 loss 0.4662 right 0.668 parts 2 seconds 3065
+{"phase": "all", "share": 0.5, "questions_million": 12.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.588, "one_old_2": 0.737, "one_old_4": 0.819, "one_old_8": 0.847, "one_old_12": 0.7915, "two_same_1": 0.1085, "two_same_2": 0.122, "two_same_4": 0.1195, "two_same_8": 0.132, "two_same_12": 0.1275, "two_cross_1": 0.1, "two_cross_2": 0.104, "two_cross_4": 0.1125, "two_cross_8": 0.1215, "two_cross_12": 0.114, "one_new_1": 0.5845, "one_new_2": 0.7285, "one_new_4": 0.8275, "one_new_8": 0.8565, "one_new_12": 0.819}
+step 23600 of 46875 loss 0.6666 right 0.523 parts 1 seconds 3154
+step 23800 of 46875 loss 0.5205 right 0.613 parts 2 seconds 3221

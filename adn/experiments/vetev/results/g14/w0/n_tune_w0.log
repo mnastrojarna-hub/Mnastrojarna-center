@@ -1,0 +1,9 @@
+step 0 of 15625 loss 3.3156 right 0.352 parts 2 seconds 1
+step 200 of 15625 loss 0.9715 right 0.373 parts 2 seconds 46
+step 400 of 15625 loss 0.9092 right 0.400 parts 1 seconds 91
+step 600 of 15625 loss 0.7833 right 0.461 parts 8 seconds 138
+step 800 of 15625 loss 0.7068 right 0.535 parts 2 seconds 183
+step 1000 of 15625 loss 0.6211 right 0.582 parts 8 seconds 230
+step 1200 of 15625 loss 0.5471 right 0.617 parts 8 seconds 276
+step 1400 of 15625 loss 0.5002 right 0.637 parts 8 seconds 321
+step 1600 of 15625 loss 0.4765 right 0.652 parts 2 seconds 367
