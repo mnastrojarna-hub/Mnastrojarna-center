@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 04:00 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 04:50 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -97,6 +97,11 @@ fakta čtou na 100 %).
 | 4 bity | 0,100 | 62,8 % | 44,2 → 59,7 → 65,3 → 62,8 | 35,4 % |
 | 2 bity | 0,055 | 39,4 % | 25,2 → 32,1 → 36,8 → 39,4 | 18,5 % |
 | 1 bit | 0,032 | 20,0 % | 14,8 → 17,1 → 19,7 → 20,0 | 10,0 % |
+
+**Druhý blok (stav 04:32 UTC):** s pamětí 4 bity 72,2 %, 2 bity **ustáleno 40,0 %**, 1 bit 22,5 %. **Bez paměti
+se síť na 4 bity rozběhla: 16,4 → 44,3 %** (roste), takže rozdíl proti síti s pamětí při stejných megabajtech je po
+druhém bloku 28 bodů, ne 46; 2 bity bez paměti 9,0 % ve třech čtvrtinách, 1 bit u hádání. Přesná síť bez paměti,
+druhé losování: 84,4 % po čtyřech blocích (neustáleno).
 
 Stejně hrubá síť bez paměti (4 bity, první blok): fakta 99,4 %, odvodí 16,4 %. Druhé losování: přesná síť
 s pamětí 95,4 → 99,6 %. Verdikty mezí Q0 až Q4 až po ustálení.
@@ -221,8 +226,8 @@ učení zapisujeme jako slabé místo (síť se začala opírat o jména naučen
 zapsanými před během: 2 000 zákonů se stejnou sítí; čtyři podobné řádky s klíčem, z nichž si síť správný najde
 sama; nejmenší čtenář (deník 15, kap. 21).
 
-**První vlna celá (04:24 UTC; 5 sítí, 4 miliony otázek, jedno losování, procesor; kontrola bez zákonů v paměti
-dobíhá).** Sloupce: megabajty / odvodí / nový zákon / přepsaný zákon (podle starého) / dva kroky / dva kroky na
+**První vlna celá (04:24 UTC; 5 sítí, 4 miliony otázek, jedno losování, procesor). Kontrola bez zákonů v paměti
+(04:43): táž síť na 1 bit šířky 64 odvodí 12,9 %, nový zákon 6,4 % (hádání 6,25 %).** Sloupce: megabajty / odvodí / nový zákon / přepsaný zákon (podle starého) / dva kroky / dva kroky na
 nových zákonech.
 
 | síť | MB | odvodí | nový | přepsaný | dva kroky | dva kroky, nové |
@@ -246,6 +251,17 @@ vrátí jen tři jména úkonů; úkony musí síť umět z vah a recept provés
 nikdy neviděla. Převzato: malá síť učená na proudu různých úloh novou kombinaci známých prvků použít umí
 ([Nature 2023](https://www.nature.com/articles/s41586-023-06668-3)). Nové: hrubé váhy, zákony z paměti vedle
 faktů, megabajty, přepsání zákona.
+
+**Výsledek třetí vlny s přímou odpovědí (04:46 UTC; 4 mil. otázek, jedno losování): nevyšlo.** Přesná síť šířky 64
+odvodí 6,7 %, síť na 1 bit 6,5 % (hádání 6,25 %; fakta 100 %); křivka je po celé učení rovná. Z8 a Z10 nesplněny,
+Z9 a Z11 se nečtou. Data jsou v pořádku (odpověď jde u 4 000 vylosovaných otázek přepočítat z toho, co síť vidí).
+Zavřeno v konfiguraci: odpověď jedním kouskem, 3 vrstvy, šířka 64, 4 mil. otázek. Převzatý výklad: složená úloha
+bez mezikroků nedává při učení nápovědu ([2204.02892](https://arxiv.org/abs/2204.02892)). Podle pravidla
+zapsaného předem u Z8 běží **dodatek: síť píše mezikroky** (f[první], g[druhá], součet, výsledek; 4 psané kousky
+na jedno použití zákona; meze Z13 až Z16 se stejnými prahy, zapsané 04:42 UTC před během). Do předpisu učení
+šel pokyn U39 (složený zákon učit s mezikroky).
+
+**Kontrola první vlny (04:43 UTC):** síť na 1 bit šířky 64 bez zákonů v paměti odvodí 12,9 %, nový zákon 6,4 %.
 
 Otázky pro oponenta: (1) Je výklad G12 jako kapacity správný, nebo něco přehlížíme? (2) Není G18 v tomto světě
 samozřejmost (čtení tabulky), která o jazykovém modelu nic neřekne? Jaký nejmenší další stupeň by to řekl?

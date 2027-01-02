@@ -3581,6 +3581,12 @@ sady každou vrstvou má po druhém bloku 73,2 % (0,1153 MB), tedy nic navíc pr
 (31 % otázek v hlavním oboru své sady). Výběr podle políčka paměti má po druhém bloku 79,7 % (0,1184 MB): +6,2 bodu
 proti ustálené běžné síti stejné šířky za 7 % megabajtů navíc; třetí blok běží.
 
+Doplněno 04:50 UTC (přehled pomocníka 04:32, čteno ze souborů). Naučený výběr ze 16 sad v první vrstvě
+(`f_d32_k16`, 0,1271 MB) má po prvním bloku 73,4 %, tedy zase tolik co běžná síť šířky 32 (73,5 %, 0,1107 MB) při
+15 % megabajtů navíc; sady sledují obory ve 40,6 % otázek, používá se 11 sad ze 16. Naučený výběr sad tedy zatím
+ve třech podobách (4 sady po vrstvách, 4 sady v první vrstvě, 16 sad v první vrstvě) nepřidal nic. Třetí blok
+výběru podle políčka paměti běží.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3833,6 +3839,13 @@ k zapamatování 99,7 %, 2 000 věcí 98,9 %, polovina náhodně 98,5 % (všechn
 a 10 000 věcí 85,2 % ještě rostou. Rozdíl proti síti s pamětí je tedy u ustálených běhů 1,0 až 1,4 bodu
 a u neustálených se dál zmenšuje.
 
+Doplněno 04:50 UTC (přehled pomocníka 04:32, čteno ze souborů). Losování 0, síť bez paměti s 10 000 náhodnými
+fakty, čtvrtý blok: 24,4 → 72,1 → 85,2 → **90,4 %**, po čtyřech blocích neustáleno (strop bloků). Losování 1, třetí
+blok: 2 000 věcí 97,8 → **98,5 % (ustáleno)**; polovina náhodně 77,0 → 88,3 → 92,2 %; 5 000 věcí 28,2 → 73,9 →
+89,7 %; návrat po přemazání (běh „y“) 66,9 → 78,8 %. Čtení se nemění: sítě bez paměti síť s pamětí (99,8 až
+99,9 %) dohánějí, jen k tomu potřebují 2 až 4× víc učení a nejvíc zatížené běhy po 192 milionech otázek ještě
+nejsou u konce (93,9 a 90,4 %).
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3973,6 +3986,15 @@ kroky 42,8 %; 0,1004 MB); v druhém losování první blok 62,2 %. Síť na 2 bi
 (první losování 39,4 %; 0,0549 MB). Síť na 2 bity bez paměti je ve třech čtvrtinách druhého bloku na 9,0 % (u
 hádání). Oba stroje běží od 04:18 z verze s opraveným pravidlem ustálení (kapitola 19): běh na úrovni hádání se
 nezavře jako ustálený.
+
+**Doplněno 04:50 UTC (přehled pomocníka 04:32, čteno ze souborů):** síť na 2 bity s pamětí je **ustálená na
+40,0 %** (39,4 → 40,0; 0,0549 MB; dva kroky 18,0 %); síť na 1 bit s pamětí po druhém bloku 22,5 % (první blok
+20,0 %; druhé losování 20,3 %). **Síť na 4 bity bez paměti se v druhém bloku rozběhla: 16,4 → 44,3 %** (křivka
+18,0 / 31,1 / 39,5 / 44,0; fakta 98,9 %; 0,1004 MB; druhé losování první blok 25,2 %). Rozdíl „s pamětí 72,2 %
+proti bez paměti 44,3 %“ při stejných megabajtech tedy po druhém bloku je 28 bodů, ne 46 bodů jako po prvním;
+kolik z něj zbude po ustálení, se teprve uvidí (stejný vzor jako u přesných sítí v G1d: síť bez paměti se učí
+pomaleji a dohání). Přesná síť bez paměti v druhém losování: 17,4 → 51,4 → 72,7 → 84,4 %, po čtyřech blocích
+neustáleno (první losování 90,9 %). Síť na 1 bit bez paměti při 2 000 věcech 7,0 % (hádání).
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
@@ -4353,7 +4375,7 @@ Dva kroky na nových zákonech během učení (po 0,25 / 0,5 / 1 / 2 / 3 / 4 mil
 - **Z4 (skládání dvou kroků): vychází u sítě na 1 bit, u přesné sítě těsně ne.** Nevyptané dvojice pravidel:
   100,0 % u obou (mez 90 %). Nová pravidla: 1 bit 100,0 %, **přesná 84,4 % (mez 85 %)**. Křivka přesné sítě
   v poslední čtvrtině klesala, proto se běh podle pravidla neopakuje.
-- Kontrola bez zákonů v paměti se doplní, až doběhne.
+- **Kontrola bez zákonů v paměti (doběhla 04:43 UTC, `c1_64`):** stejná síť na 1 bit šířky 64 (0,0363 MB), stejné učení, jen místa pro zákony prázdná (zákony by musela dostat do vah): odvození na nevyptaných dvojicích 12,9 %, nový zákon 6,4 % (hádání je 6,25 %), dva kroky 10,3 %, fakta 100 %. Se zákony v paměti má táž síť 100 / 100 / 100 %. Rozdíl tedy dělá paměť zákonů, ne síť ani učení. (Síť na 1 bit o 0,0363 MB nemá kam 204 800 bitů zákonů uložit; to je totéž čtení kapacity jako u G12.)
 
 **Co z toho čteme.**
 
@@ -4463,7 +4485,7 @@ Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
 (odvození 6,0 až 6,6 % při hádání 6,25 %, fakta 100 %), u přesné sítě i u sítě na 1 bit. Data jsou v pořádku:
 kontrola přepočítala odpověď z toho, co síť na vstupu vidí, u 4 000 vylosovaných otázek a vyšla vždy. Mez Z8
 pro tenhle případ předem říká: „zkusí se dodatek, kde síť píše mezikroky“. Konečná čísla obou běhů a verdikt
-Z8 až Z11 se dopíšou, až doběhnou (zbývá jim pár minut).
+Z8 až Z11 jsou v oddíle pod tímto dodatkem (doběhly ve 04:46; dodatek byl zapsán před tím).
 
 Proč to tak nejspíš je (známá věc, převzato): recept je složenina čtyř úkonů (f, g, součet, h) a dokud síť neumí
 všechny čtyři naráz, nedává odpověď žádnou nápovědu, kterým směrem se zlepšovat: každý jednotlivý dílčí krok
@@ -4497,6 +4519,29 @@ větší síť. Nevyjde ani s mezikroky = zákon jako postup v téhle podobě (3
 a vrátit se k zákonu jako tabulce, která funguje.
 
 Běhy: `w64x` (přesná), `w64b` (1 bit), vedle `w16b`, `w64b_200`.
+
+### Třetí vlna, přímá odpověď: konečný výsledek (2. 1. 2027, 04:46 UTC)
+
+Oba běhy doběhly (4 miliony otázek, 2 000 zákonů, 3 vrstvy, šířka 64, jedno losování, procesor). Čísla v procentech;
+hádání je 6,25 %.
+
+| síť | MB | fakta | odvodí | nový zákon | přepsaný (podle starého) | dva kroky | dva kroky, nové |
+|---|---|---|---|---|---|---|---|
+| přesná, šířka 64 (`r64x`) | 0,3717 | 100,0 | 6,7 | 6,4 | 6,4 (6,9) | 5,7 | 6,3 |
+| 1 bit, šířka 64 (`r64b`) | 0,0331 | 100,0 | 6,5 | 5,9 | 6,2 (6,4) | 6,8 | 6,4 |
+
+Křivka odvození je u obou sítí po celé učení rovná na úrovni hádání (šest měření, 6,0 až 6,7 %).
+
+**Verdikt (rovně):** Z8 **nevyšla** (6,7 % proti mezi 95 %), Z10 **nevyšla** (6,5 %); Z9 a Z11 se nečtou (platí jen
+pro sítě, které splní Z8 nebo Z10). Opakování na 16 milionů otázek se podle předem zapsaného pravidla nedělá
+(křivka v poslední čtvrtině nestoupá). **Zavřeno v této konfiguraci:** recept ze tří úkonů, odpověď jedním
+kouskem bez mezikroků, 3 vrstvy, šířka 64, 4 hlavy, 4 miliony otázek, 2 000 zákonů z 4 096 možných, přesné i
+1bitové váhy. Delší učení ani hlubší síť se nezkoušely. Není to chyba dat (kontrola výše) a není to vlastnost
+hrubých vah (přesná síť dopadla stejně). Pokračuje dodatek s psanými mezikroky (meze Z13 až Z16 výše; běhy
+`w64x`, `w64b` spuštěné ve 04:46).
+
+**Pro předpis učení (U39):** zákon, který je postup z několika úkonů, se s přímou odpovědí nenaučí; učicí program
+má u takových zákonů nechat síť psát mezikroky.
 
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
