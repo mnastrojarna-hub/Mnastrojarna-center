@@ -2,3 +2,5 @@ Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF
 Fetching 2 files:   0%|          | 0/2 [00:00<?, ?it/s]Fetching 2 files:  50%|█████     | 1/2 [00:02<00:02,  2.88s/it]Fetching 2 files: 100%|██████████| 2/2 [00:08<00:00,  4.60s/it]Fetching 2 files: 100%|██████████| 2/2 [00:08<00:00,  4.35s/it]
 Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 5272.36it/s]
 08:36:30 solved 1024 of 7473 | right 84.0 | seconds 152
+08:38:59 solved 2048 of 7473 | right 84.3 | seconds 301
+08:41:26 solved 3072 of 7473 | right 84.8 | seconds 449
