@@ -87,10 +87,10 @@ async function measure(b, file, kind) {
   const cv = await p.locator('main canvas').first().boundingBox();
   const [cx, cy] = [cv.x + cv.width / 2, cv.y + cv.height / 2];
   const cdp = kind === 'tel' ? await p.context().newCDPSession(p) : null;
-  const orbit = async () => {
+  const orbit = async () => { // na PC otáčí pravé tlačítko (prostřední posouvá)
     await p.evaluate(() => { window.__mcadRender.reset(); const r = (window.__raf = { on: true, t: [], tri: [] }); const f = (t) => { r.t.push(t); r.tri.push(window.__mcadRender.stats().triangles); if (r.on) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
-    else { await p.mouse.move(cx, cy); await p.mouse.down({ button: 'middle' }); }
+    else { await p.mouse.move(cx, cy); await p.mouse.down({ button: 'right' }); }
     const t0 = Date.now();
     for (let i = 0; Date.now() - t0 < 4000; i++) {
       const [x, y] = [cx + Math.sin(i / 14) * cv.width * 0.3, cy + Math.cos(i / 20) * cv.height * 0.12];
@@ -99,7 +99,7 @@ async function measure(b, file, kind) {
       await p.waitForTimeout(12);
     }
     if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    else await p.mouse.up({ button: 'middle' });
+    else await p.mouse.up({ button: 'right' });
     return p.evaluate(() => {
       const r = window.__raf;
       r.on = false;
@@ -112,7 +112,16 @@ async function measure(b, file, kind) {
   const r1 = await step('otáčení hned po otevření', orbit);
   await p.waitForTimeout(3000);
   const r2 = await step('otáčení v klidu', orbit);
-  await step('výběr dílu', async () => { await K.pressAt(p, cx, cy); return p.evaluate(() => window.mcad.getSelection?.()?.length ?? null).catch(() => null); });
+  // klepnutí vedle dílu nic neměří: zkouší se místa kolem středu, dokud něco vybrané opravdu není
+  const picked = await step('výběr dílu', async () => {
+    for (const [dx, dy] of [[0, 0], [0.08, 0], [-0.08, 0], [0, 0.08], [0, -0.08], [0.16, 0.05], [-0.16, -0.05], [0.24, 0], [-0.24, 0]]) {
+      await K.pressAt(p, cx + dx * cv.width, cy + dy * cv.height);
+      const n = await p.evaluate(() => window.mcad.selection().length);
+      if (n) return n;
+    }
+    return 0;
+  });
+  ok(picked > 0, `${tag}: klepnutím se vybral díl`);
   const sub = await p.evaluate(() => window.mcad.getDocument().components.find((c) => c.source.kind === 'asm')?.name);
   await K.pressAt(p, cv.x + 30, cv.y + cv.height * 0.6);
   if (sub) await step('otevření podsestavy', async () => { const r = String(await p.evaluate((n) => window.mcad.run(`sestava otevřít "${n}"`), sub)); await K.idle(p); return /^✗/m.test(r) ? r.slice(0, 200) : sub; }, 1500, false);

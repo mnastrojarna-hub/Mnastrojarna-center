@@ -167,7 +167,6 @@ import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
 import { sameViews } from "./w27velke/same-views";
-import { GpuNote } from "./w27velke/gpu-note";
 import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
@@ -254,7 +253,6 @@ import { parseLiveScript, type LiveCmd } from "@/cad/live/live-command";
 import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
-import { AsmMassDialog } from "./asm-mass-dialog";
 import { allColored, colorComponents, colorTargets, componentPaint, paintDoc, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
@@ -290,7 +288,6 @@ import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kol
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
 import { packProject } from "@/cad/w28rychlost/pack-file";
-import { openProject } from "@/cad/w28rychlost/open-again";
 import { sameRows } from "@/cad/w28rychlost/same-rows";
 import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
 import { EXACT_AUTO_FACES } from "@/cad/validity";
@@ -318,6 +315,8 @@ const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").the
 const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
 const WingLoadPanel = lazyPanel("wingload-panel", () => import("./wingload-panel").then((m) => m.WingLoadPanel)); // vlna 28 (LT28-13): zatížení křídla
 const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
+const GpuNote = lazyPanel("gpu-note", () => import("./w27velke/gpu-note").then((m) => m.GpuNote)); // jen velká sestava
+const AsmMassDialog = lazyPanel("asm-mass-dialog", () => import("./asm-mass-dialog").then((m) => m.AsmMassDialog));
 const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
 const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
 const PrintPanel = lazyPanel("print-panel", () => import("./print-panel").then((m) => m.PrintPanel)); // vlna 28 (3T28-01): příprava 3D tisku
@@ -4350,7 +4349,7 @@ export function CadApp() {
     }
     if (ext === "mcad" || ext === "json") {
       try {
-        const { raw, doc: d } = await openProject(file); // stejný soubor podruhé v relaci se znovu nečte (VE28-13)
+        const { raw, doc: d } = await (await import("@/cad/w28rychlost/open-again")).openProject(file); // stejný soubor podruhé v relaci se znovu nečte (VE28-13)
         offerUnsent(raw); // vlna 28: hlášení, která agent neodeslal
         if (toAsm && d.kind !== "assembly" && d.kind !== "draft") {
           insertPart(d, tr("Díly"));
