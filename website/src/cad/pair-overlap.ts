@@ -314,6 +314,10 @@ export function meshOverlap(A: PairMesh, B0: PairMesh, m: RelM): MeshOverlap | n
         }
     }
   if (hits < MIN_HITS || !(vol > 0)) return null;
+  // pár úseků na obvodu čepu v díře stejného průměru: setina mm³ tenčí než odchylka sítí neprokazuje nic (LT28-19, hřídel Ø70
+  // v ložisku za pohybu „0,01 mm³, nelze vyhodnotit“)
+  const e = [b1[0] - b0[0] + dx, b1[1] - b0[1] + dy, b1[2] - b0[2]];
+  if (vol < 0.1 && vol < thr * (e[0] * e[1] + e[1] * e[2] + e[0] * e[2])) return null;
   return { volume: vol, at: [c[0] / vol, c[1] / vol, c[2] / vol], box: [b0, b1], depth, rays: nx * ny, hits, thr };
 }
 

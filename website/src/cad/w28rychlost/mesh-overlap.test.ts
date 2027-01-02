@@ -36,6 +36,10 @@ describe("odhad průniku ze sítí", () => {
     expect(meshOverlap(A, A, at(0, 0, 0, 16))).toBeNull();
     expect(meshOverlap(A, A, at(0, 200, 0, 0))).toBeNull();
   });
+  it("setiny mm³ na dotyku nejsou průnik, půl milimetru přes sebe ano (LT28-19)", () => {
+    expect([0.07, 0.08, 0.09, 0.1, 0.11].map((d) => meshOverlap(A, A, at(0, 116 - d, 0, 0))?.volume ?? 0).filter((v) => v > 0 && v < 0.05)).toEqual([]);
+    expect(meshOverlap(A, A, at(0, 115.5, 0, 0))!.volume).toBeGreaterThan(0.1);
+  });
   it("poloha kterékoli z obou sítí a prohození dílů dávají stejný objem (výřez sítě a potvrzení v souřadnicích druhého dílu)", () => {
     const small = ring(9, 3, 60, 24, 0.1);
     const m = [0.36, 0.48, -0.8, -0.8, 0.6, 0, 0.48, 0.64, 0.6, 46, 6, 3] as unknown as RelM;
