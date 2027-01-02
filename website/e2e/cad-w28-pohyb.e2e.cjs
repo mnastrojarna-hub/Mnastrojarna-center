@@ -76,6 +76,7 @@ async function soukoli(p, w) {
 
 /** zalomená hřídel, ojnice, čep a píst ve vodítku: poslední souosost uzavírá smyčku (hlášení 8b98baff, 31dc8cf0, fbc56386) */
 async function klika(p, w) {
+  const bad = (t) => (t.match(/^\s*[✗⚠].*|.*(?:v konfliktu|odporují|konflikt v ).*/gm) || []).join(' | ');
   const n = (x) => `${x} ${w}`;
   for (const t of [
     `nový díl "${n('Rám')}"\nkvádr 100 20 60 v -50 20 -40\ndíra 30 skrz v 0 20 0 osa Y`,
@@ -97,16 +98,16 @@ async function klika(p, w) {
   ok(st.length === 5 && st.every((x) => x === 'ok'), `${w}: zapnutá souosost pístu a válce mechanismus složí (${st.join(', ')})`);
   await shot(p, `09-${w}-klika-slozena`);
   const o = await K.run(p, `pohyb motor rotační "${n('Klika')}" 0..360\npohyb kroky 24 čas 2\npohyb kolize spojitě\npohyb spustit`);
-  ok(/conflicts=0/.test(o) || !/✗|konflikt/.test(o), `${w}: otáčka kliky bez rozporu vazeb`);
-  ok(!/clash\.uncertain|nepotvrzen/.test(o), `${w}: spojitá kontrola kolizí celou otáčku dokáže`);
+  ok(!bad(o) && /Pohybová studie: motorů 1 · kroků 24/.test(o), `${w}: otáčka kliky bez rozporu vazeb ${bad(o)}`);
+  ok(/olize/.test(o) && !/clash\.uncertain|nepotvrzen|neprokáz|neověřen[áý] úsek/i.test(o), `${w}: spojitá kontrola kolizí celou otáčku dokáže (${(o.match(/.*olize.*/g) || []).join(' | ').slice(0, 300)})`);
   const d = await K.run(p, `pohyb smazat\npohyb dynamika čas 0,25 krok 0,00025 gravitace -Z tlumení 0 odraz 0 snímky 100 kolize vyp`);
-  ok(!/✗/.test(d), `${w}: dynamika zadaná`);
+  ok(!bad(d), `${w}: dynamika zadaná ${bad(d)}`);
   await K.run(p, 'pohyb panel plovoucí').catch(() => {});
   await hit(p, '[data-motion-run]');
   await K.idle(p);
   const z = await K.run(p, 'pohyb spustit');
   const drift = Number((z.match(/Kontrola energie: odchylka ([\d,]+) %/) || [])[1]?.replace(',', '.'));
-  ok(!/✗|konflikt/.test(z) && drift < 0.1, `${w}: pád pístu bez rozporu a bez úletu energie (${drift} %) ${z.slice(0, 300)}`);
+  ok(!bad(z) && drift < 0.1 && /Kontrola energie/.test(z), `${w}: pád pístu bez rozporu a bez úletu energie (${drift} %) ${bad(z)}`);
   await shot(p, `10-${w}-klika-dynamika`);
 }
 
