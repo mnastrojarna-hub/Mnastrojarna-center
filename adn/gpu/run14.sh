@@ -18,8 +18,8 @@ export THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 
 # Q: million questions of a whole training.  A: the areas of the growth parts.  BASE: the world and the size of one part.
 if [ -n "${G14_SMALL:-}" ]; then WORLDS="0"; Q=0.08; BASE="things=1000 d=32 part=16"; WIDE="4 8"; A=8
-else WORLDS="0 1 2"; Q=32; BASE="things=20000 d=64 part=16"; WIDE="4 16 64"; A=16; fi
-case "$(basename "$W")" in g14w[0-9]) [ -n "${G14_SMALL:-}" ] || WORLDS=$(basename "$W" | tr -dc 0-9 | cut -c2-);; esac
+else WORLDS="0 1 2 3 4"; Q=32; BASE="things=20000 d=64 part=16"; WIDE="4 16 64"; A=16; fi
+case "$(basename "$W")" in g14w[0-9]) [ -n "${G14_SMALL:-}" ] || WORLDS=$(basename "$W" | sed "s/.*w//");; esac
 echo "draws of the world here: $WORLDS"
 half=$(python -c "print($Q / 2)"); quarter=$(python -c "print($Q / 4)"); rest=$(python -c "print($Q * 3 / 4)")
 
@@ -30,8 +30,8 @@ slot() { while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; }
 # 0. a trial of a few minutes: a tiny network, its growth by the rule with the old parts locked, and the table
 say "start trial"
 T="things=500 rules=16 areas=4 fresh=1 d=32 groups=4 part=16"
-one trial_base train $W trial_base $T questions=0.05; one trial_rule grow $W trial_rule trial_base how=rule add=2 phase=new questions=0.03
-if ls trial_base.json trial_rule.json > /dev/null 2>&1 && grep -q right_one_new trial_rule.json; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -n 5 trial_*.out; exit 1; fi
+one trial_base train $W trial_base $T questions=0.05; one trial_rule grow $W trial_rule trial_base how=rule add=2 phase=new questions=0.03; one trial_back grow $W trial_back trial_base how=usage add=2 phase=new replay=0.5 questions=0.03
+if ls trial_base.json trial_rule.json trial_back.json > /dev/null 2>&1 && grep -q right_one_new trial_back.json; then say "trial passed"; else say "TRIAL FAILED - nothing else was started"; tail -n 5 trial_*.out; exit 1; fi
 
 say "start runs"
 for w in $WORLDS; do
@@ -43,7 +43,7 @@ for w in $WORLDS; do
   #    in three ways with all the old locked; beside them: no growth, growth with nothing locked, the final size from the start
   C="$BASE areas=$A rules=$((6 * A)) world=$w"; g=$((A / 4))
   slot; ( one c_base_w${w} train $W c_base_w${w} $C groups=$g questions=$half
-          for how in rule random double; do one c_${how}_w${w} grow $W c_${how}_w${w} c_base_w${w} how=$how add=$g lock=1 questions=$half & done
+          for how in rule usage random double; do one c_${how}_w${w} grow $W c_${how}_w${w} c_base_w${w} how=$how add=$g lock=1 questions=$half & done
           one c_none_w${w} grow $W c_none_w${w} c_base_w${w} add=0 lock=0 questions=$half &
           one c_free_w${w} grow $W c_free_w${w} c_base_w${w} how=rule add=$g lock=0 questions=$half & wait ) &
   slot; one c_whole_w${w} train $W c_whole_w${w} $C groups=$((2 * g)) questions=$Q &
@@ -52,6 +52,9 @@ for w in $WORLDS; do
   N="$BASE areas=$A rules=$((6 * A)) fresh=$((A / 4)) world=$w"; g=$((A / 2)); add=$((A / 4))
   slot; ( one n_base_w${w} train $W n_base_w${w} $N groups=$g phase=old questions=$half
           for how in rule random; do one n_${how}_w${w} grow $W n_${how}_w${w} n_base_w${w} how=$how add=$add lock=1 phase=new questions=$quarter & done
+          # the same with half of the questions from the old areas (replay): the old parts locked, the old routing kept
+          for how in rule usage random; do one n_${how}r_w${w} grow $W n_${how}r_w${w} n_base_w${w} how=$how add=$add lock=1 phase=new replay=0.5 questions=$quarter & done
+          one n_tuner_w${w} grow $W n_tuner_w${w} n_base_w${w} add=0 lock=0 phase=new replay=0.5 questions=$quarter &
           one n_tune_w${w} grow $W n_tune_w${w} n_base_w${w} add=0 lock=0 phase=new questions=$quarter &
           one n_free_w${w} grow $W n_free_w${w} n_base_w${w} how=rule add=$add lock=0 phase=new questions=$quarter & wait ) &
   slot; one n_whole_w${w} train $W n_whole_w${w} $N groups=$((g + add)) phase=all questions=$rest &
