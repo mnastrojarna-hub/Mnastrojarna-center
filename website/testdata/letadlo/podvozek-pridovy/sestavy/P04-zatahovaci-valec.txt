@@ -1,0 +1,12 @@
+otevřít "Zatahovací válec příďový.mcad"
+otevřít "Víko zatahovacího válce příďového.mcad"
+otevřít "Šroub M8×30 ISO 4762.mcad"
+nová sestava "Zatahovací válec příďový sestavený"
+vložit "Zatahovací válec příďový" v 0 0 0 ukotvit
+vložit "Víko zatahovacího válce příďového" v 0 0 400
+vložit "Šroub M8×30 ISO 4762" v 48 0 420 jako "Šroub víka"
+sestava pole "Šroub víka" kruhové 6 osa Z
+stav
+kolize limit 900
+výkres auto
+výkres stav

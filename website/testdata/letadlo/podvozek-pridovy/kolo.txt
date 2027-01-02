@@ -1,0 +1,13 @@
+nový díl "Polovina kola příďová"
+číslo "PP-010"
+materiál EN AW-2014
+skica XZ: čára 0 42 62 42; čára 62 42 62 47.5; čára 62 47.5 88 47.5; čára 88 47.5 88 60; čára 88 60 30 66; čára 30 66 30 150; čára 30 150 45 170; čára 45 170 74 170; čára 74 170 92 190; čára 92 190 92 205; čára 92 205 78 205; čára 78 205 70 182; čára 70 182 0 182; čára 0 182 0 42
+rotovat osa X
+válec 10.5 40 v -5 0 125 osa X odebrat
+pole kruhové 10 osa X
+válec 36 40 v -5 0 94 osa X odebrat
+pole kruhové 6 osa X
+stav
+výkres auto
+výkres stav
+export step

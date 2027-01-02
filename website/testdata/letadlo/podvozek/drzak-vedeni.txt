@@ -1,0 +1,12 @@
+nový díl "Držák vedení brzd"
+číslo "LP-103"
+materiál EN AW-6082
+kvádr 4 105 30 v 15 -270 5
+kvádr 22 54 30 v 19 -270 5 přidat
+válec 11 20 v 10 -185 20 osa X odebrat
+válec 12 40 v 30 -232 0 odebrat
+válec 12 40 v 30 -256 0 odebrat
+stav
+výkres auto
+výkres stav
+export step

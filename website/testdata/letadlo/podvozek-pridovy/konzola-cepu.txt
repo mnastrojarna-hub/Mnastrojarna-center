@@ -1,0 +1,15 @@
+nový díl "Konzola čepu příďová"
+číslo "PP-071"
+materiál EN AW-7075
+válec 170 100 osa Y
+kvádr 170 100 130 v -85 0 0 přidat
+kvádr 280 100 25 v -140 0 130 přidat
+válec 110 120 v 0 -10 0 osa Y odebrat
+válec 13.5 40 v -115 25 125 odebrat
+válec 13.5 40 v -115 75 125 odebrat
+válec 13.5 40 v 115 25 125 odebrat
+válec 13.5 40 v 115 75 125 odebrat
+stav
+výkres auto
+výkres stav
+export step

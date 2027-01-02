@@ -1,0 +1,8 @@
+nový díl "Vodicí kroužek pístu"
+číslo "LP-036"
+materiál PTFE
+trubka 260 250 20
+stav
+výkres auto
+výkres stav
+export step

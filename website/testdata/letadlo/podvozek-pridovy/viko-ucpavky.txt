@@ -1,0 +1,10 @@
+nový díl "Víko ucpávky příďové"
+číslo "PP-020"
+materiál 42CrMo4
+trubka 230 120.6 14
+válec 9 20 v 80 0 -4 odebrat
+pole kruhové 8 osa Z
+stav
+výkres auto
+výkres stav
+export step

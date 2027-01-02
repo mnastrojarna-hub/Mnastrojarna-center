@@ -1,0 +1,15 @@
+nový díl "Náprava příďová"
+číslo "PP-003"
+materiál 34CrNiMo6
+válec 60 660 v 0 -330 0 osa Y
+válec 70 280 v 0 -140 0 osa Y přidat
+válec 34 680 v 0 -340 0 osa Y odebrat
+válec 17 90 v -45 80 0 osa X odebrat
+kvádr 10.5 50 6 v -5.25 285 24.5 odebrat
+kvádr 10.5 50 6 v -5.25 -335 24.5 odebrat
+závit M60×2 délka 25 v 0 305 0 osa Y
+závit M60×2 délka 25 v 0 -330 0 osa Y
+stav
+výkres auto
+výkres stav
+export step

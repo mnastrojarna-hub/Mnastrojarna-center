@@ -1,0 +1,8 @@
+nový díl "Vodicí kroužek pouzdra příďový"
+číslo "PP-022"
+materiál PTFE
+trubka 126 120 12
+stav
+výkres auto
+výkres stav
+export step

@@ -231,14 +231,17 @@ export function pathNames(doc: CadDoc, path: string[]): string[] {
  * Názvy dílů uvnitř komponenty (cesta „Podsestava › Díl“) pro odkazy `F3@Díl`: díly s touž cestou dostanou pořadí v ní („Kostka#1“,
  * „Kostka#2“; „##“, když se tak už díl jmenuje) a `base` = cesta bez pořadí, kterou nesou starší skripty.
  */
-export function partNames(doc: CadDoc, leaves: readonly FlatComponent[]): { part?: string; base?: string }[] {
+export function partNames(doc: CadDoc, leaves: readonly FlatComponent[]): { part?: string; base?: string; aliases?: string[] }[] {
   const names = leaves.map((l) => (l.path.length > 1 ? pathNames(doc, l.path).slice(1).join(" › ") : undefined));
   // bez ohledu na velikost písmen a diakritiku – tak se odkaz i čte (`leafMatch`)
   const key = (n: string) => n.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const count = new Map<string, number>();
   for (const n of names) if (n) count.set(key(n), (count.get(key(n)) ?? 0) + 1);
   const at = new Map<string, number>();
-  return names.map((n) => {
+  // LT28-19: i přezdívka uvnitř podsestavy (`Ø50@"Čep dolní"`), vlastní i vnořené podsestavy nad dílem
+  const aliases = leaves.map((l) => aliasPath(doc, l.path));
+  return names.map((n, nth) => ({ ...label(n), ...(n && aliases[nth].length ? { aliases: aliases[nth] } : {}) }));
+  function label(n: string | undefined): { part?: string; base?: string } {
     if (!n) return {};
     const k = key(n);
     if (count.get(k) === 1) return { part: n };
@@ -247,7 +250,20 @@ export function partNames(doc: CadDoc, leaves: readonly FlatComponent[]): { part
     let mark = "#";
     while (count.has(`${k}${mark}${i}`)) mark += "#";
     return { part: `${n}${mark}${i}`, base: n };
-  });
+  }
+}
+
+/** přezdívky na cestě k dílu pod komponentou nejvyšší úrovně */
+function aliasPath(doc: CadDoc, path: readonly string[]): string[] {
+  const out: string[] = [];
+  let comps = doc.components ?? [];
+  for (const [i, id] of path.entries()) {
+    const c = comps.find((x) => x.id === id);
+    if (!c) break;
+    if (i > 0 && c.alias) out.push(c.alias);
+    comps = c.source.kind === "asm" ? (c.source.doc.components ?? []) : [];
+  }
+  return out;
 }
 
 /** postaví díly listů (jednou na klíč) a vrátí výsledky podle klíče */

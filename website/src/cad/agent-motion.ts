@@ -386,7 +386,7 @@ export function parseMotionText(line: string): MotionCmd {
     if (rng?.to !== undefined) out.to = rng.to;
     if (out.stroke !== undefined && rng?.to !== undefined) throw new Error(tr("motor: zadejte konec (od..do), nebo zdvih – ne obojí"));
     if (out.stroke === 0) throw new Error(tr("motor: zdvih je nulový"));
-    if (rng?.to !== undefined && out.from === out.to) throw new Error(tr("motor: rozsah od–do je nulový – např. 0..360 (jen rychlost od hodnoty: od 5 rychlost 3)"));
+    if (rng?.to !== undefined && out.from === out.to && ![...(out.points ?? []), ...(out.extra ?? []).map((g) => g.to)].some((x) => x !== out.from)) throw new Error(tr("motor: rozsah od–do je nulový – např. 0..360 (jen rychlost od hodnoty: od 5 rychlost 3)"));
     if (out.speed === 0) throw new Error(tr("motor: rychlost musí být nenulová"));
     if (out.window && (!(out.window.t0! >= 0) || (out.window.t1 !== undefined && !(out.window.t1 > out.window.t0!))))
       throw new Error(tr("motor: časové okno od–do [s] musí začít v čase ≥ 0 a skončit později – okno 0,2..0,6"));

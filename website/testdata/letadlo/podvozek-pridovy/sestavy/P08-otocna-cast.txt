@@ -1,0 +1,41 @@
+otevřít "Vnitřní válec příďový.mcad"
+otevřít "Vodicí kroužek pístu příďový.mcad"
+otevřít "O-kroužek 130×5.mcad"
+otevřít "Náprava příďová.mcad"
+otevřít "Šroub M16×140 ISO 4014.mcad"
+otevřít "Podložka 16 ISO 7089.mcad"
+otevřít "Matice M16 ISO 4032.mcad"
+otevřít "Kolo příďové.mcad"
+otevřít "Objímka řízení.mcad"
+otevřít "Nůžky příďové horní.mcad"
+otevřít "Nůžky příďové dolní.mcad"
+otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×50.mcad"
+nová sestava "Otočná část příďová"
+vložit "Vnitřní válec příďový" v 0 0 0 ukotvit
+vložit "Vodicí kroužek pístu příďový" v 0 0 850
+vložit "O-kroužek 130×5" v 0 0 881.25
+vložit "Náprava příďová" v 0 0 0
+vložit "Šroub M16×140 ISO 4014" v -58 80 0 otočení 0 -90 0
+vložit "Podložka 16 ISO 7089" v -55 80 0 otočení 0 -90 0
+vložit "Podložka 16 ISO 7089" v 55 80 0 otočení 0 90 0
+vložit "Matice M16 ISO 4032" v 58 80 0 otočení 0 90 0
+vložit "Kolo příďové" v 0 225 0 otočení 0 0 90 jako "Kolo levé"
+vložit "Kolo příďové" v 0 -225 0 otočení 0 0 -90 jako "Kolo pravé"
+vložit "Objímka řízení" v 0 0 501
+vložit "Nůžky příďové horní" v -150 0 550 otočení 0 -147.415 0
+vložit "Nůžky příďové dolní" v -150 0 95 otočení 0 -32.585 0
+vložit "Čep 30x90" v -150 -45 95 otočení -90 0 0
+vložit "Podložka čepu 30" v -150 45 95 otočení -90 0 0
+vložit "Závlačka 8×50" v -183.8 55 95 otočení 0 90 0
+vložit "Čep 30x90" v -150 -45 550 otočení -90 0 0
+vložit "Podložka čepu 30" v -150 45 550 otočení -90 0 0
+vložit "Závlačka 8×50" v -183.8 55 550 otočení 0 90 0
+vložit "Čep 30x90" v -295.41 -45 322.5 otočení -90 0 0
+vložit "Podložka čepu 30" v -295.41 45 322.5 otočení -90 0 0
+vložit "Závlačka 8×50" v -329.21 55 322.5 otočení 0 90 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

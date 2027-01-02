@@ -1,0 +1,8 @@
+nový díl "Vodicí kroužek pouzdra"
+číslo "LP-035"
+materiál PTFE
+trubka 246 240 20
+stav
+výkres auto
+výkres stav
+export step

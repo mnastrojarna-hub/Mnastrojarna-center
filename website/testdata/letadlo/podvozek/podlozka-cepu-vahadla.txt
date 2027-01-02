@@ -1,0 +1,8 @@
+nový díl "Podložka čepu vahadla"
+číslo "LP-049"
+materiál 42CrMo4
+trubka 190 150.5 11
+stav
+výkres auto
+výkres stav
+export step

@@ -1,0 +1,14 @@
+nový díl "Pouzdro ucpávky"
+číslo "LP-033"
+materiál CuAl10Ni5Fe4
+trubka 259.8 240.4 150
+trubka 246 239 20 v 0 0 15 odebrat
+trubka 246 239 20 v 0 0 115 odebrat
+trubka 250 239 8 v 0 0 60 odebrat
+trubka 250 239 8 v 0 0 85 odebrat
+trubka 262 250 6.5 v 0 0 45 odebrat
+trubka 262 250 6.5 v 0 0 100 odebrat
+stav
+výkres auto
+výkres stav
+export step

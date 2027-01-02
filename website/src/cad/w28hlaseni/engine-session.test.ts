@@ -75,6 +75,14 @@ describe("díra od spodní strany bez směru", () => {
     expect(await out("díra 8 hloubka 10 v 20 10 0")).toBe(true);
     expect(await out("díra 12 skrz v 80 20 20 osa X")).toBe(false);
     expect(await out("díra 12 skrz v 0 20 20 směr -1 0 0")).toBe(false);
+    // LT28-19: těleso, které nezačíná na nule – čelo válce na Z 700, díra zespodu míří dovnitř; vršek a díra uprostřed zůstanou
+    const ring = async (line: string, body = "válec 300 1600 v 0 0 700\nválec 180 1000 v 0 -500 2200 osa Y přidat\nválec 260 1381 v 0 0 699 odebrat") => {
+      const d = doc(`${body}\n${line}`);
+      return drillsOutward({ ...d, features: d.features.slice(0, -1) }, d.features.at(-1) as Parameters<typeof drillsOutward>[1], async () => [[-150, -500, 700], [150, 500, 2300]]);
+    };
+    expect(await ring("díra závit M8 hloubka 20 v 140 0 700 osa Z")).toBe(true);
+    expect(await ring("díra závit M8 hloubka 20 v 140 0 2300 osa Z")).toBe(false);
+    expect(await ring("díra závit M8 hloubka 20 v 0 0 900 osa Z")).toBe(false);
     expect(await out("díra 12 skrz v 0 20 20 osa X", [[-40, 0, 0], [40, 40, 40]])).toBe(false);
   });
 });

@@ -29,7 +29,7 @@ Pole: {0}	Pattern: {0}
 Kliknutím upravíte celé pole, šipkou rozbalíte jednotlivé kusy	Click to edit the whole pattern, use the arrow to expand the pieces
 Sbalit pole	Collapse pattern
 Rozbalit pole	Expand pattern
-⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)	⚠ position {0}: the part is hidden behind others in every view, the leader points at another part – add a section (drawing section …)
+⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez nebo pohled z druhé strany (výkres řez …, výkres pohledy …)	⚠ position {0}: the part is hidden behind others in every view, the leader points at another part – add a section or a view from the other side (drawing section …, drawing views …)
 Pozice {0}: díl je ve všech pohledech schovaný za jinými – zapněte řez.	Position {0}: the part is hidden behind others in every view – turn on a section.
 Řez A–A přidán, aby byly vidět díly uvnitř sestavy. Vypnete ho v panelu Řez.	Section A–A added so that the parts inside the assembly are visible. Turn it off in the Section panel.
 Řez A–A přidán, aby byla vidět dutina dílu. Vypnete ho v panelu Řez.	Section A–A added so that the inside of the part is visible. Turn it off in the Section panel.

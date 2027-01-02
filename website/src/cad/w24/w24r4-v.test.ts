@@ -356,6 +356,12 @@ describe("stopa v kolo 4 – výkres z protokolů (engine + jádro)", async () =
     expect(c1.dims.map((x) => x.label)).toEqual(["4× Ø9 (Deska)", "roztečná kružnice Ø40 (Deska)"]);
     const c2 = asmConnectionDims({ ...emptyAssembly("S"), components: [{ ...partComponent(plate([[15, 40]])), fixed: true }] }, box)!;
     expect(c2.dims.map((x) => [x.label, x.values])).toEqual([["Ø9 (Deska)", [9]], ["poloha díry 15 od kraje (X, Deska)", [15, 85]], ["poloha díry 20 od kraje (Y, Deska)", [40, 20]]]);
+    // LT28-19: šrouby uvnitř vložené podsestavy obsazují díry základu
+    const screw = (p: [number, number]) => partComponent({ ...emptyDoc("Šroub"), features: [{ id: "s", name: "Válec 1", type: "cylinder", radius: 4, height: 10, axis: "Z", position: [p[0], p[1], 0], op: "new" }] } as unknown as CadDoc);
+    const four = [0, 90, 180, 270].map((a) => [20 * Math.cos((a * Math.PI) / 180), 20 * Math.sin((a * Math.PI) / 180)] as [number, number]);
+    const sub = { ...emptyAssembly("Příložka se šrouby"), components: four.map(screw) };
+    const inSub = { ...partComponent(emptyDoc("x")), source: { kind: "asm", doc: sub }, placement: { position: [50, 30, 10], rotation: [0, 0, 0] } } as unknown as ReturnType<typeof partComponent>;
+    expect(asmConnectionDims({ ...emptyAssembly("S"), components: [{ ...partComponent(ring), fixed: true }, inSub] }, box)).toBeNull();
     const chk = connDimCheck(c2.dims, [{ s: "Ø9", layer: "dim" }, { s: "85", layer: "dim" }, { s: "40" }]);
     expect(chk.map((x) => x.present)).toEqual([true, true, true]);
     // souosá vazba s poloměrem díry = obsazená díra (šroub / čep), nic ke kontrole

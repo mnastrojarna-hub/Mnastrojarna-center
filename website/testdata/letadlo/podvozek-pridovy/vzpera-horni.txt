@@ -1,0 +1,21 @@
+nový díl "Vzpěra příďová horní"
+číslo "PP-040"
+materiál 300M
+válec 100 48 v 0 -24 0 osa Y
+kvádr 50 48 240 v -25 -24 0 přidat
+kvádr 50 90 50 v -25 -45 230 přidat
+kvádr 90 20 130 v -45 25 270 přidat
+kvádr 90 20 130 v -45 -45 270 přidat
+válec 90 20 v 0 25 400 osa Y přidat
+válec 90 20 v 0 -45 400 osa Y přidat
+válec 50 120 v 0 -60 0 osa Y odebrat
+válec 50 120 v 0 -60 400 osa Y odebrat
+válec 20 120 v 0 -60 315 osa Y odebrat
+díra závit M6 hloubka 15 v 36 45 290 osa Y
+díra závit M6 hloubka 15 v -36 45 290 osa Y
+díra závit M6 hloubka 15 v 36 45 340 osa Y
+díra závit M6 hloubka 15 v -36 45 340 osa Y
+stav
+výkres auto
+výkres stav
+export step

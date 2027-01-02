@@ -10,6 +10,11 @@ válec 90 20 v 0 25 600 osa Y přidat
 válec 90 20 v 0 -45 600 osa Y přidat
 válec 50 120 v 0 -60 0 osa Y odebrat
 válec 50 120 v 0 -60 600 osa Y odebrat
+válec 20 120 v 0 -60 515 osa Y odebrat
+díra závit M6 hloubka 15 v 36 45 490 osa Y
+díra závit M6 hloubka 15 v -36 45 490 osa Y
+díra závit M6 hloubka 15 v 36 45 540 osa Y
+díra závit M6 hloubka 15 v -36 45 540 osa Y
 stav
 výkres auto
 výkres stav

@@ -47,19 +47,61 @@ sedm z nich změnilo (závity, nálitky, drážky, průchozí díry) a přibyl �
 
 Objem od `valec-vnitrni` dolů počítala nezávisle mřížka bodů (ne vzorce), proto rozdíly do 0,1 %.
 
+Díly doplněné a změněné ve druhém kole (ucpávky, zámek, závěs, konzoly, kryt, vedení; objem a hmotnost z MCADu):
+
+| Díl | Objem | Hmotnost |
+| --- | --- | --- |
+| cep-zamku.txt – Čep zámku vzpěry | 43,43 cm³ | 0,34 kg |
+| dorazova-trubka.txt – Dorazová trubka tlumiče | 3 078,76 cm³ | 8,65 kg |
+| drzak-vedeni.txt – Držák vedení brzd | 41,07 cm³ | 0,11 kg |
+| hak-zavesu.txt – Hák závěsu | 484,55 cm³ | 3,80 kg |
+| kladka-zavesu.txt – Kladka závěsu | 119,38 cm³ | 0,91 kg |
+| konzola-cepu.txt – Konzola čepu podvozku | 10 785,89 cm³ | 30,31 kg |
+| konzola-valce.txt – Konzola zatahovacího válce | 2 068,95 cm³ | 16,24 kg |
+| konzola-vzpery.txt – Konzola boční vzpěry | 2 068,95 cm³ | 16,24 kg |
+| konzola-zavesu.txt – Konzola závěsu | 868,42 cm³ | 6,82 kg |
+| krouzek-pistu.txt – Vodicí kroužek pístu | 80,11 cm³ | 0,17 kg |
+| krouzek-pouzdra.txt – Vodicí kroužek pouzdra | 45,80 cm³ | 0,10 kg |
+| kryt-sachty.txt – Kryt šachty podvozku | 4 448,30 cm³ | 12,37 kg |
+| manzeta.txt – Manžeta tlumiče | 30,79 cm³ | 0,04 kg |
+| podlozka-cepu-30.txt – Podložka čepu 30 | 6,16 cm³ | 0,05 kg |
+| podlozka-cepu-40.txt – Podložka čepu 40 | 10,15 cm³ | 0,08 kg |
+| podlozka-cepu-50.txt – Podložka čepu 50 | 15,12 cm³ | 0,12 kg |
+| podlozka-cepu-vahadla.txt – Podložka čepu vahadla | 116,20 cm³ | 0,91 kg |
+| pouzdro-cepu.txt – Pouzdro čepu podvozku | 1 024,18 cm³ | 7,78 kg |
+| pouzdro-ucpavky.txt – Pouzdro ucpávky | 947,47 cm³ | 7,20 kg |
+| prilozka-cepu.txt – Příložka čepu podvozku | 432,89 cm³ | 3,40 kg |
+| pruzina-zamku.txt – Pružina zámku vzpěry | 3,37 cm³ | 0,03 kg |
+| pulka-objimky-kryt.txt – Půlka objímky s patkou | 657,74 cm³ | 1,78 kg |
+| pulka-objimky.txt – Půlka objímky | 338,09 cm³ | 0,91 kg |
+| teleso-zamku.txt – Těleso zámku vzpěry | 140,47 cm³ | 1,10 kg |
+| valec-vnejsi.txt – Vnější válec s čepy | 55 045,38 cm³ | 432,11 kg |
+| valec-vnitrni.txt – Vnitřní válec s vidlicí | 24 528,38 cm³ | 192,55 kg |
+| vedeni-1.txt – Vedení brzd přední | 39,92 cm³ | 0,32 kg |
+| vedeni-2.txt – Vedení brzd zadní | 38,22 cm³ | 0,30 kg |
+| viko-ucpavky.txt – Víko ucpávky | 293,48 cm³ | 2,30 kg |
+| viko-zamku.txt – Víčko zámku vzpěry | 9,60 cm³ | 0,07 kg |
+| vzpera-dolni.txt – Vzpěra dolní | 1 850,80 cm³ | 14,53 kg |
+| vzpera-horni.txt – Vzpěra horní | 1 907,86 cm³ | 14,98 kg |
+| zatah-pist.txt – Píst s pístnicí | 2 969,14 cm³ | 23,31 kg |
+
 ### Sestava
 
-`bash testdata/letadlo/podvozek/sestavit.sh <mcad.mjs> <výstup>` postaví díly, normálie, čtyři podsestavy (kolo s brzdou, nůžky,
-boční vzpěra, zatahovací válec) a celek. Výsledek 1. 1. 2027: **519 kusů, 33 druhů, 3 317,4 kg, 0 skutečných kolizí, 184
-závitových spojů**, STEP po znovunačtení 519 těles a stejný objem. Stejná sestava složená naplocho (bez podsestav) dala shodný
-objem 899 066,06 cm³ i stejný počet závitů.
+`bash testdata/letadlo/podvozek/sestavit.sh <mcad.mjs> <výstup> [pohyb]` postaví díly s výkresy, normálie, deset podsestav a celek
+s výkresem, kusovníkem (PDF) a STEP. Výsledek 2. 1. 2027: **620 kusů, 72 druhů, 3 497,1 kg, 0 skutečných kolizí, 220 závitových
+spojů**, STEP po znovunačtení 620 těles, rozdíl objemu 0,0000 %.
 
 Skládání odhalilo v návrhu: svorníky kola krátké o nálitky, drážku pojistné podložky jen naznačenou a na levém konci opačně, oko
 vzpěry a zatahovacího válce zasahující do vnějšího válce, slepé díry nosiče brzdy, závity víka jen jako hladké díry.
-V MCADu: šrouby v závitech vrtaných z boku do náboje (v poli a na oblém povrchu) a matice KM na hřídeli se hlásily jako skutečná
-kolize (opraveno); odkazy pozic na listu sestavy míří i na díly schované uvnitř kola (otevřené, v plánu VY28-20).
 
-Zatím chybí: těsnění a vedení vnitřního válce, pevné konzoly v trupu, dveře šachty, zámek, závlačky, pohyb zatahování v čase.
+### Pohyb zatahování
+
+`sestavy/P21-pohyb.txt`: čep zámku vyjede o 50 mm, noha se otočí o 90°, hák závěsu se zavře o 50°. Zatahovací válec i lomená vzpěra
+jedou jen přes vazby. 41 poloh: **0 kolizí**, vazby splněné, natočení nohy 90° a háku 50° ověřené kritériem. Mezi polohami je
+prokázáno 54,5 % úseků; zbytek jsou čepy v pouzdrech stejného průměru, které se celou dobu dotýkají. Kontrola trvá asi 6 minut.
+
+Pohyb odhalil v návrhu: pístnici Ø70, která při natočení zajela do ok konzoly (13 974 mm³, dřík zkrácen a zúžen), a dolní objímku
+vedení v dráze háku (posunuta ze 930 na 1100 mm).
 
 Rozložení (mm): osa nápravy X, vzpěra Z, let Y. Zatahování kolem osy (x 0, z 2200) o 90° ke +x: válec zatahování má na vzpěře
 bod (200; −200), pevný bod (400; 900), délka 1118 → 728. Boční vzpěra má na vzpěře bod (205; −640), pevný bod (925; 320), dva
@@ -82,3 +124,64 @@ První verze kola a nápravy (bez usazení ložisek) prošla textem i klikáním
 11. Výkres kótoval konec tvaru schovaný uvnitř jiného materiálu (dřík v oku). Opraveno, `dim-visible.ts`, `dim-complete.ts`.
 12. U vidlice chyběl podélný řez dutinou, když hlavní pohled nebyl přední. Opraveno, `w26vykres/plan.ts`.
 13. Poloha čela oka se kótovala od okraje díry, ne od osy. Opraveno, `dim-brep.ts`.
+14. Přezdívka dílu uvnitř podsestavy nešla z nadřazené sestavy použít, dva stejné čepy se nedaly rozlišit. Opraveno, `agent-asm.ts`, `asm-agent.ts`.
+15. Plocha `"Ø180@Díl"` v jedněch uvozovkách skončila hláškou o neznámé volbě. Nyní platí; neznámý díl vypíše nabídku dílů podsestavy.
+16. Studie hlásila „motor stojí na mezi“ u lomené vzpěry při kroku 4–5°, s krokem 1° ne. Opraveno v řešiči, `mates-kin.ts`.
+17. Kolize uvnitř otáčené podsestavy se v každém kroku počítaly znovu a kuželové hlavy hlásily průnik 64–93 mm³, který v klidu není. Opraveno, `w28pohyb/inner-rel.ts`.
+18. Díra ze spodní plochy tělesa, které nezačíná na nule, vrtala ven a nic neubrala. Opraveno, `hole-side.ts`.
+19. Polyuretan a pružinový drát SL až DH program neznal. Opraveno, `agent-strict.ts`.
+20. Pojistné kroužky měly ouška na opačnou stranu, než jsou: u DIN 472 zajela do stěny díry, u DIN 471 do hřídele. Opraveno, `library/pins.ts`.
+21. O-kroužek se vážil jako POM (1,41 místo 1,2 g/cm³) a v kusovníku chyběla směs. Opraveno. Závlačky končily na Ø8, doplněno do Ø20.
+22. Čep v díře stejného průměru: jádro v některém natočení vrátilo celý kus čepu jako průnik (4 046 057 a 39 270 mm³, asi 1 poloha ze 100). Falešný průnik se nyní pozná a spočítá znovu, `w28pohyb/phantom.ts`.
+23. Studie tvrdila „volný posuv, díl ve skutečnosti ujede“ o čepu zámku, který jede s motorem (vzpěra v mrtvém bodě). Opraveno, `w26m1/volnosti.ts`.
+24. „Ø69,8“ vybrala oko Ø70 na témž dílu místo pístu a vazba skončila konfliktem. Přesný průměr má nyní přednost, `agent-asm.ts`.
+25. Motor `0..60..0` (tam a zpět přes mezipolohu) se odmítal jako nulový rozsah. Opraveno, `agent-motion.ts`.
+26. Kružnice se šesti nebo deseti děrami nesla „první díra 30° od osy“, i když díra na svislé ose je. Opraveno, `w25a21/pcd-angle.ts`.
+27. Pole „Poloha odkazem“ v okně zůstávalo v angličtině a němčině česky. Opraveno.
+28. Díra obsazená šroubem uvnitř vložené podsestavy se počítala jako volná: list sestavy noh byl „neúplný“ a chtěl roztečnou kružnici Ø682,3, která na dílu není. Opraveno, `drawing-sheetcheck.ts`.
+29. Díl, který je vidět jen v řezu (pojistný kroužek v díře), dostal pozici na cizí díl a list radil „přidejte řez“, i když tam řez byl. Pozice se nyní dá k řezu, hláška radí i pohled z druhé strany, `drawing.ts`.
+30. Kříž os napříč říznutého šroubu se hodnotil jako „osa v plném materiálu řezu“ (až 10× na listu). Opraveno, `w26vykres/norm.ts`.
+
+Otevřené: automatický list kola vejde popisy děr do kót sousedního řezu, i když je na listu místo (v `kolo.txt` posunuté ručně);
+list se po ručním přidání pohledu sám nepřeměří, měřítko je nutné zadat; v knihovně chybí hřídelové těsnění Ø170; podsestava se při pohybu hýbe jako tuhý celek; kontrola mezi polohami skončí po 40 s
+a zbytek přizná jako neprokázaný; materiálová knihovna v okně nemá 300M (označení jde napsat ručně).
+
+Klikáním v okně (PC, `e2e/cad-w28-podvozek.e2e.cjs`): dolní vzpěra 1 850,80 cm³ / 14,529 kg, čep 50x90 246,66 cm³ / 1,936 kg,
+podložka čepu 15,12 cm³ / 0,119 kg a podsestava „Dolní vzpěra s čepem“ 2 114,83 cm³ / 16,60 kg, 0 kolizí. Rozdíl proti textu 0,00 cm³.
+
+## podvozek příďový (LT28-19)
+
+`bash testdata/letadlo/podvozek-pridovy/sestavit.sh <mcad.mjs> <výstup> [pohyb]`. Dvě kola 760x200 na jedné nápravě, tlumič s vodicími
+kroužky a O-kroužky, objímka řízení s nůžkami, lomená vzpěra se zámkem, zatahovací válec, závěs zatažené polohy, konzoly.
+Čepy, zámek, závěs a konzola vzpěry jsou společné s hlavním podvozkem.
+
+Výsledek 2. 1. 2027: **189 kusů, 52 druhů, 418,2 kg, 0 skutečných kolizí, 49 závitových spojů**, STEP po znovunačtení 189 těles,
+rozdíl objemu 0,0000 %. Pohyb: řízení 0–60–0°, odjištění, zatažení o 90°, zavření háku; 41 poloh, **0 kolizí**, ověřeno kritériem,
+mezi polohami prokázáno 69,7 % úseků. Pohyb odhalil žebro ok kladky v dráze háku (19 528 mm³, žebro zkráceno).
+
+| Díl | Objem | Hmotnost |
+| --- | --- | --- |
+| dorazova-trubka.txt – Dorazová trubka příďová | 849,49 cm³ | 2,39 kg |
+| kolo.txt – Polovina kola příďová | 4 386,53 cm³ | 12,28 kg |
+| konzola-cepu.txt – Konzola čepu příďová | 3 080,25 cm³ | 8,66 kg |
+| konzola-valce.txt – Konzola zatahovacího válce příďová | 868,51 cm³ | 6,82 kg |
+| krouzek-pistu.txt – Vodicí kroužek pístu příďový | 25,64 cm³ | 0,06 kg |
+| krouzek-pouzdra.txt – Vodicí kroužek pouzdra příďový | 13,91 cm³ | 0,03 kg |
+| naprava.txt – Náprava příďová | 1 539,41 cm³ | 12,08 kg |
+| nuzky-dolni.txt – Nůžky příďové dolní | 330,55 cm³ | 2,60 kg |
+| nuzky-horni.txt – Nůžky příďové horní | 440,19 cm³ | 3,46 kg |
+| objimka-rizeni.txt – Objímka řízení | 1 720,26 cm³ | 13,50 kg |
+| pneumatika.txt – Pneumatika 760x200 | 15 651,81 cm³ | 18,78 kg |
+| pouzdro-cepu.txt – Pouzdro čepu příďové | 369,45 cm³ | 2,81 kg |
+| pouzdro-ucpavky.txt – Pouzdro ucpávky příďové | 266,14 cm³ | 2,02 kg |
+| prilozka-cepu.txt – Příložka čepu příďová | 140,39 cm³ | 1,10 kg |
+| valec-vnejsi.txt – Vnější válec příďový | 16 062,48 cm³ | 126,09 kg |
+| valec-vnitrni.txt – Vnitřní válec příďový | 6 079,74 cm³ | 47,73 kg |
+| viko-ucpavky.txt – Víko ucpávky příďové | 414,62 cm³ | 3,25 kg |
+| vzpera-dolni.txt – Vzpěra příďová dolní | 1 370,80 cm³ | 10,76 kg |
+| vzpera-horni.txt – Vzpěra příďová horní | 1 427,86 cm³ | 11,21 kg |
+| zatah-pist.txt – Píst s pístnicí příďový | 689,72 cm³ | 5,41 kg |
+| zatah-valec.txt – Zatahovací válec příďový | 1 239,03 cm³ | 9,73 kg |
+| zatah-viko.txt – Víko zatahovacího válce příďového | 258,22 cm³ | 2,03 kg |
+
+Zatím chybí: pohon řízení, dveře šachty, zdvih tlumiče jako pohyb, síly při přistání, napětí a únava, vložení do letadla.

@@ -1,0 +1,65 @@
+otevřít "Vnější válec s čepy.mcad"
+otevřít "Vnitřní válec s vidlicí.mcad"
+otevřít "Ucpávka tlumiče.mcad"
+otevřít "Víko ucpávky.mcad"
+otevřít "Šroub M8×30 ISO 4762.mcad"
+otevřít "Dorazová trubka tlumiče.mcad"
+otevřít "Vodicí kroužek pístu.mcad"
+otevřít "O-kroužek 250×5.mcad"
+otevřít "Příložka se šrouby.mcad"
+otevřít "Vahadlo podvozku.mcad"
+otevřít "Čep vahadla.mcad"
+otevřít "Podložka čepu vahadla.mcad"
+otevřít "Závlačka 10×200.mcad"
+otevřít "Náprava kol.mcad"
+otevřít "Kolo podvozku s brzdou.mcad"
+otevřít "Nůžky vzpěry.mcad"
+otevřít "Čep 50x110.mcad"
+otevřít "Podložka čepu 50.mcad"
+otevřít "Závlačka 8×80.mcad"
+otevřít "Kladka závěsu.mcad"
+otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×50.mcad"
+otevřít "Kryt a vedení na noze.mcad"
+nová sestava "Noha podvozku"
+vložit "Vnější válec s čepy" v 0 0 0 ukotvit
+vložit "Vnitřní válec s vidlicí" v 0 0 0
+vložit "Ucpávka tlumiče" v 0 0 700
+vložit "Víko ucpávky" v 0 0 688
+vložit "Šroub M8×30 ISO 4762" v 140 0 688 otočení 180 0 0 jako "Šroub ucpávky"
+sestava pole "Šroub ucpávky" kruhové 12 osa Z
+vložit "Dorazová trubka tlumiče" v 0 0 850
+vložit "Vodicí kroužek pístu" v 0 0 1350
+vložit "O-kroužek 250×5" v 0 0 1383.25
+vložit "Příložka se šrouby" v 0 500 2200 otočení -90 0 0 jako "Příložka přední"
+vložit "Příložka se šrouby" v 0 -500 2200 otočení 90 0 0 jako "Příložka zadní"
+vložit "Vahadlo podvozku" v 0 0 0
+vložit "Čep vahadla" v 0 0 0
+vložit "Podložka čepu vahadla" v -173 0 0 otočení 0 90 0
+vložit "Závlačka 10×200" v -179 0 -123.5 otočení 0 0 90
+vložit "Náprava kol" v 0 740 0 jako "Náprava přední"
+vložit "Náprava kol" v 0 -740 0 jako "Náprava zadní"
+vložit "Kolo podvozku s brzdou" v 0 740 0 jako "Kolo přední pravé"
+vložit "Kolo podvozku s brzdou" v 0 740 0 otočení 0 0 180 jako "Kolo přední levé"
+vložit "Kolo podvozku s brzdou" v 0 -740 0 jako "Kolo zadní pravé"
+vložit "Kolo podvozku s brzdou" v 0 -740 0 otočení 0 0 180 jako "Kolo zadní levé"
+vložit "Nůžky vzpěry" v 0 0 0
+vložit "Čep 50x110" v 205 -55 1560 otočení -90 0 0 jako "Čep vzpěry u nohy"
+vložit "Podložka čepu 50" v 205 55 1560 otočení -90 0 0
+vložit "Závlačka 8×80" v 152.2 65 1560 otočení 0 90 0
+vložit "Čep 50x110" v 200 205 2000 otočení -90 0 0 jako "Čep válce u nohy"
+vložit "Podložka čepu 50" v 200 315 2000 otočení -90 0 0
+vložit "Závlačka 8×80" v 147.2 325 2000 otočení 0 90 0
+vložit "Čep 30x90" v 290 -45 1020 otočení -90 0 0 jako "Čep kladky"
+vložit "Kladka závěsu" v 290 -19 1020 otočení -90 0 0
+vložit "Podložka čepu 30" v 290 45 1020 otočení -90 0 0
+vložit "Závlačka 8×50" v 256.2 55 1020 otočení 0 90 0
+vložit "Kryt a vedení na noze" v 0 0 0
+stav
+kolize limit 900
+výkres auto
+výkres řez XZ odsazení 0
+výkres pohledy přední,levý,zadní
+výkres měřítko 1:10
+výkres stav

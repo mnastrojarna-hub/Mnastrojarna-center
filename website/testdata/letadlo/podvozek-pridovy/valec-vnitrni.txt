@@ -1,0 +1,20 @@
+nový díl "Vnitřní válec příďový"
+číslo "PP-001"
+materiál 300M
+válec 110 200 v 0 -100 0 osa Y
+válec 120 860 v 0 0 40 přidat
+válec 139.6 60 v 0 0 840 přidat
+kvádr 100 28 56 v -150 17 67 přidat
+kvádr 100 28 56 v -150 -45 67 přidat
+válec 56 28 v -150 17 95 osa Y přidat
+válec 56 28 v -150 -45 95 osa Y přidat
+válec 90 821 v 0 0 80 odebrat
+válec 70 220 v 0 -110 0 osa Y odebrat
+válec 17 130 v -65 80 0 osa X odebrat
+válec 30 110 v -150 -55 95 osa Y odebrat
+trubka 142 132 15 v 0 0 850 odebrat
+trubka 142 130 6.5 v 0 0 878 odebrat
+stav
+výkres auto
+výkres stav
+export step
