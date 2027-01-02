@@ -51,7 +51,11 @@ export function parseBeltLine(line: string): BeltIn | null {
   const w = line.trim().split(/\s+/);
   const [h, h2] = [fold(w[0]), fold(w[1] ?? "").replace(/:$/, "")];
   let i = h.replace(/:$/, "") === "riementrieb" ? 1 : (h === "remenovy" && h2 === "pohon") || (h === "belt" && h2 === "drive") ? 2 : 0;
-  if (!i) return null;
+  if (!i) {
+    // nedopsaný nebo jinak pojmenovaný příkaz: ukázat zápis, ne „neznámý příkaz“
+    if ((h === "remenovy" && (!h2 || h2 === "prevod")) || (h === "belt" && !h2)) throw new Error(beltUsage());
+    return null;
+  }
   const bad = (t: string): never => {
     throw new Error(`${tr("řemenový pohon")}: ${t} – ${beltUsage()}`);
   };
