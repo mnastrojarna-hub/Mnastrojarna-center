@@ -1706,7 +1706,7 @@ Druhý student, veřejný model se třemi hodnotami váhy a 4 mld. vah, doučen�
   nenaučenému se stejnou pamětí výš o 1,0 a 2,6 bodu (mez T1 se u tohoto studenta jen měří). Křivka učení po
   průchodech: 17,2 → 16,8 % u otázek, 33,5 → 34,1 % u kvízu (rovná).
 
-#### Pohled na díru E-20: „vím / nevím“ podle toho, jestli odpověď potvrdí paměť (meze zapsané 2. 1. 2027 v 00:56 UTC, před výpočtem)
+#### Pohled na díru E-20: „vím / nevím“ podle toho, jestli odpověď potvrdí paměť (meze zapsané 2. 1. 2027 v 00:51 UTC, před výpočtem)
 
 Série G13 ukázala, že vlastní pocit hotového modelu dává pyramidě podle velikosti jen 1,35× až 1,4× ze stropu
 3,1×. Rešerše (dokument 16, E26, E27, díra E-20) nenašla předání podle toho, jestli odpověď potvrdí paměť. Na
@@ -1732,6 +1732,46 @@ uložených odpovědích série G4t se to dá spočítat hned, bez karty (skript
 
 Když E1 nevyjde, zavírá se jen tato konfigurace: paměť 10 000 neověřených odpovědí na podobné otázky, student
 1,7 mld. vah, otázky s volnou odpovědí. Paměť ověřených faktů, do které otázka opravdu míří, tím zavřená není.
+
+**Výsledek (00:53 UTC; 2 000 zkušebních otázek na proud, prahy z 1 000 otázek pro bránu).** „Třídí“ = jak dobře
+znamení odliší studentovy správné odpovědi od špatných (0,5 = náhoda, 1 = dokonale). „Úspora“ = kolikrát méně
+výpočtu než samotný vrchol; pod 1× znamená dráž.
+
+| znamení | otázky: třídí | otázky: nechá si / ztratí / úspora | kvíz: třídí | kvíz: nechá si / ztratí / úspora |
+|---|---|---|---|---|
+| (a) blízkost nejbližšího záznamu | 0,590 | 22,7 % / 1,75 bodu / 1,12× | 0,632 | 7,6 % / 0,55 / 0,96× |
+| (b) potvrzení pamětí | 0,572 | žádný práh neudrží ztrátu / 0,90× | 0,569 | žádný práh / 0,90× |
+| (c) stejná odpověď s pamětí i bez | 0,625 | žádný práh / 0,90× | 0,647 | žádný práh / 0,90× |
+| (d) potvrzení a blízkost | 0,584 | 26,0 % / 1,95 / 1,17× | 0,576 | 11,5 % / 1,45 / 1,00× |
+| strop (patro si nechá, co má správně nebo co vrchol nemá) | | 85,1 % / zisk 2,05 / 3,77× | | 74,2 % / zisk 2,90 / 2,67× |
+
+Student na těchto otázkách: 14,9 % a 30,6 % správně, vrchol 27,8 % a 53,6 %. Paměť studentovu odpověď potvrdí
+u 28,2 % a 19,9 % otázek; z potvrzených má student správně 21,5 % a 45,5 %, ze zbylých 12,4 % a 27,0 %.
+Druhý student (tři hodnoty váhy, 4 mld. vah) vychází stejně: potvrzení třídí na 0,55 a 0,58, nejlepší úspora
+1,00×.
+
+| mez | výsledek | vyšla |
+|---|---|---|
+| E1: potvrzení pamětí třídí aspoň na 0,80 | 0,58 a 0,58 | **ne** |
+| E2: o 0,05 lépe než blízkost | blízkost 0,59 a 0,63, potvrzení horší | **ne** |
+| E3: úspora aspoň 1,5× při ztrátě do 1 bodu | nejvýš 1,17× (a ztráta 1,95 bodu) a 1,00× | **ne** |
+
+*Co to říká prostě:* když paměť drží **odpovědi většího modelu na podobné otázky**, její potvrzení skoro nic
+neznamená. Podobná otázka není stejná otázka: student opíše odpověď souseda a ta k jeho otázce nepatří. Potvrzená
+odpověď je správná 1,7× častěji než nepotvrzená, ale pořád jen ve 21 % a 45 % případů; na předání to nestačí.
+Strop je přitom vysoko (2,7× až 3,8×).
+
+*Co se zavírá (konfigurace):* předání podle potvrzení pamětí u **hotového studenta 1,7 mld. (a 4 mld.) vah
+doučeného číst paměť, paměť 10 000 neověřených odpovědí modelu se 14,8 mld. vah na jiné otázky téhož proudu,
+otázky s volnou odpovědí, tři předložené záznamy**. *Co zavřené není:* paměť, která drží přímo potřebný fakt
+(encyklopedie s odstavci jako v sérii G1; svět pravidel, kde záznam je přesně ten fakt, ze kterého se odvozuje);
+paměť o řád až dva větší (pokrytí otázek roste s provozem); síť učená od začátku s vrstvami jistoty.
+
+*Co z toho plyne pro stavbu:* (1) znamení z paměti je jen tak dobré, jak dobře paměť pokrývá potřebný fakt;
+učicí program proto měří **pokrytí** (u jakého podílu otázek paměť drží fakt, ze kterého odpověď plyne) a bránu
+staví až nad ním. (2) Druhá vlna G14 se měří ve světě pravidel, kde pokrytí nastavujeme sami (díl bez záznamu
+předá výš), a na skutečných otázkách s pamětí odstavců (jako G1), ne s pamětí podobných otázek. (3) Vlastní
+jistotu studenta je třeba u každého příštího běhu ukládat ke každé odpovědi, aby šlo znamení srovnat přímo.
 
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 

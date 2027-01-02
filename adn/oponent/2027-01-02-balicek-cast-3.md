@@ -14,7 +14,7 @@ nenašla, že by to někdo změřil. „Neupravený“ = cizí veřejný model t
 | 1 | Co jsme změnili podle posudku části 2 | zapsáno | kap. 19 |
 | 2 | Pyramida s naučeným „vím / nevím“ (G13), patro se 14 mld. vah | konečné | kap. 15 |
 | 3 | Pyramida s naučeným „vím / nevím“ (G13), patra 0,5 až 7 mld. vah | průběžné | kap. 15 |
-| 4 | Paměť minulých výsledků jako rozhodovač předání | pohled bez meze | kap. 15 |
+| 4 | Paměť minulých výsledků jako rozhodovač předání; předání podle potvrzení pamětí (díra E-20) | pohled bez meze; meze E1 až E3 | kap. 15 a 10 |
 | 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | průběžné, 13 běhů ze 44 | kap. 11 |
 | 6 | Součet políček (G3b): první srovnání, dodatek mezí, učení po blocích | průběžné | kap. 11, oddíl G3b |
 | 7 | Fakta, nebo odvozování? (G1c): čtyřikrát větší síť, tři losování, křivky | průběžné, 95 běhů ze 114 | kap. 13 |
@@ -87,6 +87,14 @@ dokument 16, díl E26 a slepá cesta E18).
 **Co z toho dělám:** hlavní váhu pyramidy přesouvám z „pyramidy podle velikosti“ (malý model → velký model) na
 **pyramidu po oborech** (G14, G16), která na znalosti vlastní chyby nestojí. Pyramida podle velikosti zůstává jako
 doplněk s 1,35× až 1,5×. Nová díra E-20: předání podle toho, jestli odpověď potvrdí paměť.
+
+**První měření díry E-20** (uložené odpovědi G4t, skript `memgate.py`, meze E1 až E3 zapsané před výpočtem;
+deník kap. 10): student 1,7 mld. vah doučený číst paměť 10 000 neověřených odpovědí většího modelu na podobné
+otázky, vrchol 14,8 mld. vah. Potvrzení odpovědi pamětí třídí studentovy správné odpovědi od špatných jen na
+0,57 a 0,58 (mez 0,80; pouhá blízkost záznamu 0,59 a 0,63); pyramida neušetří nic (nejvýš 1,17× při ztrátě
+1,95 bodu; strop 2,7× až 3,8×). **Všechny tři meze nevyšly.** Zavírám jen tuto konfiguraci; paměť, která drží
+přímo potřebný fakt, změřená není. **Slabé místo:** vlastní jistota studenta se neukládala, takže chybí přímé
+srovnání „pocit proti paměti“ na stejných otázkách.
 
 ## 5. Šachovnice s jedním políčkem (G3a): oprava výkladu
 
@@ -183,7 +191,8 @@ a +4,9, tedy pod mezí. Hlavní mez T2 (paměť proti vahám) čeká na studenta
 ## Souhrn: co je vyloučené, co potvrzené a kam jdeme hlouběji
 
 - **Vyloučeno (jen pro uvedenou konfiguraci):** naučené „vím / nevím“ doučené do hotového modelu jako zdroj
-  velké úspory pyramidy podle velikosti (G13 část a); paměť minulých výsledků jako rozhodovač předání.
+  velké úspory pyramidy podle velikosti (G13 část a); paměť minulých výsledků jako rozhodovač předání; předání
+  podle potvrzení odpovědi pamětí podobných otázek (E-20).
 - **Opraveno:** šachovnice s jedním políčkem není zavřená obecně, jen při rozpočtu 32 milionů otázek.
 - **Podpořeno, neustáleno:** fakta ve vahách zdržují odvozování; síť s pamětí odvozuje hned (G1c).
 - **Kam jdeme hlouběji:** G1d a G12 (malé jádro s pamětí a hrubými vahami), G3b (součet políček do ustálení),
