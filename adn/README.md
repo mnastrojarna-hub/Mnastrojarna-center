@@ -333,6 +333,15 @@ autorů, pokud není psáno „zopakováno“.
 | 7. Největší model na malém serveru | směs odborníků se 671 mld. vah: odborníci leží v obyčejné paměti počítače, zbytek na dvou herních kartách (C2) | 21,5 slova za sekundu v původní přesnosti, beze ztráty | ne | mimo první rozpočet (chce stroj s 1,15 TB paměti); ověřená cesta pro hotový systém |
 | 8. Pyramida a hodnotitel učené se sítí (návrhy majitele v naučené podobě) | menší model jako část většího (E1, E2); směs odborníků s proměnným počtem odborníků (E3); hodnotitel učený společně s řešitelem, který při učení vidí správná řešení (E6) | vnořená rodina: uložených vah 1,6× méně a každá velikost do 0,5 bodu od modelu učeného zvlášť; vnoření + směs odborníků + 4 bity na 30 mld. vah: paměť 3,1× při 97,8 % přesnosti; model s 8 mld. vah a učeným hodnotitelem překoná na těžké vědě model asi 30× větší | ano (hotové veřejné váhy existují pro E1 a E2) | pyramida podle velikosti z hotových modelů zavřena (Z3); vnořená rodina je převzatá možnost, u nás neověřená (L10); podobu majitele, díly po oborech učené od začátku, měří G14 (S7); hodnotitel G8 stojí za pohled (L5) |
 
+**Kde co fyzicky leží (majitel, 2. 1. 2027: „čím víc na SSD, tím větší smysl“).** Zásada stavby: na kartě (drahá
+paměť čipu) leží jen váhy jádra a krátký pracovní stůl; **paměť faktů, zákonů, postupů a zkušeností leží na disku
+SSD** a do karty jde jen těch pár nalezených řádků. V pokusech to tak už je: paměť G1, G2 a G20 je soubor
+73 656 odstavců (asi 43 MB textu), při běhu načtený do běžné paměti počítače; na kartu se dostanou jen 1 až 4
+nalezené odstavce jako text před otázkou. Co za čtení platíme: každý přečtený dílek projde kartou (v G19t čtyři
+řešení = asi 1 160 dílků navíc na otázku), proto krátké čtení, zhuštění nalezeného textu (A7) a čtení jen
+vybraných bloků (L15). Vyhledávání nad pamětí na disku při malé běžné paměti je známá věc a přebírá se (rešerši
+k přesnému dílu doplnit před stavbou cesty A). Paměť uvnitř sítě na kartě (A12) zatím nepoužíváme.
+
 ### První velká síť: dvě cesty (po zpětné kontrole 2. 1. 2027)
 
 **Cesta A, síť složená** (nejrychlejší; staví jen z potvrzených dílů):
