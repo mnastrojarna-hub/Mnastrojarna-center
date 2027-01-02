@@ -1,0 +1,8 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+runs here: t17s q17s 
+08:28 start data   [0 min since the start]
+08:33 start data19   [4 min since the start]
+problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 6.0 % random 2.2 %
+08:33 start near   [5 min since the start]
+solved problems to learn from 7473 | neighbours each 4 | the right number stands among the shown answers: 5.8 %
+08:33 start teach_q17   [5 min since the start]
