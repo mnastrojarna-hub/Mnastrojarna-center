@@ -1,0 +1,121 @@
+„{0}“ je zadáno dvakrát	„{0}“ ist doppelt angegeben
+{0} × řemen {1}	{0} × Riemen {1}
+{0} přenese {1} kW, {2}	{0} überträgt {1} kW, {2}
+{0} přenese jen {1} kW, {2}, chybí {3} kW – {4}	{0} überträgt nur {1} kW, {2}, es fehlen {3} kW – {4}
+{0} zubů v záběru	{0} Zähne im Eingriff
+1 řemen {0}	1 Riemen {0}
+běžný rozběh	normaler Anlauf
+délka {0} mm není z katalogové řady; ověřte ji u dodavatele	Länge {0} mm ist keine Kataloglänge; beim Lieferanten prüfen
+délka řemene	Riemenlänge
+Délka řemene a osa	Riemenlänge und Achsabstand
+druhý katalog {0} kW	zweiter Katalog {0} kW
+hnaná řemenice poběží {0} ot/min místo {1} ({2} %)	die getriebene Scheibe läuft mit {0} 1/min statt {1} ({2} %)
+Hnané otáčky	Abtriebsdrehzahl
+Hodin denně	Stunden pro Tag
+chybí osová vzdálenost (osa 500) nebo délka řemene (délka 1600)	Achsabstand (achsabstand 500) oder Riemenlänge (länge 1600) fehlt
+chybí otáčky hnací řemenice (otáčky 1450)	Drehzahl der treibenden Scheibe fehlt (drehzahl 1450)
+chybí otáčky hnané řemenice (na 720), převod, nebo obě řemenice	Abtriebsdrehzahl (auf 720), Übersetzung oder beide Scheiben fehlen
+chybí profil řemene: klínové {0}, ozubené {1}	Riemenprofil fehlt: Keilriemen {0}, Zahnriemen {1}
+chybí výkon (5.5 kW)	Leistung fehlt (5.5 kW)
+Klínové řemeny	Keilriemen
+Kontrola předpětí frekvencí	Vorspannung über Frequenz prüfen
+lehká	leicht
+malá řemenice {0} mm je větší než v katalozích (do {1} mm); výkon je dopočítaný vzorcem	die kleine Scheibe {0} mm ist größer als in den Katalogen (bis {1} mm); die Leistung ist mit der Formel extrapoliert
+malá řemenice {0} mm při {1} ot/min už řemenem {2} nic nepřenese – zvolte jiný průměr nebo profil	eine kleine Scheibe {0} mm überträgt bei {1} 1/min mit Riemen {2} nichts mehr – anderen Durchmesser oder anderes Profil wählen
+malá řemenice má {0} mm, řemen {1} chce nejméně {2} mm – ohyb by ho zničil	die kleine Scheibe hat {0} mm, Riemen {1} braucht mindestens {2} mm – die Biegung würde ihn zerstören
+malá řemenice má {0} zubů, řemen {1} jich chce nejméně {2} – ohyb by ho zničil	die kleine Scheibe hat {0} Zähne, Riemen {1} braucht mindestens {2} – die Biegung würde ihn zerstören
+malá řemenice z katalogové řady, rychlost a ohyby do meze profilu, opásání od 90°	kleine Scheibe im Katalogbereich, Geschwindigkeit und Biegewechsel bis zur Profilgrenze, Umschlingung ab 90°
+Meze výpočtu: dvě řemenice bez napínací kladky, ustálený chod, prokluz 1 až 2 % se neodečítá. Výkony běžných řemenů z katalogů se mezi výrobci liší; konečný počet potvrďte u dodavatele. Ohyb hřídele a životnost ložisek se nepočítají.	Grenzen: zwei Scheiben ohne Spannrolle, stationärer Lauf, 1 bis 2 % Schlupf nicht abgezogen. Katalogleistungen üblicher Riemen unterscheiden sich je Hersteller; die endgültige Zahl beim Lieferanten bestätigen. Wellenbiegung und Lagerlebensdauer werden nicht berechnet.
+Meze výpočtu: dvě řemenice bez napínací kladky, ustálený chod. Výkony jsou z katalogů běžného pryžového HTD; zesílené řemeny přenesou víc. Přeskočení zubu při rozběhu, ohyb hřídele a životnost ložisek se nepočítají.	Grenzen: zwei Scheiben ohne Spannrolle, stationärer Lauf. Leistungen aus Katalogen für übliches Gummi-HTD; verstärkte Riemen übertragen mehr. Überspringen beim Anlauf, Wellenbiegung und Lagerlebensdauer werden nicht berechnet.
+nad {0} zubů katalog výkon neudává, počítám jako pro {0}	über {0} Zähne nennt der Katalog keine Leistung, gerechnet wie für {0}
+nejbližší délka z řady {0} mm → osa {1} mm	nächste Reihenlänge {0} mm → Achsabstand {1} mm
+NEOVĚŘENO, jen jeden zdroj: součinitele předpětí a hmotnost ozubeného řemene	NICHT GEPRÜFT, nur eine Quelle: Vorspannfaktoren und Masse des Zahnriemens
+NEOVĚŘENO, jen jeden zdroj: výkon řemene 5M pod 28 zubů	NICHT GEPRÜFT, nur eine Quelle: Leistung des Riemens 5M unter 28 Zähnen
+NEOVĚŘENO, jen jeden zdroj: výkon řemene 5M širšího než 15 mm	NICHT GEPRÜFT, nur eine Quelle: Leistung des Riemens 5M über 15 mm Breite
+nezadáno, předpokládám	nicht angegeben, angenommen
+nižší výkon ze dvou katalogů	die kleinere Leistung aus zwei Katalogen
+nižší výkon ze dvou katalogů; nejistota je rozdíl mezi nimi	die kleinere Leistung aus zwei Katalogen; die Unsicherheit ist ihr Unterschied
+Obvodová síla	Umfangskraft
+Opásání malé řemenice	Umschlingung der kleinen Scheibe
+opásání malé řemenice je jen {0}°, řemen bude snáz prokluzovat	die Umschlingung der kleinen Scheibe beträgt nur {0}°, der Riemen rutscht leichter
+opásání malé řemenice je jen {0}°, tabulky končí u 90° – zvětšete osu nebo zmenšete převod	die Umschlingung der kleinen Scheibe beträgt nur {0}°, die Tabellen enden bei 90° – Achsabstand vergrößern oder Übersetzung verkleinern
+osa {0} mm	Achsabstand {0} mm
+osa {0} mm je dlouhá a řemen se může rozkmitat, doporučuje se {1} až {2} mm	Achsabstand {0} mm ist groß und der Riemen kann schwingen, empfohlen sind {1} bis {2} mm
+osa {0} mm je krátká, doporučuje se {1} až {2} mm	Achsabstand {0} mm ist klein, empfohlen sind {1} bis {2} mm
+osa {0} mm je kratší než součet poloměrů řemenic ({1} mm) – řemenice by se dotýkaly; zvětšete osu	Achsabstand {0} mm ist kleiner als die Summe der Scheibenradien ({1} mm) – die Scheiben würden sich berühren; vergrößern
+osová vzdálenost	Achsabstand
+Otáčky hnací	Antriebsdrehzahl
+Otáčky hnané	Abtriebsdrehzahl
+pevnost a průhyb hřídele	Festigkeit und Durchbiegung der Welle
+počet klínových řemenů nebo šířka ozubeného řemene, délka, předpětí a síla na hřídel	Anzahl der Keilriemen oder Breite des Zahnriemens, Länge, Vorspannung und Wellenkraft
+počet řemenů	Riemenzahl
+Počet řemenů (0 = spočítat)	Riemenzahl (0 = berechnen)
+podle druhého katalogu by stačilo řemenů: {0}; počítám s opatrnějším	nach dem zweiten Katalog würden {0} reichen; gerechnet wird mit dem vorsichtigeren
+Pohon klínovými řemeny	Keilriementrieb
+Pohon ozubeným řemenem	Zahnriementrieb
+potřeba je {0} kW ({1} kW × {2})	nötig sind {0} kW ({1} kW × {2})
+pro {0} zubů při {1} ot/min katalog výkon řemene {2} neudává – zvolte jiný počet zubů, menší otáčky nebo jinou rozteč	für {0} Zähne bei {1} 1/min nennt der Katalog keine Leistung des Riemens {2} – andere Zähnezahl, kleinere Drehzahl oder andere Teilung wählen
+profil „{0}“ neznám, umím {1}	Profil „{0}“ unbekannt, bekannt sind {1}
+prokluz se neodečítá	Schlupf wird nicht abgezogen
+Provozní součinitel (0 = podle zátěže)	Betriebsfaktor (0 = nach Belastung)
+provozní součinitel {0} podle zátěže: {1}, {2} hodin denně, {3}	Betriebsfaktor {0} nach Belastung: {1}, {2} Stunden pro Tag, {3}
+Předpětí jednoho řemene (jeden úsek)	Vorspannung eines Riemens (ein Trum)
+předpětí řemene	Riemenvorspannung
+Předpětí řemene (jeden úsek)	Riemenvorspannung (ein Trum)
+předpětí, síla na hřídel a hmotnost řemene jsou jen z jednoho zdroje, neověřené	Vorspannung, Wellenkraft und Riemenmasse stammen nur aus einer Quelle, ungeprüft
+Přenese / potřeba	Überträgt / nötig
+přenesený výkon	übertragene Leistung
+přeskočení zubu při rozběhu	Überspringen beim Anlauf
+převod do rychla: k provoznímu součiniteli přidáno {0}	Übersetzung ins Schnelle: {0} zum Betriebsfaktor addiert
+převod plyne z řemenic – zadejte jen jedno	die Übersetzung folgt aus den Scheiben – nur eines angeben
+příklad z druhého katalogu	Beispiel aus dem zweiten Katalog
+rozběh je běžný, nebo těžký	der Anlauf ist normal oder schwer
+Rychlost řemene	Riemengeschwindigkeit
+rychlost řemene {0} m/s je o {1} m/s nad dovolenou {2} m/s – zmenšete řemenice nebo otáčky	Riemengeschwindigkeit {0} m/s liegt {1} m/s über den zulässigen {2} m/s – Scheiben oder Drehzahl verkleinern
+řemen {0} šířky {1} mm	Riemen {0}, Breite {1} mm
+řemen délky {0} mm je na tyto řemenice krátký – potřebuje víc než {1} mm	ein Riemen mit {0} mm ist für diese Scheiben zu kurz – nötig sind mehr als {1} mm
+řemen se ohne {0}× za sekundu, dovoleno je {1}× – zvětšete osu, aby byl řemen delší	der Riemen biegt sich {0}-mal pro Sekunde, zulässig sind {1} – Achsabstand vergrößern, damit der Riemen länger wird
+Řemenice hnací (0 = zvolit)	Treibende Scheibe (0 = wählen)
+Řemenice hnací / hnaná	Treibende / getriebene Scheibe
+Řemenice hnaná (0 = zvolit)	Getriebene Scheibe (0 = wählen)
+řemenice zvolené programem: {0} / {1} mm	vom Programm gewählte Scheiben: {0} / {1} mm
+řemenice zvolené programem: {0} / {1} zubů	vom Programm gewählte Scheiben: {0} / {1} Zähne
+řemenový pohon	Riementrieb
+Řemenový pohon	Riementrieb berechnen
+Řemenový pohon – {0} kW při {1} ot/min	Riementrieb – {0} kW bei {1} 1/min
+řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 [řemenice 125/250 | zuby 32/64] [délka 1600] [zátěž lehká|střední|těžká|extrémní] [hodin 16] [rozběh těžký] [c2 1.3] [řemenů 3 | šířka 50]	riementrieb 5.5 kW drehzahl 1450 auf 720 profil SPA achsabstand 500 [scheiben 125/250 | zähne 32/64] [länge 1600] [belastung leicht|mittel|schwer|extrem] [stunden 16] [anlauf schwer] [c2 1.3] [stück 3 | breite 50]
+Řemeny	Riemen
+síla na hřídel	Wellenkraft
+Síla na hřídel v klidu	Wellenkraft im Stillstand
+Síla na hřídel za chodu	Wellenkraft im Lauf
+spočítaný příklad z katalogu	Rechenbeispiel aus einem Katalog
+stačilo by {0} řemenů, nebo zvolte větší řemenici či profil	{0} Riemen würden reichen, oder größere Scheibe bzw. größeres Profil wählen
+šířka {0} mm	Breite {0} mm
+Šířka řemene (0 = zvolit)	Riemenbreite (0 = wählen)
+šířku {0} mm řada {1} nemá (od {2} do {3} mm)	die Reihe {1} hat keine Breite {0} mm (von {2} bis {3} mm)
+tabulky dvou výrobců	Tabellen zweier Hersteller
+těžká	schwer
+těžký rozběh	schwerer Anlauf
+Těžký rozběh (drtič, kompresor, velká setrvačnost)	Schwerer Anlauf (Brecher, Kompressor, große Trägheit)
+u klínového řemene zadejte počet (řemenů 3), ne šířku	bei Keilriemen die Anzahl angeben (stück 3), nicht die Breite
+u klínového řemene zadejte průměry (řemenice 125/250), ne zuby	bei Keilriemen Durchmesser angeben (scheiben 125/250), nicht Zähne
+u ozubeného řemene zadejte šířku (šířka 50), ne počet	beim Zahnriemen die Breite angeben (breite 50), nicht die Anzahl
+u ozubeného řemene zadejte zuby (zuby 32/64), ne průměry	beim Zahnriemen Zähne angeben (zähne 32/64), nicht Durchmesser
+ustálený chod	stationärer Lauf
+v záběru je jen {0} zubů malé řemenice, výkon je proto snížený na {1} %	nur {0} Zähne der kleinen Scheibe sind im Eingriff, die Leistung ist daher auf {1} % verringert
+velmi těžká	sehr schwer
+volný úsek {0} mm	freies Trum {0} mm
+výkon i otáčky musí být větší než nula	Leistung und Drehzahl müssen größer als null sein
+Výkon jednoho řemene	Leistung eines Riemens
+Výkon řemene základní šířky	Leistung bei Grundbreite
+zadejte jen osu, nebo jen délku řemene – jedno plyne z druhého	nur Achsabstand oder nur Riemenlänge angeben – eines folgt aus dem anderen
+zadejte jen otáčky hnané řemenice, nebo jen převod	nur Abtriebsdrehzahl oder nur Übersetzung angeben
+zátěž je lehká, střední, těžká nebo extrémní, ne „{0}“	die Belastung ist leicht, mittel, schwer oder extrem, nicht „{0}“
+zubů	Zähne
+zuby a otáčky z tabulky, kterou mají oba katalogy	Zähnezahl und Drehzahl aus der Tabelle beider Kataloge
+Zuby hnací (0 = zvolit)	Zähne treibend (0 = wählen)
+Zuby hnané (0 = zvolit)	Zähne getrieben (0 = wählen)
+zvolte širší řemen, víc zubů nebo větší rozteč	breiteren Riemen, mehr Zähne oder größere Teilung wählen
+životnost ložisek	Lagerlebensdauer
+životnost řemene	Riemenlebensdauer
+výpočet řemenového pohonu: počet klínových řemenů (SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D) nebo šířka ozubeného HTD (5M, 8M, 14M), délka řemene, opásání, předpětí a síla na hřídel; chybějící řemenice zvolí program. Průměry jsou výpočtové v mm. Se zadaným počtem nebo šířkou řekne, jestli stačí a o kolik	Berechnung eines Riementriebs: Anzahl der Keilriemen (SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D) oder Breite des HTD-Zahnriemens (5M, 8M, 14M), Riemenlänge, Umschlingung, Vorspannung und Wellenkraft; fehlende Scheiben wählt das Programm. Durchmesser sind Richtdurchmesser in mm. Bei gegebener Anzahl oder Breite sagt es, ob sie reicht und um wie viel

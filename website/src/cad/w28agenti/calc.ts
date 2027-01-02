@@ -22,7 +22,7 @@ type Calc = {
   note: string;
 };
 
-export const REMOTE_CALC = ["analyze_strength_and_heat", "simulate_flow", "simulate_hydraulics_pneumatics", "simulate_circuit", "simulate_control_system", "analyze_rotating_machine", "simulate_aircraft", "check_3d_print", "insert_standard_part"] as const;
+export const REMOTE_CALC = ["analyze_strength_and_heat", "simulate_flow", "simulate_hydraulics_pneumatics", "calculate_belt_drive", "simulate_circuit", "simulate_control_system", "analyze_rotating_machine", "simulate_aircraft", "check_3d_print", "insert_standard_part"] as const;
 export type RemoteCalc = (typeof REMOTE_CALC)[number];
 export const isRemoteCalc = (n: string): n is RemoteCalc => (REMOTE_CALC as readonly string[]).includes(n);
 
@@ -67,6 +67,18 @@ export const CALC: Record<RemoteCalc, Calc> = {
       "pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20 sklon 90",
       "pneumatika nádoba 10 l plnění tlak 6 bar do 5 bar tryska 2",
     ],
+  },
+  calculate_belt_drive: {
+    title: { cs: "řemenový pohon", en: "belt drive", de: "Riementrieb" },
+    text: {
+      en: "a drive with two pulleys and V-belts or an HTD timing belt: number of belts or width, pulleys, belt length, pretension, shaft load, e.g. “belts for a 5.5 kW motor, 1450 to 720 rpm”, “are two belts enough”. Ratings are the lower of two catalogues. No part needed.",
+      cs: "Pohon se dvěma řemenicemi a klínovými řemeny nebo ozubeným řemenem HTD: počet řemenů nebo šířka, řemenice, délka, předpětí, síla na hřídel, např. „řemeny k motoru 5,5 kW z 1450 na 720“. Díl není potřeba.",
+      de: "Antrieb mit zwei Scheiben und Keilriemen oder HTD-Zahnriemen: Riemenzahl oder Breite, Scheiben, Riemenlänge, Vorspannung, Wellenkraft. Kein Teil nötig.",
+    },
+    ops: ["belt"],
+    body: false,
+    note: "otáčky driving na driven rpm; profil SPZ SPA SPB SPC XPZ XPA XPB XPC Z A B C D or 5M 8M 14M (ask, or say you assumed it); osa = centre distance mm or délka = belt length mm; optional řemenice d1/d2 mm or zuby z1/z2, zátěž lehká|střední|těžká|extrémní, hodin per day, řemenů N or šířka mm to check what the user has.",
+    examples: ["řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední hodin 16", "řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30"],
   },
   simulate_circuit: {
     title: { cs: "elektrický obvod", en: "electric circuit", de: "elektrische Schaltung" },

@@ -5123,7 +5123,7 @@ se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
 ## Protokol ověřeného výsledku (`= proof …`)
 
-Každý výpočet (`pevnost`, `tunel`, `proudění`, `teplo`, `potrubí`, `hydraulika`, `pneumatika`, `obvod`, `soustava`, `let`, `kabina`, `stroj`,
+Každý výpočet (`pevnost`, `tunel`, `proudění`, `teplo`, `potrubí`, `řemenový pohon`, `hydraulika`, `pneumatika`, `obvod`, `soustava`, `let`, `kabina`, `stroj`,
 `drak`, `součinitele`, `tisk`) přidá za výsledek řádek `proof`. Má vždy stejný tvar, stejný je i v okně výpočtu.
 
 ```
@@ -5754,6 +5754,37 @@ hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
 - Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
   změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Var a pevnost trubky nepočítá, tlakový ráz počítá `hydraulika ráz`.
 - `hydraulika válec píst/pístnice` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá. Pohyb v čase je v kapitole Hydraulika v čase.
+
+## Řemenový pohon (`řemenový pohon …`)
+
+**`řemenový pohon <výkon> otáčky <hnací> na <hnané> profil <profil> osa <mm> [volby]`** (EN `belt drive`, DE `riementrieb`; v aplikaci
+Nástroje › Analýza › Výpočty › Řemenový pohon) spočítá počet klínových řemenů nebo šířku ozubeného řemene HTD, délku řemene, opásání,
+předpětí a sílu na hřídel. Díl k tomu být nemusí.
+
+| zápis | význam |
+|---|---|
+| `5.5 kW` | výkon motoru, bez jednotky v kW |
+| `otáčky 1450 na 720`, `převod 2:1` | otáčky hnací a hnané řemenice, nebo převod místo hnaných |
+| `profil SPA` | klínové SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D; ozubené HTD 5M, 8M, 14M |
+| `řemenice 125/250`, `d1 125` | výpočtové průměry v mm (hnací/hnaná); co chybí, zvolí program |
+| `zuby 32/64`, `z1 32` | počty zubů u ozubeného řemene |
+| `osa 500` nebo `délka 1600` | osová vzdálenost, nebo délka řemene v mm; k ose se vybere nejbližší délka z řady |
+| `zátěž střední`, `hodin 16`, `rozběh těžký` | podle nich se určí provozní součinitel: lehká, střední, těžká, extrémní |
+| `c2 1.3` | vlastní provozní součinitel místo předchozího |
+| `řemenů 3`, `šířka 50` | co už mám – program jen řekne, jestli to stačí a o kolik |
+
+```
+řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední hodin 16
+řemenový pohon 50 kW otáčky 2400 na 1500 profil XPB řemenice 140/224 délka 1600 c2 1.3
+řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30
+```
+
+- První řádek je závěr (`VYHOVUJE`, `NEVYHOVUJE` a proč); **předejte ho beze změny.** Nevyhovující hlásí `belt.fail`, výhrada `belt.warn`.
+- Výkon řemene je nižší hodnota ze dvou katalogů. Kolik dovoluje druhý, říká `one.b=` a `belts.b=`; u profilu Z se katalogy liší až dvakrát.
+- `unverified=` jmenuje, co má jen jeden zdroj (u HTD předpětí a hmotnost, u 5M i málo zubů a velká šířka). Řekněte to uživateli.
+- `tension=` je předpětí jednoho úseku jednoho řemene, `shaft=` síla na hřídel v klidu, `shaft.run=` za chodu, `freq=` frekvence volného
+  úseku ke kontrole napnutí.
+- Jen dvě řemenice bez napínací kladky. Palcové a ostatní ozubené profily se nepočítají, chybí k nim druhý zdroj.
 
 ## Hydraulika v čase (`hydraulika válec | servo | akumulátor | ráz | kroky`)
 

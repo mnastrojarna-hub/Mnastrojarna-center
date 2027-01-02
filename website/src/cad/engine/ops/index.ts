@@ -11,6 +11,7 @@ import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
 import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
+import { beltOp } from "./belt";
 import { flowOp } from "./flow";
 import { materialOp } from "./material";
 import { heatOp } from "./heat";
@@ -103,6 +104,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   dfm: dfmOp,
   strength: strengthOp,
   flow: flowOp,
+  belt: beltOp,
   material: materialOp,
   heat: heatOp,
   tunnel: tunnelOp,

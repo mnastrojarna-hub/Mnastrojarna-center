@@ -2256,6 +2256,11 @@
    "scenarios": [],
    "rows": 1
   },
+  "řemenový pohon": {
+   "cat": "kontrola",
+   "scenarios": [],
+   "rows": 1
+  },
   "hydraulika válec": {
    "cat": "kontrola",
    "scenarios": [],
@@ -3172,6 +3177,11 @@
    "cat": "kontrola",
    "where": "Nástroje › Analýza",
    "cmd": "potrubí voda průtok 50 průměr 25 délka 12 koleno 3"
+  },
+  "belt": {
+   "cat": "kontrola",
+   "where": "Nástroje › Analýza",
+   "cmd": "řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500"
   },
   "hydro": {
    "cat": "kontrola",

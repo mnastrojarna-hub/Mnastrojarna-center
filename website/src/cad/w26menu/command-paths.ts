@@ -288,6 +288,7 @@ materiál údaje => g:materials
 materiál porovnat => u:materials-panel.tsx#Porovnat
 materiál použít => u:materials-panel.tsx#Vložit do dílu
 potrubí voda => g:flow
+řemenový pohon => g:belt
 teplo teplota => g:heat
 tunel vzduch => g:tunnel
 souběh tunel => g:couple
