@@ -53,6 +53,13 @@ for r in $RUNS; do IFS='|' read -r name model keys <<< "$r"
   step run_$name g19c.py run "$WORK" $name $model $keys $KEYS && [ -z "${G19_SMALL:-}" ] && rm -rf "$HF_HOME/hub/models--${model//\//--}"
   python "$HERE/g19c.py" limits "$WORK" > "$WORK/g19c_limits.log" 2>&1
 done
+# Addendum after the opponent's review, part 6 (limits D7 and D8, written before these numbers): only the problems whose
+# first reply has no answer line are asked again in four ways.  The model is fetched once more (its files were deleted).
+for r in $RUNS; do IFS='|' read -r name model keys <<< "$r"
+  [ -f "$WORK/g19c_$name.json" ] || continue
+  step again_$name g19c.py again "$WORK" $name $model ${G19C_CUT:+cut=$G19C_CUT} && [ -z "${G19_SMALL:-}" ] && rm -rf "$HF_HOME/hub/models--${model//\//--}"
+  python "$HERE/g19c.py" limits "$WORK" > "$WORK/g19c_limits.log" 2>&1
+done
 echo "=== G19c RESULTS BEGIN ==="
 python "$HERE/g19c.py" table "$WORK" "$WORK/g19c.csv"
 python "$HERE/g19c.py" limits "$WORK" | tee "$WORK/g19c_limits.log"

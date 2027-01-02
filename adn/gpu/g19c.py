@@ -15,6 +15,7 @@ problems only when the reply did not finish" for a coarse model.
   g19.py  data WORK limit=1319      the problems (the first 500 are those of G2 and G19), the memory and the addresses
   g19c.py run    WORK NAME MODEL [key=value ...]
         keys: weight_bits   limit   batch   cut (the old cap, 400)   most (the new cap, 1024)
+  g19c.py again  WORK NAME MODEL [key=value ...]   the addendum after the opponent's review, part 6 (limits D7, D8)
   g19c.py table  WORK CSV
   g19c.py limits FOLDER
 
@@ -23,7 +24,7 @@ did not stop by itself is written again with the new cap.  Decoding is greedy, s
 cap is the same under both.  A row keeps both outcomes, the number of pieces and the whole text.
 """
 
-import gzip, json, os, sys, time
+import gzip, json, os, re, sys, time
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -100,10 +101,52 @@ def run(work, name, model_name, args):
               open(f"{work}/g19c_{name}.json", "w"))
 
 
+STRICT = re.compile(r"Answer:\s*\$?\s*-?\d")  # an answer line that really holds a number
+BRIEF = g2.SOLVE + " Be brief: at most six short steps, no explanations."
+WAYS_AGAIN = ("short", "near4", "rand4", "fixed4", "brief")
+
+
+def again(work, name, model_name, args):
+    """Addendum (chapter 27, written 2 Jan 2027 11:09 UTC, before these numbers): only the problems whose reply under the
+    old cap has no answer line are asked again under the old cap in four ways: the four nearest solved problems, four
+    random ones, the SAME four for everybody, and no solved problems at all, only the instruction to be brief.  'short'
+    writes the first reply once more and keeps its whole text (the check that the long reply begins the same)."""
+    c = settings(args, dict(batch=0, cut=400))
+    d, r = json.load(open(f"{work}/g19data.json")), json.load(open(f"{work}/g19c_{name}.json"))
+    tok, model, device = g2.load(model_name)
+    batch = c["batch"] or (32 if model.config.hidden_size <= 2100 else 12)
+    pick = [i for i, x in enumerate(r["sets"]["plain"]) if not x["ended_cut"]]
+    problems, store = [d["problems"][i] for i in pick], d["store"]
+    fixed = [store[int(i)] for i in np.random.default_rng(7).choice(len(store), 4, replace=False)]
+    ask = dict(
+        short=lambda p: g2.chat(tok, g2.SOLVE, p["question"]),
+        near4=lambda p: g2.chat(tok, g19.SOLVE_MEMORY, g19.shown([store[i] for i in p["near"]]) + "Problem: " + p["question"]),
+        rand4=lambda p: g2.chat(tok, g19.SOLVE_MEMORY, g19.shown([store[i] for i in p["rand"]]) + "Problem: " + p["question"]),
+        fixed4=lambda p: g2.chat(tok, g19.SOLVE_MEMORY, g19.shown(fixed) + "Problem: " + p["question"]),
+        brief=lambda p: g2.chat(tok, BRIEF, p["question"]))
+    got, seconds = {}, {}
+    for way in WAYS_AGAIN:
+        prompts, t0 = [ask[way](p) for p in problems], time.time()
+        ids = write(model, tok, device, prompts, batch, c["cut"]) if prompts else []
+        rows = []
+        for i, p, q, x in zip(pick, problems, prompts, ids):
+            text = tok.decode(x, skip_special_tokens=True)
+            rows.append(dict(index=i, id=p["id"], read=len(tok(q, add_special_tokens=False).input_ids), pieces=len(x), ended="Answer:" in text,
+                             strict=bool(STRICT.search(text)), ok=bool(g2.same_number(g2.last_number(text), p["answers"][0])), text=text))
+        got[way], seconds[way] = rows, round(time.time() - t0)
+        print(time.strftime("%H:%M:%S"), "again", way, len(rows), "right", round(100 * float(np.mean([x["ok"] for x in rows] or [0])), 1),
+              "| ended", round(100 * float(np.mean([x["ended"] for x in rows] or [0])), 1), "| seconds", seconds[way], flush=True)
+    whole = r["sets"]["plain"]
+    same = [bool(whole[x["index"]]["text"].startswith(x["text"][: max(1, len(x["text"]) - 40)])) for x in got["short"]]
+    print("the first reply written once more begins as the whole reply in", sum(same), "of", len(same), flush=True)
+    json.dump(dict(name=name, model=model_name, cut=c["cut"], asked=len(pick), of=len(whole), fixed=[f["question"][:80] for f in fixed], seconds=seconds,
+                   begins_the_same=sum(same), sets=got), open(f"{work}/g19c_again_{name}.json", "w"))
+
+
 def finished(folder):
     runs = {}
     for f in sorted(os.listdir(folder)):
-        if f.startswith("g19c_") and f.endswith((".json", ".json.gz")):
+        if f.startswith("g19c_") and not f.startswith("g19c_again_") and f.endswith((".json", ".json.gz")):
             r = json.load(gzip.open(f"{folder}/{f}", "rt") if f.endswith(".gz") else open(f"{folder}/{f}"))
             if "sets" in r:
                 runs[r["name"]] = r
@@ -205,5 +248,75 @@ def limits(folder):
         say("D6", "not run", "q17 and t17")
 
 
+def addendum(folder):
+    """Lines added after the opponent's review, part 6 (chapter 27, addendum of 2 Jan 2027 11:09 UTC).  The limits D0-D6
+    above stay as they were written; these lines are an addendum and say so."""
+    runs, rng = finished(folder), np.random.default_rng(0)
+    col, fresh = {name: columns(r) for name, r in runs.items()}, slice(OLD, None)
+    extra = {}
+    for name in runs:
+        for f in (f"{folder}/g19c_again_{name}.json", f"{folder}/g19c_again_{name}.json.gz"):
+            if os.path.exists(f):
+                extra[name] = json.load(gzip.open(f, "rt") if f.endswith(".gz") else open(f))
+    need = lambda *names: all(n in runs and len(col[n]["plain"][0]) > OLD for n in names)
+
+    def say(limit, verdict, text):
+        print(f"{limit:4s} {verdict:22s} {text}", flush=True)
+
+    def exact(x, least=None, most=None):  # unrounded mean and interval; 'confirmed' when the far end of the interval keeps the limit too
+        means = x[rng.integers(0, len(x), (4000, len(x)))].mean(1)
+        mean, low, high = 100 * x.mean(), 100 * np.quantile(means, 0.025), 100 * np.quantile(means, 0.975)
+        point = (least is None or mean >= least) and (most is None or mean <= most)
+        sure = (least is None or low >= least) and (most is None or high <= most)
+        return mean, ("confirmed" if sure else "met in the point only" if point else "NOT met"), f"{mean:+.2f} points [{low:+.2f}, {high:+.2f}]"
+
+    v = lambda name, way: col[name][way][0][fresh]
+    two = []  # the limits written before the run, again from unrounded numbers and with the second stage
+    if need("q4", "t4"):
+        two += [("D1", v("q4", "plain") - v("t4", "plain"), None, 3.0), ("D2", v("t4", "plain") - v("t4", "plain_cut"), 3.0, None)]
+    if need("t4"):
+        two += [("D3", v("t4", "rule_cut") - v("t4", "plain_cut"), 2.0, None)]
+    if need("q17", "t4"):
+        two += [("D5", v("t4", "plain") - v("q17", "plain"), 4.0, None)]
+    if need("q17", "t17"):
+        two += [("D6", v("q17", "plain") - v("t17", "plain"), None, 3.3)]
+    for limit, x, least, most in two:
+        _, verdict, text = exact(x, least, most)
+        say(limit + "+", verdict, f"{text} (two stages; limit: {'at least ' + str(least) if least is not None else 'at most ' + str(most)})")
+    for big, small in PAIRS:  # D2b: did the cut hurt the coarse model MORE than the exact one?
+        if need(big, small):
+            _, verdict, text = exact((v(small, "plain") - v(small, "plain_cut")) - (v(big, "plain") - v(big, "plain_cut")), 2.0)
+            say("D2b", verdict, f"{small} gains from whole replies minus what {big} gains: {text} (addendum; limit: at least 2)")
+    for name in [n for n in ORDER if n in extra and need(n)]:
+        e, plain = extra[name], runs[name]["sets"]["plain"]
+        base, cost = col[name]["plain_cut"][0].copy(), col[name]["plain_cut"][1].copy()
+        rule, pieces = {}, {}
+        for way in WAYS_AGAIN[1:]:
+            ok, used = base.copy(), cost.copy()
+            for x in e["sets"][way]:
+                ok[x["index"]], used[x["index"]] = float(x["ok"]), used[x["index"]] + x["read"] + x["pieces"]
+            rule[way], pieces[way] = ok[fresh], used[fresh]
+        _, verdict, text = exact(rule["near4"] - rule["rand4"], 1.0)
+        say("D7", verdict if name == "t4" else "reported", f"{name} fresh, asking again where the reply has no answer line: nearest minus random {text} "
+                                                           f"(addendum; limit for t4: at least 1)")
+        say("D8", "reported", f"{name} fresh: once {100 * base[fresh].mean():.2f} % at {cost[fresh].mean():.0f} pieces | " + " | ".join(
+            f"again {way} {100 * rule[way].mean():.2f} % at {pieces[way].mean():.0f}" for way in WAYS_AGAIN[1:])
+            + f" | whole replies {100 * v(name, 'plain').mean():.2f} % at {col[name]['plain'][1][fresh].mean():.0f} (addendum, no limit)")
+        say("V", "reported", f"{name}: asked again {e['asked']} of {e['of']}; the first reply written once more begins as the whole reply in "
+                             f"{e['begins_the_same']} of {e['asked']}")
+    for name in [n for n in ORDER if n in runs]:
+        rows = runs[name]["sets"]["plain"]
+        strict = [bool(STRICT.search(x["text"])) for x in rows]
+        say("V", "reported", f"{name} plain, all {len(rows)}: answer line with a number {sum(strict)} | 'Answer:' anywhere {sum(x['ended'] for x in rows)} | "
+                             f"right without an answer line (a number in the text was taken) {sum(x['ok'] and not s for x, s in zip(rows, strict))} | "
+                             f"used up the new cap too {sum(not x['stopped'] for x in rows)}")
+    for name, was in g19.G2_RIGHT.items():  # D0, per problem: the same outcome as in G19 on the first 500
+        old = f"{folder}/../../g19/w0/g19_{name}.json"
+        if name in runs and os.path.exists(old):
+            before, now = [x["ok"] for x in json.load(open(old))["sets"]["plain"]], [x["ok_cut"] for x in runs[name]["sets"]["plain"][:OLD]]
+            say("V", "reported", f"{name}: the first {len(before)} problems under the old cap have the same outcome as in G19 in {sum(a == b for a, b in zip(before, now))}")
+
+
 if __name__ == "__main__":
-    dict(run=lambda a: run(a[0], a[1], a[2], a[3:]), table=lambda a: table(a[0], a[1]), limits=lambda a: limits(a[0]))[sys.argv[1]](sys.argv[2:])
+    dict(run=lambda a: run(a[0], a[1], a[2], a[3:]), again=lambda a: again(a[0], a[1], a[2], a[3:]), table=lambda a: table(a[0], a[1]),
+         limits=lambda a: (limits(a[0]), addendum(a[0])))[sys.argv[1]](sys.argv[2:])
