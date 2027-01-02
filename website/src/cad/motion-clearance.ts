@@ -23,7 +23,7 @@
  * Sledovaná vůle: vzdálenost dvojice v každé poloze, zjemnění tam, kde by mezi polohami mohla být menší (rychlý pokles, přehození
  * stran), nejmenší hodnota s místem (body), krokem / polohou, časem a motory, polohy pod limitem.
  */
-import { nearTurn, onAxis, spinAngleOf, spinAxis, type SpinAxis, type SpinRange } from "./w28pohyb/spin-proof";
+import type { SpinAxis, SpinRange } from "./w28pohyb/spin-proof";
 import { SlideProofs, slideShift, slideSpan } from "./w27hlaseni31/slide";
 import { addOpen, mergeResume, retryable, type OpenSeg } from "./w26pohyb/motion-open";
 import { rotMatrix } from "./assembly";
@@ -769,6 +769,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
   const spun = async (s0: Sample, s1: Sample, m: Sample | null, a: string, b: string): Promise<boolean | "out"> => {
     if (springs.has(a) || springs.has(b)) return false;
     if ((m ? bound(s0, m, a, b) + bound(m, s1, a, b) : bound(s0, s1, a, b)) < STILL) return true;
+    const { nearTurn, onAxis, spinAngleOf, spinAxis } = await import("./w28pohyb/spin-proof"); // až s kontrolou pohybu, ne se stránkou
     const pk = pairKey(a, b);
     const reach = (sphere(a)?.r ?? 0) + (sphere(b)?.r ?? 0);
     const at = [s0, ...(m ? [m] : []), s1].map((s) => rel(s, a, b));

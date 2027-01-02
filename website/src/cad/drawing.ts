@@ -2479,10 +2479,13 @@ function tipRing(shape: r.Shape3D, circles: readonly Circle[], w: Vec3): { k: nu
     if (Math.abs(w[k]) > 1e-6) continue;
     let big: Circle | null = null;
     for (const c of circles) if (Math.abs(c.a[k]) > 1 - 1e-6 && (!big || c.r > big.r)) big = c;
-    if (!big || tapeLacks(shape, `tips|${k}`)) continue;
+    if (!big) continue;
     const c = big.c;
     const flat = (q: Vec3): Vec2 => [q[(k + 1) % 3], q[(k + 2) % 3]];
-    const r = ringOutline(taped(shape, `tips|${k}`, () => edgeCloud(shape).map((l) => l.map(flat))), flat(c));
+    // do hotových pohledů ukázky jde jen výsledek – body hran by soubor zvětšily na pětinásobek
+    const key = `tips|${k}|${flat(c).map((x) => x.toFixed(4))}`;
+    if (tapeLacks(shape, key)) continue;
+    const r = taped(shape, key, () => ringOutline(edgeCloud(shape).map((l) => l.map(flat)), flat(c)));
     if (r) return { k, c, r };
   }
   return null;

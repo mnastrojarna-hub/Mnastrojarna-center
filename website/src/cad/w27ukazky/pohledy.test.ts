@@ -25,6 +25,8 @@ describe("UK27-08: hotové pohledy výkresu", () => {
     const { doc, blocks } = await openExample(bytes(`${f}.mnu`));
     const file = await openSheets(bytes(`${f}.mnv`));
     expect(file.print).toBe(modelPrint(doc));
+    // převod ozubení při otevření doplní natočení – model je stále týž, hotové pohledy platí
+    expect(modelPrint({ ...doc, mates: doc.mates!.map((m) => ({ ...m, phase: [1, 2, 1] })) })).toBe(file.print);
     const cache = new Map((await Promise.all(blocks.map(examplePart))).map((p) => [p!.key, p!.result] as const));
     const at = (l: BomLevel) => {
       const b = bomOf(doc, l === "parts", (c) => partInfo(cache, c));

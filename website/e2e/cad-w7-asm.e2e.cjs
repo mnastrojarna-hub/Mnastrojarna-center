@@ -90,7 +90,7 @@ sestava vazba závěs "Kolo2" Ø8,2 "Držák" Ø8`);
   await panel.locator('[data-mate-confirm]').click();
   d = await (async () => { const t0 = Date.now(); let x = await getDoc(p); while (!(x.mates || []).some((m) => m.type === 'gear' && m.phase) && Date.now() - t0 < 15000) { await p.waitForTimeout(200); x = await getDoc(p); } return x; })();
   const gear = d.mates.find((m) => m.type === 'gear');
-  ok(!!gear && gear.value === 2 && gear.a.compId === 'kolo1' && gear.b.compId === 'kolo2' && JSON.stringify(gear.phase) === '[0,0]', 'GUI: vazba Ozubená kola Kolo1 → Kolo2, poměr 2, výchozí natočení zachyceno ' + JSON.stringify(gear));
+  ok(!!gear && gear.value === 2 && gear.a.compId === 'kolo1' && gear.b.compId === 'kolo2' && JSON.stringify(gear.phase.slice(0, 2)) === '[0,0]', 'GUI: vazba Ozubená kola Kolo1 → Kolo2, poměr 2, výchozí natočení zachyceno ' + JSON.stringify(gear));
   ok(await tree.locator(`[data-mate="${gear?.id}"]`).count() === 1 && /Ozubená kola/.test(await tree.locator(`[data-mate="${gear?.id}"]`).innerText()), 'vazba je v seznamu Vazby pod stromem (s polem poměru)');
 
   // ── 2b. GUI: Mez vzdálenosti (pokročilá vazba s mezemi min / max předvyplněnými z aktuální polohy) ──

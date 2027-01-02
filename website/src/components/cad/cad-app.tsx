@@ -185,7 +185,7 @@ import { processView, useProcessMeshVer } from "./process-meshes"; // procesní 
 import { coverageText } from "@/cad/w26pohyb/clash-run";
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
-import { useAsmWeld } from "./asm-weld-dialog";
+import { useAsmWeld } from "./asm-weld-open";
 import { useMateRepick } from "./mate-repick";
 import { editPattern } from "@/cad/w28klikani/comp-pattern";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
@@ -273,9 +273,6 @@ import { Viewport, warmGeo, type AsmView, type Datum, type DatumGfx, type Ghost,
 import { useLive } from "./live/use-live";
 import { isLiveUrl } from "@/cad/w26gui/live-url";
 import { liveCodeFrom } from "@/cad/live/link";
-import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
-import { LiveMarks, LivePings } from "./live/live-panel";
-import { LiveViewSel } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
@@ -316,6 +313,8 @@ const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").the
 const WingLoadPanel = lazyPanel("wingload-panel", () => import("./wingload-panel").then((m) => m.WingLoadPanel)); // vlna 28 (LT28-13): zatížení křídla
 const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
 const GpuNote = lazyPanel("gpu-note", () => import("./w27velke/gpu-note").then((m) => m.GpuNote)); // jen velká sestava
+const LiveLayer = lazyPanel("live-panel", () => import("./live/live-panel").then((m) => m.LiveLayer)); // živá relace: panel, kurzory, výběry
+const LiveTabDots = lazyPanel("live-panel", () => import("./live/live-panel").then((m) => m.LiveTabDots));
 const AsmMassDialog = lazyPanel("asm-mass-dialog", () => import("./asm-mass-dialog").then((m) => m.AsmMassDialog));
 const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
 const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
@@ -5514,7 +5513,7 @@ export function CadApp() {
     record: (k, fn) => (k === docId.current ? recordOutput(fn) : setDocTabs((l) => l.map((t) => (t.docId === k && t.kind !== "drawing" ? { ...t, hist: recordOutsideHistory(t.hist, fn) } : t)))),
     writeDrawings,
     exportModel,
-    dots: (id) => <LiveTabDots ctl={liveCtl} tabId={id} />,
+    dots: (id) => liveCtl.status === "live" && <LiveTabDots ctl={liveCtl} tabId={id} />,
     flash,
   });
   familySaved.current = family.onSaved;
@@ -6571,12 +6570,7 @@ export function CadApp() {
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
         {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} limitOf={limitOf} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
-        <LivePanel ctl={liveCtl} onFlash={flash} />
-        <LiveJoinDialog ctl={liveCtl} onFlash={flash} />
-        <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
-        <LiveMarks ctl={liveCtl} tabId={tabId} />
-        <LiveViewSel ctl={liveCtl} tabId={tabId} target={() => vp.current} />
-        <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
+        {liveCtl.status !== "off" && <LiveLayer ctl={liveCtl} tabId={tabId} onFlash={flash} target={() => vp.current} />}
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, onProgress: cad.onProgress, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
