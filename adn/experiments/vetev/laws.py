@@ -33,6 +33,9 @@ laws as well.  A question is answered in steps, and each step is one reading of 
            16 cells); the network has to know the operations itself and carry the recipe out.  No two laws share a
            recipe, so a law that was never asked in training is a combination of operations the network never saw.
            laws=0: the recipes are not shown and the network has to learn each law by its name.
+  form=2   (addendum to the third wave) the same recipes, but the network WRITES THE STEPS: after the three names
+           it writes f[first], g[second], their sum mod 16, and only then the derived value h[sum] (four written
+           pieces for every use of a law in place of one; each is a step the network can learn by itself).
 
 The finding of the address is not learned (as for the facts).  What is learned: how to read.
 Kept apart: the share `new` of the rules (the last ones) is NEVER asked in training: they are laws written into the
@@ -78,9 +81,12 @@ PRIM = VOCAB  # the names of the primitive operations come after the pieces of w
 
 
 def layout(shown, form=0):
-    """length of one row, of one reading, the four places the network writes, the start of the second reading, the whole length"""
+    """length of one row, of one reading, the places the network writes, the start of the second reading, the whole length"""
     row = 3 if form else V if shown == 1 else V + 2
     span = shown * row
+    if form == 2:  # after each recipe the network writes three steps and then the derived value
+        first, second = ROW1 + span, ROW1 + 2 * span + 4
+        return row, span, (9, 10, *range(first, first + 4), *range(second, second + 4)), first + 4, second + 4
     return row, span, (9, 10, ROW1 + span, ROW1 + 2 * span + 1), ROW1 + span + 1, ROW1 + 2 * span + 2
 
 
@@ -88,6 +94,7 @@ class World:
     def __init__(self, c):
         self.shown, self.form = c["shown"], c["form"]
         self.rowlen, self.span, self.out, self.row2, self.length = layout(self.shown, self.form)
+        self.d1 = 5 if self.form == 2 else 2  # which of the written places holds the first derived value
         assert self.shown == 1 or c["rules"] <= w2.MAXRULES, "candidate rows carry the name of their rule: at most 256 rules"
         assert not (self.form and self.shown > 1), "recipes are shown alone"
         self.w = w2.World(dict(WORLD, things=c["things"], rules=c["rules"], apart=c["apart"], world=c["world"]))
@@ -127,11 +134,17 @@ class World:
         table = self.table if table is None else table
         a, b = self.w.fact[e, 0], self.w.fact[e, 1]
         d1 = table[r1, a, b]
-        out = np.full((len(e), 4), PAD, np.int64)
+        out = np.full((len(e), len(self.out)), PAD, np.int64)
         out[:, 0] = np.where(kind == 0, self.w.fact[e, attr], a)
-        out[:, 1], out[:, 2] = np.where(kind > 0, b, PAD), np.where(kind > 0, d1, PAD)
-        out[:, 3] = np.where(kind == 2, table[r2, d1, b], PAD)
-        return out, np.array([0, 2, 3])[kind]
+        out[:, 1], out[:, self.d1] = np.where(kind > 0, b, PAD), np.where(kind > 0, d1, PAD)
+        out[:, -1] = np.where(kind == 2, table[r2, d1, b], PAD)
+        if self.form == 2:  # the written steps: f[first], g[second], their sum mod 16 (the derived value is h[sum])
+            rec = self.rec_other if table is self.other else self.rec
+            for at, rule, first, asked in ((2, r1, a, kind > 0), (6, r2, d1, kind == 2)):
+                u, v = self.prim[rec[rule, 0], first], self.prim[rec[rule, 1], b]
+                for j, step in enumerate((u, v, (u + v) % V)):
+                    out[:, at + j] = np.where(asked, step, PAD)
+        return out, np.array([0, self.d1, len(self.out) - 1])[kind]
 
     def head(self, kind, e, r1, r2, attr):
         """the question and the record of the thing; the rest of the row is empty"""
@@ -170,7 +183,7 @@ class World:
             seq[:, place] = column
         one, two = kind > 0, kind == 2
         seq[one, ROW1 : ROW1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng)
-        seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, 2], laws, rng=rng)
+        seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, self.d1], laws, rng=rng)
         return seq
 
     def tests(self, n=3000):
@@ -212,8 +225,8 @@ def answer(model, world, s, laws, device):
         seq[:, place] = got[-1]
         if step == 1:
             seq[one, ROW1 : ROW1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng)
-        if step == 2:
-            seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[2][two], laws, table, rng)
+        if step == world.d1:
+            seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[world.d1][two], laws, table, rng)
     return np.stack(got, 1)
 
 

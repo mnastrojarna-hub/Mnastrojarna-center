@@ -4457,6 +4457,47 @@ takže by jí čtení slábnout nemělo. Kdyby to platilo, je to vlastnost naš�
 
 Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
 
+### Dodatek ke třetí vlně: síť píše mezikroky (meze Z13 až Z16, zapsané 2. 1. 2027 ve 04:42 UTC, před prvním během)
+
+**Proč.** Přímá odpověď na recept (běhy `r64b`, `r64x`) byla ve 3 milionech otázek ze 4 pořád na úrovni hádání
+(odvození 6,0 až 6,6 % při hádání 6,25 %, fakta 100 %), u přesné sítě i u sítě na 1 bit. Data jsou v pořádku:
+kontrola přepočítala odpověď z toho, co síť na vstupu vidí, u 4 000 vylosovaných otázek a vyšla vždy. Mez Z8
+pro tenhle případ předem říká: „zkusí se dodatek, kde síť píše mezikroky“. Konečná čísla obou běhů a verdikt
+Z8 až Z11 se dopíšou, až doběhnou (zbývá jim pár minut).
+
+Proč to tak nejspíš je (známá věc, převzato): recept je složenina čtyř úkonů (f, g, součet, h) a dokud síť neumí
+všechny čtyři naráz, nedává odpověď žádnou nápovědu, kterým směrem se zlepšovat: každý jednotlivý dílčí krok
+sám o sobě o výsledku neříká nic. Složené úlohy bez mezikroků se učí neúměrně dlouho nebo vůbec; s mezikroky
+psanými do výstupu se učí snadno ([2204.02892](https://arxiv.org/abs/2204.02892); poznámkový blok
+[2112.00114](https://arxiv.org/abs/2112.00114)). To přebíráme a neměříme znovu jako objev.
+
+**Co se mění (jen tohle).** Přepínač `form=2` v `laws.py`: po třech jménech úkonů síť napíše f[první vlastnost],
+g[druhá vlastnost], jejich součet mod 16 a teprve potom odvozenou hodnotu h[součet]. Na jedno použití zákona
+tedy píše čtyři kousky místo jednoho; otázka na dva kroky má 24 kousků (přímá odpověď 18, zákon jako tabulka 44).
+Svět, recepty, rozdělení zákonů na učené a nové, počet otázek i zkušební sady jsou stejné. Kontrola programu:
+všechny psané kousky jdou přepočítat z toho, co síť vidí (4 000 otázek, každý tvar zákona).
+
+**Nové (nenašlo se):** vykonavatel s vahami na 1 bit, recept čtený z paměti vedle faktů, zákon přepsaný po učení,
+účet megabajtů.
+
+**Meze** (4 miliony otázek; jednou 16 milionů, když křivka v poslední čtvrtině ještě stoupá a mez není splněna;
+2 000 zákonů, z toho 1 600 v učení):
+
+- **Z13 platnost:** přesná síť šířky 64, která píše mezikroky, odvodí na nevyptaných dvojicích aspoň 95 %.
+- **Z14 nový zákon je nová kombinace:** táž síť na zákonech, které v učení nebyly, aspoň 90 %; přepsaný zákon
+  aspoň 90 % a podle starého nejvýš 10 %.
+- **Z15 hrubý vykonavatel:** síť na 1 bit šířky 64 splní totéž (95 % a 90 %, starý nejvýš 10 %).
+- **Z16 dva kroky:** sítě, které splní Z13 nebo Z15: dva kroky na nevyptaných dvojicích zákonů aspoň 90 %, na
+  nových zákonech aspoň 85 %.
+- **Vedle, bez meze:** síť na 1 bit šířky 16; totéž s 200 zákony (v učení 160 = 3,9 % možných receptů).
+
+Co znamená výsledek: vyjde Z13 až Z15 = zákon jako postup umí hrubá síť provést, když smí psát mezikroky; pro
+stavbu to znamená, že čtenář zákonů má mít „poznámkový blok“ (píše dílčí výsledky) a cena je delší výstup, ne
+větší síť. Nevyjde ani s mezikroky = zákon jako postup v téhle podobě (3 vrstvy, šířka 64, 4 mil. otázek) zavřít
+a vrátit se k zákonu jako tabulce, která funguje.
+
+Běhy: `w64x` (přesná), `w64b` (1 bit), vedle `w16b`, `w64b_200`.
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
