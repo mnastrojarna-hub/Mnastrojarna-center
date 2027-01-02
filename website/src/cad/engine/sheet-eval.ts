@@ -226,7 +226,7 @@ export async function sheetOverlapIssue(doc: CadDoc, s: NonNullable<CadDoc["draw
   const text0 = await (await import("../w25drw6/overlap-fix")).overlapIssueWithFix(ov, res, anns, s.annotations); // kolo 15 (drw6): id listu aN + ověřená oprava
   // kolo 17a (w25k17z/overlap-layout-fix.ts): formát / měřítko listu jen jako příkaz ověřený zkouškou (překryvů ubude)
   const text = fix ? await (await import("../w25k17z/overlap-layout-fix")).withLayoutFix(text0, doc, fix.idx, fix.compute, fix.extras, all.total) : text0;
-  const places = sheetPlaces(ov.hits, res, s); // ZV28-07: list, pohled a poloha každého místa
+  const places = sheetPlaces((await (await import("../w25drw6/overlap-fix")).withSheetIds(ov, s.annotations)).hits, res, s); // ZV28-07: list, pohled a poloha každého místa
   return text ? { level: "warn", code: "drawing.overlap", kind: "sheet-overlap", text: `${text}; ${sheetPlacesText(places)}`, sheetId: s.id, data: { places, total: ov.total, byKind: ov.byKind, crossings: ov.crossings, balloons: ov.balloons } } : null;
 }
 
