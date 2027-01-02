@@ -5559,6 +5559,25 @@ Druhé kolo vrátilo 3,8 bodu, ale model zůstal **11,8 bodu pod neučeným**. Z
 0,43), tedy model se vzory naučil; jen to nejsou řešení, kterými počítá správně. Nový start s opravou pojistky
 proběhl v 07:16, rameno s pamětí `t17m` tentokrát učí (1,75 s na krok, karta 33 ze 46 GB), konec asi v 08:30.
 
+### Obě převzaté práce přečteny (07:47 UTC): co to mění na návrhu druhé vlny
+
+Dosud jsem B21 opíral jen o shrnutí z vyhledávání. Stránky obou prací teď přečetl pomocný agent (druhá půlka
+práce 2603.06604 jen ze shrnutí, stránka byla useknutá). Co z nich plyne pro nás:
+
+1. **Učitel má být přesná podoba téhož modelu, ne větší cizí model.** V práci 2608.01078 (převod Qwen3 na tři
+   hodnoty váhy bez učení) daly vlastní úvahy přesného modelu 45,6 %, úvahy mnohem většího cizího modelu jen
+   20,1 %. Náš návrh (učitel = přesné dvojče) s tím souhlasí; rameno „paměť vlastních řešení hrubého modelu“
+   měří druhý krajní případ.
+2. **Nechávat jen řešení se správným výsledkem** dělá i práce 2603.06604 (první správná úvaha se ponechá):
+   92,5 → 94,6 % místo 92,5 → 83,1 % s původními vzory sady. Náš první výsledek (73,0 → 61,2 %) je tedy tentýž
+   jev u hrubého modelu.
+3. **Co zůstává nové:** ani jedna práce nečte vlastní ověřená řešení **z paměti u otázky** a ani jedna to
+   nedělá s modelem se třemi hodnotami váhy doučeným paměť číst. To je přesně mez W1 až W3.
+4. **Vedlejší převzetí (pokyn U44):** doučení odměnou dělá model přehnaně jistým; napraví to kolo obyčejného
+   doučení na vlastních řešeních.
+
+Meze W0 až W4 se nemění.
+
 ## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
 
 ### Proč
