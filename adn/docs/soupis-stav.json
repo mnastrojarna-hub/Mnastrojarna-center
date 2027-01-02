@@ -1,5 +1,5 @@
 {
- "now": "10:45",
+ "now": "10:47",
  "counts": {
   "confirmed": 21,
   "real": 5,
@@ -8,7 +8,7 @@
   "reviewed": 9,
   "ours": 11,
   "promising": 9,
-  "running": 4,
+  "running": 6,
   "look": 15,
   "closed": 26,
   "refuted": 20,
@@ -241,7 +241,7 @@
    "vime": "odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem",
    "rozhodne": "bez učení: strop 1 024 dílků, uložené celé odpovědi a jejich délky, všech 1 319 zkušebních úloh; pravidlo „zeptej se znovu“ na 819 dosud nepoužitých úlohách proti prostému dotazu a proti delšímu stropu. Meze se zapíšou před během. Když ztráta zmizí, je hrubý model se 4 mld. vah na počtech roven přesnému při 7,5× menším vypočteném souboru",
    "cena": "asi 2 USD",
-   "stav": "připraveno (program, meze D0 až D6, zkouška); start čeká v pomocné relaci na potvrzení majitele",
+   "stav": "běží (karta do 16:38 UTC): zkouška prošla, první běh (hrubý 4 mld.) od 10:40",
    "id": "S3"
   },
   {
@@ -249,7 +249,7 @@
    "vime": "„7× menší soubor“ je zatím výpočet (456,9 MB vah + 34,9 MB přídavku proti 3 441 MB); u nás model běžel rozbalený. Sbalený soubor výrobce existuje (442 až 467 MB, 2,125 bitu na váhu, což sedí s naším výpočtem) a běží v běžném programu. Větší hrubý model je lepší než menší přesný (P4), takže základem hromady má být největší hrubý model, který se vejde na kartu",
    "rozhodne": "série G21, nic se neučí: sbalené soubory výrobce (463, 1 075, 2 182 a 5 994 MB) v jeho běhovém prostředí proti běžným 4bitovým souborům přesných modelů STEJNÝCH megabajtů (1 107, 2 497 a 5 028 MB). Měří se megabajty souboru a karty, rychlost, znalosti bez paměti a s pamětí (přísně) a počty s celými odpověďmi na 819 nových úlohách. Hlavní mez E2: hrubý 8 mld. proti 4bitovému 4 mld. aspoň +2 body v počtech a čtení z paměti ne horší než −1 bod (deník, kap. 28)",
    "cena": "asi 2 USD",
-   "stav": "připraveno (program, meze E0 až E6, zkouška proti napodobenému prostředí); start čeká v pomocné relaci na potvrzení majitele",
+   "stav": "běží (karta do 15:38 UTC): staví se běhové prostředí, potom zkouška na nejmenším modelu",
    "id": "S4"
   },
   {
@@ -652,6 +652,18 @@
    "stroj do 12:28 UTC"
   ],
   [
+   "G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)",
+   "karta",
+   "zkouška prošla; běží první model",
+   "stroj do 16:38 UTC"
+  ],
+  [
+   "G21: sbalený hrubý model proti 4bitovému stejných megabajtů (S4)",
+   "karta",
+   "staví se běhové prostředí",
+   "stroj do 15:38 UTC"
+  ],
+  [
    "G20: první hromada dílů na skutečném modelu (S2)",
    "karta",
    "měření bez doučení hotová; doučení běží",
@@ -982,6 +994,26 @@
    "hrubý sám 73,0 %; s pamětí bez doučení 68,6 %; doučený čtenář s pamětí 73,8 %; doučený bez paměti 75,2 %; přesný 79,6 %",
    "paměť podobných řešení zavřena (Z26); doučení neškodí",
    "ne (čeká)"
+  ],
+  [
+   "G19c",
+   "běží",
+   "4 modely × 1 319 úloh",
+   "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?",
+   "naše",
+   "–",
+   "běží (S3)",
+   "–"
+  ],
+  [
+   "G21",
+   "běží",
+   "7 sbalených souborů",
+   "Větší hrubý, nebo menší 4bitový model při stejných megabajtech?",
+   "naše + převzaté",
+   "–",
+   "běží (S4)",
+   "–"
   ],
   [
    "G20",

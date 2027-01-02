@@ -128,11 +128,11 @@ S = [
     dict(co="Ztrácí hrubý model se 4 mld. vah počty, nebo jen nedopisuje odpověď? (nález zpětné kontroly)",
          vime="odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem",
          rozhodne="bez učení: strop 1 024 dílků, uložené celé odpovědi a jejich délky, všech 1 319 zkušebních úloh; pravidlo „zeptej se znovu“ na 819 dosud nepoužitých úlohách proti prostému dotazu a proti delšímu stropu. Meze se zapíšou před během. Když ztráta zmizí, je hrubý model se 4 mld. vah na počtech roven přesnému při 7,5× menším vypočteném souboru",
-         cena="asi 2 USD", stav="připraveno (program, meze D0 až D6, zkouška); start čeká v pomocné relaci na potvrzení majitele"),
+         cena="asi 2 USD", stav="běží (karta do 16:38 UTC): zkouška prošla, první běh (hrubý 4 mld.) od 10:40"),
     dict(co="Skutečný provoz hrubého modelu ve sbaleném tvaru a větší hrubý základ (G21): z vypočtených megabajtů změřené",
          vime="„7× menší soubor“ je zatím výpočet (456,9 MB vah + 34,9 MB přídavku proti 3 441 MB); u nás model běžel rozbalený. Sbalený soubor výrobce existuje (442 až 467 MB, 2,125 bitu na váhu, což sedí s naším výpočtem) a běží v běžném programu. Větší hrubý model je lepší než menší přesný (P4), takže základem hromady má být největší hrubý model, který se vejde na kartu",
          rozhodne="série G21, nic se neučí: sbalené soubory výrobce (463, 1 075, 2 182 a 5 994 MB) v jeho běhovém prostředí proti běžným 4bitovým souborům přesných modelů STEJNÝCH megabajtů (1 107, 2 497 a 5 028 MB). Měří se megabajty souboru a karty, rychlost, znalosti bez paměti a s pamětí (přísně) a počty s celými odpověďmi na 819 nových úlohách. Hlavní mez E2: hrubý 8 mld. proti 4bitovému 4 mld. aspoň +2 body v počtech a čtení z paměti ne horší než −1 bod (deník, kap. 28)",
-         cena="asi 2 USD", stav="připraveno (program, meze E0 až E6, zkouška proti napodobenému prostředí); start čeká v pomocné relaci na potvrzení majitele"),
+         cena="asi 2 USD", stav="běží (karta do 15:38 UTC): staví se běhové prostředí, potom zkouška na nejmenším modelu"),
     dict(co="Co musí zůstat ve vahách (G22): fakta, pravidla a postupy v paměti × 16 / 4 / 2 / 1 bit, a pořadí učení",
          vime="zákony v paměti čte čtenář na 1 bit (P9); se zákony ve vahách hrubé váhy bolí (G12). Zpětná kontrola: sítě bez paměti učené na všem naráz dva kroky skládají (šířka 64: 74,5 / 44,8 / 46,3 %; šířka 128: 99,7 / 76,6 / 100 %), sítě učené nejdřív na faktech ne (5,7 až 8,3 % a 68,2 / 8,2 / 7,1 %), v šesti dvojicích ze šesti. Brzda je tedy aspoň zčásti pořadí učení a restarty, ne „fakta ve vahách“",
          rozhodne="jedna mřížka: co leží v paměti (nic / fakta / fakta a pravidla / i postupy) × bity × pořadí učení (vše naráz / fakta napřed), bez restartů, všechny běhy stejně dlouhé a do ustálení, dvě losování; meze se zapíšou před během",
@@ -288,6 +288,8 @@ Z = [
 
 RUNNING = [
     ("G19t, druhá vlna: vedlejší kroky (hrubý model jako vlastní učitel)", "karta", "hlavní meze rozhodnuty (paměť podobných řešení zavřena, Z26); dobíhají vedlejší kroky", "stroj do 12:28 UTC"),
+    ("G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)", "karta", "zkouška prošla; běží první model", "stroj do 16:38 UTC"),
+    ("G21: sbalený hrubý model proti 4bitovému stejných megabajtů (S4)", "karta", "staví se běhové prostředí", "stroj do 15:38 UTC"),
     ("G20: první hromada dílů na skutečném modelu (S2)", "karta", "měření bez doučení hotová; doučení běží", "stroj do 14:28 UTC"),
     ("G14: pyramida po oborech, první losování (S7)", "karta", "4 běhy hotové; běh se 64 obory opraven, pustí se znovu po ostatních", "stroj do 16:46 UTC"),
     ("G17: poslední běhy (meze S5 a S6)", "karta", "52 bloků hotových, 0 spadlých; dvě větve ustálené (84,9 a 55,2 %)", "stroj do 11:29 UTC"),
@@ -380,6 +382,8 @@ SERIES = [
     ("G19", "2. 1.", "4 modely × 3 podání", "Vrátí přiložená paměť řešených úloh hrubému modelu počty?", "naše", "1,7 mld.: 73,0 → 68,2 %; 4 mld.: 84,2 → 86,8 %; 32 z 35 ztracených úloh u 4 mld. jsou nedopsané odpovědi", "přikládání ke každé otázce zavřeno; nedopsané odpovědi S3", "ano (část 5)"),
     ("G19t, 1. vlna", "2. 1.", "2 ramena", "Totéž s doučením na krátkých vzorových řešeních", "naše", "73,0 → 61,2 %; příčinu ze souborů určit nejde", "zavřeno v této podobě", "ano (část 5)"),
     ("G19t, 2. vlna", "2. 1.", "5 kroků", "Paměť a cíle z vlastních ověřených řešení", "naše + převzaté", "hrubý sám 73,0 %; s pamětí bez doučení 68,6 %; doučený čtenář s pamětí 73,8 %; doučený bez paměti 75,2 %; přesný 79,6 %", "paměť podobných řešení zavřena (Z26); doučení neškodí", "ne (čeká)"),
+    ("G19c", "běží", "4 modely × 1 319 úloh", "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?", "naše", "–", "běží (S3)", "–"),
+    ("G21", "běží", "7 sbalených souborů", "Větší hrubý, nebo menší 4bitový model při stejných megabajtech?", "naše + převzaté", "–", "běží (S4)", "–"),
     ("G20", "běží", "hrubý a přesný model, 3 druhy úloh", "První hromada dílů na skutečném modelu", "naše", "měření bez doučení hotová", "běží (S2)", "–"),
     ("G14", "běží", "12 běhů prvního losování", "Pyramida po oborech, která roste", "majitel", "zatím bez výsledku", "běží (S7)", "–"),
 ]
