@@ -1,0 +1,20 @@
+otevřít "Loketní opěrka.mcad"
+otevřít "Polstr loketní opěrky.mcad"
+otevřít "Šroub M4×16 ISO 7380.mcad"
+otevřít "Dorazový kolík loketní opěrky.mcad"
+otevřít "Čep loketní opěrky.mcad"
+otevřít "Pojistný kroužek 10 DIN 471.mcad"
+nová sestava "Sestava loketní opěrky"
+číslo "LS-300S"
+vložit "Loketní opěrka" v 0 0 0 ukotvit
+vložit "Polstr loketní opěrky" v 0 0 0
+vložit "Šroub M4×16 ISO 7380" v 0 -120 626 otočení 180 0 0
+vložit "Šroub M4×16 ISO 7380" v 0 60 626 otočení 180 0 0
+vložit "Dorazový kolík loketní opěrky" v 0 150 610
+vložit "Čep loketní opěrky" v 0 185 618
+vložit "Pojistný kroužek 10 DIN 471" v 20.2 185 618 otočení 0 90 0
+vložit "Pojistný kroužek 10 DIN 471" v -20.2 185 618 otočení 0 -90 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

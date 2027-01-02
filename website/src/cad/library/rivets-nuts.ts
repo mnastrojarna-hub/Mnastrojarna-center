@@ -116,8 +116,9 @@ export const lockNut: Family = {
     const m = METRIC[size] ?? METRIC.M8;
     const h = LOCK_H[std][size] ?? m.d;
     const hh = h * 0.65;
-    const thread: Feature = { id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, 0], axis: "Z", length: hh, modeled: false };
-    const features = [...hexPrism("Matice", m.s, hh, 0, "new"), chamferAll(Math.min(0.5, m.p * 0.4)), cyl(tr("Límec vložky"), m.s * 0.95, h - hh, hh, "add"), cyl(tr("Nylonová vložka"), m.d * 0.92, h - hh + 0.1, hh, "cut"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, hh + 2, -1, "cut"), thread];
+    const thread: Feature = { id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, 0], axis: "Z", length: hh, modeled: false, internal: true }; // bez `internal` šroub v matici nebyl závitový záběr
+    // vložka v zamontovaném stavu: šroub si ji roztlačí na svůj průměr (Ø 0,92 d by byl průnik s každým šroubem)
+    const features = [...hexPrism("Matice", m.s, hh, 0, "new"), chamferAll(Math.min(0.5, m.p * 0.4)), cyl(tr("Límec vložky"), m.s * 0.95, h - hh, hh, "add"), cyl(tr("Nylonová vložka"), m.d, h - hh + 0.1, hh, "cut"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, hh + 2, -1, "cut"), thread];
     return part(tr("Pojistná matice {0}", std === NORMS[0] ? size : `${size} ${std}`), /A2/.test(str(v.grade)) ? "nerez" : "ocel", features, `${std} – ${size} – ${v.grade}`, "#3a3f45");
   },
 };

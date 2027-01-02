@@ -12,7 +12,7 @@ const sizeParam = (keys: string[], def = "M6"): ParamSchema => ({ key: "size", l
 const lenParam = (def: number): ParamSchema => ({ key: "l", label: tr("Délka l"), kind: "number", min: 2, max: 500, step: 1, unit: "mm", default: def });
 const grade = (opts: string[], def: string): ParamSchema => ({ key: "grade", label: tr("Pevnost / materiál"), kind: "enum", options: opts.map((o) => ({ v: o, l: tr(o) })), default: def });
 const mat = (g: string) => (/A2|A4|nerez/i.test(g) ? "nerez" : "ocel");
-const thread = (size: string, from: number, len: number): Feature => ({ id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, from], axis: "Z", length: len, modeled: false });
+const thread = (size: string, from: number, len: number, internal = false): Feature => ({ id: uid(), name: `Závit ${size}`, type: "thread", designation: size, position: [0, 0, from], axis: "Z", length: len, modeled: false, ...(internal ? { internal } : {}) });
 const cross = (dk: number, k: number, zTop: number): Feature[] => {
   const w = Math.max(0.6, dk * 0.12);
   const depth = k * 0.6;
@@ -107,7 +107,7 @@ export const flangeNut: Family = {
     const m = METRIC[size] ?? METRIC.M8;
     const g = FLANGE_NUT[size] ?? FLANGE_NUT.M8;
     const fl = m.p * 0.8;
-    return part(tr("Přírubová matice {0}", size), mat(str(v.grade)), [...revolveProfile(tr("Příruba"), [[0, 0], [g.dc / 2, 0], [g.dc / 2, fl * 0.5], [m.s / 2, fl * 2.2], [0, fl * 2.2]], "new"), ...hexPrism("Matice", m.s, g.m, 0, "add"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, g.m + 2, -1, "cut"), thread(size, 0, g.m)], tr("DIN 6923 – {0} – {1}", size, v.grade), "#3a3f45");
+    return part(tr("Přírubová matice {0}", size), mat(str(v.grade)), [...revolveProfile(tr("Příruba"), [[0, 0], [g.dc / 2, 0], [g.dc / 2, fl * 0.5], [m.s / 2, fl * 2.2], [0, fl * 2.2]], "new"), ...hexPrism("Matice", m.s, g.m, 0, "add"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, g.m + 2, -1, "cut"), thread(size, 0, g.m, true)], tr("DIN 6923 – {0} – {1}", size, v.grade), "#3a3f45");
   },
 };
 
@@ -127,7 +127,7 @@ export const wingNut: Family = {
     const m = METRIC[size] ?? METRIC.M6;
     const g = WING[size] ?? WING.M6;
     const t = g.d * 0.22;
-    return part(tr("Křídlová matice {0}", size), mat(str(v.grade)), [cyl(tr("Náboj"), g.d, g.h * 0.6, 0, "new"), box(tr("Křídlo 1"), [g.w / 2 - g.d * 0.3, t, g.h], [g.w / 4 + g.d * 0.15, 0, g.h / 2], "add"), box(tr("Křídlo 2"), [g.w / 2 - g.d * 0.3, t, g.h], [-g.w / 4 - g.d * 0.15, 0, g.h / 2], "add"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, g.h + 2, -1, "cut"), chamferAll(0.4), thread(size, 0, g.h * 0.6)], tr("DIN 315 – {0}", size), "#3a3f45");
+    return part(tr("Křídlová matice {0}", size), mat(str(v.grade)), [cyl(tr("Náboj"), g.d, g.h * 0.6, 0, "new"), box(tr("Křídlo 1"), [g.w / 2 - g.d * 0.3, t, g.h], [g.w / 4 + g.d * 0.15, 0, g.h / 2], "add"), box(tr("Křídlo 2"), [g.w / 2 - g.d * 0.3, t, g.h], [-g.w / 4 - g.d * 0.15, 0, g.h / 2], "add"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, g.h + 2, -1, "cut"), chamferAll(0.4), thread(size, 0, g.h * 0.6, true)], tr("DIN 315 – {0}", size), "#3a3f45");
   },
 };
 

@@ -1,0 +1,12 @@
+otevřít "Deska sedáku.mcad"
+otevřít "Suchý zip sedáku.mcad"
+otevřít "Polstr sedáku.mcad"
+nová sestava "Sedák"
+číslo "LS-400S"
+vložit "Deska sedáku" v 0 0 0 ukotvit
+vložit "Suchý zip sedáku" v 0 0 0
+vložit "Polstr sedáku" v 0 0 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

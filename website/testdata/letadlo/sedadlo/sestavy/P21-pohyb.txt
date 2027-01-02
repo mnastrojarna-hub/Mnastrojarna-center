@@ -1,0 +1,16 @@
+sestava vazba závěs "Opěradlo 2" Ø12@"Patka opěradla pravá" "Bočnice 3" Ø12 název "OPĚRADLO"
+sestava vazba závěs "Válec 2" Ø8.4@"Válec aretace" "Bočnice 3" Ø8.4 název "VÁLEC NA BOČNICI"
+sestava vazba závěs "Pístnice 2" Ø8.4 "Opěradlo 2" Ø8.4@"Patka opěradla pravá" název "PÍSTNICE NA PÁCE"
+sestava vazba souosost "Pístnice 2" Ø10 "Válec 2" Ø10@"Víko válce aretace" název "PÍST VE VÁLCI"
+sestava vazba závěs "Opěrka 3" Ø10@"Loketní opěrka" "Bočnice 3" Ø10 název "LOKETNÍ OPĚRKA"
+sestava volnosti
+pohyb motor rotační "Opěradlo 2" 0..-12 okno 0..2
+pohyb motor rotační "Opěrka 3" 0..-95 okno 2..4
+pohyb kroky 24 čas 4
+pohyb spustit
+pohyb krok 12
+pohyb krok 24
+pohyb kritérium "Opěradlo 2" natočení 12 ±0,1
+pohyb kritérium "Opěrka 3" natočení 95 ±0,1
+pohyb kolize
+pohyb ověřit
