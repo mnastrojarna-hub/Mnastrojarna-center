@@ -1844,7 +1844,7 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
 - **Tempo:** losování 0 do pojistky 05:31 UTC celé nedoběhne (běh `t3` šířky 192 potřebuje asi 8,5 hodiny).
   Rozhodnutí ve 04:30 UTC podle zůstatku: prodlouží se jen kvůli běhům `c2s` a `c2own`; na `t3` šířky 192 se
   nečeká.
-- **Doplněno 2. 1. 2027 00:10 UTC: šířka 128 (losování 0).**
+- **Doplněno 2. 1. 2027 00:05 UTC: šířka 128 (losování 0).**
 
   | síť | megabajty | odvodí správně (jeden krok) | dva kroky |
   |---|---|---|---|
@@ -2136,7 +2136,7 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
   otázek); při 20 000 věcech 98,5 % na stropu 40 milionů (losování 0) a 99,0 % po 36,1 milionu (losování 1).
 - Při 40 000 věcech šířka 64 fakta neudrží (45,1 a 71,3 %; odvozování 13,1 a 11,9 %). Šířka 128 je udrží:
   99 % po 70 až 72 milionech otázek (losování 0 a 1).
-- **Doplněno 2. 1. 2027 00:10 UTC: první běhy šířky 128 bez paměti** (fakta ve vahách na 100 %, 48 milionů
+- **Doplněno 2. 1. 2027 00:05 UTC: první běhy šířky 128 bez paměti** (fakta ve vahách na 100 %, 48 milionů
   otázek). Odvození na neviděných dvojicích, losování 0: 2 000 věcí 96,2 %, 5 000 věcí 79,0 %, 10 000 věcí
   **99,8 %**. Losování 1: 2 000 věcí 64,2 %. Pro srovnání šířka 64, losování 0: 98,9 → 59,3 → 18,9 %.
   - Čtyřikrát větší síť tedy při 10 000 věcech odvozuje skoro na 100 %, kde menší spadla na 19 %. To je ve směru
@@ -2462,6 +2462,43 @@ patry.
 hlavní majitelova hypotéza o pyramidě. Zároveň se do plánu zapisuje nová otázka: **„vím / nevím“ z paměti místo
 z vlastního pocitu sítě** (kapitola 6 H v plánu: pyramida × paměť). V malém světě to umíme změřit hned: patro
 předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou.
+
+**Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:15 UTC).**
+
+*Co už existuje (z výsledků hledání, práce nečteny celé):* rozhodovač, který se podívá na nejpodobnější dřívější
+otázky a jejich výsledek, je stejně dobrý jako složitě učené rozhodovače
+([2505.12601](https://arxiv.org/abs/2505.12601)); kaskáda se silným modelem jako učitelem a pamětí podobných
+otázek ([Inter-Cascade](https://arxiv.org/abs/2509.22984)); malý model učený s vědomím kaskády
+([2406.00060](https://arxiv.org/abs/2406.00060)). Zároveň dvě práce z roku 2026 říkají, že všechny tyhle
+rozhodovače končí v úzkém pásmu hluboko pod dokonalým výběrem, protože modely chybují na stejných otázkách
+([2606.07587](https://arxiv.org/abs/2606.07587), [2606.27288](https://arxiv.org/abs/2606.27288)). Převzato jako
+díl E26 a slepá cesta E18 v dokumentu 16.
+
+*Pohled na našich datech* (skript `pyramid_outcomes.py`; patro se 14 mld. vah, vrchol 110 mld., povolená ztráta
+1 bod; paměť výsledků se plní z jedné poloviny otázek, čte se na druhé; není to mez):
+
+| podle čeho patro rozhoduje, jestli odpoví samo | třídění správných od špatných | nechá si otázek | úspora výpočtu |
+|---|---|---|---|
+| prostá jistota (odstup dvou nejlepších odpovědí) | 0,795 | 38,9 % | 1,35× |
+| jistota + jak se patru v tom oboru dařilo dřív | 0,804 | 38,9 % | 1,35× |
+| jistota + výsledek 20 nejpodobnějších dřívějších otázek | 0,799 | 38,3 % | 1,34× |
+| jistota + obor + podobné otázky | 0,804 | 39,0 % | 1,36× |
+| jen dřívější výsledky v oboru (bez jistoty) | 0,692 | 9,2 % | 0,97× |
+| dokonalé předání (strop) | 1 | 80 % | 3,1× |
+
+*Co to říká:* paměť minulých výsledků nad prostou jistotu nic nepřidala, stejně jako doučené znamení. U hotových
+modelů se znalostními otázkami s výběrem odpovědi je tedy kaskáda „malé patro → velký vrchol“ na 1,35× až 1,4×
+a cizí práce říkají totéž. **Řád odtud nepřijde, dokud patro neumí svou chybu poznat jinak než pocitem.**
+
+*Co z toho plyne pro stavbu (zapsáno do plánu, kap. 6 G):*
+
+1. **Pyramida po oborech** (majitel: „na velikost cihly nepotřebuji biologii“) na znalosti vlastní chyby nestojí:
+   díly se vybírají podle tématu, a to se naučit dá (převzato: směs odborníků počítá pětinu vah). Hlavní váha
+   pyramidy se proto přesouvá na sérii G14 (díly po oborech, počet dílů podle úkolu, růst) a G16.
+2. **Pyramida podle velikosti** zůstává jako doplněk s úsporou 1,35× až 1,5×, dokud se neukáže jiný zdroj
+   znamení: patra učená společně od začátku, nebo ověření odpovědi mimo síť (paměť faktů s jistotou, výpočet).
+3. Otázka „vím / nevím z paměti“ se měří tam, kde paměť opravdu nese odpověď: ve světě pravidel s pamětí (díl
+   bez záznamu v paměti předá výš) jako součást druhé vlny G14, ne na otázkách s výběrem ze čtyř možností.
 
 ## 16. Série G14: pyramida po oborech, která roste podle zaplnění (návrh)
 

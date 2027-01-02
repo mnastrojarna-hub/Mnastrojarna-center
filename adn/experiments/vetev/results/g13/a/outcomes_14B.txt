@@ -1,0 +1,8 @@
+test questions 7021, level right 66.24 %, top right 80.39 %; ceiling (level keeps what it has right): 66.2 % kept, saving 2.15x
+plain margin (unmodified 14B level)                        sorts right from wrong 0.7952 | kept  38.9 % | saving 1.353x | measured loss +0.90
+margin + the level's record by subject                     sorts right from wrong 0.8037 | kept  38.9 % | saving 1.353x | measured loss +1.00
+margin + record by subject + top's record by subject       sorts right from wrong 0.8037 | kept  38.9 % | saving 1.353x | measured loss +1.01
+margin + 20 similar questions of the memory                sorts right from wrong 0.7991 | kept  38.3 % | saving 1.343x | measured loss +0.80
+margin + subject + similar questions                       sorts right from wrong 0.8038 | kept  39.0 % | saving 1.355x | measured loss +0.97
+record by subject alone                                    sorts right from wrong 0.6920 | kept   9.2 % | saving 0.965x | measured loss +1.01
+similar questions alone                                    sorts right from wrong 0.6215 | kept   7.8 % | saving 0.952x | measured loss +0.74

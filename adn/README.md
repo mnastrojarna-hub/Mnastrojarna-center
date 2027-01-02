@@ -386,7 +386,7 @@ stavbě a učení žádná neztratila. Co se z pokusů ukáže jako pokyn pro u�
 
 ## 6. Co je změřeno
 
-> **Stav k 2. 1. 2027, 00:15 UTC** (po posudku oponenta, část 2, a po první části série G13). Tahle kapitola, kapitola 7 (slepé cesty), předpis učení
+> **Stav k 2. 1. 2027, 00:05 UTC** (po posudku oponenta, část 2, a po první části série G13). Tahle kapitola, kapitola 7 (slepé cesty), předpis učení
 > a stránka se schématem se při běžících pokusech procházejí každou půlhodinu (pokyn majitele): co jde jistě do
 > modelu (A, B, F), co je zavřené (C, kap. 7), co je slibné a nerozhodnuté (D) a kam jdeme hlouběji (G).
 
@@ -453,7 +453,7 @@ na sítích do 5 milionů vah učených minuty (kola R01 až R09); podobu učeno
 | Růst pyramidy podle zaplnění dílů | bez něj se nové učení přepisuje přes staré | série G14 (pravidlo zapsané). Zkouška kódu v malém: zamčení starých dílů nestačí, musí se chránit i staré směrování (staré obory jinak spadly z 34 % na 7 až 11 %); kód proto při růstu opakuje staré otázky (U37) a má kontrolu „růst jen podle provozu“. Meze R0 až R8 zapsané (deník 15, kap. 16), pět losování; čeká na kartu a kredit |
 | Provoz do paměti, nebo do vah? | jak se má systém učit z provozu | série G4t (běží na dvou kartách). Průběžně: při 1 000 a 3 000 otázkách provozu vycházejí obě cesty stejně do 2 bodů; rozhodne 10 000 otázek |
 | Žebřík: dohledat, zeptat se, až pak „nevím“ | kolik otázek vyřídí malá část | série G7b |
-| Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | zadarmo prověřeno na cizích záznamech (deník 15, kap. 14): strop roste s velikostí (2,4× u 14 mld., 7,6× až 11× u 110 mld.), meze W1 až W4 nevyšly: všech šest pater zvlášť je dražších než vrchol (0,92×), vybraná dvojice dává 1,5×, vložená rodina podle odhadu 2,0×. **Série G13, první část (patro se 14 mld. vah, 2. 1. 2027):** naučené „vím / nevím“ doučené do hotového modelu skoro nic nepřidalo: patro si nechá 41 % otázek místo 39 %, úspora 1,40× místo 1,35× (vrchol 110 mld. vah, ztráta do 1 bodu), strop 3,1×; mez V1 nevyšla. Úspora i strop rostou s vrcholem (0,97× → 1,27× → 1,35×; 1,7× → 2,7× → 3,1×). Menší patra (meze V3, V4, V6: šíře oborů) poběží v druhé části. Dál: „vím / nevím“ opřené o paměť (G7b) a patra učená jako pyramida od začátku |
+| Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | zadarmo prověřeno na cizích záznamech (deník 15, kap. 14): strop roste s velikostí (2,4× u 14 mld., 7,6× až 11× u 110 mld.), meze W1 až W4 nevyšly: všech šest pater zvlášť je dražších než vrchol (0,92×), vybraná dvojice dává 1,5×, vložená rodina podle odhadu 2,0×. **Série G13, první část (patro se 14 mld. vah, 2. 1. 2027):** naučené „vím / nevím“ doučené do hotového modelu skoro nic nepřidalo: patro si nechá 41 % otázek místo 39 %, úspora 1,40× místo 1,35× (vrchol 110 mld. vah, ztráta do 1 bodu), strop 3,1×; mez V1 nevyšla. Úspora i strop rostou s vrcholem (0,97× → 1,27× → 1,35×; 1,7× → 2,7× → 3,1×). Menší patra (meze V3, V4, V6: šíře oborů) poběží v druhé části. Pohled bez meze: paměť minulých výsledků (obor, podobné otázky) nad prostou jistotu nepřidá nic (1,35×); cizí práce totéž (E18). Dál: pyramida po oborech (G14), „vím / nevím“ tam, kde odpověď nese paměť (druhá vlna G14, G7b), a patra učená jako pyramida od začátku |
 | Skládání kroků za sebou | bez něj jádro neodvozuje do hloubky | delší běh (N3b): v prvním losování po 3× delším učení 99,9 % (předtím 25 %); zbylá dvě losování a dvojčata běží |
 | Násobí se zisky vrstev? | součet celé stavby | série G6 |
 
@@ -473,7 +473,7 @@ každém výsledku):
 | Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah; vybraná dvojice neučených modelů dává 1,5×, všech šest pater zvlášť 0,92× (dražší než vrchol). Doučení „vím / nevím“ do hotového patra se 14 mld. vah dalo 1,40× místo 1,35× (G13, první část) | „vím / nevím“ se musí učit od začátku spolu s odpověďmi a opřít o paměť; doučení hotového modelu nestačí | U18, U24 |
 | Pravidlo růstu podle zaplnění (návrh majitele, zatím neměřeno); pro paměť je dělení plné buňky známé a převzaté | díly sítě i buňky paměti pod jednou adresou, s měřidlem zaplnění; nový díl do strany nebo dolů; nový obor = nová buňka paměti + nový díl sítě | U21, U33, U34 (otevřené) |
 
-**G. Kam jdeme hlouběji** (stav 2. 1. 2027, 00:15 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
+**G. Kam jdeme hlouběji** (stav 2. 1. 2027, 00:05 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
 
 1. **Malé jádro s pamětí místo velké sítě.** Tři měření ukazují stejným směrem (svět pravidel, G1c,
    dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Další krok: série G1d (stejná pravidla,
@@ -481,8 +481,12 @@ každém výsledku):
    (G12; 25 %; první vlna připravená) a vlastní jazykový model učený od nuly s pamětí.
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených
    modelů dává 1,5×. G13 (15 % rozpočtu), první patro: doučení „vím / nevím“ do hotového modelu
-   dalo jen 1,40× místo 1,35× (strop 3,1×); kvalitu nezhoršilo. Druhá část (malá patra, šíře oborů) poběží. Hlavní
-   směr se proto posouvá na „vím / nevím“ opřené o paměť a učené od začátku (G7b, G1). Potom pyramida po oborech, která roste podle zaplnění (G14), a pyramida paměti (G15).
+   dalo jen 1,40× místo 1,35× (strop 3,1×); kvalitu nezhoršilo. Ani paměť minulých výsledků
+   (podle oboru, podle podobných otázek) nad prostou jistotu nic nepřidala (1,35×), a cizí práce z roku 2026 říkají totéž
+   (dokument 16, E18). Druhá část (malá patra, šíře oborů) běží. **Hlavní váha pyramidy se proto přesouvá na pyramidu po
+   oborech** (G14, G16): díly se vybírají podle tématu, ne podle toho, jestli síť zná svou chybu, a to se naučit dá. Pyramida
+   podle velikosti zůstává doplňkem (1,35× až 1,5×), dokud se nenajde jiný zdroj znamení (patra učená společně od začátku;
+   ověření odpovědi mimo síť: paměť faktů s jistotou, výpočet; G7b). K tomu pyramida paměti (G15).
 3. **Šachovnice jako součet více políček** (G3b běží) **a šachovnice uvnitř dílů pyramidy** (G16). Podoba s jednou
    položkou v měřené konfiguraci nevyšla (meze K1 až K3, kap. 7); do jádra zatím jdou převzaté hrubé váhy. K tomu **váha s více hodnotami podle dotazu a
    koeficient směru** (G17): původní myšlenka majitele, kdysi zkoušená jen v maličkém. První vlna je připravená
@@ -502,7 +506,7 @@ každém výsledku):
 | šachovnice × pyramida | díly se společnou tabulkou: víc dílů za stejné megabajty | G16 |
 | šachovnice × sady | sady hodnot jako sady adres do jedné tabulky: další sada stojí jen adresy | G16 / G17 druhá vlna |
 | pyramida × „vím / nevím“ × žebřík | patro, které neví, napřed dohledá v paměti a teprve pak předá výš | G13, potom G7b |
-| pyramida × „vím / nevím“ z paměti (nové po G13) | patro předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou; síť se to učí od začátku (v sérii G1 se to naučit dalo) | umělý svět s pamětí a díly po oborech (G14, druhá vlna), potom G7b |
+| pyramida × „vím / nevím“ z paměti (nové po G13) | patro předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou; síť se to učí od začátku (v sérii G1 se to naučit dalo) | umělý svět s pamětí a díly po oborech (G14, druhá vlna), potom G7b. Na hotových modelech a otázkách s výběrem odpovědi paměť minulých výsledků nepomohla (deník 15, kap. 15) |
 | růst × paměť | nový obor = nová buňka paměti a nový díl sítě pod jednou adresou | G14 + G15 |
 | rušená paměť × vrstvy jistoty × chybný ověřovatel | model ví, kdy neví, i když je mylný záznam označený jako ověřený | pokračování G1 |
 | všechno dohromady | násobí se zisky vrstev, nebo se požírají? | G6 |
