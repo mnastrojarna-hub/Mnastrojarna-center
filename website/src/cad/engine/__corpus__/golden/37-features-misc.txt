@@ -7,6 +7,8 @@
 → Pole 1 (pattern) přidán – výsledek po výpočtu níže
 → Zrcadlení 1 (mirror) přidán – výsledek po výpočtu níže
 → Skořepina 1 (shell) – otevřeno ploch: 1 – výsledek po výpočtu níže
+„Skořepina 1“: tloušťka 2 mm se do tělesa nevejde
+ neprošla ani nejmenší zkoušená hodnota 0,1 mm – překáží tvar, ne velikost
 ✓ Skica 1 (sketch)
 ✓ Rotace 1 (revolve) · přidáno 62831,9 mm³ · těleso platné
 ✓ Kvádr 1 (box) · přidáno 4000 mm³ (celý nástroj) · 2 těles, platná

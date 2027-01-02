@@ -136,3 +136,22 @@ Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pooto
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	vereinfachte Zahnform – nur für die Anordnung, nicht für die Fertigung
 poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	die letzte Freigabe des Dokuments „{0}“ hat keinen Link erzeugt – nichts zu übergeben oder zu prüfen; „freigeben“ wiederholen
  (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (der ältere Link {0} zeigt einen früheren Stand; zum Prüfen die Adresse angeben)
+model se od výpočtu změnil – přepočítej	das Modell wurde seit der Berechnung geändert – neu berechnen
+platí pro současný model	gilt für das aktuelle Modell
+smazané úlohy výpočtu: {0}	gelöschte Berechnungsaufgaben: {0}
+Uložené úlohy výpočtu: {0}	Gespeicherte Berechnungsaufgaben: {0}
+V dokumentu není uložená žádná úloha výpočtu.	Im Dokument ist keine Berechnungsaufgabe gespeichert.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	berechnungen: erwartet „berechnungen“, „berechnungen neu u2“, „berechnungen neu alle“ oder „berechnungen löschen u2“
+výpočty: úloha {0} v dokumentu není – {1}	berechnungen: Aufgabe {0} ist nicht im Dokument – {1}
+žádná uložená	keine gespeichert
+výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	berechnungen: {0} rechnet mit den Flächen {1}, die nach der Modelländerung neu nummeriert wurden – Berechnung mit den heutigen Nummern neu eingeben (messen fläche alle)
+Uložené s modelem	Mit dem Modell gespeichert
+Platí pro současný model	Gilt für das aktuelle Modell
+Model se od výpočtu změnil	Das Modell wurde seit der Berechnung geändert
+Spočítat znovu	Neu berechnen
+úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám	mit dem Modell gespeicherte Berechnungsaufgaben (Festigkeit, Wärme, Strömung, Schaltungen und weitere): Ergebnis und ob es für das aktuelle Modell gilt; jede gelungene Berechnung wird automatisch gespeichert
+uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví	berechnet die gespeicherte Eingabe am aktuellen Modell neu; eine neu nummerierte Fläche stoppt die Berechnung
+smaže uloženou úlohu výpočtu, model nemění	löscht die gespeicherte Berechnungsaufgabe, ändert das Modell nicht
+energie dynamiky nesedí o {0} %, protože mechanismus nedrží vazby ({1} kroků) – výsledek nepoužívejte; menší krok nepomůže, nejdřív opravte vazby (sestava vazby)	Energie der Dynamik weicht um {0} % ab, weil der Mechanismus seine Verknüpfungen nicht hält ({1} Schritte) – Ergebnis nicht verwenden; ein kleinerer Schritt hilft nicht, zuerst die Verknüpfungen beheben (baugruppe verknüpfungen)
+Část programu se nestáhla.	Ein Teil des Programms wurde nicht geladen.
+Mezitím nejspíš vyšla nová verze, nebo vypadlo připojení. Načtěte stránku znovu, nabídneme poslední uloženou práci.	Inzwischen ist wahrscheinlich eine neue Version erschienen oder die Verbindung war unterbrochen. Seite neu laden, die zuletzt gespeicherte Arbeit wird angeboten.

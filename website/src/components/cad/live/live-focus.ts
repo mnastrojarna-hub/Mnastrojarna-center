@@ -29,7 +29,9 @@ export function detectOpenPanel(root: ParentNode = document): string | null {
   // formulář prvku / panel vlastností (boční panel, na telefonu spodní list) – záhlaví označené data-sheet-grip
   for (const g of root.querySelectorAll("[data-sheet-grip]:not([data-sheet-handle])")) {
     if (ownUi(g) || !visible(g)) continue;
-    const t = clean(g.querySelector("p")?.textContent);
+    // od vlny 27 má záhlaví druh a pod ním název prvku (přepisovatelné pole) – kolegům patří oba
+    const name = g.querySelector(".cad-okno-jmeno");
+    const t = clean([g.querySelector("p")?.textContent, name instanceof HTMLInputElement ? name.value : name?.textContent].map(clean).filter(Boolean).join(" · "));
     if (!t) continue;
     add(g.parentElement?.querySelector("[data-form-status]") ? tr("formulář {0}", t) : tr("panel {0}", t));
   }

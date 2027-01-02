@@ -8,9 +8,12 @@ export function retryParts(req, waits, scope) {
   scope.setTimeout(() => { starting = false; }, 0);
   const online = () => new Promise((done) => {
     if (!scope.navigator || scope.navigator.onLine !== false || !scope.addEventListener) return done();
-    const go = () => { scope.clearTimeout(t); scope.removeEventListener("online", go); done(); };
+    // okno o čekání řekne (w28vazba/prubeh-okna.ts), jinak to vypadá jako zaseknutý výpočet
+    const tell = (on) => { if (scope.CustomEvent && scope.dispatchEvent) scope.dispatchEvent(new scope.CustomEvent("mcad-bez-site", { detail: on })); };
+    const go = () => { scope.clearTimeout(t); scope.removeEventListener("online", go); tell(false); done(); };
     const t = scope.setTimeout(go, 120000);
     scope.addEventListener("online", go);
+    tell(true);
   });
   // zprávy, které přijdou, než je vlákno připravené, by prohlížeč zahodil: podrží se a doručí ve stejném pořadí
   const held = [];

@@ -20,6 +20,8 @@ Prvky:
  2. Zaoblení 1 [fillet, id #] ✓ úběr 659,2 mm³ · těleso platné – R3, hrany vše
 === run 3 ===
 → Sražení 1 (chamfer) přidán – výsledek po výpočtu níže
+„Sražení 1“: sražení 1 mm neprojde u hran E1 [0; 3; 15], E2 [0; 15; 3], E3 [0; 15; 27], E4 [0; 27; 15], E5 [3; 3; 3], E6 [3; 3; 27] a další 15
+ neprošla ani nejmenší zkoušená hodnota 0,1 mm – překáží tvar, ne velikost
 ✗ Sražení 1 (chamfer): Sražení 1 mm nelze provést – vzdálenost je pro vybrané hrany příliš velká nebo se sražení kříží.
 
 Dokument: „Historie“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (2 ✓, 1 ✗)

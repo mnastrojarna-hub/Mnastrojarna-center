@@ -269,7 +269,11 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   const runRec = a.verifyOnly ? null : (await import("../w25obejit18/run-record")).runBegin(outDir); // kolo 18 (OB18-09): průběžný zápis běhu
   const watchdog = runRec ? startWatchdog({ entry: String(io.entry), out: outDir, env: io.env }) : () => {}; // vlna 26 (N22-13)
   const early = new (await import("../w28behy/early")).EarlyResults(); // AU28-11: hotový soubor a odkaz hned
+  const meter = new (await import("../w28vazba/udalosti")).RunMeter(); // ZV28-03: kolik je hotovo, kolik zbývá, jestli čekat
+  const { workLine } = await import("../w28vazba/prubeh");
+  meter.script(script, Date.now());
   const onEvent = (e: ThreadEvent) => {
+    meter.event(e, Date.now());
     runRec?.event(e);
     early.event(e, Date.now());
     tick.event(e, Date.now());
@@ -288,12 +292,17 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   if (a.progress)
     ticker = setInterval(() => {
       const s = tick.line(Date.now());
-      if (s) io.stderr(s);
+      const w = s && meter.state(Date.now());
+      if (s) io.stderr(w ? `${s}\n${workLine(w)}` : s);
     }, 5000);
   // vlna 26 (N22-13): záznam běhu se zapisuje i během dlouhé operace – po zabití nese paměť a čas z doby těsně před ním
   const recTicker = runRec ? setInterval(() => runRec.tick(), 2000) : undefined;
   recTicker?.unref?.();
-  const earlyTicker = setInterval(() => early.due(Date.now()).forEach((s) => io.stderr(s)), 1000);
+  const earlyTicker = setInterval(() => {
+    early.due(Date.now()).forEach((s) => io.stderr(s));
+    const w = a.progress ? null : meter.due(Date.now());
+    if (w) io.stderr(w);
+  }, 1000);
   earlyTicker.unref?.();
   const jm16 = a.verifyOnly ? null : await import("../w25cli16/run-job-marker"); // kolo 16 (CLI16-10)
   const preJob = jm16 ? jm16.jobBeforeRun(io.cwd, outDir) : null;

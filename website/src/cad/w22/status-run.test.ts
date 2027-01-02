@@ -20,7 +20,8 @@ beforeAll(async () => {
   host = await realHost();
 }, 120_000);
 
-const at = (entries: readonly Entry[], line: number) => entries.filter((e) => e.line === line || e.lines?.includes(line));
+// řádek „= featurefix“ (ZV28-05: naměřená příčina a rada k chybě prvku) má vlastní zkoušku ve w28vazba
+const at = (entries: readonly Entry[], line: number) => entries.filter((e) => e.code !== "featurefix" && (e.line === line || e.lines?.includes(line)));
 const run = (text: string, ws = new MemoryWorkspace(), o: Parameters<typeof runScript>[3] = {}) => runScript(ws, text, host(), o);
 
 describe("22i – úprava existujícího prvku: přijetí ℹ, výsledek po stavbě na řádku ÚPRAVY", () => {
@@ -30,7 +31,7 @@ describe("22i – úprava existujícího prvku: přijetí ℹ, výsledek po stav
     expect(l4.map((e) => `${e.level}:${e.code ?? ""}`)).toEqual(["note:op.accepted", "error:feature.failed"]);
     expect(l4[0].text).toBe("Zaoblení 1: radius 1 → 15 – výsledek po výpočtu níže");
     expect(l4[1].text).toMatch(/prvek „Zaoblení 1“ se nepostavil/);
-    expect(l4[1].data).toEqual({ levels: { built: false } });
+    expect(l4[1].data).toMatchObject({ levels: { built: false }, advice: { cmds: ['upravit "Zaoblení 1" radius=9.5'] } }); // ZV28: i nejbližší hodnota, která jde
     // řádek vzniku prvku: stav po něm se samostatně nestavěl (hned ho změnila úprava) – přijetí + ℹ op.superseded,
     // výsledek prvku patří poslední úpravě
     expect(at(r.entries, 3).map((e) => e.code)).toEqual(["op.accepted", "op.superseded"]);

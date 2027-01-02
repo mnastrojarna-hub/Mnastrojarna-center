@@ -9,7 +9,7 @@
 import { resultId, stampResult } from "../result-key";
 import { classifyClashes, clashKv, clashSig, countClasses, type ClashCounts, type ClashDetail } from "../../clash-class";
 import { applyClashPolicy, isFault, staticRuleCtx, touchTol } from "../../clash-rules";
-import { CLASS_ORDER, className, countsText, entryClashes, fmtVol, groupClashes, groupText, leafLabel, nf, pathA, pathB, ruleText } from "../../clash-report";
+import { CLASS_ORDER, className, countsText, entryClashes, fmtVol, groupClashes, groupText, leafLabel, nf, pathA, pathB, ruleText, type ClashGroup } from "../../clash-report";
 import { applyClashDocCmd, type ClashCmd } from "../../agent-clash";
 import { cadLocale, tr } from "../../i18n";
 import { ensureLeaves } from "../asm-status";
@@ -23,6 +23,9 @@ import type { Interference, InterferenceStats } from "../../asm-kernel";
 import type { CadDoc } from "../../types";
 import { motionStateOf, motionStoreOf } from "../../motion-cache";
 import { windowOf, windowSteps, windowStroke } from "../../w27hlaseni31/rule-window";
+import type { ClashAdvice } from "../../w28vazba/kolize-typ";
+import { adviceKv, adviceLines, fixCommands } from "../../w28vazba/kolize-text";
+import { quiet } from "../../w28hlaseni/quiet";
 import { breathe } from "../../w28rychlost/breathe";
 import { clashHelped, clashJob, type ClashKernel } from "../../w28rychlost/clash-pool";
 import { asmHooks, coded, say, sayKv, type OpCtx, type OpHandler } from "./util";
@@ -60,7 +63,7 @@ const groupData = (g: ReturnType<typeof groupClashes>[number]) => ({
  * pracovní kontakt ℹ `clash.work` (vypíše se – nikdy se neskryje tiše); šroub v závitu, prstenec pod hlavou a dotyk jen ℹ do
  * reportu (počítají se, seznam nezahltí). Argumenty kódu `clash.real` = [díl A, díl B, objem] jako dřív.
  */
-export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDetail[], res: readonly Interference[]): void {
+export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDetail[], res: readonly Interference[], advice?: { of: (g: ClashGroup) => ClashAdvice | undefined; say: (a: ClashAdvice) => void }): void {
   const fin = applyClashPolicy(list, d, staticRuleCtx(d));
   for (const g of groupClashes(fin, d)) {
     const one = g.items.length === 1;
@@ -68,8 +71,11 @@ export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDeta
     const b = one ? g.items[0].lb : g.b;
     const text = groupText(g, d);
     const data = groupData(g);
-    if (g.cls === "real") out.coded("clash.real", { doc: d.name, args: [a, b, fmtVol(g.volume)], text, data });
-    else if (g.cls === "undetermined") out.coded("clash.undetermined", { doc: d.name, args: [a, b], text, data });
+    const why = g.cls === "real" ? advice?.of(g) : undefined; // ZV28-05: příčina, plochy a vyzkoušená rada
+    if (g.cls === "real") {
+      out.coded("clash.real", { doc: d.name, args: [a, b, fmtVol(g.volume)], text, data: why ? { ...data, advice: { ...why, commands: why.fixes.map((f) => fixCommands(d, f)) } } : data });
+      if (why) advice!.say(why);
+    } else if (g.cls === "undetermined") out.coded("clash.undetermined", { doc: d.name, args: [a, b], text, data });
     else if (g.cls === "work") out.coded("clash.work", { doc: d.name, args: [a, b], text, data });
     else out.quiet(g.cls === "thread" ? "clash.thread" : g.cls === "underhead" ? "clash.underhead" : "clash.touch", { doc: d.name, args: [a, b], text, data });
   }
@@ -162,6 +168,30 @@ async function exportCmd(ctx: OpCtx, d: CadDoc, file?: string): Promise<void> {
   sayKv(ctx, `file="${f.name}" rows=${rows.length}`, tr("✓ tabulka kolizí uložena: {0} ({1} řádků)", f.name, rows.length));
 }
 
+/** kolika různým kolizím se rada počítá a jak dlouho nejvýš – ostatní mají tutéž příčinu častěji než ne a oprava je stejně změní */
+const ADVICE_MAX = 12;
+const ADVICE_MS = 15_000;
+/** ZV28-05: příčiny a rady ke skutečným kolizím (jedna na skupinu); jádro bez téhle operace nebo její selhání nález nezruší */
+async function adviceFor(ctx: OpCtx, d: CadDoc, list: readonly ClashDetail[]): Promise<Parameters<typeof clashFindings>[4]> {
+  const real = groupClashes(applyClashPolicy(list, d, staticRuleCtx(d)), d).filter((g) => g.cls === "real");
+  const kernel = ctx.host.kernel as Partial<KernelApi>;
+  if (!real.length || !kernel.clashAdvice) return undefined;
+  const pair = (x: ClashDetail) => ({ a: x.a, b: x.b, volume: x.volume, aPath: pathA(x), bPath: pathB(x) });
+  const key = (a: readonly string[], b: readonly string[]) => `${a.join("/")}|${b.join("/")}`;
+  const t0 = Date.now();
+  const got = await kernel.clashAdvice(d, real.slice(0, ADVICE_MAX).map((g) => pair(g.items[0])), list.map(pair), ADVICE_MS).catch((e) => {
+    if (e instanceof Error && e.name === "CadCancelled") throw e;
+    return quiet(e, "clash.advice", [] as ClashAdvice[]);
+  });
+  await breathe();
+  const by = new Map(got.map((a) => [key(a.aPath, a.bPath), a]));
+  if (real.length > got.length) say(ctx, tr("rada spočítaná k {0} z {1} různých kolizí za {2} s – oprav je a spusť „kolize“ znovu, další se dopočítají", got.length, real.length, nf((Date.now() - t0) / 1000, 1)));
+  return {
+    of: (g) => by.get(key(pathA(g.items[0]), pathB(g.items[0]))),
+    say: (a) => (ctx.log ? ctx.log.push(ctx.line, "clashfix", adviceLines(d, a), d.name, adviceKv(d, a)) : ctx.report.measure(ctx.line, "clashfix", adviceKv(d, a), { doc: d.name, detail: adviceLines(d, a).join("\n") })),
+  };
+}
+
 export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   const r = runOf(ctx);
   const d = r.doc;
@@ -204,7 +234,7 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   // neúplná kontrola nikdy neřekne „žádný průnik“ bez pokrytí
   sayKv(ctx, clashKv(counts) + more, clashSummaryText(res.length, comps, counts) + (more ? tr(" · pokrytí {0} ({1} dvojic, bez výsledku {2})", coverageText(res.stats), res.stats?.pairs ?? 0, res.stats?.openCount ?? 0) : ""));
   await breathe();
-  clashFindings(ctxOut(ctx), d, list, res);
+  clashFindings(ctxOut(ctx), d, list, res, await adviceFor(ctx, d, list));
   const hidden = leaves.filter((l) => l.hidden).length;
   if (hidden) coded(ctx, "clash.hidden", { args: [hidden] });
 };

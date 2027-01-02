@@ -35,6 +35,13 @@ describe("výpočty jako nástroje", () => {
       expect(r.structured).toMatchObject({ ok: false, status: "needs_input" });
       expect(r.text).toContain(CALC.simulate_circuit.examples[0]);
     }
+    // chyba zápisu řekne pravý důvod, ne „není příkaz“
+    for (const [n, line, why] of [["calculate_belt_drive", "řemenový pohon 5 kW otáčky 1450 na 720 osa 500", /řádek 1: .*chybí profil řemene/], ["simulate_flow", "potrubí voda 20 délka 12", /řádek 1: .*průměr/]] as const) {
+      const r = await callRemoteTool(n, { commands: line }, "cs", deps());
+      expect(r.structured).toMatchObject({ ok: false, status: "needs_input" });
+      expect(r.text).toMatch(why);
+      expect(r.text).not.toContain("není příkaz");
+    }
     expect((await callRemoteTool("simulate_circuit", { commands: "kvádr 10 10 10" }, "cs", deps())).text).toContain("simulate_circuit");
     expect((await callRemoteTool("analyze_strength_and_heat", { commands: CALC.analyze_strength_and_heat.examples[0] }, "cs", deps())).text).toMatch(/potřebuje díl/);
     expect((await callRemoteTool("simulate_flow", { commands: CALC.simulate_flow.examples[1] }, "cs", deps())).isError).toBe(true);

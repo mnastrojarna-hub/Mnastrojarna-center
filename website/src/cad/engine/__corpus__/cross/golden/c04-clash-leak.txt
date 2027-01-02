@@ -17,6 +17,8 @@ Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kar
 ✓ záložka „A“ (sestava) je aktivní – další příkazy pracují s ní
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 2: kolize „Blok #1“ × „Blok #2“ (16 000,0 mm³) – místo [35; 20; 20] · obálka 10 × 40 × 40 mm
+ nejspíš: díl je zasunutý do druhého · plochy „Blok #1“ F2 (rovina +X), F3 (rovina −Y) +3 × „Blok #2“ F1 (rovina −X), F3 (rovina −Y) +3 · nejkratší cesta ven 10 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Blok #2“ o [10; 0; 0] mm – sestava komponenta "#2" posun 10 0 0
 
 Dokument: „A“ · sestava · materiál Ocel (7.85 g/cm³) · prvků 0 (0 ✓, 0 ✗)
 Komponenty: Blok [0; 0; 0] ⚓ · Blok [30; 0; 0]

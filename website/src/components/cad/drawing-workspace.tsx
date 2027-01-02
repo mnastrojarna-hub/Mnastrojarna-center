@@ -24,7 +24,7 @@ import { cad } from "@/cad/client";
 import { internBlobs } from "@/cad/blobs";
 import { stripModelRev } from "@/cad/engine/project-json";
 import { freeTextLines, linesOf, NOTE_MAX_LINES, stampOrigin } from "@/cad/drawing-notes-rules";
-import { portableOptions } from "@/cad/w26vykres/remember";
+import { portableOptions, rememberOptions, withoutSheetFit } from "@/cad/w26vykres/remember";
 import { angleGeom, annotationGeometry, annotationStatus, annToSheet, defaultDrawingOptions, nextDetailLabel, dimFromPicks, dimLabel, GDT_LABEL, isRadialDim, LAYER_STYLE, pickViewEnt, scaleLabel, sheetToAnn, STANDARD_SCALES, VIEW_LABEL, viewAt, withAnnotations, type BalloonItem, type BomItem, type DetailView, type DimAnn, type DimPick, type DimSel, type DrawingMeta, type DrawingOptions, type DrawingResult, type ModelView, type NewDim, type PlacedView, type RevisionItem, type SheetName, type ViewKey, type ViewRotation } from "@/cad/drawing";
 import { withDetailRef } from "@/cad/drawing"; // B07b (kolo 4)
 import { defaultEdgeVariant, twoEdgeDim, twoEdgeVariants, type DimVariantKey } from "@/cad/drawing-dim-variants"; // B07c (kolo 4)
@@ -99,6 +99,8 @@ import { BIG_SOLIDS } from "@/cad/w27velky/progress";
 import { readySheet } from "@/cad/w27ukazky/ready"; // vlna 27: hotové pohledy výkresu ukázky
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { TitleBlockSection } from "./drawing-title-panel";
+import { SheetSpots } from "./w28vazba/mista-lista";
+import { useShownSpot } from "./w28vazba/misto-okna";
 import { OverlapMarkers, overlapsOnce, PositionsPanel } from "./drawing-positions-panel";
 import { inheritTitle } from "@/cad/title-block";
 import { generalTolWarnings } from "@/cad/drawing-export";
@@ -202,7 +204,8 @@ const ONE_SHOT = new Set<DrawingAnnotation["type"]>(["text", "note", "roughness"
 const ANN_LABEL: Record<DrawingAnnotation["type"], string> = { dim: tr("Kóta"), note: tr("Poznámka"), roughness: tr("Drsnost"), gdt: tr("Tolerance"), datum: tr("Základna"), text: tr("Text"), callout: tr("Popis"), centerline: tr("Osa"), arclen: tr("Oblouk"), cloud: tr("Obláček") };
 
 /** naposledy použité volby listu (pro nový výkres); v2 = skryté hrany už nejsou výchozí – z v1 se nepřebírají */
-const OPTS_KEY = "mn-cad-drawing-opts-v2";
+const OPTS_KEY = "mn-cad-drawing-opts-v3";
+const OPTS_KEY_V2 = "mn-cad-drawing-opts-v2";
 const OPTS_KEY_V1 = "mn-cad-drawing-opts-v1";
 
 // ---------- kóty: čísla a odsazení ----------
@@ -267,9 +270,11 @@ export const firstSheetOptions = (): DrawingOptions => loadOpts();
 function loadOpts(): DrawingOptions {
   try {
     const raw = localStorage.getItem(OPTS_KEY);
-    const old = raw ? null : localStorage.getItem(OPTS_KEY_V1);
-    if (raw || old) {
-      const o = portableOptions(JSON.parse((raw ?? old)!) as Partial<DrawingOptions>);
+    const v2 = raw ? null : localStorage.getItem(OPTS_KEY_V2);
+    const old = raw || v2 ? null : localStorage.getItem(OPTS_KEY_V1);
+    if (raw || v2 || old) {
+      const o0 = portableOptions(JSON.parse((raw ?? v2 ?? old)!) as Partial<DrawingOptions>);
+      const o = raw ? o0 : withoutSheetFit(o0);
       // v1 ukládala i dřívější výchozí „skryté hrany zapnuté“ – nový výkres je má vypnuté
       if (old) delete o.hidden;
       // řez, otočení a další modely patří ke konkrétnímu modelu – nový výkres začíná bez nich
@@ -447,13 +452,19 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
   drawingsRef.current = drawings;
   /** dokument výkres neměl, tohle je jeho první list (MO28-96) */
   const firstOfDoc = useRef(false);
+  /** volby listu, jak se načetl – rozdíl proti nim je to, co v okně zvolil člověk (remember.ts) */
+  const loadedOpts = useRef<DrawingOptions | null>(null);
   const loadSheet = () => {
     const sv = sheets[sheetIdx];
     dirty.current = false;
     setChg(sv?.changes);
-    if (sv?.options) setOpts({ ...defaultDrawingOptions, ...(sv.options as Partial<DrawingOptions>), views: { ...defaultDrawingOptions.views, ...((sv.options as Partial<DrawingOptions>).views ?? {}) } });
-    else {
+    if (sv?.options) {
+      const o: DrawingOptions = { ...defaultDrawingOptions, ...(sv.options as Partial<DrawingOptions>), views: { ...defaultDrawingOptions.views, ...((sv.options as Partial<DrawingOptions>).views ?? {}) } };
+      loadedOpts.current = o;
+      setOpts(o);
+    } else {
       const o = largeBom(loadOpts());
+      loadedOpts.current = o;
       setOpts(o);
       firstOfDoc.current = !all.length;
       // dokument bez výkresu: první list se uloží hned – výkres existuje, jakmile je otevřený (Otevřít výkres ▼, další
@@ -716,8 +727,10 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     }
   };
   useEffect(() => {
+    if (!dirty.current || autoOnly.current || !loadedOpts.current) return; // list načtený nebo přizpůsobený programem není volba člověka
     try {
-      localStorage.setItem(OPTS_KEY, JSON.stringify(portableOptions(opts)));
+      const r = rememberOptions(loadOpts(), loadedOpts.current, opts);
+      if (r) localStorage.setItem(OPTS_KEY, JSON.stringify(portableOptions(r)));
     } catch (bug0) {
       noteBug(bug0, "drawing-workspace.DrawingWorkspace.2");
       /* nedostupné úložiště */
@@ -1172,6 +1185,17 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const el = canvas.current;
     if (el && saved?.id && fitted.current?.startsWith(`${saved.id}|`)) sheetMemory.set(saved.id, { ...view, w: el.clientWidth, h: el.clientHeight });
   }, [view, saved?.id]);
+  // ZV28-08: místo chyby z hlášky doprostřed plátna (až když je vidět jeho list)
+  const spotNow = useShownSpot();
+  const spotSeen = useRef(0);
+  useEffect(() => {
+    const el = canvas.current;
+    const p = spotNow?.spot.sheet?.[0];
+    if (!el || !res || !p || spotSeen.current === spotNow!.seq || (p.sheetId && p.sheetId !== saved?.id)) return;
+    spotSeen.current = spotNow!.seq;
+    const z = Math.min(8, Math.max(1, el.clientWidth / 150));
+    setViewTf({ z, x: el.clientWidth / 2 - p.x * z, y: el.clientHeight / 2 - p.y * z });
+  }, [spotNow, res, saved?.id]);
   const fitRef = useRef(fit);
   fitRef.current = fit;
   useEffect(() => {
@@ -2244,6 +2268,13 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
                       markDirty();
                       flash(aux ? tr("Kóta dána do závorky – pomocná (R18b)") : tr("Závorka odebrána – kóta je funkční (R18a)"));
                     }}
+                    onDrop={(id) => {
+                      // vygenerovaná kóta nebo popis: klíč do smartOff, jinak by ji další přepočet vrátil
+                      const auto = ann.find((a) => a.id === id)?.auto;
+                      setAnn((l) => l.filter((a) => a.id !== id));
+                      if (auto) setOpts((o) => ({ ...o, smartOff: [...new Set([...(o.smartOff ?? []), auto])] }));
+                      markDirty();
+                    }}
                   />
                   <CenterCheckBlock
                     views={out?.views ?? []}
@@ -2747,6 +2778,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           )}
           {res && <ViewToolsOverlay vt={vt} res={res} tf={view} />}
           {showOv && <OverlapMarkers out={out} tf={view} />}
+          {spotNow && res && <SheetSpots spot={spotNow.spot} sheetId={saved?.id} tf={view} w={res.sheet.w} h={res.sheet.h} />}
           {res && checkOpen && dimFocus && (
             // panel „Co chybí“: zvýrazněná entita chybějící položky (vlna 24, K1-6)
             <svg data-dim-focus={dimFocus.id} data-dim-focus-view={dimFocus.view} className="pointer-events-none absolute left-0 top-0 overflow-visible" width={res.sheet.w * view.z} height={res.sheet.h * view.z} style={{ transform: `translate(${view.x}px,${view.y}px)` }} viewBox={`0 0 ${res.sheet.w} ${res.sheet.h}`}>

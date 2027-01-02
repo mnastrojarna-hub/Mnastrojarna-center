@@ -12,7 +12,7 @@ type T = {
   instructions: string;
   limits: string;
   noJob: string;
-  next: { retry: string; start: string; hledat: string; navod: string; fix: string; open: string; opened: string; waiting: string; running: string; failed: string; done: string; needs: string; reported: string; link: string; error: string };
+  next: { retry: string; start: string; hledat: string; navod: string; fix: string; open: string; opened: string; waiting: string; running: string; failed: string; points: string; calc: string; done: string; needs: string; reported: string; link: string; error: string };
   needsInput: string;
   assumed: string;
   repaired: string;
@@ -37,7 +37,13 @@ type T = {
   openRefused: string;
   stWaiting: string;
   stRunning: string;
+  /** ZV28-04: stránka hlásí průběh / přestala se hlásit */
+  stWork: string;
+  stGone: (s: number) => string;
+  stReady: string;
   stFailed: string;
+  stOpen: string;
+  stCalc: string;
   stDone: string;
   stUnverified: string;
   stNone: string;
@@ -76,6 +82,8 @@ export const TX: Record<RLang, T> = {
       waiting: "odkaz ještě nikdo neotevřel – připomeň člověku odkaz, pak znovu stav",
       running: "MCAD počítá – za chvíli znovu stav",
       failed: "oprav skript podle protokolu, zkontroluj zápis a vydej nový odkaz; zádrhel pošli nástrojem nahlasit",
+      points: "vyřeš otevřené body (⚠) z protokolu a vydej nový odkaz; výsledek nevydávej za hotový",
+      calc: "změň návrh podle rady u hlášky výpočtu a vydej nový odkaz; není to chyba programu, nehlas to",
       done: "člověku předej jen to, co je v protokolu; konečné předání potvrzuje MCAD v prohlížeči",
       needs: "doplň chybějící údaje (zeptej se člověka) a zavolej nástroj znovu",
       reported: "pokračuj v MCADu – nehledej náhradní cestu jiným programem",
@@ -113,7 +121,12 @@ export const TX: Record<RLang, T> = {
     openRefused: "Odkaz nevydám: skript má chyby v zápisu.",
     stWaiting: "Odkaz ještě nikdo neotevřel. Model NENÍ přepočítaný.",
     stRunning: "MCAD skript právě počítá (nebo byla stránka zavřena před koncem). Výsledek zatím není.",
+    stWork: "Stránka uživatele skript právě počítá – výsledek zatím není. Průběh, jak ho stránka hlásí:",
+    stGone: (s) => `Stránka se už ${s} s neohlásila – nejspíš ji někdo zavřel nebo telefon usnul. Požádej uživatele, ať odkaz otevře znovu (výpočet začne od začátku). Poslední hlášený průběh:`,
+    stReady: "Hotové soubory (uloží je člověk tlačítkem v MCADu; běh ještě neskončil a neprošel závěrečnou kontrolou):",
     stFailed: "Přepočet v MCADu NEPROŠEL.",
+    stOpen: "Skript doběhl celý, ale zůstaly otevřené body (⚠) – bez nich není hotovo.",
+    stCalc: "Návrh výpočtu nevyhovuje: je to výsledek, ne chyba programu. Změň díl podle rady u hlášky a výpočet zopakuj.",
     stDone: "MCAD v prohlížeči skript přepočítal.",
     stUnverified: "Výsledek poslal prohlížeč toho, kdo odkaz otevřel; tento server ho neověřil a HOTOVO nepotvrzuje.",
     stDown: "Úložiště odkazů teď neodpovídá. Kód může být v pořádku, nevydávej nový odkaz a za chvíli to zkus znovu.",
@@ -150,6 +163,8 @@ export const TX: Record<RLang, T> = {
       waiting: "nobody has opened the link yet – remind the person, then call stav again",
       running: "MCAD is computing – call stav again in a moment",
       failed: "fix the script according to the log, check it and issue a new link; report hurdles with nahlasit",
+      points: "resolve the open points (⚠) from the log and issue a new link; do not present the result as finished",
+      calc: "change the design as the calculation message advises and issue a new link; it is not a program error, do not report it",
       done: "tell the person only what the log says; the final delivery is confirmed by MCAD in the browser",
       needs: "complete the missing data (ask the person) and call the tool again",
       reported: "continue in MCAD – do not look for a workaround in another program",
@@ -187,7 +202,12 @@ export const TX: Record<RLang, T> = {
     openRefused: "No link issued: the script has syntax errors.",
     stWaiting: "Nobody has opened the link yet. The model is NOT computed.",
     stRunning: "MCAD is running the script (or the page was closed before it finished). There is no result yet.",
+    stWork: "The user's page is computing the script – no result yet. Progress as the page reports it:",
+    stGone: (s) => `The page has not reported for ${s} s – it was probably closed or the phone went to sleep. Ask the user to open the link again (the computation starts over). Last reported progress:`,
+    stReady: "Finished files (the person saves them with a button in MCAD; the run has not ended and has not passed its final check):",
     stFailed: "The computation in MCAD did NOT pass.",
+    stOpen: "The script ran to the end, but open points (⚠) remain – it is not finished without them.",
+    stCalc: "The design does not meet the calculation: this is a result, not a program error. Change the part as the message advises and run the calculation again.",
     stDone: "MCAD in the browser has computed the script.",
     stUnverified: "The result was sent by the browser of whoever opened the link; this server has not verified it and does not confirm DONE.",
     stDown: "The link store is not responding right now. The code may be fine: do not issue a new link, try again shortly.",
@@ -224,6 +244,8 @@ export const TX: Record<RLang, T> = {
       waiting: "Link wurde noch nicht geöffnet – erinnern, dann stav erneut",
       running: "MCAD rechnet – stav gleich erneut aufrufen",
       failed: "Skript nach dem Protokoll korrigieren, prüfen und neuen Link ausgeben; Hürden mit nahlasit melden",
+      points: "offene Punkte (⚠) aus dem Protokoll lösen und neuen Link ausgeben; das Ergebnis nicht als fertig ausgeben",
+      calc: "Entwurf nach dem Rat bei der Berechnungsmeldung ändern und neuen Link ausgeben; kein Programmfehler, nicht melden",
       done: "nur das weitergeben, was im Protokoll steht; die Übergabe bestätigt MCAD im Browser",
       needs: "fehlende Angaben ergänzen (den Menschen fragen) und das Werkzeug erneut aufrufen",
       reported: "in MCAD weiterarbeiten – keinen Umweg über ein anderes Programm suchen",
@@ -261,7 +283,12 @@ export const TX: Record<RLang, T> = {
     openRefused: "Kein Link: das Skript hat Schreibfehler.",
     stWaiting: "Der Link wurde noch nicht geöffnet. Das Modell ist NICHT berechnet.",
     stRunning: "MCAD führt das Skript aus (oder die Seite wurde vorher geschlossen). Noch kein Ergebnis.",
+    stWork: "Die Seite des Nutzers rechnet das Skript – noch kein Ergebnis. Fortschritt laut Seite:",
+    stGone: (s) => `Die Seite hat sich seit ${s} s nicht gemeldet – vermutlich wurde sie geschlossen oder das Telefon schläft. Bitte den Nutzer, den Link erneut zu öffnen (die Berechnung beginnt von vorn). Letzter gemeldeter Fortschritt:`,
+    stReady: "Fertige Dateien (der Mensch speichert sie in MCAD per Schaltfläche; der Lauf ist noch nicht beendet und nicht abschließend geprüft):",
     stFailed: "Die Berechnung in MCAD ist NICHT gelungen.",
+    stOpen: "Das Skript lief bis zum Ende, aber offene Punkte (⚠) bleiben – ohne sie ist es nicht fertig.",
+    stCalc: "Der Entwurf erfüllt die Berechnung nicht: Das ist ein Ergebnis, kein Programmfehler. Teil nach dem Rat bei der Meldung ändern und neu berechnen.",
     stDone: "MCAD im Browser hat das Skript berechnet.",
     stUnverified: "Das Ergebnis hat der Browser dessen gesendet, der den Link geöffnet hat; dieser Server hat es nicht geprüft und bestätigt FERTIG nicht.",
     stDown: "Der Link-Speicher antwortet gerade nicht. Der Code kann gültig sein: keinen neuen Link ausgeben, gleich erneut versuchen.",

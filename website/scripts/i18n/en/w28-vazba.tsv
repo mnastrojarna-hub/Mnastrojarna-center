@@ -1,0 +1,97 @@
+{0} h {1} min	{0} h {1} min
+Běh {0} ({1}) ještě počítá ({2} s) – NENÍ HOTOVO, zatím nic nepředávej.	Run {0} ({1}) is still computing ({2} s) – NOT DONE, do not hand over anything yet.
+Běh {0} mezitím doběhl – výsledek vrátí nástroj stav s task="{0}".	Run {0} has finished in the meantime – the tool stav with task="{0}" returns its result.
+běží {0}	running for {0}
+čekat nemusíš, zeptej se za {0}	no need to wait, ask again in {0}
+kolik zbývá: neznámo	time left: unknown
+Kontroluji kolize – dvojice {0} z {1}	Checking collisions – pair {0} of {1}
+Nástroj {0} se neprovedl – zakázka je zabraná, dokud běh neskončí.	Tool {0} was not executed – the job is busy until the run ends.
+počítá se, průběh zatím neznámý	computing, progress not known yet
+Počítám pohyb – poloha {0} z {1}	Computing motion – position {0} of {1}
+počkej	wait
+už {0} se neohlásil žádný posun; jeden krok může být dlouhý, zeptej se za {1}, a když se nic nezmění, výpočet zruš a zadání zmenši	no progress reported for {0}; a single step can take long – ask again in {1}, and if nothing changes, cancel the computation and reduce the task
+zbývá asi {0}	about {0} left
+Zeptej se nástrojem stav s task="{0}" – vrátí průběh, nebo hotový výsledek (zrušit: stop=true). Příkaz znovu neposílej.	Ask with the tool stav and task="{0}" – it returns the progress or the finished result (cancel: stop=true). Do not send the command again.
+(uvnitř podsestavy – uprav ji tam)	(inside a subassembly – edit it there)
+Čekám na internet	Waiting for the internet
+díl je celý uvnitř druhého dílu	the part is completely inside the other part
+díl je pootočený o {0}°	the part is rotated by {0}°
+díl je zasunutý do druhého	the part is pushed into the other one
+dřík Ø{1} je o {0} mm delší než díra	the shank Ø{1} is {0} mm longer than the hole
+hlava Ø{0} nemá zahloubení, sedí {1} mm v materiálu	the head Ø{0} has no counterbore, it sits {1} mm in the material
+hřídel Ø{0} je větší než díra Ø{1}	the shaft Ø{0} is larger than the hole Ø{1}
+malý přesah {0} mm – rozměr nebo zaokrouhlená poloha	small overlap of {0} mm – a dimension or a rounded position
+natoč „{0}“ na {1}°	rotate “{0}” to {1}°
+natoč „{0}“ na {1}° a posuň o {2} mm	rotate “{0}” to {1}° and move it by {2} mm
+nejkratší cesta ven {0} mm	shortest way out {0} mm
+nejspíš: {0}	probably: {0}
+odeber „{0}“	remove “{0}”
+osy hřídele a díry nejsou v jedné přímce, rozdíl {0} mm	the axes of the shaft and the hole are not in line, off by {0} mm
+ozubená kola jsou moc blízko – osová vzdálenost {0} mm, podle modulu a zubů má být {1} mm	the gears are too close – centre distance {0} mm, by module and teeth it should be {1} mm
+posuň „{0}“ o {1} mm	move “{0}” by {1} mm
+Potřebná část programu ještě není stažená. Po připojení se pokračuje samo, práce se neztratí.	A needed part of the program has not been downloaded yet. It continues by itself once you are online, no work is lost.
+pozor: po posunu by díl narazil do {0}	caution: after the move the part would hit {0}
+pozor: polohu drží vazby {0} – uprav hodnotu vazby, jinak se posun při přepočtu vrátí	caution: the position is held by mates {0} – change the mate value, otherwise the move is undone on recompute
+rada (vyzkoušená, průnik po ní zmizí)	advice (tested, the overlap disappears)
+rada spočítaná k {0} z {1} různých kolizí za {2} s – oprav je a spusť „kolize“ znovu, další se dopočítají	advice computed for {0} of {1} different collisions in {2} s – fix them and run “clash” again, the rest follows
+rada: samotným posunem ani převrtáním se průnik neodstranil – uprav tvar dílu v místě kolize	advice: neither moving nor drilling removed the overlap – change the shape of the part at the collision
+tentýž díl je vložený dvakrát na stejné místo	the same part is inserted twice at the same place
+v dílu chybí díra pro Ø{0} v délce {1} mm	the part has no hole for Ø{0} over a length of {1} mm
+vyvrtej v „{0}“ díru Ø{1} do hloubky {2} mm	drill a hole Ø{1} in “{0}” to a depth of {2} mm
+Hledám příčinu a zkouším opravu…	Looking for the cause and trying a fix…
+Proč a jak opravit	Why and how to fix
+Příčinu se nepodařilo určit – podívej se na místo průniku.	The cause could not be determined – look at the overlap.
+Vyzkoušeno: po opravě se tyhle dva díly neprotínají.	Tested: after the fix these two parts do not overlap.
+ – obrázek s kroužky: ukázat chybu	 – picture with circles: show error
+ · a další {0}	 · and {0} more
+ místo {0} v seznamu není (1 až {1})	 place {0} is not in the list (1 to {1})
+ obrázek místa {0} se nepodařilo vytvořit	 the picture of place {0} could not be created
+→ místa chyb: výpis na konci běhu	→ places of errors: listed at the end of the run
+díly: {0}	parts: {0}
+drhnou o sebe: {0}	rubbing against each other: {0}
+Kde to je: kliknutím se místo ukáže	Where it is: click to show the place
+list „{0}“ {1}	sheet "{0}" {1}
+místa chyb a upozornění běhu: souřadnice v modelu nebo na listu a obrázek s červeným kroužkem; s číslem jen to jedno místo	places of the errors and warnings of the run: coordinates in the model or on the sheet and a picture with a red circle; with a number only that one place
+Místa chyb a upozornění: {0}	Places of errors and warnings: {0}
+Místa chyb: žádná – běh nemá chybu ani upozornění, které by šlo ukázat	Places of errors: none – the run has no error or warning that could be shown
+místa na listu „{0}“ (mm zleva; shora): {1}	places on sheet "{0}" (mm from left; from top): {1}
+motor {0} jde bez zaseknutí do {1} {2}	motor {0} runs without jamming up to {1} {2}
+obrázek místa {0}: {1}	picture of place {0}: {1}
+rada: zkrať rozsah ({0}), nebo uvolni bránící vazbu	advice: shorten the range ({0}) or release the blocking mate
+ukázat chybu [číslo místa], např. ukázat chybu 2	show error [place number], e.g. show error 2
+Čtu plochy a hrany…	Reading faces and edges…
+Měřím…	Measuring…
+Kontroluji model…	Checking the model…
+Posuzuji vyrobitelnost…	Checking manufacturability…
+Počítám pevnost…	Calculating strength…
+Počítám teplo…	Calculating heat…
+Počítám rozvin…	Calculating the flat pattern…
+Hledám příčinu kolize a posun…	Finding the cause of the clash and a shift…
+Měřím vůle mezi díly…	Measuring clearances between parts…
+Počítám otisk nebo střih nástroje…	Calculating the tool imprint or cut…
+Kontroluji zapsaný soubor…	Checking the written file…
+„{0}“ leží mimo těleso – chybí {1} mm ve směru {2}	“{0}” lies outside the body – {1} mm short in direction {2}
+ a další {0}	 and {0} more
+„{0}“: {1} {2} mm neprojde u hran {3}	“{0}”: {1} {2} mm does not work on edges {3}
+„{0}“: {1} {2} mm neprojde u hrany {3}	“{0}”: {1} {2} mm does not work on edge {3}
+„{0}“: {1} {2} mm se do tělesa nevejde	“{0}”: {1} {2} mm does not fit in the body
+„{0}“: {1} {2} mm projde na každé hraně zvlášť, ale ne najednou – plochy se na společných rozích kříží	“{0}”: {1} {2} mm works on each edge alone but not together – the faces cross at shared corners
+ největší hodnota, která se postavila: {0} mm (zkoušeno po {1} mm)	 largest value that built: {0} mm (tried in steps of {1} mm)
+ neprošla ani nejmenší zkoušená hodnota {0} mm – překáží tvar, ne velikost	 not even the smallest tried value {0} mm worked – the shape is the problem, not the size
+ ostatní hrany s {0} mm projdou	 the other edges work with {0} mm
+ hledání skončilo po {0} s, výsledek nemusí být úplný	 the search ended after {0} s, the result may be incomplete
+ oprava ověřená stavbou: {0}	 fix verified by a build: {0}
+Příčinu se nepodařilo určit – zkuste menší hodnotu nebo méně hran.	The cause could not be determined – try a smaller value or fewer edges.
+Vynechat hrany, které neprojdou	Skip the edges that do not work
+Posunout do tělesa	Move into the body
+Použít {0} mm	Use {0} mm
+Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.	The assistant got back the log and the picture of the error spot the script asked for.
+„{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne	“{0}”: {1} {2} mm crosses at edges {3} – each works alone, not together
+Otevřít „{0}“ – proč a jak opravit	Open “{0}” – why and how to fix
+díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový	the part does not meet the calculation – this is a result, not a program error: change the design as the message advises and repeat the calculation; do not report it as a bug and do not present the part as finished
+výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas	the calculation is only approximate – this is a result, not a program error: add the missing data or refine the calculation as the message advises; do not report it as a bug
+ · přísný běh se u závěru zastavil, případné další řádky se neprovedly	 · the strict run stopped at this result, any lines after it were not executed
+Návrh výpočtu nevyhovuje – je to výsledek, ne chyba programu. Co změnit, je v protokolu.	The design does not meet the calculation – this is a result, not a program error. The log says what to change.
+Skript doběhl, ale zůstaly otevřené body (⚠) – jsou v protokolu.	The script finished, but open points (⚠) remain – they are in the log.
+„{0}“ se tělesa jen dotýká ve směru {1}, nemá co ubrat	“{0}” only touches the body along {1}, there is nothing to remove
+Počítám prvek {0}/{1}	Computing feature {0}/{1}

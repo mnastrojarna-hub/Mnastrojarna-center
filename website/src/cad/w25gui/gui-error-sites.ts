@@ -70,6 +70,7 @@ export const GUI_ERROR_SITES = {
   "model.couple": { area: "model", file: "couple-panel.tsx", line: "souběh" },
   "model.channel": { area: "model", file: "channel-panel.tsx", line: "proudění" },
   "model.heat": { area: "model", file: "heat-panel.tsx", line: "teplo" },
+  "model.calc-tasks": { area: "model", file: "calc-tasks.tsx", line: "výpočty přepočítat vše" },
   "model.strength": { area: "model", file: "strength-panel.tsx", line: "pevnost" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
   "model.motion-check": { area: "model", file: "w28pohyb/motion-check-row.tsx", line: "pohyb ověřit" },

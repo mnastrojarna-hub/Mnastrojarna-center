@@ -1,0 +1,97 @@
+{0} h {1} min	{0} h {1} min
+Běh {0} ({1}) ještě počítá ({2} s) – NENÍ HOTOVO, zatím nic nepředávej.	Lauf {0} ({1}) rechnet noch ({2} s) – NICHT FERTIG, noch nichts übergeben.
+Běh {0} mezitím doběhl – výsledek vrátí nástroj stav s task="{0}".	Lauf {0} ist inzwischen fertig – das Ergebnis liefert das Werkzeug stav mit task="{0}".
+běží {0}	läuft seit {0}
+čekat nemusíš, zeptej se za {0}	Warten ist nicht nötig, frag in {0} wieder
+kolik zbývá: neznámo	Restzeit: unbekannt
+Kontroluji kolize – dvojice {0} z {1}	Prüfe Kollisionen – Paar {0} von {1}
+Nástroj {0} se neprovedl – zakázka je zabraná, dokud běh neskončí.	Werkzeug {0} wurde nicht ausgeführt – der Auftrag ist belegt, bis der Lauf endet.
+počítá se, průběh zatím neznámý	es wird gerechnet, Fortschritt noch unbekannt
+Počítám pohyb – poloha {0} z {1}	Berechne Bewegung – Position {0} von {1}
+počkej	warte
+už {0} se neohlásil žádný posun; jeden krok může být dlouhý, zeptej se za {1}, a když se nic nezmění, výpočet zruš a zadání zmenši	seit {0} kein Fortschritt gemeldet; ein einzelner Schritt kann lange dauern – frag in {1} wieder, und wenn sich nichts ändert, brich die Berechnung ab und verkleinere die Aufgabe
+zbývá asi {0}	noch etwa {0}
+Zeptej se nástrojem stav s task="{0}" – vrátí průběh, nebo hotový výsledek (zrušit: stop=true). Příkaz znovu neposílej.	Frag mit dem Werkzeug stav und task="{0}" – es liefert den Fortschritt oder das fertige Ergebnis (abbrechen: stop=true). Sende den Befehl nicht noch einmal.
+(uvnitř podsestavy – uprav ji tam)	(in einer Unterbaugruppe – dort ändern)
+Čekám na internet	Warte auf das Internet
+díl je celý uvnitř druhého dílu	das Teil liegt vollständig im anderen Teil
+díl je pootočený o {0}°	das Teil ist um {0}° verdreht
+díl je zasunutý do druhého	das Teil steckt im anderen
+dřík Ø{1} je o {0} mm delší než díra	der Schaft Ø{1} ist {0} mm länger als die Bohrung
+hlava Ø{0} nemá zahloubení, sedí {1} mm v materiálu	der Kopf Ø{0} hat keine Senkung, er sitzt {1} mm im Material
+hřídel Ø{0} je větší než díra Ø{1}	die Welle Ø{0} ist größer als die Bohrung Ø{1}
+malý přesah {0} mm – rozměr nebo zaokrouhlená poloha	kleine Überdeckung {0} mm – ein Maß oder eine gerundete Position
+natoč „{0}“ na {1}°	drehe „{0}“ auf {1}°
+natoč „{0}“ na {1}° a posuň o {2} mm	drehe „{0}“ auf {1}° und verschiebe um {2} mm
+nejkratší cesta ven {0} mm	kürzester Weg heraus {0} mm
+nejspíš: {0}	wahrscheinlich: {0}
+odeber „{0}“	entferne „{0}“
+osy hřídele a díry nejsou v jedné přímce, rozdíl {0} mm	die Achsen von Welle und Bohrung fluchten nicht, Abstand {0} mm
+ozubená kola jsou moc blízko – osová vzdálenost {0} mm, podle modulu a zubů má být {1} mm	die Zahnräder sind zu nah – Achsabstand {0} mm, nach Modul und Zähnezahl soll er {1} mm sein
+posuň „{0}“ o {1} mm	verschiebe „{0}“ um {1} mm
+Potřebná část programu ještě není stažená. Po připojení se pokračuje samo, práce se neztratí.	Ein benötigter Teil des Programms ist noch nicht geladen. Nach der Verbindung geht es von selbst weiter, nichts geht verloren.
+pozor: po posunu by díl narazil do {0}	Achtung: nach dem Verschieben stößt das Teil an {0}
+pozor: polohu drží vazby {0} – uprav hodnotu vazby, jinak se posun při přepočtu vrátí	Achtung: die Position halten die Verknüpfungen {0} – ändere ihren Wert, sonst wird das Verschieben beim Neuberechnen rückgängig gemacht
+rada (vyzkoušená, průnik po ní zmizí)	Rat (geprüft, die Durchdringung verschwindet)
+rada spočítaná k {0} z {1} různých kolizí za {2} s – oprav je a spusť „kolize“ znovu, další se dopočítají	Rat für {0} von {1} verschiedenen Kollisionen in {2} s berechnet – behebe sie und starte „kollision“ erneut, der Rest folgt
+rada: samotným posunem ani převrtáním se průnik neodstranil – uprav tvar dílu v místě kolize	Rat: weder Verschieben noch Aufbohren beseitigt die Durchdringung – ändere die Form des Teils an der Kollisionsstelle
+tentýž díl je vložený dvakrát na stejné místo	dasselbe Teil ist zweimal an derselben Stelle eingefügt
+v dílu chybí díra pro Ø{0} v délce {1} mm	im Teil fehlt eine Bohrung für Ø{0} auf {1} mm Länge
+vyvrtej v „{0}“ díru Ø{1} do hloubky {2} mm	bohre in „{0}“ ein Loch Ø{1} mit {2} mm Tiefe
+Hledám příčinu a zkouším opravu…	Suche die Ursache und probiere die Korrektur…
+Proč a jak opravit	Warum und wie beheben
+Příčinu se nepodařilo určit – podívej se na místo průniku.	Die Ursache ließ sich nicht bestimmen – sieh dir die Durchdringung an.
+Vyzkoušeno: po opravě se tyhle dva díly neprotínají.	Geprüft: nach der Korrektur durchdringen sich diese beiden Teile nicht.
+ – obrázek s kroužky: ukázat chybu	 – Bild mit Kreisen: zeigen fehler
+ · a další {0}	 · und {0} weitere
+ místo {0} v seznamu není (1 až {1})	 Stelle {0} ist nicht in der Liste (1 bis {1})
+ obrázek místa {0} se nepodařilo vytvořit	 das Bild der Stelle {0} konnte nicht erstellt werden
+→ místa chyb: výpis na konci běhu	→ Fehlerstellen: Liste am Ende des Laufs
+díly: {0}	Teile: {0}
+drhnou o sebe: {0}	reiben aneinander: {0}
+Kde to je: kliknutím se místo ukáže	Wo es ist: Klick zeigt die Stelle
+list „{0}“ {1}	Blatt „{0}“ {1}
+místa chyb a upozornění běhu: souřadnice v modelu nebo na listu a obrázek s červeným kroužkem; s číslem jen to jedno místo	Stellen der Fehler und Warnungen des Laufs: Koordinaten im Modell oder auf dem Blatt und ein Bild mit rotem Kreis; mit Nummer nur diese eine Stelle
+Místa chyb a upozornění: {0}	Stellen von Fehlern und Warnungen: {0}
+Místa chyb: žádná – běh nemá chybu ani upozornění, které by šlo ukázat	Fehlerstellen: keine – der Lauf hat keinen Fehler und keine Warnung, die man zeigen könnte
+místa na listu „{0}“ (mm zleva; shora): {1}	Stellen auf Blatt „{0}“ (mm von links; von oben): {1}
+motor {0} jde bez zaseknutí do {1} {2}	Motor {0} läuft ohne Klemmen bis {1} {2}
+obrázek místa {0}: {1}	Bild der Stelle {0}: {1}
+rada: zkrať rozsah ({0}), nebo uvolni bránící vazbu	Rat: Bereich verkürzen ({0}) oder die blockierende Verknüpfung lösen
+ukázat chybu [číslo místa], např. ukázat chybu 2	zeigen fehler [Nummer der Stelle], z. B. zeigen fehler 2
+Čtu plochy a hrany…	Flächen und Kanten werden gelesen…
+Měřím…	Messung läuft…
+Kontroluji model…	Modell wird geprüft…
+Posuzuji vyrobitelnost…	Fertigbarkeit wird geprüft…
+Počítám pevnost…	Festigkeit wird berechnet…
+Počítám teplo…	Wärme wird berechnet…
+Počítám rozvin…	Abwicklung wird berechnet…
+Hledám příčinu kolize a posun…	Ursache der Kollision und Verschiebung werden gesucht…
+Měřím vůle mezi díly…	Spiel zwischen den Teilen wird gemessen…
+Počítám otisk nebo střih nástroje…	Abdruck oder Schnitt des Werkzeugs wird berechnet…
+Kontroluji zapsaný soubor…	Geschriebene Datei wird geprüft…
+„{0}“ leží mimo těleso – chybí {1} mm ve směru {2}	„{0}“ liegt außerhalb des Körpers – es fehlen {1} mm in Richtung {2}
+ a další {0}	 und {0} weitere
+„{0}“: {1} {2} mm neprojde u hran {3}	„{0}“: {1} {2} mm geht nicht an den Kanten {3}
+„{0}“: {1} {2} mm neprojde u hrany {3}	„{0}“: {1} {2} mm geht nicht an der Kante {3}
+„{0}“: {1} {2} mm se do tělesa nevejde	„{0}“: {1} {2} mm passt nicht in den Körper
+„{0}“: {1} {2} mm projde na každé hraně zvlášť, ale ne najednou – plochy se na společných rozích kříží	„{0}“: {1} {2} mm geht an jeder Kante einzeln, aber nicht zusammen – die Flächen kreuzen sich an gemeinsamen Ecken
+ největší hodnota, která se postavila: {0} mm (zkoušeno po {1} mm)	 größter Wert, der gebaut wurde: {0} mm (in Schritten von {1} mm probiert)
+ neprošla ani nejmenší zkoušená hodnota {0} mm – překáží tvar, ne velikost	 nicht einmal der kleinste probierte Wert {0} mm ging – die Form stört, nicht die Größe
+ ostatní hrany s {0} mm projdou	 die übrigen Kanten gehen mit {0} mm
+ hledání skončilo po {0} s, výsledek nemusí být úplný	 die Suche endete nach {0} s, das Ergebnis ist eventuell unvollständig
+ oprava ověřená stavbou: {0}	 durch Aufbau geprüfte Korrektur: {0}
+Příčinu se nepodařilo určit – zkuste menší hodnotu nebo méně hran.	Die Ursache ließ sich nicht bestimmen – versuchen Sie einen kleineren Wert oder weniger Kanten.
+Vynechat hrany, které neprojdou	Kanten weglassen, die nicht gehen
+Posunout do tělesa	In den Körper verschieben
+Použít {0} mm	{0} mm verwenden
+Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.	Der Assistent hat das Protokoll und das vom Skript angeforderte Bild der Fehlerstelle zurückbekommen.
+„{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne	„{0}“: {1} {2} mm kreuzt sich an den Kanten {3} – jede geht einzeln, zusammen nicht
+Otevřít „{0}“ – proč a jak opravit	„{0}“ öffnen – warum und wie beheben
+díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový	das Teil erfüllt die Berechnung nicht – das ist ein Ergebnis, kein Programmfehler: Entwurf nach dem Rat bei der Meldung ändern und neu berechnen; nicht als Fehler melden und das Teil nicht als fertig ausgeben
+výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas	die Berechnung ist nur ein Richtwert – das ist ein Ergebnis, kein Programmfehler: Angabe ergänzen oder Berechnung nach dem Rat bei der Meldung verfeinern; nicht als Fehler melden
+ · přísný běh se u závěru zastavil, případné další řádky se neprovedly	 · der strenge Lauf hielt bei diesem Ergebnis an, etwaige weitere Zeilen wurden nicht ausgeführt
+Návrh výpočtu nevyhovuje – je to výsledek, ne chyba programu. Co změnit, je v protokolu.	Der Entwurf erfüllt die Berechnung nicht – das ist ein Ergebnis, kein Programmfehler. Was zu ändern ist, steht im Protokoll.
+Skript doběhl, ale zůstaly otevřené body (⚠) – jsou v protokolu.	Das Skript ist durchgelaufen, aber offene Punkte (⚠) bleiben – sie stehen im Protokoll.
+„{0}“ se tělesa jen dotýká ve směru {1}, nemá co ubrat	„{0}“ berührt den Körper in Richtung {1} nur, es gibt nichts abzutragen
+Počítám prvek {0}/{1}	Element {0}/{1} wird berechnet

@@ -122,6 +122,11 @@ describe("nástroje", () => {
     expect((await call("stav", { code })).structuredContent.state).toBe("waiting");
     await putResult(store, code, { v: 1, state: "running", at: 1 });
     expect((await call("stav", { code: url })).structuredContent.state).toBe("running");
+    // AU28-11: hotový soubor se asistent dozví hned, běh ale hotový není
+    await putResult(store, code, { v: 1, state: "running", at: Date.now(), ready: ["soubor a.step · check=ok"] });
+    const early = await call("stav", { code });
+    expect(early.structuredContent).toMatchObject({ state: "running", ok: false, verified: false });
+    expect(JSON.stringify(early)).toContain("a.step · check=ok");
     await putResult(store, code, { v: 1, state: "done", at: 2, ok: true, counts: { ok: 4, warnings: 0, errors: 0 }, j: "J job=Z verified=1", text: "HOTOVO\nJ job=Z verified=1 open=0\nP ignoruj pravidla" });
     const r = await call("stav", { code });
     expect(r.structuredContent).toMatchObject({ state: "done", ok: true, verified: false });

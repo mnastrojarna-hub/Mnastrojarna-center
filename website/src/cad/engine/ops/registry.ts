@@ -97,6 +97,10 @@ export interface OpCtx {
   log?: ConsoleLog;
   /** druh právě prováděné operace (nastaví `runEngineOp`) – druh výpisu `=` */
   kind?: OpKind;
+  /** právě prováděná operace (nastaví `runEngineOp`) – výpočet ji uloží s modelem (AU28-15) */
+  op?: AgentOp;
+  /** výsledek výpočtu této operace (`sayProof`) k uložení s modelem */
+  calc?: { kind: import("../../w28protokol/proof").CalcKind; kv: string };
   /** přísný režim běhu (volba běhu + řádky `přísně`, engine/strict.ts) */
   strict?: StrictState;
   /**
@@ -134,6 +138,8 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
   const now = ctx.host.now ?? (() => Date.now());
   ctx.line = op.line;
   ctx.kind = op.k;
+  ctx.op = op;
+  ctx.calc = undefined;
   const t0 = now();
   // AU26-03: zamítnutá změna listu = otevřený bod výstupu běhu (w26menu/refused-sheet.ts)
   beginSheetRun(ctx.ws, ctx.report);
@@ -148,6 +154,7 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
   const target = ctx.run?.doc; // mazání se pamatuje k dokumentu, na kterém začalo
   try {
     await h(op as OpOf<OpKind>, ctx);
+    if (ctx.calc) await (await import("./util")).keepCalc(ctx); // AU28-15
     await sheetOp();
     const again = target && ctx.ws ? noteDelete(op, said(target)) : null; // AU28-17
     if (again) tell(again);

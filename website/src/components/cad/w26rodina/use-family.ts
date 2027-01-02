@@ -98,7 +98,7 @@ const NONE: string[] = [];
 const QUIET_MS = 8000;
 const mimeOf = (f: string) => (f === "step" ? "application/step" : f === "stl" ? "model/stl" : f === "3mf" ? "model/3mf" : "application/octet-stream");
 /** obsah dokumentu bez záznamů o souborech */
-const contentOf = (d: CadDoc) => JSON.stringify({ ...d, outputs: undefined, exportFailures: undefined });
+const contentOf = (d: CadDoc) => JSON.stringify({ ...d, outputs: undefined, exportFailures: undefined, calcs: undefined });
 
 /** co udělá načtení změněného souboru (jediný dotaz) */
 const loadBody = (d: CadDoc) => (d.features.some((f) => f.type !== "import") ? tr("Prvky modelu nahradí těleso ze souboru. Výkres a údaje dílu zůstanou a přepočítají se. Zpět (Ctrl+Z) vrátí původní prvky.") : tr("Načíst ho jako nový tvar dílu? Výkres a ostatní soubory se přepočítají podle něj."));

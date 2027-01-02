@@ -43,6 +43,8 @@ Zastaralé výstupy (1) · model je teď r·?:
 ✓ komponenta „Přidržovač“ už odpovídá dílu v záložce
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 6: kolize „Deska A“ × „Přidržovač“ (6 000,0 mm³) – místo [30; 25; 22,5] · obálka 40 × 30 × 5 mm
+ nejspíš: díl je zasunutý do druhého · plochy „Deska A“ F6 (rovina +Z) × „Přidržovač“ F5 (rovina −Z), F1 (rovina −X) +3 · nejkratší cesta ven 5 mm
+  rada (vyzkoušená, průnik po ní zmizí): posuň „Přidržovač“ o [0; 0; 5] mm – sestava komponenta "Přidržovač" posun 0 0 5
 Přepočítat vše – dokument „Nástroj“, revize modelu r·?:
 Přepočteno (3):
   ✓ kopie dílů v sestavě obnoveny z dílů (sestava obnovit vše)

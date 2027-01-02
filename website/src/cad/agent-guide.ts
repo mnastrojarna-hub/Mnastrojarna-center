@@ -70,9 +70,9 @@ do 3D okna (výběr hran a ploch pravidlem).
    \`await window.mcad.save("název")\` stáhne projekt .mcad bez dialogu (jako příkaz \`uložit\`) a vrátí
    \`{ name, mime, bytes, format, log }\`;
    \`await window.mcad.measure("F3", "F7")\` změří jako příkaz \`měřit\` a vrátí řádky + čísla (viz „Měření“);
-   \`window.mcad.progress()\` vrátí průběh běžícího výpočtu (\`{ label, index, total, name, seconds }\` nebo \`null\`) a
+   \`window.mcad.progress()\` vrátí průběh běžícího výpočtu (\`{ label, index, total, name, seconds, percent, remaining_s, wait, ask_again_s }\` nebo \`null\`; \`remaining_s: null\` = neznámo) a
    \`window.mcad.cancel()\` ho zruší (dokument zůstane ve stavu před výpočtem). **Běhy:** \`run\` se řadí do fronty (nikdy
-   dva běhy najednou), \`window.mcad.runs()\` vrátí běhy a úlohy exportu (\`{ id: "r12", kind, state, inputRev, phase,
+   dva běhy najednou), \`window.mcad.runs()\` vrátí běhy a úlohy exportu (\`{ id: "r12", kind, state, inputRev, phase, ready (hotové soubory a odkazy běžícího běhu),
    phases, ms, result }\`, stav \`queued | running | done | cancelled | error\`), \`window.mcad.cancelRun(id?)\` běh zruší,
    \`run(text, { signal })\` přijme \`AbortSignal\`, \`await window.mcad.idle()\` počká na dokončený stav;
    \`window.mcad.computes(kind?)\` vrátí výpočty aplikace (stavba modelu, vazby, kolize, měření: \`{ id: "v7", what, state,
@@ -1715,6 +1715,39 @@ dokumentu běhu.
 **Uložit, export a sdílet pracují s dokončeným stavem:** nejdřív se zapíše rozepsané pole (napsaná hodnota bez opuštění pole)
 a rozepsaný list výkresu, pak se počká na běhy a stavbu modelu (u spodního okraje „Čekám na dokončení výpočtu…“ se
 **Zrušit**). Soubor .mcad nese \`modelRev\` (\`r·a1b2c3\`, revize modelu, ze které vznikl), řádek F exportu \`rev=r·a1b2c3\`.
+
+**Kolize i s radou:** \`kolize\` ke každé skutečné kolizi přidá výpis \`= L9 clashfix a="Deska" b="Čep" cause=offaxis args=1.5 faces-a=F7
+faces-b=F1 out=35 fix=move verified=1 cmd="…"\`: nejspíš příčina (\`pushed\` zasunutý díl, \`oversize\` hřídel větší než díra, \`offaxis\` osy vedle
+sebe, \`bottom\` dlouhý dřík, \`head\` hlava bez zahloubení, \`nohole\` chybí díra, \`turned\` pootočený díl, \`duplicate\` díl dvakrát, \`gear\` kola moc
+blízko, \`inside\`, \`small\` přesah pod 0,1 mm), čísla ploch jako v \`sestava plochy\`, nejkratší cesta ven \`out\` v mm a příkaz opravy (\`\\n\` odděluje
+řádky). \`verified=1\` = program opravu vyzkoušel na přesných tělesech a průnik zmizel; \`held=mates\` = polohu drží vazba, uprav její hodnotu;
+\`hits=N\` = po posunu narazí jinam. V JSON \`entries[].data.advice\`. Příčina je odhad, správné řešení vyber podle zadání. V okně: panel Kolize →
+Proč a jak opravit → Provést.
+
+**Prvek, který se nepostavil:** zaoblení, sražení a skořepina dostanou \`= L3 featurefix "Deska" feature="Zaoblení 1" cause=value param=radius
+value=6 max=4.9 step=0.1 verified=yes cmd="upravit …"\`: \`max\` = největší hodnota, která se opravdu postavila (\`none\` = překáží tvar),
+\`cause=edges edges=E3,E5 at=…\` = hrany, které neprojdou ani samy, \`cause=cross\` = dvě hrany, které se kříží jen spolu. Odečtení a průnik mimo těleso dají \`cause=miss gap=30 axis=x\` a posun.
+\`cut=1\` = hledání skončilo časem. Rady se hledají nejvýš u 3 prvků a 10 s na běh. V okně: formulář prvku → Proč a jak opravit.
+
+**Zaseknutý pohyb:** hláška i \`= … motion\` řeknou krok, čas, motor a kam došel (\`jam=step:12,t:1.2,motor:…,want:…,reached:…\`), vazby, které
+si odporují (\`jam-mates\`), díly, které drhnou (\`jam-rub\`), a příkaz, kterým motor skončí před zaseknutím (\`jam-cmd\`).
+
+**Kde to je:** hláška se souřadnicemi jde ukázat: \`ukázat chybu\` (všechny, \`ukázat chybu 2\` jen druhou) vypíše \`= L9 spots n=2\` a řádky
+\`no=1 code=clash.real line=8 doc="S" at=10,0,20\` nebo \`sheet="List 1" xy=120,84.5\` (mm listu) a v CLI zapíše obrázek \`<dokument>_chyba-1.png\` s kroužkem; \`mcad mcp\` ho
+přiloží k odpovědi. Řádek dej na konec skriptu: platí i po přísném běhu zastaveném chybou. Vzdálený plugin vrátí první obrázek nástrojem
+\`stav\`. V okně jsou pod konzolí tlačítka s místy: klik najede na místo v modelu nebo na listu.
+
+**Výpočet nevyhovuje:** \`strength.overload\`, \`flow.fail\`, \`heat.fail\`, \`tunnel.fail\`, \`print.fail\` a podobné jsou výsledek, ne chyba programu.
+Je-li otevřené jen to, řádek \`P\` řekne „změň návrh podle rady“ – nehlas to, uprav díl a počítej znovu. Vzdálený \`stav\` rozlišuje \`verdict\`:
+\`passed\` prošel, \`open\` doběhl a zbývají ⚠, \`failed\` ✗ nebo běh zastavený dřív, než provedl všechny řádky.
+
+**Čekat, nebo ne:** každá dlouhá práce hlásí totéž v okně, v CLI i v pluginu: větu („Kontroluji kolize – dvojice 620 z 1000: 62 % ·
+běží 34 s · zbývá asi 40 s – počkej“) a strojový řádek \`= progress state=running op=clash pct=62 elapsed=34 left=40 since=1 wait=yes ask=40\`.
+Procenta a zbývající čas patří běžícímu příkazu, ne celému skriptu (\`line=3/5\`). Čas je jen naměřený; \`?\` = neznámo. \`wait=yes\` počkej,
+\`later\` dělej něco jiného a zeptej se za \`ask\` s, \`unsure\` = přes minutu bez posunu. CLI ho píše na stderr po 10 s a pak po 30 s i bez
+\`--progress\`. \`mcad mcp\` ho posílá jako \`notifications/progress\`, když klient dá \`progressToken\`; běh delší než \`--wait\` (45 s) vrátí
+číslo \`B-1\` / \`U-…\` a průběh, výsledek dodá nástroj \`stav\` s \`task\`. Vzdálený plugin: \`stav\` s \`wait\` (nejvýš 20 s) vrátí
+průběh z otevřené stránky a pozná, že ji někdo zavřel.
 
 **Export je úloha s fázemi:** přestavba modelu → převod (STEP…) → **kontrola zpětným načtením** (STEP / BREP, stejná jako
 textové \`export step\` – i export z menu) → zápis souboru. Seznam **Exporty** vpravo dole drží stav, fázi, čas, soubor,
@@ -5075,7 +5108,7 @@ se zkontrolují jen díry a tolerance, zbytek je neurčený.
 
 ## Protokol ověřeného výsledku (\`= proof …\`)
 
-Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí\`, \`hydraulika\`, \`pneumatika\`, \`obvod\`, \`soustava\`, \`let\`, \`kabina\`, \`stroj\`,
+Každý výpočet (\`pevnost\`, \`tunel\`, \`proudění\`, \`teplo\`, \`potrubí\`, \`řemenový pohon\`, \`hydraulika\`, \`pneumatika\`, \`obvod\`, \`soustava\`, \`let\`, \`kabina\`, \`stroj\`,
 \`drak\`, \`součinitele\`, \`tisk\`) přidá za výsledek řádek \`proof\`. Má vždy stejný tvar, stejný je i v okně výpočtu.
 
 \`\`\`
@@ -5125,6 +5158,9 @@ kvádr 100 20 10
 pevnost podpora -X síla +X 0 0 -400 obrázek
 pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
 pevnost kmity 3 podpora -X
+výpočty
+výpočty přepočítat vše
+výpočty smazat u1
 \`\`\`
 
 - **Rotující díl (disk, kolo, hřídel)**: stačí \`pevnost otáčky 3500 osa X\`. Díl drží sám sebe, podporu nezadávejte – vetknutá díra
@@ -5134,6 +5170,9 @@ pevnost kmity 3 podpora -X
 - **Disk s lopatkami**: \`pevnost otáčky 3500 osa X lopatky F3;F4;F5 118 0,252 kg poloměr 424\`. Stačí plochy jedné drážky, ostatní se najdou
   samy; tah se opře jen o boky, které lopatku drží proti vytržení. Hmotnost a těžiště lopatky dá \`měřit těleso\` (\`m\`, \`com\`).
   Když počet nesedí s počtem drážek, příkaz se neprovede.
+- **Uložené úlohy**: povedený výpočet (pevnost, teplo, proudění i ostatní) se uloží s modelem. \`výpočty\` ukáže výsledky a co po
+  změně modelu neplatí, \`výpočty přepočítat vše\` je spočítá znovu. Zadání pravidlem (\`-X\`, \`válcové\`) změnu modelu přežije;
+  číslo plochy (\`F3\`) se po přečíslování odmítne a je třeba ho zadat znovu.
 - \`u.radial\` je zvětšení poloměru za otáčení (vůle nad lopatkami); \`u.max\` počítá i naklopení a posun podél osy.
 
 - Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (\`strength.mesh\`) – ostrý vnitřní roh zaoblete podle
@@ -5706,6 +5745,37 @@ hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN
 - Laminární tok počítá 64/Re, turbulentní Colebrook–White; mezi Re 2300 a 4000 bere vyšší ztrátu a upozorní. Plyn se počítá se
   změnou hustoty při stálé teplotě a jen do 0,3 rychlosti zvuku. Var a pevnost trubky nepočítá, tlakový ráz počítá \`hydraulika ráz\`.
 - \`hydraulika válec píst/pístnice\` dá sílu, rychlost, čas zdvihu, průtok z druhé strany a výkon oběma směry. Vzpěr pístnice nepočítá. Pohyb v čase je v kapitole Hydraulika v čase.
+
+## Řemenový pohon (\`řemenový pohon …\`)
+
+**\`řemenový pohon <výkon> otáčky <hnací> na <hnané> profil <profil> osa <mm> [volby]\`** (EN \`belt drive\`, DE \`riementrieb\`; v aplikaci
+Nástroje › Analýza › Výpočty › Řemenový pohon) spočítá počet klínových řemenů nebo šířku ozubeného řemene HTD, délku řemene, opásání,
+předpětí a sílu na hřídel. Díl k tomu být nemusí.
+
+| zápis | význam |
+|---|---|
+| \`5.5 kW\` | výkon motoru, bez jednotky v kW |
+| \`otáčky 1450 na 720\`, \`převod 2:1\` | otáčky hnací a hnané řemenice, nebo převod místo hnaných |
+| \`profil SPA\` | klínové SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D; ozubené HTD 5M, 8M, 14M |
+| \`řemenice 125/250\`, \`d1 125\` | výpočtové průměry v mm (hnací/hnaná); co chybí, zvolí program |
+| \`zuby 32/64\`, \`z1 32\` | počty zubů u ozubeného řemene |
+| \`osa 500\` nebo \`délka 1600\` | osová vzdálenost, nebo délka řemene v mm; k ose se vybere nejbližší délka z řady |
+| \`zátěž střední\`, \`hodin 16\`, \`rozběh těžký\` | podle nich se určí provozní součinitel: lehká, střední, těžká, extrémní |
+| \`c2 1.3\` | vlastní provozní součinitel místo předchozího |
+| \`řemenů 3\`, \`šířka 50\` | co už mám – program jen řekne, jestli to stačí a o kolik |
+
+\`\`\`
+řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední hodin 16
+řemenový pohon 50 kW otáčky 2400 na 1500 profil XPB řemenice 140/224 délka 1600 c2 1.3
+řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30
+\`\`\`
+
+- První řádek je závěr (\`VYHOVUJE\`, \`NEVYHOVUJE\` a proč); **předejte ho beze změny.** Nevyhovující hlásí \`belt.fail\`, výhrada \`belt.warn\`.
+- Výkon řemene je nižší hodnota ze dvou katalogů. Kolik dovoluje druhý, říká \`one.b=\` a \`belts.b=\`; u profilu Z se katalogy liší až dvakrát.
+- \`unverified=\` jmenuje, co má jen jeden zdroj (u HTD předpětí a hmotnost, u 5M i málo zubů a velká šířka). Řekněte to uživateli.
+- \`tension=\` je předpětí jednoho úseku jednoho řemene, \`shaft=\` síla na hřídel v klidu, \`shaft.run=\` za chodu, \`freq=\` frekvence volného
+  úseku ke kontrole napnutí.
+- Jen dvě řemenice bez napínací kladky. Palcové a ostatní ozubené profily se nepočítají, chybí k nim druhý zdroj.
 
 ## Hydraulika v čase (\`hydraulika válec | servo | akumulátor | ráz | kroky\`)
 

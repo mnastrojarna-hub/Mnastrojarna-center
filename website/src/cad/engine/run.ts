@@ -7,6 +7,8 @@
  * (zrušený výpočet dokument nezmění), zápis do záložky, výsledky přidaných prvků po stavbě, stav dokumentu.
  * Výsledek: `RunReport` se záznamy s kódem (stručný protokol CLI/HTTP) a `console` = dnešní text konzole prohlížeče.
  */
+import { askAfterStop, showErrors } from "./ops/show-error";
+import { featureAdvices } from "../w28vazba/prvek-beh";
 import { withUserNames } from "../w28hlaseni/user-names";
 import { reportOutdated } from "../w28provazani/report";
 import { breathe } from "../w28rychlost/breathe";
@@ -45,7 +47,7 @@ import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
 import { runEngineOp, type OpCtx } from "./ops/registry";
 import { ReportBuilder } from "./protocol";
-import type { Entry, RunOptions, RunReport } from "./protocol-types";
+import type { Entry, OutFile, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
 import { saveRefused } from "../w26menu/refused-sheet";
@@ -54,6 +56,8 @@ import { MAX_DEPTH } from "../assembly";
 import { massSig } from "../mass-model";
 import type { Workspace } from "./workspace";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+// napevno, ne až na konci běhu: bez internetu by první běh čekal na tuhle část programu (ZV28)
+import * as em from "../w25pravda19/exact-measure";
 import { gatedHost, RestrictedError } from "../w28omezeni/gate";
 
 /** háčky běhu pro hlídače CLI (průběh, rozpracovaná operace) a přísný režim */
@@ -71,6 +75,8 @@ export type RunHooks = {
  */
 export type EngineRunOptions = RunOptions & {
   hooks?: RunHooks;
+  /** AU28-11: hotový soubor nebo odkaz hned po operaci, ne až po závěrečné kontrole (texty w28behy/early.ts, soubory operace) */
+  onReady?: (items: string[], files: readonly OutFile[]) => void;
   preloaded?: { key: string; doc: CadDoc }[];
   /**
    * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mcad.cancelRun`, `run(text, { signal })`):
@@ -285,6 +291,7 @@ export async function runInto(ws: Workspace, text: string, host0: EngineHost, rb
       // listy, které běh měnil, v konečném stavu (normální režim jednou na konci, přísný doplní změny po bloku)
       if (!rb.stopped) stopOn(await draw.finish((k) => verify.docOf(k)), null);
     }
+    askAfterStop(ctx, prog.ops);
     const text = await finishRun(ctx, featureLine, now, verify, stopOn);
     // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
     // zamítnuté změny výkresu zůstanou otevřeným bodem i v dalším běhu (AU26-03, w26menu/refused-sheet.ts)
@@ -506,12 +513,13 @@ async function finishRun(ctx: OpCtx, featureLine: Map<string, number>, now: () =
   const stale = staleNotes(ws, d, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
   const valid = withValidity(ws, docKeyOf(ctx), d, res); // přesná kontrola téže geometrie (kontrola přesně / export – 22a)
   // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě (w25pravda19/exact-measure.ts)
-  const em = await import("../w25pravda19/exact-measure");
   const { res: shown, src } = em.withExactMeasure(ws, docKeyOf(ctx), d, valid);
   const status = [docStatusText(d, shown, asm, stale), em.measureSrcText(src)].filter(Boolean).join("\n");
   log.tailLine("", status);
   // „stav“ jako poslední příkaz: vyžádaný výpis = závěrečný stav (strojová část stejná v cs/en/de, text v `detail`);
   // po STOP přísného režimu se poslední řádek neprovedl – výpis „=“ se nepíše (konzole stav dokumentu ukáže dál)
+  await featureAdvices(ctx, [d, ...ws.tabs().flatMap((t) => ws.docOf?.(t.id) ?? [])]); // ZV28-09: největší hodnota, která projde, a hrany, které překážejí
+  await showErrors(ctx); // ZV28-08: místa chyb běhu (ukázat chybu)
   if (r.lastOp?.k === "status" && ranAll) rb.measure(r.lastOp.line, "status", [statusKv(d, shown, asm, stale), em.measureSrcKv(src)].filter(Boolean).join(" "), { doc: d.name, detail: status });
   return log.text();
 }

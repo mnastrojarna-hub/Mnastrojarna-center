@@ -1,4 +1,4 @@
-// Vlna 28, AU28-16/17/24/12/02/31 v okně: dávka dvou dílů, opakované smazání, ruční kóty ve skriptu, neúplná kontrola kolizí v panelu
+// Vlna 28, AU28-01/02/10/11/12/16/17/24/31 v okně: dávka dvou dílů, opakované smazání, ruční kóty ve skriptu, neúplná kontrola kolizí v panelu
 // Spuštění: E2E_BASE=http://127.0.0.1:4044 node e2e/cad-w28-behy.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
 const fs = require('fs');
@@ -10,6 +10,10 @@ const ok = (c, m) => { console.log((c ? 'ok: ' : 'FAIL: ') + m); if (c) good++; 
 process.on('unhandledRejection', (e) => ok(false, 'nezachycené odmítnutí: ' + (e && e.stack ? e.stack.slice(0, 1200) : e)));
 process.on('exit', (code) => console.log(`SOUHRN cad-w28-behy: ${good} ok, ${bad} FAIL, kód ${code}`));
 const PART = (n) => `nový díl "${n}"\nkvádr 60 40 10\ndíra 8 skrz v 20 20\nvýkres auto`;
+
+const HEAVY = (k) => `nový díl "Těžký ${k}"\nkvádr ${300 + k} 200 80\ndíra 20 skrz v 30 30\npole 7 rozteč 40 směr X 4 rozteč 35 směr Y\nzaoblit 3 hrany horní\nvýkres auto\nvýkres dokótovat`;
+const BALL = 'nový díl "Kulička"\nkoule 5\nmateriál 1.3505\nčíslo "K-04"\nvýkres auto\nvýkres dokótovat';
+const NEST = `nový díl "Pouzdro"\nválec 20 25\ndíra 12 skrz v 0 0\nmateriál 1.2842\nnový díl "Kroužek"\nválec 30 5\ndíra 20 skrz v 0 0\nmateriál 1.2842\nnová sestava "Vložka"\nvložit "Pouzdro" ukotvit\nvložit "Kroužek" v 0 0 25\nnová sestava "Blok"\nvložit "Vložka" ukotvit\nnová sestava "Celek"\nvložit "Blok" ukotvit\nvložit "Blok" v 120 0 0\nzáložka "Pouzdro"\nvýkres auto\nzáložka "Vložka"\nvýkres připojit díly\nzavřít záložku "Pouzdro"\nzavřít záložku "Kroužek"\nzáložka "Celek"\nvýkres připojit díly`;
 
 (async () => {
   const br = await chromium.launch();
@@ -66,5 +70,44 @@ const PART = (n) => `nový díl "${n}"\nkvádr 60 40 10\ndíra 8 skrz v 20 20\nv
   fs.writeFileSync(S + 'podsestava.txt', n);
   const sheets = await p.evaluate(() => { const d = window.mcad.getDocument?.(); return JSON.stringify(d ?? null).split('"Druhý"').length - 1; });
   ok(!/^✗ .*op\.failed/m.test(n) && sheets > 0, `AU28-31 okno: nový list dílu podsestavy je v celku (${sheets})`);
+  const nest = await run(NEST);
+  ok(/výkresy vyráběných dílů 1\/2/.test(nest), 'AU28-31 okno: list dílu zavřeného v podsestavě se dostane do celku');
+
+  // AU28-01: dvakrát uložený soubor je v soupisu jednou a nese otisk posledního stažení
+  const crypto = require('crypto');
+  const saved = [];
+  p.on('download', (d) => saved.push(d));
+  const twice = JSON.parse(await p.evaluate(() => window.mcad.run('nový díl "M"\nkvádr 30 20 10\nuložit "m.mcad"\ndíra 5 skrz v 10 10\nuložit "m.mcad"', { protocol: 'json' })));
+  await p.waitForTimeout(1000);
+  const mine = twice.files.filter((f) => f.name === 'm.mcad');
+  const shas = [];
+  for (const d of saved) shas.push(crypto.createHash('sha256').update(fs.readFileSync(await d.path())).digest('hex'));
+  ok(mine.length === 1 && shas.length === 2 && mine[0].sha256 === shas[1], `AU28-01 okno: soupis nese otisk posledního uložení (${shas.length} stažení)`);
+
+  // AU28-10: export malého dílu ve velké zakázce nepřehrává cizí díly
+  const t0 = Date.now();
+  const big = await run(`zakázka začít model "Velká"\n${[0, 1, 2, 3, 4, 5].map(HEAVY).join('\n')}\n${BALL}`);
+  const build = Date.now() - t0;
+  const t1 = Date.now();
+  const small = await run('záložka "Kulička"\nexport step "kulicka.step"\nvýkres export pdf "kulicka.pdf"');
+  const exp = Date.now() - t1;
+  fs.writeFileSync(S + 'kulicka.txt', big + '\n=====\n' + small);
+  ok(/^F step "kulicka\.step".*check=ok/m.test(small) && /^F pdf "kulicka\.pdf"/m.test(small) && exp < 15000, `AU28-10 okno: export malého dílu ${(exp / 1000).toFixed(1)} s, stavba zakázky ${(build / 1000).toFixed(1)} s`);
+
+  // AU28-11: konzole – klávesnice, hotový soubor je vidět a stažený, zatímco běh počítá dál
+  await p.keyboard.press('Control+Shift+K');
+  await p.fill('#agent-input', `nový díl "R"\nkvádr 20 20 20\nexport step "r.step"\n${[10, 11, 12].map(HEAVY).join('\n')}`);
+  const down = p.waitForEvent('download', { timeout: 60000 }).then((d) => d.suggestedFilename());
+  await p.keyboard.press('Control+Enter');
+  await p.waitForSelector('[data-run-ready]', { timeout: 60000 });
+  const told = await p.locator('[data-run-ready]').innerText();
+  const state = await p.locator('[data-run-status]').getAttribute('data-run-status');
+  const api = await p.evaluate(() => JSON.stringify(window.mcad.runs().filter((r) => r.ready)));
+  await p.screenshot({ path: S + 'hotovo-hned.png' });
+  ok(state === 'running' && /r\.step/.test(told) && /check=ok/.test(told), 'AU28-11 okno: konzole hlásí hotový soubor, běh ještě počítá: ' + told.slice(0, 160));
+  ok(/r\.step/.test(api), 'AU28-11 okno: totéž vrací window.mcad.runs()');
+  ok((await down) === 'r.step', 'AU28-11 okno: soubor je stažený hned');
+  await p.waitForSelector('[data-run-status="done"]', { timeout: 180000 });
+  ok(await p.locator('[data-run-ready]').count() === 0, 'po běhu platí protokol, průběžná zpráva zmizí');
   await br.close();
 })();

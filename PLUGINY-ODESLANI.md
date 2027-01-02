@@ -4,7 +4,7 @@ Podklady jsou připravené, žádost podáváte vy ze svých účtů. Ověřeno 
 
 Adresa serveru pro oba: `https://www.mnastrojarna.cz/mcp` (bez přihlášení).
 
-Server má 24 nástrojů. Kdo nechal seznam nástrojů načíst před 2. 1. 2027, dá ho ve formuláři načíst znovu.
+Server má 25 nástrojů. Kdo nechal seznam nástrojů načíst před 2. 1. 2027, dá ho ve formuláři načíst znovu.
 
 ## 1. Nejdřív vyzkoušet na svém účtu
 
@@ -41,7 +41,7 @@ Chce-li formulář zdůvodnit vlastnosti nástrojů:
 | `start`, `hledat`, `navod`, `kontrola_zapisu`, `odkaz` | jen čte, nic nemaže, bez okolního světa | Reads built-in help or checks the submitted text in memory. Nothing is stored or changed. |
 | `stav` | jen čte, nic nemaže, okolní svět | Reads the result that the user's browser saved for this link. Changes nothing. |
 | `otevrit`, `export_manufacturing_package`, `create_3d_cad_model`, `create_manufacturing_drawing`, `create_assembly`, `check_interferences`, `simulate_mechanism`, `repair_drawing` | zapisuje, nic nemaže, okolní svět | Stores a new encrypted copy of the script and returns a link that opens in the user's browser. Never overwrites or deletes anything. |
-| `insert_standard_part`, `analyze_strength_and_heat`, `simulate_flow`, `simulate_hydraulics_pneumatics`, `simulate_circuit`, `simulate_control_system`, `analyze_rotating_machine`, `simulate_aircraft`, `check_3d_print` | zapisuje, nic nemaže, okolní svět | Stores a new encrypted copy of the calculation script and returns a link; the calculation runs in the user's browser. Never overwrites or deletes anything. |
+| `insert_standard_part`, `analyze_strength_and_heat`, `simulate_flow`, `simulate_hydraulics_pneumatics`, `calculate_belt_drive`, `simulate_circuit`, `simulate_control_system`, `analyze_rotating_machine`, `simulate_aircraft`, `check_3d_print` | zapisuje, nic nemaže, okolní svět | Stores a new encrypted copy of the calculation script and returns a link; the calculation runs in the user's browser. Never overwrites or deletes anything. |
 | `nahlasit` | zapisuje, nic nemaže, okolní svět | Sends a problem report to the MCAD developers. Never overwrites or deletes anything. |
 
 ## 3. Claude

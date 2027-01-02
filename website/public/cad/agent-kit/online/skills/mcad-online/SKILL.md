@@ -14,7 +14,7 @@ and issues a link. MCAD computes the model in the user's browser once the user o
   `part` (mm), or several parts into `parts`. `brief` alone is enough for a plate, flange, stepped shaft, tube or sheet-metal angle.
 - `create_3d_cad_model` (no drawing), `create_manufacturing_drawing`, `create_assembly` (with a bill of materials).
 - `check_interferences` (from `parts` with dimensions), `simulate_mechanism`, `repair_drawing` – take `code` = an earlier link, or `script`.
-- Calculations and library: `analyze_strength_and_heat`, `simulate_flow`, `simulate_hydraulics_pneumatics`, `simulate_circuit`,
+- Calculations and library: `analyze_strength_and_heat`, `simulate_flow`, `simulate_hydraulics_pneumatics`, `calculate_belt_drive`, `simulate_circuit`,
   `simulate_control_system`, `analyze_rotating_machine`, `simulate_aircraft`, `check_3d_print`, `insert_standard_part`.
   Put MCAD command lines into `commands`; the field shows working examples. Strength, heat, flow around a part and printing also need the
   part: `script` or `code`.

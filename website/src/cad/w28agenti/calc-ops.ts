@@ -1,7 +1,7 @@
 /** Výpočty, které nepotřebují těleso: samotný výpočet (obvod, let, hydraulika…) není „prázdný dokument“ (AG28-10). */
 import { parseAgentText } from "../agent";
 
-export const BODYLESS = ["flow", "hydro", "pneu", "circuit", "system", "turbo", "flight", "cockpit", "aero", "wingload"] as const;
+export const BODYLESS = ["flow", "belt", "hydro", "pneu", "circuit", "system", "turbo", "flight", "cockpit", "aero", "wingload"] as const;
 /** skript jen počítá a nic nemodeluje – STEP ani .mcad mu nechybí */
 export function calcOnly(script: string): boolean {
   const ops = parseAgentText(script).ops;

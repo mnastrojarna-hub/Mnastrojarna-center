@@ -9,12 +9,14 @@ import type { CalcKind } from "./proof";
  */
 type Why = "calc" | "doc" | "model" | "drawing" | "info" | "geometry" | "output";
 export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
-  flow: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", couple: "calc", airframe: "calc", aero: "calc", wingload: "calc", print: "calc",
+  flow: "calc", belt: "calc", hydro: "calc", pneu: "calc", circuit: "calc", system: "calc", flight: "calc", cockpit: "calc", turbo: "calc", strength: "calc", heat: "calc", tunnel: "calc", channel: "calc", couple: "calc", airframe: "calc", aero: "calc", wingload: "calc", print: "calc",
   doc: "doc", open: "doc", new: "doc", meta: "doc", job: "doc", cloud: "doc", issue: "doc", view: "doc", strict: "doc", select: "doc", pop: "doc",
   features: "model", feature: "model", entities: "model", constraints: "model", dims: "model", sketchOn: "model", body: "model", library: "model", insert: "model", pneuPart: "model", edit: "model", asm: "model", surf: "model", functional: "model",
-  drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", info: "info", reference: "info",
+  drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", showError: "info", info: "info", reference: "info",
   // knihovna materiálů a převody: hodnoty z norem, zdroj a rozptyl nese každý řádek výpisu sám (NM28)
   material: "info",
+  // seznam uložených úloh; výpočet sám ohlásí jeho vlastní operace (AU28-15)
+  calcs: "info",
   // přesná geometrie modelu a její porovnání, ne fyzikální výpočet; přesnost mají ve vlastním výpisu
   measure: "geometry", clash: "geometry", check: "geometry", compare: "geometry", dfm: "geometry", develop: "geometry", out: "output", handover: "output",
 };
@@ -29,6 +31,10 @@ export const SAMPLES: { [K in CalcKind]: Partial<Record<CalcId, string[]>> } = {
   flow: {
     "flow.pipe": ["potrubí voda 20 průtok 50 l/min průměr 25 délka 12 koleno 3 ventil kulový převýšení 4 dovoleno 0.5 bar"],
     "flow.cylinder": ["hydraulika válec 63/36 tlak 160 bar průtok 40 l/min zdvih 400 síla 40 kN"],
+  },
+  belt: {
+    "belt.v": ["řemenový pohon 50 kW otáčky 2400 na 1500 profil XPB řemenice 140/224 délka 1600 c2 1.3"],
+    "belt.timing": ["řemenový pohon 30 kW otáčky 1440 na 685 profil 14M zuby 38/80 délka 1778 c2 1.9"],
   },
   hydro: {
     "hydro.cylinder": ["hydraulika válec 63/36 zdvih 400 tlak 160 bar čerpadlo 40 l/min rozvaděč 60 l/min 5 bar hmotnost 500 síla 30 kN hadice 12 délka 3 dovoleno 2.5 s"],

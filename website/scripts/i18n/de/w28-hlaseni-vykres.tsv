@@ -15,3 +15,4 @@ Připojit k {0}	An {0} anhängen
 opravte přepsaný text kóty (měřená hodnota: výkres upravit {0} text="") nebo kótu smažte – hodnota kóty plyne z geometrie	den überschriebenen Maßtext korrigieren (Messwert: zeichnung bearbeiten {0} text="") oder das Maß löschen – der Wert folgt aus der Geometrie
 výkres značka středu pohled <p> střed x y [r R]	zeichnung symbol mitte ansicht <a> mitte x y [r R]
 výkres dokótovat, nebo ručně: značka (výkres osy ano, {0}) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)	výkres dokótovat ausführen oder von Hand: Markierung (výkres osy ano, {0}) und ein Maß zur Mitte oder zum Scheitel des Bogens; liegt die Mitte außerhalb des Teils, genügen Radius und Lage beider Bogenenden (výkres kóta vodorovně|svisle …)
+určuje ji Ø a úhel osy díry	ergibt sich aus Ø und Winkel der Bohrungsachse

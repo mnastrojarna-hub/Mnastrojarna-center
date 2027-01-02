@@ -8,6 +8,8 @@
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 → Pole 1 (pattern) přidán – výsledek po výpočtu níže
 → Zaoblení 1 (fillet) – 7 hran podle pravidla „svisle“ – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 2 mm neprojde u hran E1 [-60; 0; 7,5], E13 [0; -51; 7,5], E14 [51; 0; 7,5], E15 [0; 51; 7,5], E17 [30; 0; 27,5], E18 [-51; 0; 7,5] a další 1
+ neprošla ani nejmenší zkoušená hodnota 0,1 mm – překáží tvar, ne velikost
 → Sražení 1 (chamfer) – 2 hran podle pravidla „horni kruhove“ – výsledek po výpočtu níže
 ✓ Skica 1 (sketch)
 ✓ Vysunutí 1 (extrude) · přidáno 169646 mm³ · těleso platné
