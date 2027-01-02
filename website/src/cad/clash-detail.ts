@@ -48,7 +48,7 @@ const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul = (a: Vec3, k: number): Vec3 => [a[0] * k, a[1] * k, a[2] * k];
 
 /** objem tvaru (mm³) */
-function volumeOf(s: Shape): number {
+export function volumeOf(s: Shape): number {
   const oc = r.getOC() as Oc;
   const props = new oc.GProp_GProps();
   try {
@@ -62,7 +62,7 @@ function volumeOf(s: Shape): number {
 }
 
 /** booleovská operace s okamžitým úklidem (výsledek smaže volající); selhání → null */
-function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
+export function boolOp(kind: "common" | "cut", a: Shape, b: Shape): Shape | null {
   const oc = r.getOC() as Oc;
   const args = new oc.NCollection_List_TopoDS_Shape();
   const tools = new oc.NCollection_List_TopoDS_Shape();

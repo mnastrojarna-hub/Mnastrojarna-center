@@ -18,6 +18,7 @@ import { encodeQr } from "../qr";
 import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
 import { getResult, inlineLink, jobLink, loadScriptJob, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
+import { workJson, workLine, workText } from "../w28vazba/prubeh";
 import { TX, RLANGS, type RLang } from "./texts";
 import { calcPlan, calcSchema, calcText, isRemoteCalc, REMOTE_CALC, type RemoteCalc } from "../w28agenti/calc"; // AG28-10: výpočty jako samostatné nástroje
 import { isRemoteOutcome, REMOTE_OUTCOME, remoteOutcomeSchema, remoteOutcomeText, remotePlan, type RemoteOutcome } from "../w28agenti/remote"; // vlna 28 (AG28-03): názvy podle výsledku
@@ -26,6 +27,22 @@ import { noteBug, quiet } from "../w28hlaseni/quiet";
 export type Json = Record<string, unknown>;
 export type ToolOut = { text: string; structured: Json; png?: Uint8Array; isError?: boolean; /** přepočet čeká nebo běží od [ms] – není to chyba, do hlášení jde až zaseknutý */ pending?: { running: boolean; at: number }; /** stav do hlavičky J */ head: Head; /** výsledek kontroly pro hlášení (podruhé se nepočítá) */ check?: CheckResult };
 type Head = { cmd: "ok" | "fail"; open: number; link?: boolean; next: string };
+
+/** nejdelší čekání nástroje `stav` [s] – odpověď musí projít předávacím skriptem webu i bránou */
+export const WAIT_MAX = 20;
+/** ZV28-04: počká, než výpočet na stránce skončí nebo čas vyprší; volá se mimo frontu nástrojů, ať neblokuje ostatní */
+export async function waitForResult(store: LiveStore, args: Json, stepMs = 3000): Promise<void> {
+  const sec = typeof args.wait === "number" ? Math.min(WAIT_MAX, Math.max(0, args.wait)) : 0;
+  const raw = typeof args.code === "string" ? args.code.trim() : "";
+  const l = isJobCode(raw) ? { code: raw } : parseScriptLink(raw);
+  if (!sec || !l || !("code" in l)) return;
+  for (const until = Date.now() + sec * 1000; ; ) {
+    const r = await getResult(store, l.code).catch((bug0) => quiet(bug0, "tools.wait", null));
+    const rest = until - Date.now();
+    if (!r || (r.state !== "waiting" && r.state !== "running") || rest <= 0) return;
+    await new Promise((f) => setTimeout(f, Math.min(stepMs, rest)));
+  }
+}
 
 export const REMOTE_TOOLS = [...REMOTE_OUTCOME, ...REMOTE_CALC, "start", "hledat", "navod", "kontrola_zapisu", "otevrit", "stav", "odkaz", "nahlasit"] as const;
 export type RemoteTool = (typeof REMOTE_TOOLS)[number];
@@ -111,9 +128,9 @@ export function remoteToolDefs(): Json[] {
     {
       name: "stav",
       title: "zakázka stav / job status",
-      description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
-      inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), lang: LANG }, ["code"]),
-      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, browser_reports: { type: "object" } }, ["state"]),
+      description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. While it is computing: percent, remaining time and whether to wait; `wait` holds the answer until it is done. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
+      inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), wait: { type: "integer", minimum: 0, maximum: WAIT_MAX, description: "kolik sekund na výsledek počkat / seconds to wait for the result (default 0)" }, lang: LANG }, ["code"]),
+      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, progress: { type: "object", description: "jen running / only while running: percent, remaining_s (null = neznámo / unknown), wait, ask_again_s" }, browser_reports: { type: "object" } }, ["state"]),
       annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     {
@@ -311,7 +328,7 @@ export async function callRemoteTool(name: RemoteTool, args: Json, fallback: RLa
       const r = await getResult(d.store, l.code).catch((bug0) => quiet(bug0, "tools.r", "down" as const));
       if (r === "down") return { ...fail(t.stDown, lang, t.next.retry), structured: { ok: false, verified: false, next: t.next.retry, state: "unavailable" } };
       if (!r) return { ...fail(t.stNone, lang, t.next.open), structured: { ok: false, verified: false, next: t.next.open, state: "unknown" } };
-      return statusOut(r, lang);
+      return statusOut(r, lang, d.now());
     }
     case "odkaz": {
       const l = linkKind(s("url"));
@@ -360,15 +377,19 @@ async function outcomeCall(name: RemoteOutcome | RemoteCalc, args: Json, lang: R
   return { ...o, text: [o.text, ...notes, "", "```mcad", p.script, "```"].join("\n"), structured: { ...o.structured, status: o.isError ? "needs_input" : "link_ready", script: p.script, assumed: p.assumed, repaired: p.repairs } };
 }
 
-function statusOut(r: JobResult, lang: RLang): ToolOut {
+/** déle bez ohlášení stránky = nejspíš ji někdo zavřel nebo uspal telefon */
+const GONE_MS = 45_000;
+function statusOut(r: JobResult, lang: RLang, now: number): ToolOut {
   const t = TX[lang];
+  const gone = !!r.work && now - (r.beat ?? 0) > GONE_MS;
+  const ago = Math.round((now - (r.beat ?? 0)) / 1000);
   const bad = r.state === "failed" || (r.state === "done" && !r.ok);
-  const next = r.state === "waiting" ? t.next.waiting : r.state === "running" ? t.next.running : bad ? t.next.failed : t.next.done;
+  const next = r.state === "waiting" ? t.next.waiting : r.state === "running" ? (gone ? t.next.open : t.next.running) : bad ? t.next.failed : t.next.done;
   const lines =
     r.state === "waiting"
       ? [t.stWaiting]
       : r.state === "running"
-        ? [t.stRunning]
+        ? r.work ? [gone ? t.stGone(ago) : t.stWork, workText(r.work), workLine(r.work)] : [t.stRunning]
         : [
             bad ? `✗ ${t.stFailed}` : `✓ ${t.stDone}`,
             ...(r.counts ? [`✓ ${r.counts.ok} · ⚠ ${r.counts.warnings} · ✗ ${r.counts.errors}`] : []),
@@ -377,20 +398,24 @@ function statusOut(r: JobResult, lang: RLang): ToolOut {
           ];
   return {
     text: lines.join("\n"),
-    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
-    ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.at } } : {}),
+    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.work ? { progress: { ...workJson(r.work), reported_s_ago: ago, page_open: !gone } } : {}), ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.beat ?? r.at } } : {}),
     head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
   };
 }
 
 /** kontrola argumentů podle vlastního inputSchema (typ, výčet, délka, neznámá pole) → [jméno, co se čeká] */
 export function badArg(schema: Json, args: Json): [string, string] | null {
-  const props = schema.properties as Record<string, { type?: string; enum?: string[]; minLength?: number; maxLength?: number }>;
+  const props = schema.properties as Record<string, { type?: string; enum?: string[]; minLength?: number; maxLength?: number; minimum?: number; maximum?: number }>;
   for (const k of Object.keys(args)) if (!Object.prototype.hasOwnProperty.call(props, k)) return [k.slice(0, 40), Object.keys(props).join(" | ")];
   for (const k of (schema.required as string[] | undefined) ?? []) if (args[k] === undefined || args[k] === null) return [k, "string"];
   for (const [k, v] of Object.entries(args)) {
     const p = props[k];
     if (v === undefined || v === null) continue;
+    if (p.type === "integer") {
+      if (!Number.isInteger(v) || (v as number) < (p.minimum ?? 0) || (v as number) > (p.maximum ?? Infinity)) return [k, `${p.minimum ?? 0}–${p.maximum ?? "…"}`];
+      continue;
+    }
     if (typeof v !== "string") return [k, "string"];
     if (p.enum && !p.enum.includes(v)) return [k, p.enum.join(" | ")];
     if (p.maxLength && v.length > p.maxLength) return [k, `≤ ${p.maxLength}`];

@@ -23,6 +23,7 @@ import { docHasContent } from "@/cad/draft/doc";
 import { browserAutoReport } from "../auto-report-browser";
 import { appRuns, textRun } from "../run-host";
 import { quiet } from "@/cad/w28hlaseni/quiet";
+import type { RunMeter } from "@/cad/w28vazba/udalosti";
 
 export type ScriptFile = { name: string; mime: string; data: Uint8Array };
 export type ScriptOutcome = { ok: boolean; cancelled: boolean; text: string; report: RunReport | null; docs: CadDoc[]; active: number; files: ScriptFile[] };
@@ -35,7 +36,7 @@ export function blockedLines(script: string): string[] {
   });
 }
 
-export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; cancelKernel(): void; signal?: AbortSignal; phase?(name: string): void }): Promise<ScriptOutcome> {
+export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; cancelKernel(): void; signal?: AbortSignal; phase?(name: string): void; /** ZV28-04: průběh pro dialog i asistenta */ meter?: RunMeter }): Promise<ScriptOutcome> {
   const none = { report: null, docs: [], active: 0, files: [] };
   await loadTextEngine();
   const bad = blockedLines(job.script);
@@ -43,6 +44,8 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
   const ws = new MemoryWorkspace();
   const sink = memoryFileSink({ replace: true });
   const host: EngineHost = { kernel: o.kernel, files: sink, inputs: memoryFileSource({}), now: () => Date.now(), phase: (op, phase) => o.phase?.(`${op} · ${phase}`) };
+  const meter = o.meter;
+  meter?.script(job.script, Date.now());
   let report: RunReport | null = null;
   let cancelled = false;
   // jediná fronta běhů stránky – nikdy dva běhy enginu najednou (run-host.ts)
@@ -52,7 +55,7 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
     cancelKernel: o.cancelKernel,
     exec: async (signal) => {
       const { formatRun, runReport } = await loadTextEngine();
-      const r = await runReport(ws, job.script, host, { signal, strict: true });
+      const r = await runReport(ws, job.script, host, { signal, strict: true, ...(meter ? { hooks: { opStart: (line, op) => meter.event({ t: "op-start", line, op }, Date.now()), opEnd: () => meter.event({ t: "op-end" }, Date.now()) } } : {}) });
       report = r;
       cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
       const tail = await browserAutoReport(r, job.script, "mcp").catch((bug0) => quiet(bug0, "script-run.tail", []));

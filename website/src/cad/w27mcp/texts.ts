@@ -37,6 +37,9 @@ type T = {
   openRefused: string;
   stWaiting: string;
   stRunning: string;
+  /** ZV28-04: stránka hlásí průběh / přestala se hlásit */
+  stWork: string;
+  stGone: (s: number) => string;
   stFailed: string;
   stDone: string;
   stUnverified: string;
@@ -113,6 +116,8 @@ export const TX: Record<RLang, T> = {
     openRefused: "Odkaz nevydám: skript má chyby v zápisu.",
     stWaiting: "Odkaz ještě nikdo neotevřel. Model NENÍ přepočítaný.",
     stRunning: "MCAD skript právě počítá (nebo byla stránka zavřena před koncem). Výsledek zatím není.",
+    stWork: "Stránka uživatele skript právě počítá – výsledek zatím není. Průběh, jak ho stránka hlásí:",
+    stGone: (s) => `Stránka se už ${s} s neohlásila – nejspíš ji někdo zavřel nebo telefon usnul. Požádej uživatele, ať odkaz otevře znovu (výpočet začne od začátku). Poslední hlášený průběh:`,
     stFailed: "Přepočet v MCADu NEPROŠEL.",
     stDone: "MCAD v prohlížeči skript přepočítal.",
     stUnverified: "Výsledek poslal prohlížeč toho, kdo odkaz otevřel; tento server ho neověřil a HOTOVO nepotvrzuje.",
@@ -187,6 +192,8 @@ export const TX: Record<RLang, T> = {
     openRefused: "No link issued: the script has syntax errors.",
     stWaiting: "Nobody has opened the link yet. The model is NOT computed.",
     stRunning: "MCAD is running the script (or the page was closed before it finished). There is no result yet.",
+    stWork: "The user's page is computing the script – no result yet. Progress as the page reports it:",
+    stGone: (s) => `The page has not reported for ${s} s – it was probably closed or the phone went to sleep. Ask the user to open the link again (the computation starts over). Last reported progress:`,
     stFailed: "The computation in MCAD did NOT pass.",
     stDone: "MCAD in the browser has computed the script.",
     stUnverified: "The result was sent by the browser of whoever opened the link; this server has not verified it and does not confirm DONE.",
@@ -261,6 +268,8 @@ export const TX: Record<RLang, T> = {
     openRefused: "Kein Link: das Skript hat Schreibfehler.",
     stWaiting: "Der Link wurde noch nicht geöffnet. Das Modell ist NICHT berechnet.",
     stRunning: "MCAD führt das Skript aus (oder die Seite wurde vorher geschlossen). Noch kein Ergebnis.",
+    stWork: "Die Seite des Nutzers rechnet das Skript – noch kein Ergebnis. Fortschritt laut Seite:",
+    stGone: (s) => `Die Seite hat sich seit ${s} s nicht gemeldet – vermutlich wurde sie geschlossen oder das Telefon schläft. Bitte den Nutzer, den Link erneut zu öffnen (die Berechnung beginnt von vorn). Letzter gemeldeter Fortschritt:`,
     stFailed: "Die Berechnung in MCAD ist NICHT gelungen.",
     stDone: "MCAD im Browser hat das Skript berechnet.",
     stUnverified: "Das Ergebnis hat der Browser dessen gesendet, der den Link geöffnet hat; dieser Server hat es nicht geprüft und bestätigt FERTIG nicht.",

@@ -45,6 +45,9 @@ import { countAgentRun } from "../w28pocitadlo/usage-node";
 import { taskHolding } from "../w28uloha/store"; // vlna 28 (AG28-06): dlouhé úlohy
 import { AUTO_CAP_SEC } from "../w27limity/auto-limits";
 import type { ThreadEvent } from "./watchdog";
+import { LongCalls, progressNotes } from "../w28vazba/mcp-beh"; // ZV28-04: průběh během volání
+import { RunMeter } from "../w28vazba/udalosti";
+import type { WorkState } from "../w28vazba/prubeh";
 
 /** verze protokolu MCP, které server zná (nejnovější první); jinou od klienta odpoví nejnovější */
 export const MCP_PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"] as const;
@@ -67,6 +70,9 @@ export interface McpEngine {
   outcome?(name: OutcomeTool, args: Record<string, unknown>, current: McpEngine): Promise<ToolResult & { next?: McpEngine }>;
   /** vlna 28 (AG28-06): průběh a výsledek dlouhé úlohy; bez čísla ta poslední, null = žádná neběží */
   task?(a: { task?: string; wait?: number; stop?: boolean }, current: McpEngine): Promise<(ToolResult & { next?: McpEngine }) | null>;
+  /** ZV28-04: průběh právě běžícího výpočtu (null = nic neběží) a jeho zrušení */
+  work?(): WorkState | null;
+  stopRun?(): void;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
   kitCheck?(): Promise<string[]>;
 }
@@ -145,12 +151,19 @@ export class McpServer {
   private header: string[] | null = null;
   /** engine rozdělané zakázky: po balíku (w28agenti) jeho engine, `start` se vrací k enginu serveru */
   private engine: McpEngine;
+  private readonly long: LongCalls;
   constructor(
     private readonly root: McpEngine,
     private readonly lang: CadLang,
+    /** na kolik sekund se jedno volání nejvýš zdrží (ZV28-04) */
+    waitSec = 45,
+    /** oznámení klientovi během volání */
+    private readonly notify?: (m: Json) => void,
   ) {
     this.engine = root;
+    this.long = new LongCalls(waitSec, this.work, () => this.engine.stopRun?.());
   }
+  private work = (): WorkState | null => this.engine.work?.() ?? this.root.work?.() ?? null;
 
   private async use(e: McpEngine): Promise<void> {
     if (this.engine !== e && this.engine !== this.root) await this.engine.close();
@@ -171,6 +184,8 @@ export class McpServer {
   private async call(name: string, args: Json): Promise<ToolResult> {
     const s = (k: string) => (args[k] === undefined || args[k] === null ? undefined : typeof args[k] === "string" ? (args[k] as string) : null);
     const bad = (k: string, t: string): ToolResult => ({ text: tr("parametr „{0}“ musí být {1}", k, t), isError: true });
+    const busy = name === "start" || isOutcomeTool(name) ? this.long.busy(name) : null;
+    if (busy) return busy;
     switch (name as McpToolName) {
       case "start": {
         const kind = s("kind");
@@ -189,12 +204,14 @@ export class McpServer {
         if (typeof script !== "string") return bad("script", "string");
         if (args.strict !== undefined && typeof args.strict !== "boolean") return bad("strict", "boolean");
         if (args.full !== undefined && typeof args.full !== "boolean") return bad("full", "boolean");
-        return this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true, ...(args.full === true ? { full: true } : {}) });
+        return this.long.call(name, args, () => this.engine.exec(script, { strict: args.strict !== false, formats: "none", share: false, jobOutputs: true, ...(args.full === true ? { full: true } : {}) }));
       }
       case "stav": {
         const task = s("task");
         if (task === null) return bad("task", "string");
         if (args.wait !== undefined && args.wait !== null && !(typeof args.wait === "number" && args.wait >= 0)) return bad("wait", "number ≥ 0");
+        const beh = await this.long.ask(task, typeof args.wait === "number" ? args.wait : undefined, args.stop === true);
+        if (beh) return beh;
         const t = await this.root.task?.({ task, ...(typeof args.wait === "number" ? { wait: args.wait } : {}), stop: args.stop === true }, this.engine);
         if (t?.next) await this.use(t.next);
         if (t) return t;
@@ -212,7 +229,7 @@ export class McpServer {
           return { text: (e as Error).message, isError: true };
         }
         if (formats === "none") return bad("formats", "auto | step,pdf,…");
-        return this.engine.exec("", { strict: false, formats, share: share ?? false, aliasPrior: true });
+        return this.long.call(name, args, () => this.engine.exec("", { strict: false, formats, share: share ?? false, aliasPrior: true }));
       }
       case "nahlasit": {
         const text = s("text");
@@ -225,7 +242,7 @@ export class McpServer {
           if (r.next) await this.use(r.next);
           return r;
         }
-        return (await callExtra(this.engine, name, args)) ?? { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true };
+        return (await this.long.call(name, args, async () => (await callExtra(this.engine, name, args)) ?? { text: tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")), isError: true }));
     }
   }
 
@@ -257,12 +274,16 @@ export class McpServer {
         if (!isObj(args)) return err(-32602, "tools/call: arguments");
         if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
         let r: ToolResult;
+        const token = isObj(params._meta) ? params._meta.progressToken : undefined;
+        const quietNotes = this.notify && (typeof token === "string" || typeof token === "number") ? progressNotes(token, this.work, this.notify) : undefined;
         try {
           const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch((bug0) => quiet(bug0, "mcp.kit", []))) ?? []);
           r = await this.call(name, args);
           if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
           r = { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
+        } finally {
+          quietNotes?.();
         }
         return ok(this.finish(r));
       }
@@ -307,10 +328,16 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, ...(this.x.onEvent ? { onEvent: this.x.onEvent } : {}) }); // kolo 19 (N19-04)
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, onEvent: (e) => (this.meter.event(e, Date.now()), this.x.onEvent?.(e)) }); // kolo 19 (N19-04)
     void t.ready.catch((bug0) => quiet(bug0, "mcp.spawn", undefined));
     return t;
   }
+
+  private readonly meter = new RunMeter();
+  /** průběh úlohy ve vlastním procesu, na kterou se právě čeká (w28uloha/mcp-task.ts) */
+  taskWork: WorkState | null = null;
+  work = (): WorkState | null => this.taskWork ?? this.meter.state(Date.now());
+  stopRun = (): void => void this.thread?.kill("cancelled", "mcp stop");
 
   /** počet běhů: podle něj pozná hotová úloha, jestli se mezitím nezačalo pracovat na něčem jiném */
   get used(): number {
@@ -399,6 +426,7 @@ export class NodeMcpEngine implements McpEngine {
     const open = this.pendingOpen ? [this.pendingOpen] : [];
     const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch((bug0) => quiet(bug0, "mcp.liveBox", null)); // vlna 26 (M26-01)
     this.x.onScript?.(script);
+    this.meter.script(script, Date.now());
     const cp = o.fromPoint ? (await import("../w26pohyb/continue-store")).loadPoint(this.outDir, script) : null;
     const from = cp && !("error" in cp) ? cp : null;
     const req: JobRequest = {
@@ -450,8 +478,9 @@ export class NodeMcpEngine implements McpEngine {
     const qr = await (await import("../w26gui/share-qr-out")).shareQrs(outcome.report, this.outDir, this.io.cwd); // vlna 26: QR odkazů
     lines.push(...qr.lines);
     if (liveBox) lines.push(...outcome.report.entries.filter((e) => e.code === "live.joined" || e.code === "live.left").map((e) => `ℹ ${e.text}`));
+    const images = [...qr.qrs.map((q) => q.png), ...(await import("../w28vazba/mcp-obrazky")).spotImages(outcome.report, this.outDir)]; // ZV28-08: místa chyb
     const text = [...(bound ? [bound] : []), (o.full ? (fin.full ?? fin.protocol) : fin.protocol).replace(/\n+$/, ""), ...over, ...lines, ...(hb ? [hb] : [])].join("\n");
-    return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null, structured: runStructured(outcome.report, fin.agent), ...(qr.qrs.length ? { images: qr.qrs.map((q) => q.png) } : {}) };
+    return { text, isError: !fin.ok || !!fin.stopped, agent: fin.agent ?? null, structured: runStructured(outcome.report, fin.agent), ...(images.length ? { images } : {}) };
   }
 
   private bound = false; // kolo 17 (mcpd): start s pokračováním ho nuluje – naváže relaci zakázky
@@ -508,7 +537,6 @@ export class NodeMcpEngine implements McpEngine {
 /** `mcad mcp`: smyčka stdio do konce vstupu (kód 0) */
 export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream = process.stdin, engine?: McpEngine): Promise<number> {
   const eng = engine ?? new NodeMcpEngine(io, a);
-  const server = new McpServer(eng, a.lang);
   // stdout patří jen JSON-RPC
   const saved = { log: console.log, info: console.info, debug: console.debug };
   console.log = console.info = console.debug = (...x: unknown[]) => io.stderr(x.map(String).join(" "));
@@ -518,6 +546,7 @@ export async function mcpMain(a: McpArgs, io: Io, input: NodeJS.ReadableStream =
   const send = (m: Json | null) => {
     if (m) io.stdout(JSON.stringify(m));
   };
+  const server = new McpServer(eng, a.lang, a.wait, send);
   rl.on("line", (line) => {
     const t = line.trim();
     if (!t) return;

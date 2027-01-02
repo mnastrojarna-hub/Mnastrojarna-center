@@ -15,6 +15,7 @@ import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, uns
 import type { LiveStore } from "../live/php";
 import { SHARE_CODE_CLASS } from "../share-code";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import { checkWork, type WorkState } from "../w28vazba/prubeh";
 import { checkLimit, type PlanLimit } from "../w28tarify/limit-check";
 
 export const JOB_CODE_LEN = 22;
@@ -32,6 +33,9 @@ export type JobResult = {
   v: 1;
   state: "waiting" | "running" | "done" | "failed";
   at: number;
+  /** ZV28-04: průběh, který stránka hlásí po dobu výpočtu; `beat` = kdy naposled */
+  work?: WorkState;
+  beat?: number;
   /** jen state=done / failed */
   ok?: boolean;
   counts?: { ok: number; warnings: number; errors: number };
@@ -130,11 +134,13 @@ export function checkResult(v: unknown): JobResult | null {
   const o = v as Partial<JobResult> | null;
   if (!o || typeof o !== "object" || o.v !== 1 || !["waiting", "running", "done", "failed"].includes(String(o.state))) return null;
   const list = <T,>(x: unknown, f: (y: Record<string, unknown>) => T): T[] => (Array.isArray(x) ? x.slice(0, 50).filter((y) => y && typeof y === "object").map((y) => f(y as Record<string, unknown>)) : []);
+  const work = o.state === "running" ? checkWork(o.work) : null;
   const limits = list(o.limits, checkLimit).filter((x): x is PlanLimit => !!x);
   return {
     v: 1,
     state: o.state!,
     at: n(o.at),
+    ...(work ? { work, beat: n(o.beat) } : {}),
     ...(typeof o.ok === "boolean" ? { ok: o.ok } : {}),
     ...(o.counts && typeof o.counts === "object" ? { counts: { ok: n(o.counts.ok), warnings: n(o.counts.warnings), errors: n(o.counts.errors) } } : {}),
     ...(o.j ? { j: str(o.j, 300).replace(/\s+/g, " ") } : {}),
@@ -160,11 +166,11 @@ export async function getJob(store: LiveStore, code: string): Promise<ScriptJob 
   return checkJob(await readSlot(store, k, k.script, "script"));
 }
 /** výsledek platí nejdéle do konce platnosti odkazu – zápis ji neprodlužuje */
-export async function putResult(store: LiveStore, code: string, r: JobResult): Promise<boolean> {
+export async function putResult(store: LiveStore, code: string, r: JobResult, tries = TRIES): Promise<boolean> {
   const k = await jobKeys(code);
   const data = await sealObj(k, r, "result");
   // bez doručeného výsledku by asistent čekal na `stav` marně
-  for (let i = 0; i < TRIES; i++) {
+  for (let i = 0; i < tries; i++) {
     if (i) await pause(i - 1);
     if (await store.put(k.result, data, k.resultToken, JOB_DAYS, { only: true })) return true;
   }

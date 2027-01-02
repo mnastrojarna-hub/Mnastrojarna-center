@@ -32,6 +32,7 @@ import { breathe } from "../w28rychlost/breathe";
 import { checkProtocol, scriptLineCount, type RunApiOptions } from "./run-options";
 
 export * from "./run-options";
+export { takeAskedSpot } from "./ops/show-error"; // ZV28-08: místo, které má okno ukázat
 
 /** FileSink, který si pamatuje zapsané soubory (řádky F) – vrací tytéž objekty, takže `check` doplněný po zápisu v nich je */
 function recordingSink(inner: FileSink): { sink: FileSink; files: OutFile[] } {

@@ -70,7 +70,7 @@ do 3D okna (výběr hran a ploch pravidlem).
    \`await window.mcad.save("název")\` stáhne projekt .mcad bez dialogu (jako příkaz \`uložit\`) a vrátí
    \`{ name, mime, bytes, format, log }\`;
    \`await window.mcad.measure("F3", "F7")\` změří jako příkaz \`měřit\` a vrátí řádky + čísla (viz „Měření“);
-   \`window.mcad.progress()\` vrátí průběh běžícího výpočtu (\`{ label, index, total, name, seconds }\` nebo \`null\`) a
+   \`window.mcad.progress()\` vrátí průběh běžícího výpočtu (\`{ label, index, total, name, seconds, percent, remaining_s, wait, ask_again_s }\` nebo \`null\`; \`remaining_s: null\` = neznámo) a
    \`window.mcad.cancel()\` ho zruší (dokument zůstane ve stavu před výpočtem). **Běhy:** \`run\` se řadí do fronty (nikdy
    dva běhy najednou), \`window.mcad.runs()\` vrátí běhy a úlohy exportu (\`{ id: "r12", kind, state, inputRev, phase,
    phases, ms, result }\`, stav \`queued | running | done | cancelled | error\`), \`window.mcad.cancelRun(id?)\` běh zruší,
@@ -1713,6 +1713,34 @@ dokumentu běhu.
 **Uložit, export a sdílet pracují s dokončeným stavem:** nejdřív se zapíše rozepsané pole (napsaná hodnota bez opuštění pole)
 a rozepsaný list výkresu, pak se počká na běhy a stavbu modelu (u spodního okraje „Čekám na dokončení výpočtu…“ se
 **Zrušit**). Soubor .mcad nese \`modelRev\` (\`r·a1b2c3\`, revize modelu, ze které vznikl), řádek F exportu \`rev=r·a1b2c3\`.
+
+**Kolize i s radou:** \`kolize\` ke každé skutečné kolizi přidá výpis \`= L9 clashfix a="Deska" b="Čep" cause=offaxis args=1.5 faces-a=F7
+faces-b=F1 out=35 fix=move verified=1 cmd="…"\`: nejspíš příčina (\`pushed\` zasunutý díl, \`oversize\` hřídel větší než díra, \`offaxis\` osy vedle
+sebe, \`bottom\` dlouhý dřík, \`head\` hlava bez zahloubení, \`nohole\` chybí díra, \`turned\` pootočený díl, \`duplicate\` díl dvakrát, \`gear\` kola moc
+blízko, \`inside\`, \`small\` přesah pod 0,1 mm), čísla ploch jako v \`sestava plochy\`, nejkratší cesta ven \`out\` v mm a příkaz opravy (\`\\n\` odděluje
+řádky). \`verified=1\` = program opravu vyzkoušel na přesných tělesech a průnik zmizel; \`held=mates\` = polohu drží vazba, uprav její hodnotu;
+\`hits=N\` = po posunu narazí jinam. V JSON \`entries[].data.advice\`. Příčina je odhad, správné řešení vyber podle zadání. V okně: panel Kolize →
+Proč a jak opravit → Provést.
+
+**Prvek, který se nepostavil:** zaoblení, sražení a skořepina dostanou \`= L3 featurefix "Deska" feature="Zaoblení 1" cause=value param=radius
+value=6 max=4.9 step=0.1 verified=yes cmd="upravit …"\`: \`max\` = největší hodnota, která se opravdu postavila (\`none\` = překáží tvar),
+\`cause=edges edges=E3,E5 at=…\` = hrany, které neprojdou ani samy. Odečtení a průnik mimo těleso dají \`cause=miss gap=30 axis=x\` a posun.
+\`cut=1\` = hledání skončilo časem. Rady se hledají nejvýš u 3 prvků a 10 s na běh. V okně: formulář prvku → Proč a jak opravit.
+
+**Zaseknutý pohyb:** hláška i \`= … motion\` řeknou krok, čas, motor a kam došel (\`jam=step:12,t:1.2,motor:…,want:…,reached:…\`), vazby, které
+si odporují (\`jam-mates\`), díly, které drhnou (\`jam-rub\`), a příkaz, kterým motor skončí před zaseknutím (\`jam-cmd\`).
+
+**Kde to je:** hláška se souřadnicemi jde ukázat: \`ukázat chybu\` (všechny, \`ukázat chybu 2\` jen druhou) vypíše \`= L9 spot no=1 code=clash.real
+at=10,0,20\` nebo \`sheet="List 1" xy=120,84.5\` (mm listu) a v CLI zapíše obrázek \`<dokument>_chyba-1.png\` s kroužkem; \`mcad mcp\` ho
+přiloží k odpovědi. V okně jsou pod konzolí tlačítka s místy: klik najede na místo v modelu nebo na listu.
+
+**Čekat, nebo ne:** každá dlouhá práce hlásí totéž v okně, v CLI i v pluginu: větu („Kontroluji kolize – dvojice 620 z 1000: 62 % ·
+běží 34 s · zbývá asi 40 s – počkej“) a strojový řádek \`= progress state=running op=clash pct=62 elapsed=34 left=40 since=1 wait=yes ask=40\`.
+Procenta a zbývající čas patří běžícímu příkazu, ne celému skriptu (\`line=3/5\`). Čas je jen naměřený; \`?\` = neznámo. \`wait=yes\` počkej,
+\`later\` dělej něco jiného a zeptej se za \`ask\` s, \`unsure\` = přes minutu bez posunu. CLI ho píše na stderr po 10 s a pak po 30 s i bez
+\`--progress\`. \`mcad mcp\` ho posílá jako \`notifications/progress\`, když klient dá \`progressToken\`; běh delší než \`--wait\` (45 s) vrátí
+číslo \`B-1\` / \`U-…\` a průběh, výsledek dodá nástroj \`stav\` s \`task\`. Vzdálený plugin: \`stav\` s \`wait\` (nejvýš 20 s) vrátí
+průběh z otevřené stránky a pozná, že ji někdo zavřel.
 
 **Export je úloha s fázemi:** přestavba modelu → převod (STEP…) → **kontrola zpětným načtením** (STEP / BREP, stejná jako
 textové \`export step\` – i export z menu) → zápis souboru. Seznam **Exporty** vpravo dole drží stav, fázi, čas, soubor,

@@ -99,6 +99,8 @@ import { BIG_SOLIDS } from "@/cad/w27velky/progress";
 import { readySheet } from "@/cad/w27ukazky/ready"; // vlna 27: hotové pohledy výkresu ukázky
 import { DrawingAutoPanel } from "./w26-drawing-auto"; // vlna 26: strojařský list jedním tlačítkem
 import { TitleBlockSection } from "./drawing-title-panel";
+import { SheetSpots } from "./w28vazba/mista-lista";
+import { useShownSpot } from "./w28vazba/misto-okna";
 import { OverlapMarkers, overlapsOnce, PositionsPanel } from "./drawing-positions-panel";
 import { inheritTitle } from "@/cad/title-block";
 import { generalTolWarnings } from "@/cad/drawing-export";
@@ -1172,6 +1174,17 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
     const el = canvas.current;
     if (el && saved?.id && fitted.current?.startsWith(`${saved.id}|`)) sheetMemory.set(saved.id, { ...view, w: el.clientWidth, h: el.clientHeight });
   }, [view, saved?.id]);
+  // ZV28-08: místo chyby z hlášky doprostřed plátna (až když je vidět jeho list)
+  const spotNow = useShownSpot();
+  const spotSeen = useRef(0);
+  useEffect(() => {
+    const el = canvas.current;
+    const p = spotNow?.spot.sheet?.[0];
+    if (!el || !res || !p || spotSeen.current === spotNow!.seq || (p.sheetId && p.sheetId !== saved?.id)) return;
+    spotSeen.current = spotNow!.seq;
+    const z = Math.min(8, Math.max(1, el.clientWidth / 150));
+    setViewTf({ z, x: el.clientWidth / 2 - p.x * z, y: el.clientHeight / 2 - p.y * z });
+  }, [spotNow, res, saved?.id]);
   const fitRef = useRef(fit);
   fitRef.current = fit;
   useEffect(() => {
@@ -2747,6 +2760,7 @@ export function DrawingWorkspace({ doc, massKg, failed, open, materialLabel, onC
           )}
           {res && <ViewToolsOverlay vt={vt} res={res} tf={view} />}
           {showOv && <OverlapMarkers out={out} tf={view} />}
+          {spotNow && res && <SheetSpots spot={spotNow.spot} sheetId={saved?.id} tf={view} w={res.sheet.w} h={res.sheet.h} />}
           {res && checkOpen && dimFocus && (
             // panel „Co chybí“: zvýrazněná entita chybějící položky (vlna 24, K1-6)
             <svg data-dim-focus={dimFocus.id} data-dim-focus-view={dimFocus.view} className="pointer-events-none absolute left-0 top-0 overflow-visible" width={res.sheet.w * view.z} height={res.sheet.h * view.z} style={{ transform: `translate(${view.x}px,${view.y}px)` }} viewBox={`0 0 ${res.sheet.w} ${res.sheet.h}`}>

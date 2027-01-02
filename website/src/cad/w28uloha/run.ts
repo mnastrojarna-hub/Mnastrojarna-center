@@ -7,6 +7,7 @@ import type { Io } from "../cli/main";
 import { tr } from "../i18n";
 import { pidSpace } from "../w26pohyb/run-alive";
 import { noteBug } from "../w28hlaseni/quiet";
+import { workJson, workLine, workText } from "../w28vazba/prubeh";
 import { alive, claim, readResult, readState, stopAsked, sweep, writeJson, writeState, type StoredResult, type TaskState } from "./store";
 
 /** vnitřní příkaz pracovního procesu: `mcad __uloha <složka> <pokus>` */
@@ -75,6 +76,7 @@ export function runningText(s: TaskState, how: string): string {
   const at = s.lines ? tr("řádek {0} z {1}", s.line ?? 0, s.lines) + (s.what ? `: ${s.what}` : "") : tr("příprava");
   return [
     tr("Úloha {0} ({1}) ještě běží – NENÍ HOTOVO, zatím nic nepředávej.", s.id, s.tool),
+    ...(s.work ? [workText(s.work), workLine(s.work)] : []),
     tr("Průběh: {0} hotových kroků, teď {1}; běží {2} s, poslední posun před {3} s.", s.steps, at, secs(s.created), secs(s.moved)) + (s.attempt > 1 ? ` ${tr("Po výpadku navázala ({0}. pokus).", s.attempt)}` : ""),
     ...(s.ready?.length ? [tr("Hotovo už teď (úloha dál kontroluje a počítá):"), ...s.ready.map((x) => `  ✓ ${x}`)] : []),
     how,
@@ -84,6 +86,7 @@ export const runningJson = (s: TaskState, next?: Record<string, unknown>): Recor
   status: "running",
   finished: false,
   task: { id: s.id, tool: s.tool, steps_done: s.steps, ...(s.lines ? { line: s.line ?? 0, lines: s.lines, ...(s.what ? { command: s.what } : {}) } : {}), elapsed_s: secs(s.created), last_progress_s: secs(s.moved), attempt: s.attempt },
+  ...(s.work ? { progress: workJson(s.work) } : {}),
   ...(s.ready?.length ? { ready: s.ready } : {}),
   ...(next ? { next } : {}),
 });

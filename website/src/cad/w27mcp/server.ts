@@ -12,7 +12,7 @@ import { handleMcp, type McpHandlers } from "./http";
 import { Limiter, LIMITS } from "./limits";
 import { SITE } from "./link";
 import { RemoteReporter, shapeOfMessage } from "./report";
-import { callRemoteTool, headLines, LOCAL_ONLY, REMOTE_TOOLS, remoteToolDefs, langOf, type Json, type RemoteTool, type ToolOut } from "./tools";
+import { callRemoteTool, headLines, LOCAL_ONLY, REMOTE_TOOLS, remoteToolDefs, langOf, waitForResult, type Json, type RemoteTool, type ToolOut } from "./tools";
 import { TX, type RLang } from "./texts";
 import { quiet } from "../w28hlaseni/quiet";
 
@@ -50,7 +50,7 @@ const b64 = (b: Uint8Array): string => {
 };
 
 /** která pole nástroje volající poslal: jen jména ze seznamu, hodnoty ani neznámá jména ne */
-const FIELDS = ["brief", "part", "parts", "script", "commands", "file", "dir", "name", "author", "drawing_number", "out", "lang", "query", "code", "task"];
+const FIELDS = ["brief", "part", "parts", "script", "commands", "file", "dir", "name", "author", "drawing_number", "out", "lang", "query", "code", "task", "wait"];
 const fieldsOf = (args: Json) => {
   const sent = Object.keys(args ?? {});
   const unknown = sent.filter((k) => !FIELDS.includes(k)).length;
@@ -91,12 +91,13 @@ export function makeServer(o: ServerOptions): (req: Request) => Promise<Response
     notHere: (n, req) => ((LOCAL_ONLY as readonly string[]).includes(n) ? TX[acceptLang(req)].localOnly(n) : null),
     originOk: (x) => ORIGINS.test(x),
     crashed: (e, where) => reporter.crash(where, e),
-    call: (name, args, req) => {
+    call: async (name, args, req) => {
       const fallback = acceptLang(req);
       const lang = langOf(args, fallback);
       const src = sourceOf(req);
       const wait = name === "otevrit" ? limiter.hit(`o|${src}`, LIMITS.open, now()) : name === "nahlasit" ? limiter.hit(`n|${src}`, LIMITS.report, now()) : 0;
-      if (wait) return Promise.resolve(toResult(busy(wait, lang), lang));
+      if (wait) return toResult(busy(wait, lang), lang);
+      if (name === "stav") await waitForResult(store, args);
       return single(async () => {
         try {
           const r = await callRemoteTool(name as RemoteTool, args, fallback, { store, site, now, report: (t) => reporter.friction(t) });

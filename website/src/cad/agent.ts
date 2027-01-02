@@ -78,6 +78,7 @@ import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { MATERIAL_COMMANDS, parseMaterialLine } from "./w28material/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
 import { HEAT_COMMANDS, parseHeatLine } from "./w28teplo/parse";
+import { parseShowLine, SHOW_COMMANDS } from "./w28vazba/ukazat-zapis";
 import { CHANNEL_COMMANDS, parseChannelLine } from "./w28kanaly/parse";
 import { HYDRO_COMMANDS, parseHydroLine } from "./w28hydro/parse";
 import { parsePneuLine, PNEU_COMMANDS } from "./w28pneu/parse";
@@ -226,6 +227,8 @@ export type AgentOp =
   | { k: "material"; cmd: import("./w28material/parse").MaterialCmd; line: number }
   /** vlna 28 (SI28-03): vedení tepla v dílu, ohřev v čase a tepelné napětí (w28teplo/) */
   | { k: "heat"; cmd: import("./w28teplo/parse").HeatCmd; line: number }
+  /** vlna 28 (ZV28-08): místa chyb běhu a obrázek s kroužky (w28vazba/) */
+  | { k: "showError"; cmd: import("./w28vazba/ukazat-zapis").ShowCmd; line: number }
   | { k: "couple"; cmd: import("./w28soubeh/parse").CoupleCmd; line: number }
   | { k: "tunnel"; cmd: import("./w28tunel/parse").TunnelCmd; line: number }
   | { k: "channel"; cmd: import("./w28kanaly/parse").ChannelCmd; line: number }
@@ -932,6 +935,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (flow) {
         endBlock();
         ops.push({ k: "flow", cmd: flow, line: no });
+        return;
+      }
+      // místa chyb (vlna 28, ZV28-08) – null = jiný příkaz
+      const showErr = parseShowLine(line);
+      if (showErr) {
+        endBlock();
+        ops.push({ k: "showError", cmd: showErr, line: no });
         return;
       }
       // teplo v dílu (vlna 28, SI28-03) – null = jiný příkaz
@@ -2410,6 +2420,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...FLOW_COMMANDS,
   ...MATERIAL_COMMANDS,
   ...HEAT_COMMANDS,
+  ...SHOW_COMMANDS,
   ...TUNNEL_COMMANDS,
   ...COUPLE_COMMANDS,
   ...CHANNEL_COMMANDS,
@@ -2503,7 +2514,7 @@ export type McadApi = McadApiExt & McadOutApi & {
   /** otevře konzoli Textové příkazy */
   openConsole: () => void;
   /** průběh běžícího výpočtu jádra (prvek index+1 z total, uplynulý čas) – null, když nic dlouhého neběží */
-  progress: () => { label: string; op: string; phase: "feature" | "mesh" | "start"; index: number; total: number; name?: string; seconds: number } | null;
+  progress: () => { label: string; op: string; phase: "feature" | "mesh" | "start"; index: number; total: number; name?: string; seconds: number; percent?: number | null; elapsed_s?: number; remaining_s?: number | null; since_progress_s?: number; wait?: "yes" | "later" | "unsure"; ask_again_s?: number } | null;
   /** zruší běžící výpočet (jako tlačítko Zrušit); vrací false, když nic neběželo */
   cancel: () => boolean;
   /**

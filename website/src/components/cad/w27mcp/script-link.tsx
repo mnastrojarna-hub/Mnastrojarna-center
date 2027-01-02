@@ -10,6 +10,9 @@ import { liveStoreBase } from "@/cad/live/config";
 import { PhpStore } from "@/cad/live/php";
 import { clearShareStash } from "@/cad/share-entry";
 import type { CadDoc } from "@/cad/types";
+import type { CadProgress } from "@/cad/client";
+import { workText } from "@/cad/w28vazba/prubeh";
+import { RunMeter } from "@/cad/w28vazba/udalosti";
 import { loadScriptJob, putResult, type JobResult, type ScriptJob, type ScriptLink } from "@/cad/w27mcp/link";
 import { copyText } from "@/lib/clipboard";
 import { writeSaved } from "@/lib/save-file";
@@ -26,10 +29,15 @@ export type ScriptLinkDeps = {
   idle(): Promise<void>;
   /** otevře dokument v nové záložce; poslední zůstane aktivní */
   open(d: CadDoc): Promise<void>;
+  /** odběr průběhu jádra */
+  onProgress?(f: (p: CadProgress | null) => void): () => void;
   /** po běhu jádro zase patří otevřenému dokumentu */
   restoreKernel(): void;
 };
 type Phase = "load" | "run" | "done" | "lost";
+
+/** jak často stránka asistentovi hlásí průběh */
+const BEAT_MS = 8000;
 
 /** výchozí úložiště slotů; null = vypnuté */
 const store = () => {
@@ -53,9 +61,9 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
   useEffect(() => {
     if (started.current) return; // vývojový dvojí průchod efektů nesmí skript spustit dvakrát
     started.current = true;
-    const send = async (r: JobResult) => {
+    const send = async (r: JobResult, tries?: number) => {
       const s = store();
-      return "code" in link && s ? putResult(s, link.code, r).catch((bug0) => quiet(bug0, "script-link.send", false)) : false;
+      return "code" in link && s ? putResult(s, link.code, r, tries).catch((bug0) => quiet(bug0, "script-link.send", false)) : false;
     };
     void (async () => {
       const s = store();
@@ -65,15 +73,31 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
       setPhase("run");
       const ac = new AbortController();
       abort.current = ac;
-      void send({ v: 1, state: "running", at: Date.now() });
+      const at = Date.now();
+      // ZV28-04: dialog i asistent vidí, kolik je hotovo a kolik zbývá; zápisy jdou po jednom, poslední je vždy výsledek
+      const meter = new RunMeter();
+      let sending: Promise<unknown> = send({ v: 1, state: "running", at });
+      let told = at;
+      const offKernel = depsRef.current.onProgress?.((p) => p && p.phase !== "start" && meter.event({ t: "progress", op: p.op, index: p.index, total: p.total, name: p.name, ...(p.phase === "mesh" ? { phase: "mesh" } : {}) }, Date.now()));
+      const beat = setInterval(() => {
+        const now = Date.now();
+        const work = meter.state(now);
+        setStep(work ? workText(work) : "");
+        if (!work || now - told < BEAT_MS) return;
+        told = now;
+        sending = sending.then(() => send({ v: 1, state: "running", at, work, beat: now }, 1));
+      }, 1000);
       let r: ScriptOutcome;
       try {
         await depsRef.current.idle();
-        r = await runLinkedScript(j, { kernel: depsRef.current.kernel, cancelKernel: depsRef.current.cancelKernel, signal: ac.signal, phase: setStep });
+        r = await runLinkedScript(j, { kernel: depsRef.current.kernel, cancelKernel: depsRef.current.cancelKernel, signal: ac.signal, meter });
       } catch (e) {
         reportGuiError("open.script", e);
         r = { ok: false, cancelled: false, text: `✗ ${(e as Error).message}`, report: null, docs: [], active: 0, files: [] };
       }
+      clearInterval(beat);
+      offKernel?.();
+      await sending;
       // po jednom (záložka se musí promítnout do stavu aplikace), aktivní dokument běhu jako poslední, ať zůstane vidět
       const order = [...r.docs.filter((_, i) => i !== r.active), ...(r.docs[r.active] ? [r.docs[r.active]] : [])];
       for (const d of order) await depsRef.current.open(d);
@@ -124,7 +148,7 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
         {phase === "lost" && <p role="alert">{tr("Skript se nepodařilo načíst: odkaz vypršel (platí 10 dní), je neúplný, nebo teď nejde spojení. Požádejte asistenta o nový odkaz.")}</p>}
         {phase === "run" && (
           <p role="status">
-            {tr("MCAD počítá model podle skriptu…")} <span className="text-[#5b6673]">{step}</span>
+            {tr("MCAD počítá model podle skriptu…")} <span data-script-work className="text-[#5b6673]">{step}</span>
           </p>
         )}
         {out && (

@@ -6,6 +6,7 @@
  * v aplikaci, `pohyb stav / krok / export`, `stav` i `window.mcad.motion()` čtou tentýž záznam; po změně dílu, polohy, vazby nebo
  * studie neplatí a nikdy se nevydává za platný).
  */
+import { jamKv } from "./w28vazba/zasek";
 import { flattenAssembly, instanceKey, transformPoint } from "./assembly";
 import { F_CIRCLE, F_LINE, F_POINT, F_SPHERE, faceArgWords, findComp, findMate, fmt, leafMatch, mateText, pt, type AsmCmd, type FaceSpec } from "./agent-asm";
 import type { MotionCmd } from "./agent-motion";
@@ -480,7 +481,7 @@ export function motionKv(res: MotionResult, cl: MotionClashStats | null, duratio
     // vlna 22, bod 9 (kolo 7) – nové pole na KONEC řádku: motor, který ve zkrácené studii na konec nedojede, skutečná hodnota na konci
     ...motorShortKv(res.motors, duration),
   ];
-  return `motion ${parts.join(" ")}`;
+  return `motion ${parts.join(" ")}${jamKv(res, doc)}`; // ZV28-06: první zaseknutí studie
 }
 const stopped = (res: MotionResult) => res.steps.filter((s) => s.status === "stopped").length;
 const invalid = (res: MotionResult) => res.steps.filter((s) => s.status === "invalid").length;
@@ -547,7 +548,7 @@ export async function applyMotionCmd(d: CadDoc, cmd: MotionCmd, env: AsmEnv): Pr
     codes.push(...clearanceCodes(res, doc)); // ⚠ vůle pod limitem, ⚠ nepotvrzené úseky, ℹ jen diskrétně (vlna 22, bod 6)
     for (const x of motionMotorNotes(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
     // motor na mezi, neplatné kroky, vazbami neurčená poloha (body 2 a 8) – záznamy s kódem a celou větou
-    for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text });
+    for (const x of motionFindings(res, doc)) codes.push({ code: x.code, args: x.args, text: x.text, ...(x.jam ? { data: x.jam } : {}) });
     // KT28-15: smysl soukolí proti druhu – studie se spočítá, ale kola by se točila špatně
     codes.push(...senseCodes(await gearSenses(doc, env)));
     // KT28-14: volný posuv, který neřídí motor ani neomezuje mez – výpočet díl drží na místě, ve skutečnosti ujede

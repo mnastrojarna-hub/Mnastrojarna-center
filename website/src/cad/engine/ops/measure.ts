@@ -1,4 +1,5 @@
 /** `měřit …`: údaje o F/E/V, vzdálenost a úhel dvou entit, těleso, díry, válce – výsledek do protokolu (jádro hostitele). */
+import { noteExactMeasure } from "../../w25pravda19/exact-measure";
 import { measureLines } from "../../agent-measure";
 import { runMeasure } from "../../agent-measure-run";
 import { measureKv } from "../kv";
@@ -22,7 +23,7 @@ export const measureOp: OpHandler<"measure"> = async (op, ctx) => {
   // měření platí pro tuto revizi dokumentu – po pozdější změně ho `stav` a řádek D označí jako neplatné (engine/result-key.ts)
   noteResult(ctx.ws, resultId("measure", docKeyOf(ctx), d, { line: ctx.line ?? null }));
   // kolo 19 (pravda, N19-15): přesné měření tělesa dílu má u téže revize přednost před odhadem ze sítě ve `stav`
-  if (rep.kind === "body" && !("comp" in op.cmd && op.cmd.comp)) (await import("../../w25pravda19/exact-measure")).noteExactMeasure(ctx.ws, docKeyOf(ctx), d, rep.body);
+  if (rep.kind === "body" && !("comp" in op.cmd && op.cmd.comp)) noteExactMeasure(ctx.ws, docKeyOf(ctx), d, rep.body);
   // stručný protokol: čísla s tečkou a klíče stejné v cs/en/de; konzole: lokalizovaný řádek měření jako dřív
   sayKv(ctx, measureKv(rep, "comp" in op.cmd ? op.cmd.comp : undefined), ...measureLines(rep));
   const cut = (rep as { truncated?: { shown: number; total: number } }).truncated;

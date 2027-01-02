@@ -20,7 +20,7 @@
  */
 import { windowOf } from "@/cad/w27hlaseni31/rule-window";
 import { useMemo, useState, type CSSProperties } from "react";
-import type { ClashClass } from "@/cad/clash-class";
+import type { ClashClass, ClashDetail } from "@/cad/clash-class";
 import { CLASS_ORDER, className, countsText, entryClashes, faultLeafIds, groupClashes, groupPairText, groupVolText, placeText, ruleText, undeterminedWhy, type ClashGroup } from "@/cad/clash-report";
 import { isFault, touchTol } from "@/cad/clash-rules";
 import { countClasses } from "@/cad/clash-class";
@@ -32,6 +32,7 @@ import { FloatPanel } from "./ui";
 import { ClashOpen } from "./w26pohyb/clash-open";
 import { coverageText } from "@/cad/w26pohyb/clash-run";
 import type { InterferenceStats } from "@/cad/asm-kernel";
+import { ClashAdviceBox } from "./w28vazba/clash-advice";
 import { NumField } from "./w25gui18/num-field"; // kolo 18 gui: vzorce v číselných polích
 
 /** pravidlo bez id (id přidělí dokument) */
@@ -53,6 +54,7 @@ export function ClashPanel({
   onFocus,
   onRules,
   onTol,
+  onRun,
   focused,
 }: {
   /** aktivní sestava (názvy komponent, pravidla kolizí) */
@@ -78,6 +80,8 @@ export function ClashPanel({
   onRules?: (add: ClashRuleDraft[], removeId?: string) => void;
   /** tolerance dotyku [mm] */
   onTol?: (mm: number) => void;
+  /** provést příkazy rady ke kolizi (ZV28-05) */
+  onRun?: (text: string) => void;
   /** cíl kamery po posledním přiblížení na místo průniku („x;y;z“, z 3D okna – e2e) */
   focused?: string;
 }) {
@@ -148,7 +152,7 @@ export function ClashPanel({
             <div className="max-h-64 space-y-1 overflow-y-auto">
               {groups.map((g, gi) =>
                 open.has(g.cls) ? (
-                  <GroupRow
+                  <GroupRow known={list} onRun={onRun}
                     key={gi}
                     g={g}
                     doc={doc}
@@ -230,7 +234,7 @@ export function ClashPanel({
 /** stovky skupin: řádky mimo záběr prohlížeč nerozkládá (VE28-02) */
 const GROUP_CV: CSSProperties = { contentVisibility: "auto", containIntrinsicSize: "auto 42px" };
 /** jedna skupina nálezů: dvojice (instance), objem, místo, důvod; u závady volba pravidla pracovního kontaktu / závitu */
-function GroupRow({ g, doc, onSelect, onFocus, ruleOpen, onRuleOpen, onRules }: { g: ClashGroup; doc: CadDoc; onSelect: (compId: string) => void; onFocus?: (at: Vec3, box?: [Vec3, Vec3]) => void; ruleOpen: boolean; onRuleOpen: (v: boolean) => void; onRules?: (add: ClashRuleDraft[], removeId?: string) => void }) {
+function GroupRow({ g, doc, known, onRun, onSelect, onFocus, ruleOpen, onRuleOpen, onRules }: { g: ClashGroup; doc: CadDoc; known: readonly ClashDetail[]; onRun?: (text: string) => void; onSelect: (compId: string) => void; onFocus?: (at: Vec3, box?: [Vec3, Vec3]) => void; ruleOpen: boolean; onRuleOpen: (v: boolean) => void; onRules?: (add: ClashRuleDraft[], removeId?: string) => void }) {
   const fault = isFault(g.cls);
   const first = g.items[0];
   const place = placeText(first);
@@ -258,6 +262,7 @@ function GroupRow({ g, doc, onSelect, onFocus, ruleOpen, onRuleOpen, onRules }: 
         </span>
         {g.cls === "undetermined" && <span className="block text-[10.5px] leading-snug text-[#7a5600]">{undeterminedWhy(first)}</span>}
       </button>
+      {g.cls === "real" && <ClashAdviceBox key={`${first.aPath?.join("/") ?? first.a}|${first.bPath?.join("/") ?? first.b}|${g.volume}`} g={g} doc={doc} known={known} onRun={onRun} />}
       {(canWork || canThread) && !ruleOpen && (
         <div className="mt-0.5 flex gap-1">
           {canWork && (
