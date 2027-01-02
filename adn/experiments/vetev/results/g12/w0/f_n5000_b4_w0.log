@@ -64,3 +64,7 @@ step 11600 of 19531 loss 0.0752 right 0.980 seconds 854
 step 11800 of 19531 loss 0.0464 right 0.992 seconds 869
 step 12000 of 19531 loss 0.0310 right 0.994 seconds 884
 step 12200 of 19531 loss 0.0452 right 0.984 seconds 898
+step 12400 of 19531 loss 0.0346 right 0.988 seconds 913
+step 12600 of 19531 loss 0.0202 right 0.994 seconds 928
+step 12800 of 19531 loss 0.0356 right 0.986 seconds 942
+{"share": 0.6656, "questions_million": 6.656, "fact": 0.9903, "one_seen": 0.0647, "one_apart": 0.063, "two_seen": 0.068, "two_apart": 0.0593, "fact_bare": 0.9903, "fact_wrong": 0.9903, "one_apart_bare": 0.063, "one_apart_wrong": 0.063, "given_one_seen": 0.063, "given_one_apart": 0.0663, "given_two_seen": 0.065, "step2_two_seen": 0.0667, "given_two_apart": 0.0553, "step2_two_apart": 0.0603, "given_one_apart_bare": 0.0663, "given_one_apart_wrong": 0.0663, "facts_one_apart": 0.022}

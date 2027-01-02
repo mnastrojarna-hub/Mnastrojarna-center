@@ -1,0 +1,7 @@
+step 0 of 19531 loss 6.2977 right 0.000 seconds 1
+step 200 of 19531 loss 2.7691 right 0.084 seconds 28
+step 400 of 19531 loss 2.7618 right 0.059 seconds 57
+step 600 of 19531 loss 2.7297 right 0.109 seconds 86
+step 800 of 19531 loss 2.7369 right 0.094 seconds 111
+step 1000 of 19531 loss 2.7303 right 0.100 seconds 139
+step 1200 of 19531 loss 2.6148 right 0.137 seconds 167
