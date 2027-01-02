@@ -60,3 +60,7 @@ beside: t17v asked plain: 75.2 | asked near4: 69.6 | loss of the training 0.1309
 beside: t17w asked near4: 73.8 | asked plain: 73.6 | loss of the training 0.1343
 === G19T RESULTS END ===
 10:08 start u_q17   [105 min since the start]
+10:11:38 plain 500 right 79.6 | pieces read 97.2 | pieces per second 642.2 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and hal
+10:16:31 rand4 500 right 78.4 | pieces read 1180.5 | pieces per second 347.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
+10:21:40 near4 500 right 78.4 | pieces read 1159.5 | pieces per second 331.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
+10:21 start teach_own_t17   [118 min since the start]
