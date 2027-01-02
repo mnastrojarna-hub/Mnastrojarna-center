@@ -360,12 +360,15 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       if (l && dole && l.scrollHeight > l.clientHeight) l.scrollTop = l.scrollHeight;
       last = state(o, taken);
     };
+    // okno kolem se změnilo (otevřený list, panel): místo se hledá jednou v příštím snímku, ne uvnitř překreslení okna
+    let asked = 0;
+    const soon = () => void (asked ||= requestAnimationFrame(() => ((asked = 0), put())));
     const watch = new ResizeObserver(() => put());
     let seen: HTMLElement | null = null;
-    const near = new ResizeObserver(() => put());
+    const near = new ResizeObserver(soon);
     const mo = new MutationObserver(() => {
       follow(true);
-      put();
+      soon();
     });
     const follow = (force = false) => {
       const a = workArea();
@@ -410,6 +413,7 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       watch.disconnect();
       near.disconnect();
       mo.disconnect();
+      cancelAnimationFrame(asked);
       if (timer) clearInterval(timer);
     };
   }, [ref]);
