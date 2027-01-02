@@ -140,3 +140,10 @@ step 27200 of 62500 loss 0.3381 right 0.736 parts 4 seconds 6583
 step 27400 of 62500 loss 0.6019 right 0.553 parts 1 seconds 6640
 step 27600 of 62500 loss 0.3708 right 0.709 parts 16 seconds 6697
 step 27800 of 62500 loss 0.3665 right 0.717 parts 16 seconds 6754
+step 28000 of 62500 loss 0.3039 right 0.752 parts 8 seconds 6811
+step 28200 of 62500 loss 0.3518 right 0.738 parts 16 seconds 6869
+step 28400 of 62500 loss 0.3441 right 0.736 parts 4 seconds 6926
+step 28600 of 62500 loss 0.5281 right 0.643 parts 1 seconds 6983
+step 28800 of 62500 loss 0.2792 right 0.787 parts 8 seconds 7040
+step 29000 of 62500 loss 0.2791 right 0.777 parts 8 seconds 7097
+step 29200 of 62500 loss 0.3105 right 0.756 parts 16 seconds 7154

@@ -69,3 +69,12 @@ step 12600 of 15625 loss 0.5274 right 0.605 parts 4 seconds 3801
 step 12800 of 15625 loss 0.7881 right 0.504 parts 1 seconds 3845
 step 13000 of 15625 loss 0.5921 right 0.590 parts 2 seconds 3889
 step 13200 of 15625 loss 0.8034 right 0.467 parts 1 seconds 3933
+step 13400 of 15625 loss 0.5099 right 0.605 parts 4 seconds 3977
+step 13600 of 15625 loss 0.6156 right 0.570 parts 2 seconds 4021
+step 13800 of 15625 loss 0.4377 right 0.639 parts 8 seconds 4066
+step 14000 of 15625 loss 0.4597 right 0.645 parts 12 seconds 4110
+step 14200 of 15625 loss 0.4967 right 0.643 parts 12 seconds 4154
+step 14400 of 15625 loss 0.8064 right 0.480 parts 1 seconds 4197
+step 14600 of 15625 loss 0.4658 right 0.656 parts 12 seconds 4242
+step 14800 of 15625 loss 0.4516 right 0.660 parts 4 seconds 4285
+step 15000 of 15625 loss 0.5812 right 0.588 parts 2 seconds 4326

@@ -146,3 +146,16 @@ step 28000 of 31250 loss 0.4137 right 0.674 parts 8 seconds 5203
 step 28200 of 31250 loss 0.4015 right 0.695 parts 8 seconds 5235
 step 28400 of 31250 loss 0.4077 right 0.691 parts 4 seconds 5268
 step 28600 of 31250 loss 0.5645 right 0.590 parts 1 seconds 5301
+step 28800 of 31250 loss 0.3764 right 0.721 parts 4 seconds 5333
+step 29000 of 31250 loss 0.3877 right 0.697 parts 4 seconds 5366
+step 29200 of 31250 loss 0.4099 right 0.676 parts 8 seconds 5399
+step 29400 of 31250 loss 0.3900 right 0.705 parts 4 seconds 5432
+step 29600 of 31250 loss 0.4112 right 0.678 parts 8 seconds 5465
+step 29800 of 31250 loss 0.4428 right 0.641 parts 8 seconds 5498
+step 30000 of 31250 loss 0.4598 right 0.645 parts 2 seconds 5530
+step 30200 of 31250 loss 0.4426 right 0.650 parts 8 seconds 5563
+step 30400 of 31250 loss 0.6642 right 0.525 parts 1 seconds 5595
+step 30600 of 31250 loss 0.6009 right 0.578 parts 1 seconds 5628
+step 30800 of 31250 loss 0.4443 right 0.660 parts 2 seconds 5661
+step 31000 of 31250 loss 0.4857 right 0.643 parts 2 seconds 5693
+step 31200 of 31250 loss 0.4492 right 0.672 parts 2 seconds 5723

@@ -184,3 +184,12 @@ step 35600 of 46875 loss 0.5693 right 0.602 parts 1 seconds 6674
 step 35800 of 46875 loss 0.3438 right 0.703 parts 4 seconds 6717
 step 36000 of 46875 loss 0.3379 right 0.725 parts 4 seconds 6762
 step 36200 of 46875 loss 0.5149 right 0.615 parts 1 seconds 6806
+step 36400 of 46875 loss 0.3176 right 0.729 parts 8 seconds 6850
+step 36600 of 46875 loss 0.3246 right 0.725 parts 8 seconds 6894
+step 36800 of 46875 loss 0.3657 right 0.711 parts 2 seconds 6938
+step 37000 of 46875 loss 0.3336 right 0.730 parts 4 seconds 6982
+step 37200 of 46875 loss 0.3317 right 0.717 parts 4 seconds 7025
+step 37400 of 46875 loss 0.2993 right 0.746 parts 8 seconds 7069
+step 37600 of 46875 loss 0.4679 right 0.670 parts 1 seconds 7113
+step 37800 of 46875 loss 0.3095 right 0.732 parts 8 seconds 7157
+step 38000 of 46875 loss 0.3403 right 0.699 parts 12 seconds 7199
