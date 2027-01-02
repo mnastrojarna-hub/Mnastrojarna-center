@@ -265,7 +265,18 @@ export function angSuggest(q: AngReq, views: readonly GeoView[]): (DimSuggestion
           if (!best || d < best.d - 1e-6) best = { e, w: m.u, d };
         }
       }
-      if (!best) continue;
+      // příčný řez hřídelí: obrys je kružnice, hrana rovnoběžná s osou modelu v pohledu není → druhé rameno je krátká vynesená
+      // přímka ve směru osy z konce osy díry (ISO 129-1; vazba „h“ – virtualArm)
+      if (!best) {
+        const ref = angNominal(q).ref;
+        const w0 = inPlaneAxes(v.cam).filter((x) => acute(F.u, x.w) >= 0.01).sort((a, b) => (AXN[b.k] === ref ? 1 : 0) - (AXN[a.k] === ref ? 1 : 0))[0]?.w;
+        if (!w0) continue;
+        const o: Vec2 = [-F.u[0], -F.u[1]];
+        const w: Vec2 = w0[0] * o[0] + w0[1] * o[1] >= 0 ? w0 : [-w0[0], -w0[1]];
+        // vrchol na konci osy před ústím díry: vazba „h“ drží na konci druhého ramene a oblouk s číslem stojí mimo obrys
+        const [far, E] = (ax[1][0] - ax[0][0]) * o[0] + (ax[1][1] - ax[0][1]) * o[1] >= 0 ? ax : [ax[1], ax[0]];
+        return { kind: "angle", view: v.key, l1: [ag(far), ag(E)], l2: seg(E, w, 0, 0.5) };
+      }
       // ramena od vstupu VEN z materiálu (proti směru vrtání) – oblouk kóty nad plochou vstupu, ne přes obrys dílu
       const out: Vec2 = [-F.u[0], -F.u[1]];
       const w: Vec2 = best.w[0] * out[0] + best.w[1] * out[1] >= 0 ? best.w : [-best.w[0], -best.w[1]];

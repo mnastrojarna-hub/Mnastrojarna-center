@@ -1,6 +1,10 @@
 /** Vlna 28, audit AU28-05 až 25: konce s poloměrem, závity po celé délce, strany děr, rady a poznámky (vlastní geometrie). */
 import { describe, expect, it } from "vitest";
 import type { DrawingAnnotation, DrawingDoc } from "../types";
+import { markedArcs } from "../drawing-centers";
+import { textBox } from "../drawing-symbols";
+import { formatRun } from "../engine/run-protocol";
+import { hatchGaps } from "./hatch-gap";
 import { testKit } from "../w26vykres/testkit";
 
 const HEAD = (n: string) => [`nový díl "${n}"`, "materiál C45"];
@@ -40,6 +44,19 @@ describe("výkres: audit vlny 28", async () => {
       expect(x.anns.filter((a) => a.type === "dim" && a.prefix === "M").length).toBe(1);
     }
   }, 240_000);
+
+  it("AU28-06 šikmý M14×1,25 má označení v pomocném pohledu – přidaném automatem i ručně, slepý i skrz", async () => {
+    for (const hole of ["hloubka 19", "skrz"]) {
+      const PART = [...HEAD("Kostka"), "kvádr 90 60 40", `díra závit M14x1.25 ${hole} v 45 30 40 směr 0.5 0 -0.8660254`, STAMP];
+      for (const draw of [["výkres auto"], ["výkres A2 měřítko 1:1 pohledy přední,horní", "výkres pohled pomocný směr -0.5 0 0.8660254", "výkres dokótovat"]]) {
+        const x = await sheet([...PART, ...draw, "výkres stav vše", "výkres export pdf"]);
+        clean(x);
+        const m = x.anns.filter((a) => a.type === "callout" && /^M14×1,25/.test(a.lines[0]));
+        expect(m.map((a) => a.view)).toEqual([expect.stringMatching(/^aux/)]);
+        expect(x.calls.filter((t) => /Ø14|M14(?!×1,25)/.test(t))).toEqual([]);
+      }
+    }
+  }, 480_000);
 
   it("AU28-07 závity kolem osy u sraženého čela jsou v pohledu vidět a list nemá planou radu", async () => {
     const x = await sheet([...HEAD("Příruba"), "válec 80 30", "díra 30 skrz v 0 0 30", "díra závit M6 hloubka 14 v 28 0 30", "pole kruhové 6 osa Z", "díra závit M5 skrz v 0 -40 15 směr 0 1 0", "zkosit 1 hrany horní", ...AUTO]);
@@ -107,6 +124,14 @@ describe("výkres: audit vlny 28", async () => {
       if (change.length > 1) expect(y.anns.find((a) => a.type === "dim" && a.kind === "diameter")).toMatchObject({ r: 7, tolerance: expect.anything() });
     }
   }, 240_000);
+  it("AU28-09, 25 příkaz opravy je celý i ve stručném protokolu (jediné, co čte asistent za odkazem)", async () => {
+    const x = await sheet([...PLATE, "výkres smazat a5", 'smazat "Díra 1"', "díra 14 skrz v 24 22", "výkres přepočítat"]);
+    const cmds = offers(formatRun(x.r, { protocol: "short" }));
+    expect(cmds.map((c) => /a\d+$/.exec(c)![0]).length).toBe(2);
+    for (const c of cmds) expect(x.all).toContain(c);
+    const y = await sheet([...HEAD("Blok"), "kvádr 60 40 20", STAMP, "výkres auto", 'výkres poznámka "Odmastit"', 'výkres poznámka "Konzervovat olejem"']);
+    expect(formatRun(y.r, { protocol: "short" })).toMatch(/drawing\.note-replaced .*nahrazuje „Odmastit“.*výkres poznámka přidat "Odmastit"/);
+  }, 240_000);
   it("AU28-23 duplicita má číslo kóty, pohled i příkaz, který ji odstraní", async () => {
     const x = await sheet([...PLATE, "výkres stav vše"]);
     const t = x.r.entries.find((e) => e.code === "drawing.dim-duplicate")!.text;
@@ -139,4 +164,33 @@ describe("výkres: audit vlny 28", async () => {
     const at = (n: number) => x.anns.flatMap((a) => (a.type === "dim" && "a" in a && (a.kind === "horizontal" || a.kind === "vertical") && Math.abs(Math.abs(a.kind === "vertical" ? a.a[1] - a.b[1] : a.a[0] - a.b[0]) - n) < 0.01 ? [a.view] : []));
     for (const n of [8, 82]) expect(at(n).map((v) => /^(cut|section)/.test(v))).toEqual([true]);
   }, 240_000);
+
+  it("šikmá radiální díra na hřídeli má úhel osy i polohu po délce, bez odvozené kóty k oblému povrchu", async () => {
+    const x = await sheet([...HEAD("Hřídel"), "válec 36 110 osa X", "díra 5 hloubka 11 v 45 12.7279 12.7279 směr 0 -1 -1", STAMP, "výkres auto", "výkres stav vše", "výkres export pdf"]);
+    clean(x);
+    const d = x.anns.filter((a) => a.type === "dim");
+    expect(d.filter((a) => a.kind === "angle").length).toBe(1);
+    const len = d.flatMap((a) => (a.kind === "horizontal" || a.kind === "vertical" ? [Math.abs(a.kind === "horizontal" ? a.a[0] - a.b[0] : a.a[1] - a.b[1])] : []));
+    expect(len.some((v) => Math.abs(v - 45) < 0.01)).toBe(true);
+    expect(len.some((v) => Math.abs(v - 12.728) < 0.01)).toBe(false);
+  }, 240_000);
+
+  it("výseč: střed oblouku je roh obrysu – žádná osa navíc; oblouk mimo roh značku má", () => {
+    const L = (a: [number, number], b: [number, number]) => ({ t: "line" as const, a, b });
+    const arc = { t: "arc" as const, c: [0, 0] as [number, number], r: 40, a0: -Math.PI / 3, da: Math.PI / 3 };
+    const top: [number, number] = [20, -20 * Math.sqrt(3)];
+    expect(markedArcs([arc, L([0, 0], [40, 0]), L(top, [0, 0])])).toEqual([]);
+    expect(markedArcs([arc, L([5, 0], [40, 0]), L(top, [5, 0])]).length).toBe(1);
+  });
+
+  it("šrafy se v místě čísla přeruší, sklopený průřez a ostatní čáry zůstanou", () => {
+    const line = (layer: "hatch" | "visible", rev?: true) => ({ layer, pts: [[0, 0], [20, 20]] as [number, number][], ...(rev ? { rev } : {}) });
+    const t = { x: 10, y: 11, s: "8", size: 3.5, anchor: "middle" as const, layer: "dim" as const };
+    const r = hatchGaps([line("hatch"), line("visible"), line("hatch", true)], [t]);
+    expect(r.map((p) => p.layer)).toEqual(["hatch", "hatch", "visible", "hatch"]);
+    const b = textBox(t);
+    for (const p of r.slice(0, 2)) for (const [x, y] of p.pts) expect(x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1).toBe(false);
+    const far = [line("hatch")];
+    expect(hatchGaps(far, [{ ...t, x: 90 }])).toBe(far);
+  });
 });

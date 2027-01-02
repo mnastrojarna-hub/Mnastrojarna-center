@@ -15,3 +15,4 @@ Připojit k {0}	Attach to {0}
 opravte přepsaný text kóty (měřená hodnota: výkres upravit {0} text="") nebo kótu smažte – hodnota kóty plyne z geometrie	fix the overridden dimension text (measured value: drawing edit {0} text="") or delete the dimension – its value comes from the geometry
 výkres značka středu pohled <p> střed x y [r R]	drawing symbol center view <v> center x y [r R]
 výkres dokótovat, nebo ručně: značka (výkres osy ano, {0}) a kóta do středu nebo k vrcholu oblouku; u středu mimo díl stačí poloměr a poloha obou konců oblouku (výkres kóta vodorovně|svisle …)	run výkres dokótovat, or by hand: mark (výkres osy ano, {0}) and a dimension to the centre or the apex of the arc; for a centre outside the part the radius and the position of both arc ends are enough (výkres kóta vodorovně|svisle …)
+určuje ji Ø a úhel osy díry	given by the Ø and the hole axis angle

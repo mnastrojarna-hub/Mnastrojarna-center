@@ -15,7 +15,7 @@ import type { DrawingOptions, DrawingResult } from "@/cad/drawing";
 import type { CadDoc, DrawingAnnotation } from "@/cad/types";
 import { cn } from "@/lib/cn";
 
-export function DimRulesBlock({ doc, out, ann, opts, onAux }: { doc: CadDoc; out: DrawingResult | null; ann: DrawingAnnotation[]; opts: Partial<DrawingOptions>; onAux: (id: string, aux: boolean) => void }) {
+export function DimRulesBlock({ doc, out, ann, opts, onAux, onDrop }: { doc: CadDoc; out: DrawingResult | null; ann: DrawingAnnotation[]; opts: Partial<DrawingOptions>; onAux: (id: string, aux: boolean) => void; onDrop: (id: string) => void }) {
   const issues = useMemo(() => dimRuleIssues(out?.views ?? [], ann, { agent: false, functional: opts.dimFunctional, canMakeAux: out ? dimAuxGuard(doc, out, ann, opts) : undefined }), [doc, out, ann, opts]);
   return (
     <div data-dim-rules={issues.length} className="mt-1.5 border-t border-ink-700/10 pt-1">
@@ -31,6 +31,11 @@ export function DimRulesBlock({ doc, out, ann, opts, onAux }: { doc: CadDoc; out
               className="mt-1 min-h-[36px] rounded-md bg-brand px-3 py-1 text-[12px] font-semibold text-white shadow hover:bg-brand-600"
             >
               {x.fix.aux ? tr("Udělat pomocnou: a{0} do závorky", ann.findIndex((a) => a.id === x.fix!.id) + 1) : tr("Odebrat závorku u a{0}", ann.findIndex((a) => a.id === x.fix!.id) + 1)}
+            </button>
+          )}
+          {x.drop && (
+            <button type="button" data-dim-rule-drop={x.drop} onClick={() => onDrop(x.drop!)} className={cn("mt-1 min-h-[36px] rounded-md border border-brand/40 bg-white px-3 py-1 text-[12px] font-semibold text-brand hover:bg-brand/5", x.fix && "ml-1")}>
+              {tr("Odebrat {0}", `a${ann.findIndex((a) => a.id === x.drop) + 1}`)}
             </button>
           )}
         </div>

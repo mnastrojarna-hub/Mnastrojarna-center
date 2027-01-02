@@ -311,6 +311,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "drawing.note-not-model": A(NOTE_FIX, "drawText"),
   "drawing.note-free-leader": A(NOTE_FIX, "drawText"),
   "drawing.note-to-title": A(INFO, "drawText"),
+  "drawing.note-replaced": A(INFO, "drawText"),
   "drawing.title-conflict": A("buňka razítka už má jinou hodnotu: rozhodni, která platí, a zapiš ji (výkres razítko …)", "drawText"),
   "drawing.notes-loaded": A("načtený výkres porušuje pravidla poznámek: uprav poznámky podle R1–R7 před vydáním", "drawText"),
   "drawing.sheet-empty": A("list je prázdný: přidej pohledy (výkres pohledy přední,horní,iso) nebo list smaž", "drawCmd"),
