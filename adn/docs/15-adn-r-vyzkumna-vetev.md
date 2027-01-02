@@ -4281,7 +4281,7 @@ hlavní běhy mají 2 000 zákonů, z toho 1 600 v učení = 39 % všech 4 096 m
 **Co tahle vlna neukáže:** recept má pevný tvar a tři úkony; skutečné postupy jsou různě dlouhé a větvené.
 Adresu zákona dál dává paměť. Jedno losování, procesor.
 
-### Dodatek ke druhé vlně: vydrží čtení zákonů dlouhé učení? (mez Z12, zapsaná 2. 1. 2027 ve 03:57 UTC před během)
+### Dodatek ke druhé vlně: vydrží čtení zákonů dlouhé učení? (mez Z12, zapsaná 2. 1. 2027 ve 03:55 UTC před během)
 
 **Pozorování z první vlny (bez meze).** Přesné sítě ke konci učení ztrácejí čtení zákonů, které v učení nebyly,
 a na naučených zákonech přitom drží 100 %: šířka 16 dva kroky na nových zákonech 99,8 → 60,2 % (poslední
