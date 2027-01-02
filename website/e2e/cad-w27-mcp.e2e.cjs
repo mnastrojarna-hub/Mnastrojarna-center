@@ -223,6 +223,22 @@ const NEST = `nový díl "Pouzdro"\nválec 20 25\ndíra 12 skrz v 0 0\nmateriál
     ok((await tool('stav', { code: o.structuredContent.code, lang: 'cs' })).structuredContent.state === 'done', 'průběžná zpráva nepřepsala konečný výsledek');
     await q.context().close();
   }
+  if (on('F')) {
+    console.log('— F výpočet řemenového pohonu (RE28-04)');
+    const op = await tool('calculate_belt_drive', { commands: 'řemenový pohon 50 kW otáčky 2400 na 1500 profil XPB řemenice 140/224 délka 1600 c2 1.3\nřemenový pohon 30 kW otáčky 1440 na 685 profil 14M zuby 38/80 délka 1778 c2 1.9 šířka 55', lang: 'cs' });
+    ok(op.structuredContent.status === 'link_ready', 'calculate_belt_drive vydá odkaz');
+    const p = await open();
+    await p.goto(toBase(op.structuredContent.url), { waitUntil: 'load' });
+    await done(p);
+    await p.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
+    const r = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
+    fs.writeFileSync(S + 'F-remen.txt', r.text);
+    ok(/belts=5 .*verdict=ok/.test(r.text) && /calc=belt\.v state=verified/.test(r.text), 'asistent dostane 5 řemenů, předpětí i protokol');
+    ok(/belt\.fail .*přenese jen .*chybí/.test(r.text) && /unverified=tension,mass/.test(r.text), 'nevyhovující šířka: o kolik chybí a co je neověřené');
+    await p.context().close();
+    const miss = await tool('calculate_belt_drive', { commands: 'řemenový pohon 5 kW otáčky 1450 na 720 osa 500', lang: 'cs' });
+    ok(miss.structuredContent.status === 'needs_input' && /chybí profil řemene/.test(miss.text), 'bez profilu řekne hned, co chybí');
+  }
   if (on('C')) {
     console.log('— C okraje');
     const p = await open();

@@ -57,6 +57,20 @@ const LIST = {
     range: ["steady", tr("ustálený pohyb")], dev: 0.1,
     refs: [ref("force-balance", "w28potrubi/theory", "63/36 při 160 bar", tr("ruční výpočet F = p·A a v = Q/A"))],
   }),
+  "belt.v": (): Spec => ({
+    title: tr("Pohon klínovými řemeny"), keys: ["cap", "belts", "shaft", "tension", "length", "axis"], err: own("spread"),
+    assume: [["steady", tr("ustálený chod")], ["lower-catalogue", tr("nižší výkon ze dvou katalogů; nejistota je rozdíl mezi nimi")], ["no-slip", tr("prokluz se neodečítá")]],
+    range: ["d.cat;v<=vmax;arc>=90", tr("malá řemenice z katalogové řady, rychlost a ohyby do meze profilu, opásání od 90°")], dev: 2.5,
+    refs: [ref("two-catalogues", "w28remen/theory", "výkon jednoho řemene sedí na tabulky obou katalogů", tr("tabulky dvou výrobců")), ref("iso5292", "w28remen/theory", "opásání podle ISO 5292", tr("ISO 5292")), ref("worked-example", "w28remen/theory", "příklad z katalogu: 5 × XPB", tr("spočítaný příklad z katalogu"))],
+    out: (k) => flagged(k, "table|range|small|speed|flex") ?? (/(?:^|,)arc:bad/.test(k.get("checks") ?? "") ? "arc" : undefined),
+  }),
+  "belt.timing": (): Spec => ({
+    title: tr("Pohon ozubeným řemenem"), keys: ["cap", "width", "length", "axis"],
+    assume: [["steady", tr("ustálený chod")], ["lower-catalogue", tr("nižší výkon ze dvou katalogů")], ["single-source-tension", tr("předpětí, síla na hřídel a hmotnost řemene jsou jen z jednoho zdroje, neověřené")]],
+    range: ["z.cat;n.cat;two-sources", tr("zuby a otáčky z tabulky, kterou mají oba katalogy")], dev: 3,
+    refs: [ref("worked-example", "w28remen/theory", "příklad 1: 30 kW", tr("spočítaný příklad z katalogu")), ref("worked-example-b", "w28remen/theory", "příklad 2: 60 kW", tr("příklad z druhého katalogu"))],
+    out: (k) => flagged(k, "table|width|small|mesh") ?? (/teeth|width/.test(k.get("unverified") ?? "") ? "single-source" : undefined),
+  }),
   "hydro.cylinder": (): Spec => ({
     title: tr("Hydraulický válec v čase"), keys: ["out.time", "in.time", "out.v.mean", "out.p.peak"], err: span("out.time", "in.time"),
     assume: [["aerated-oil", tr("olej stlačitelný, s pohlceným vzduchem")], FLOOD(), ["lumped-line", tr("vedení jako jeden sloupec oleje")]],
@@ -282,7 +296,7 @@ export const NAMES = (): Record<string, string> => ({
   "p.source": tr("výkon ze zdrojů"), "w.source": tr("energie ze zdrojů"), "short.trip": tr("vypnutí zkratu"), "fuse.trip": tr("vypnutí při provozu"), "motor.torque": tr("moment motoru"), "goal1.settle": tr("doba ustálení"),
   "y1.end": tr("první veličina na konci"), alpha: tr("úhel náběhu"), "h.end": tr("výška na konci"), h: tr("výška"), "rotate.s": tr("rozjezd do zvednutí přídě"), "screen.s": tr("vzdálenost do výšky 15 m"), "stop.s": tr("vzdálenost do zastavení"),
   ias: tr("údaj rychloměru"), thrust: tr("tah"), pr: tr("stlačení"), power: tr("výkon"), head: tr("dopravní výška"), "vm.max": tr("největší redukované napětí"), modes: tr("vlastní frekvence [Hz]"), "fatigue.cycles": tr("počet cyklů"),
-  "T.max": tr("nejvyšší teplota"), drag: tr("odpor"), mass: tr("hmotnost"), CL: tr("součinitel vztlaku"), support: tr("objem podpor"),
+  "T.max": tr("nejvyšší teplota"), cap: tr("přenesený výkon"), belts: tr("počet řemenů"), width: tr("šířka řemene"), shaft: tr("síla na hřídel"), tension: tr("předpětí řemene"), length: tr("délka řemene"), axis: tr("osová vzdálenost"), drag: tr("odpor"), mass: tr("hmotnost"), CL: tr("součinitel vztlaku"), support: tr("objem podpor"),
 });
 
 export type CalcId = keyof typeof LIST;

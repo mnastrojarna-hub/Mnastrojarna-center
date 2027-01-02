@@ -240,6 +240,8 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "couple.warn": A("výsledek nepředávej jako jistý: zkus jemnější výpočet (jemně) a menší prvek (síť), jinak ověř zkouškou", "check"),
   "tunnel.fail": A("zmenši průmět proti proudu, udělej náběh oblý a záď užší, nebo sniž rychlost", "check"),
   "tunnel.warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
+  "belt.fail": A("přidej řemeny nebo šířku, zvětši řemenice či profil podle místa, které závěr jmenuje", "check"),
+  "belt.warn": A("ověř jmenované místo: opásání, osovou vzdálenost, zuby v záběru nebo otáčky hnané řemenice", "check"),
   "flow.channel-fail": A("větší průměr kanálu, rádius v ostrých rozích a kratší cesta, nebo menší průtok", "check"),
   "flow.channel-warn": A("číslo ber jako orientační: zkus jemnější síť (jemně), nebo porovnej varianty mezi sebou; u rychlého proudu ověř měřením", "check"),
   "hydro.fail": A("vyšší tlak, větší průtok čerpadla nebo ventilu, jiný průměr pístu, pomalejší zavření nebo nižší zesílení – závěr říká, co a kde nestačí", "check"),

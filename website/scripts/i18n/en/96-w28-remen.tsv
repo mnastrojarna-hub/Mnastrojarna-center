@@ -1,0 +1,121 @@
+„{0}“ je zadáno dvakrát	“{0}” is given twice
+{0} × řemen {1}	{0} × belt {1}
+{0} přenese {1} kW, {2}	{0} carries {1} kW, {2}
+{0} přenese jen {1} kW, {2}, chybí {3} kW – {4}	{0} carries only {1} kW, {2}, {3} kW short – {4}
+{0} zubů v záběru	{0} teeth in mesh
+1 řemen {0}	1 belt {0}
+běžný rozběh	normal start
+délka {0} mm není z katalogové řady; ověřte ji u dodavatele	length {0} mm is not a catalogue length; check it with the supplier
+délka řemene	belt length
+Délka řemene a osa	Belt length and centre distance
+druhý katalog {0} kW	second catalogue {0} kW
+hnaná řemenice poběží {0} ot/min místo {1} ({2} %)	the driven pulley will run at {0} rpm instead of {1} ({2} %)
+Hnané otáčky	Driven speed
+Hodin denně	Hours per day
+chybí osová vzdálenost (osa 500) nebo délka řemene (délka 1600)	the centre distance (centre 500) or belt length (length 1600) is missing
+chybí otáčky hnací řemenice (otáčky 1450)	the speed of the driving pulley is missing (speed 1450)
+chybí otáčky hnané řemenice (na 720), převod, nebo obě řemenice	the driven speed (to 720), the ratio or both pulleys are missing
+chybí profil řemene: klínové {0}, ozubené {1}	the belt profile is missing: V-belts {0}, timing belts {1}
+chybí výkon (5.5 kW)	the power is missing (5.5 kW)
+Klínové řemeny	V-belts
+Kontrola předpětí frekvencí	Tension check by frequency
+lehká	light
+malá řemenice {0} mm je větší než v katalozích (do {1} mm); výkon je dopočítaný vzorcem	the small pulley {0} mm is larger than in the catalogues (up to {1} mm); the rating is extrapolated by the formula
+malá řemenice {0} mm při {1} ot/min už řemenem {2} nic nepřenese – zvolte jiný průměr nebo profil	a small pulley of {0} mm at {1} rpm no longer transmits anything with belt {2} – choose another diameter or profile
+malá řemenice má {0} mm, řemen {1} chce nejméně {2} mm – ohyb by ho zničil	the small pulley is {0} mm, belt {1} needs at least {2} mm – the bending would destroy it
+malá řemenice má {0} zubů, řemen {1} jich chce nejméně {2} – ohyb by ho zničil	the small pulley has {0} teeth, belt {1} needs at least {2} – the bending would destroy it
+malá řemenice z katalogové řady, rychlost a ohyby do meze profilu, opásání od 90°	small pulley within the catalogue range, speed and flexing within the profile limit, arc of contact from 90°
+Meze výpočtu: dvě řemenice bez napínací kladky, ustálený chod, prokluz 1 až 2 % se neodečítá. Výkony běžných řemenů z katalogů se mezi výrobci liší; konečný počet potvrďte u dodavatele. Ohyb hřídele a životnost ložisek se nepočítají.	Limits: two pulleys without an idler, steady running, slip of 1 to 2 % is not deducted. Catalogue ratings of standard belts differ between makers; confirm the final number with the supplier. Shaft bending and bearing life are not calculated.
+Meze výpočtu: dvě řemenice bez napínací kladky, ustálený chod. Výkony jsou z katalogů běžného pryžového HTD; zesílené řemeny přenesou víc. Přeskočení zubu při rozběhu, ohyb hřídele a životnost ložisek se nepočítají.	Limits: two pulleys without an idler, steady running. Ratings are from catalogues of standard rubber HTD; reinforced belts carry more. Tooth jump at start, shaft bending and bearing life are not calculated.
+nad {0} zubů katalog výkon neudává, počítám jako pro {0}	the catalogue gives no rating above {0} teeth, calculated as for {0}
+nejbližší délka z řady {0} mm → osa {1} mm	nearest standard length {0} mm → centre distance {1} mm
+NEOVĚŘENO, jen jeden zdroj: součinitele předpětí a hmotnost ozubeného řemene	NOT VERIFIED, one source only: tension factors and mass of the timing belt
+NEOVĚŘENO, jen jeden zdroj: výkon řemene 5M pod 28 zubů	NOT VERIFIED, one source only: rating of belt 5M below 28 teeth
+NEOVĚŘENO, jen jeden zdroj: výkon řemene 5M širšího než 15 mm	NOT VERIFIED, one source only: rating of belt 5M wider than 15 mm
+nezadáno, předpokládám	not given, assumed
+nižší výkon ze dvou katalogů	the lower rating of two catalogues
+nižší výkon ze dvou katalogů; nejistota je rozdíl mezi nimi	the lower rating of two catalogues; the uncertainty is the difference between them
+Obvodová síla	Effective pull
+Opásání malé řemenice	Arc of contact, small pulley
+opásání malé řemenice je jen {0}°, řemen bude snáz prokluzovat	the arc of contact on the small pulley is only {0}°, the belt will slip more easily
+opásání malé řemenice je jen {0}°, tabulky končí u 90° – zvětšete osu nebo zmenšete převod	the arc of contact on the small pulley is only {0}°, the tables end at 90° – increase the centre distance or reduce the ratio
+osa {0} mm	centre distance {0} mm
+osa {0} mm je dlouhá a řemen se může rozkmitat, doporučuje se {1} až {2} mm	centre distance {0} mm is long and the belt may start to vibrate, {1} to {2} mm is recommended
+osa {0} mm je krátká, doporučuje se {1} až {2} mm	centre distance {0} mm is short, {1} to {2} mm is recommended
+osa {0} mm je kratší než součet poloměrů řemenic ({1} mm) – řemenice by se dotýkaly; zvětšete osu	centre distance {0} mm is shorter than the sum of the pulley radii ({1} mm) – the pulleys would touch; increase it
+osová vzdálenost	centre distance
+Otáčky hnací	Driving speed
+Otáčky hnané	Driven speed
+pevnost a průhyb hřídele	shaft strength and deflection
+počet klínových řemenů nebo šířka ozubeného řemene, délka, předpětí a síla na hřídel	number of V-belts or width of the timing belt, length, tension and shaft load
+počet řemenů	number of belts
+Počet řemenů (0 = spočítat)	Number of belts (0 = calculate)
+podle druhého katalogu by stačilo řemenů: {0}; počítám s opatrnějším	by the second catalogue {0} would be enough; the more cautious one is used
+Pohon klínovými řemeny	V-belt drive
+Pohon ozubeným řemenem	Timing belt drive
+potřeba je {0} kW ({1} kW × {2})	{0} kW is needed ({1} kW × {2})
+pro {0} zubů při {1} ot/min katalog výkon řemene {2} neudává – zvolte jiný počet zubů, menší otáčky nebo jinou rozteč	for {0} teeth at {1} rpm the catalogue gives no rating of belt {2} – choose another number of teeth, a lower speed or another pitch
+profil „{0}“ neznám, umím {1}	unknown profile “{0}”, known are {1}
+prokluz se neodečítá	slip is not deducted
+Provozní součinitel (0 = podle zátěže)	Service factor (0 = from the load)
+provozní součinitel {0} podle zátěže: {1}, {2} hodin denně, {3}	service factor {0} from the load: {1}, {2} hours a day, {3}
+Předpětí jednoho řemene (jeden úsek)	Tension of one belt (one span)
+předpětí řemene	belt tension
+Předpětí řemene (jeden úsek)	Belt tension (one span)
+předpětí, síla na hřídel a hmotnost řemene jsou jen z jednoho zdroje, neověřené	tension, shaft load and belt mass come from one source only, not verified
+Přenese / potřeba	Carries / needed
+přenesený výkon	transmitted power
+přeskočení zubu při rozběhu	tooth jump at start
+převod do rychla: k provoznímu součiniteli přidáno {0}	speed-up drive: {0} added to the service factor
+převod plyne z řemenic – zadejte jen jedno	the ratio follows from the pulleys – give only one of them
+příklad z druhého katalogu	example from the second catalogue
+rozběh je běžný, nebo těžký	the start is normal or heavy
+Rychlost řemene	Belt speed
+rychlost řemene {0} m/s je o {1} m/s nad dovolenou {2} m/s – zmenšete řemenice nebo otáčky	belt speed {0} m/s is {1} m/s above the permitted {2} m/s – reduce the pulleys or the speed
+řemen {0} šířky {1} mm	belt {0}, width {1} mm
+řemen délky {0} mm je na tyto řemenice krátký – potřebuje víc než {1} mm	a belt of {0} mm is too short for these pulleys – more than {1} mm is needed
+řemen se ohne {0}× za sekundu, dovoleno je {1}× – zvětšete osu, aby byl řemen delší	the belt bends {0} times a second, {1} is permitted – increase the centre distance so that the belt is longer
+Řemenice hnací (0 = zvolit)	Driving pulley (0 = choose)
+Řemenice hnací / hnaná	Driving / driven pulley
+Řemenice hnaná (0 = zvolit)	Driven pulley (0 = choose)
+řemenice zvolené programem: {0} / {1} mm	pulleys chosen by the program: {0} / {1} mm
+řemenice zvolené programem: {0} / {1} zubů	pulleys chosen by the program: {0} / {1} teeth
+řemenový pohon	belt drive
+Řemenový pohon	Belt drive calculation
+Řemenový pohon – {0} kW při {1} ot/min	Belt drive – {0} kW at {1} rpm
+řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 [řemenice 125/250 | zuby 32/64] [délka 1600] [zátěž lehká|střední|těžká|extrémní] [hodin 16] [rozběh těžký] [c2 1.3] [řemenů 3 | šířka 50]	belt drive 5.5 kW speed 1450 to 720 profile SPA centre 500 [pulleys 125/250 | teeth 32/64] [length 1600] [load light|medium|heavy|extreme] [hours 16] [start heavy] [c2 1.3] [belts 3 | width 50]
+Řemeny	Belts
+síla na hřídel	shaft load
+Síla na hřídel v klidu	Shaft load at rest
+Síla na hřídel za chodu	Shaft load while running
+spočítaný příklad z katalogu	worked example from a catalogue
+stačilo by {0} řemenů, nebo zvolte větší řemenici či profil	{0} belts would be enough, or choose a larger pulley or profile
+šířka {0} mm	width {0} mm
+Šířka řemene (0 = zvolit)	Belt width (0 = choose)
+šířku {0} mm řada {1} nemá (od {2} do {3} mm)	series {1} has no width {0} mm (from {2} to {3} mm)
+tabulky dvou výrobců	tables of two makers
+těžká	heavy
+těžký rozběh	heavy start
+Těžký rozběh (drtič, kompresor, velká setrvačnost)	Heavy start (crusher, compressor, high inertia)
+u klínového řemene zadejte počet (řemenů 3), ne šířku	for V-belts give the number (belts 3), not the width
+u klínového řemene zadejte průměry (řemenice 125/250), ne zuby	for V-belts give diameters (pulleys 125/250), not teeth
+u ozubeného řemene zadejte šířku (šířka 50), ne počet	for a timing belt give the width (width 50), not the number
+u ozubeného řemene zadejte zuby (zuby 32/64), ne průměry	for a timing belt give teeth (teeth 32/64), not diameters
+ustálený chod	steady running
+v záběru je jen {0} zubů malé řemenice, výkon je proto snížený na {1} %	only {0} teeth of the small pulley are in mesh, so the rating is reduced to {1} %
+velmi těžká	very heavy
+volný úsek {0} mm	free span {0} mm
+výkon i otáčky musí být větší než nula	power and speed must be greater than zero
+Výkon jednoho řemene	Rating of one belt
+Výkon řemene základní šířky	Rating at the base width
+zadejte jen osu, nebo jen délku řemene – jedno plyne z druhého	give only the centre distance or only the belt length – one follows from the other
+zadejte jen otáčky hnané řemenice, nebo jen převod	give only the driven speed or only the ratio
+zátěž je lehká, střední, těžká nebo extrémní, ne „{0}“	the load is light, medium, heavy or extreme, not “{0}”
+zubů	teeth
+zuby a otáčky z tabulky, kterou mají oba katalogy	teeth and speed from the table given by both catalogues
+Zuby hnací (0 = zvolit)	Driving teeth (0 = choose)
+Zuby hnané (0 = zvolit)	Driven teeth (0 = choose)
+zvolte širší řemen, víc zubů nebo větší rozteč	choose a wider belt, more teeth or a larger pitch
+životnost ložisek	bearing life
+životnost řemene	belt life
+výpočet řemenového pohonu: počet klínových řemenů (SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D) nebo šířka ozubeného HTD (5M, 8M, 14M), délka řemene, opásání, předpětí a síla na hřídel; chybějící řemenice zvolí program. Průměry jsou výpočtové v mm. Se zadaným počtem nebo šířkou řekne, jestli stačí a o kolik	belt drive calculation: number of V-belts (SPZ, SPA, SPB, SPC, XPZ, XPA, XPB, XPC, Z, A, B, C, D) or width of an HTD timing belt (5M, 8M, 14M), belt length, arc of contact, tension and shaft load; missing pulleys are chosen by the program. Diameters are datum diameters in mm. With a given number or width it says whether it is enough and by how much

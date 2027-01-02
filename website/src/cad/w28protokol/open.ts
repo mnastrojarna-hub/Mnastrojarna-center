@@ -10,6 +10,7 @@ const SOLID = (): Item[] => [["fatigue", tr("únava")], ["buckling", tr("vzpěr 
 const FLUID = (): Item[] => [["pipe-strength", tr("pevnost trubek a spojů")], ["noise", tr("hluk a kmitání")]];
 const MACHINE = (): Item[] => [["blade-strength", tr("pevnost a kmitání lopatek")], ["surge", tr("nestabilní chod a rozběh")]];
 const FLIGHT = (): Item[] => [["structure", tr("pevnost draku")], ["flutter", tr("třepetání")], ["icing", tr("námraza")]];
+const BELT = (): Item[] => [["shaft", tr("pevnost a průhyb hřídele")], ["bearings", tr("životnost ložisek")], ["belt-life", tr("životnost řemene")]];
 
 /** nový výpočet bez výčtu neprojde překladem */
 const OPEN: Record<CalcId, () => Item[]> = {
@@ -23,6 +24,8 @@ const OPEN: Record<CalcId, () => Item[]> = {
   channel: () => [["cavitation", tr("kavitace")], ["strength", tr("pevnost dílu")]],
   "flow.pipe": FLUID,
   "flow.cylinder": () => [["rod-buckling", tr("vzpěr pístnice")], ["shock", tr("tlakový ráz")], ["seal-life", tr("životnost těsnění")]],
+  "belt.v": BELT,
+  "belt.timing": () => [["tooth-jump", tr("přeskočení zubu při rozběhu")], ...BELT()],
   "hydro.cylinder": FLUID,
   "hydro.servo": FLUID,
   "hydro.acc": () => [["vessel", tr("pevnost a revize tlakové nádoby")]],

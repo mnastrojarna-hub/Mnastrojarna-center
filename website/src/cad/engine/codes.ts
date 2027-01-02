@@ -262,6 +262,9 @@ export const CODES = [
   { code: "couple.warn", level: "note", key: "souběh – pozor: {0}" },
   { code: "tunnel.fail", level: "warn", key: "obtékání nevyhovuje: {0}" },
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
+  // vlna 28 (RE28-04): řemenový pohon (engine/ops/belt.ts)
+  { code: "belt.fail", level: "warn", key: "řemenový pohon nevyhovuje: {0}" },
+  { code: "belt.warn", level: "note", key: "řemenový pohon – pozor: {0}" },
   { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
   { code: "flow.channel-warn", level: "note", key: "proudění v dílu – pozor: {0}" },
   { code: "hydro.fail", level: "warn", key: "hydraulika nevyhovuje: {0}" },

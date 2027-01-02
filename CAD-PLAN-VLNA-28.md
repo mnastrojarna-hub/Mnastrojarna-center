@@ -759,7 +759,7 @@ Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení let
 | RE28-01 | Klínové řemeny: klasické, úzké, vroubkované, oboustranné šestihranné, násobné, článkové, variátorové | délka z normy, osová vzdálenost spočtená, v řemenici bez kolize | sloučeno ve vydání 26 |
 | RE28-02 | Ozubené řemeny metrické, palcové a s oblým zubem, i oboustranné a otevřené; Poly-V, ploché, kruhové | totéž, zub zapadá do řemenice | tamtéž |
 | RE28-03 | Řemenice ke všem druhům | drážky podle normy, náboj, pero, upínací pouzdro | tamtéž, pouzdra zbývají |
-| RE28-04 | Výpočet převodu: výkon, otáčky, počet řemenů nebo šířka, předpětí, síla na hřídel (příkaz, okno, MCP) | proti příkladu z normy nebo učebnice | otevřeno |
+| RE28-04 | Výpočet převodu: výkon, otáčky, počet řemenů nebo šířka, předpětí, síla na hřídel (příkaz, okno, MCP) | proti příkladu z normy nebo učebnice | HOTOVO na větvi `claude/w28-remen-pohon`: `řemenový pohon …`, okno Nástroje › Analýza, nástroj `calculate_belt_drive`; klínové SPZ–SPC, XPZ–XPC, Z–D a HTD 5M, 8M, 14M proti dvěma katalogům, ISO 5292 a třem příkladům. Zbývá: palcové a ostatní ozubené, Poly-V, ploché (chybí druhý zdroj), napínací kladka |
 
 ## Materiálová knihovna, normy a převodníky (NM28, zadání majitele 1. 1. 2027)
 

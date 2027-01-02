@@ -12,6 +12,7 @@ import { clashOp } from "./clash";
 import { calcsOp } from "./calcs";
 import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
+import { beltOp } from "./belt";
 import { flowOp } from "./flow";
 import { materialOp } from "./material";
 import { heatOp } from "./heat";
@@ -105,6 +106,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   strength: strengthOp,
   calcs: calcsOp,
   flow: flowOp,
+  belt: beltOp,
   material: materialOp,
   heat: heatOp,
   tunnel: tunnelOp,

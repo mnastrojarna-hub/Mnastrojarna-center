@@ -70,6 +70,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   strength: "output",
   calcs: "output",
   flow: "output",
+  belt: "output",
   material: (op) => (op.cmd.k === "use" ? "model" : "output"),
   heat: "output",
   tunnel: "output",

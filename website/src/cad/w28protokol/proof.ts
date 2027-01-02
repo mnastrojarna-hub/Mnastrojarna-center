@@ -24,6 +24,7 @@ const turbo = new Set<string>(Object.keys(SPECS).filter((x) => x.startsWith("tur
 /** které výpočty jsou v řádku dané operace */
 const CALCS = {
   flow: (k) => [k.has("piston") ? "flow.cylinder" : "flow.pipe"],
+  belt: (k) => [k.has("width") ? "belt.timing" : "belt.v"],
   hydro: (k) => [k.has("steps") ? "hydro.steps" : k.has("shock") ? "hydro.surge" : k.has("gain") ? "hydro.servo" : k.has("oil") ? "hydro.acc" : "hydro.cylinder"],
   pneu: (k) => [k.has("steps") ? "pneu.steps" : k.has("volume") ? "pneu.tank" : k.has("force.out") ? "pneu.design" : "pneu.cylinder"],
   circuit: (k) => [k.has("part") || k.has("logic") || k.has("state") ? "circuit.parts" : "circuit", k.has("motor.start") && "circuit.async", (k.has("fuse.trip") || k.has("short.trip")) && "circuit.protect"],
