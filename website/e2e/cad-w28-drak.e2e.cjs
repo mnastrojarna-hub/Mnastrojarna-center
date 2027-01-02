@@ -110,6 +110,16 @@ async function airframe(b, name, opts, tap) {
   const sum = Number((/hmotnost Σ ([\d\s\u00a0.,]+) kg/.exec(t)?.[1] ?? '').replace(/[\s\u00a0]/g, '').replace(',', '.'));
   const mass = Number(await attr(p, P, 'data-airframe-mass'));
   ok(Math.abs(sum / mass - 1) < 0.001, `${name}: hmotnost v okně ${mass.toFixed(3)} kg je stejná jako obecné vážení sestavy ${sum} kg`);
+  // znovu otevřené okno převezme název otevřené sestavy, i přejmenované
+  await run(p, 'název "Zkušební křídlo 7"');
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'airframe', tap); // totéž tlačítko okno zavírá i otevírá
+  await p.waitForSelector(P, { state: 'detached', timeout: 10000 });
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'airframe', tap);
+  await p.waitForSelector(P);
+  await p.waitForTimeout(600);
+  ok(/^drak "Zkušební křídlo 7"/.test(await attr(p, P, 'data-airframe-line')), `${name}: znovu otevřené okno má název sestavy (${(await attr(p, P, 'data-airframe-line')).slice(0, 40)})`);
   if (process.env.E2E_DRAK_CELY !== '0') {
     await p.locator(`${P} select`).first().selectOption('sample');
     await p.waitForTimeout(400);

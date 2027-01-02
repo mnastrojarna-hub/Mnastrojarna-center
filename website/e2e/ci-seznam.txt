@@ -154,3 +154,4 @@ cad-w28-remen
 cad-w28-vykres-cesty ONLY=plugin
 cad-w28-vykres-cesty ONLY=pc
 cad-w28-vykres-cesty ONLY=tel
+cad-w28-velke-sestavy VELKE_KUSU=2000

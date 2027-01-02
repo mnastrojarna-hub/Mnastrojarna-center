@@ -309,7 +309,11 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       if (l === list()) dole = l.scrollHeight - l.clientHeight - l.scrollTop < 3;
     };
     el.addEventListener("scroll", onScroll, true);
-    const put = () => {
+    /** co rozhoduje o místě: okno, překážky a obsah zásobníku */
+    const state = (o: DOMRect, taken: Box[]) => JSON.stringify([window.innerWidth, window.innerHeight, o.x, o.y, o.width, o.height, taken, el.offsetHeight, list()?.scrollHeight]);
+    let last = "";
+    /** `look` = pravidelná obhlídka: když se nic nepohnulo, nezapisuje styly – každý zápis nutil stránku znovu rozložit i při otáčení modelu */
+    const put = (look = false) => {
       if (!el.offsetHeight) return void (spot = null);
       const vw = document.documentElement.clientWidth;
       const vh = window.innerHeight;
@@ -333,6 +337,7 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       const vedle = !phone && o.width >= 720;
       for (const x of document.querySelectorAll(PEVNE)) if (!vedle || !x.closest("[data-info-chips]")) add(x);
       if (view?.querySelector(":scope > .cad-obraz")) for (const x of view.children) if (!x.matches(".cad-obraz, [data-info-chips]")) add(x);
+      if (look && state(o, taken) === last) return;
       const cap = phone ? vh / 3 : 0.6 * o.height;
       let best: { s: Spot; w: number } | null = null;
       for (const w of [340, 280, 220]) {
@@ -353,13 +358,17 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       document.documentElement.toggleAttribute("data-zas-vpravo", vedle && spot.right + spot.bottom < 60);
       const l = list();
       if (l && dole && l.scrollHeight > l.clientHeight) l.scrollTop = l.scrollHeight;
+      last = state(o, taken);
     };
-    const watch = new ResizeObserver(put);
+    // okno kolem se změnilo (otevřený list, panel): místo se hledá jednou v příštím snímku, ne uvnitř překreslení okna
+    let asked = 0;
+    const soon = () => void (asked ||= requestAnimationFrame(() => ((asked = 0), put())));
+    const watch = new ResizeObserver(() => put());
     let seen: HTMLElement | null = null;
-    const near = new ResizeObserver(put);
+    const near = new ResizeObserver(soon);
     const mo = new MutationObserver(() => {
       follow(true);
-      put();
+      soon();
     });
     const follow = (force = false) => {
       const a = workArea();
@@ -379,7 +388,7 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
         follow(true);
         timer = setInterval(() => {
           follow();
-          put();
+          put(true);
         }, 150);
       } else if (!el.offsetHeight && timer) {
         clearInterval(timer);
@@ -404,6 +413,7 @@ function usePlace(ref: React.RefObject<HTMLDivElement | null>) {
       watch.disconnect();
       near.disconnect();
       mo.disconnect();
+      cancelAnimationFrame(asked);
       if (timer) clearInterval(timer);
     };
   }, [ref]);
