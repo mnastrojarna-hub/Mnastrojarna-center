@@ -17,6 +17,7 @@ import { strengthReq } from "@/cad/w28pevnost/request";
 import { noMechText, strengthKv, strengthLines, unsettled, verdictOf, whyText } from "@/cad/w28pevnost/text";
 import type { CompareView } from "./compare-dialog";
 import { ProofOf } from "./sim-verdict";
+import { CalcTasks, type CalcStore } from "./calc-tasks";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { Btn, FloatPanel, Toggle } from "./ui";
@@ -47,7 +48,7 @@ function cmdOf(rows: readonly Row[], modes: boolean, cycles: number, reversed: b
   return c;
 }
 
-export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: CadDoc; faces: number[]; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
+export function StrengthPanel({ doc, store, faces, onSelect, onView, onClose }: { doc: CadDoc; store: CalcStore; faces: number[]; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [modes, setModes] = useState(false);
   const [cycles, setCycles] = useState(0);
@@ -212,6 +213,7 @@ export function StrengthPanel({ doc, faces, onSelect, onView, onClose }: { doc: 
             </ul>
           </div>
         )}
+        <CalcTasks kind="strength" doc={doc} done={stale ? null : res} kv={res && mech ? strengthKv(res.r, mech, res.cmd, v) : ""} store={store} />
       </div>
     </FloatPanel>
   );

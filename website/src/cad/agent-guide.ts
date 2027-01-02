@@ -5134,6 +5134,9 @@ pevnost kmity 3 podpora -X
 - **Disk s lopatkami**: \`pevnost otáčky 3500 osa X lopatky F3;F4;F5 118 0,252 kg poloměr 424\`. Stačí plochy jedné drážky, ostatní se najdou
   samy; tah se opře jen o boky, které lopatku drží proti vytržení. Hmotnost a těžiště lopatky dá \`měřit těleso\` (\`m\`, \`com\`).
   Když počet nesedí s počtem drážek, příkaz se neprovede.
+- **Uložené úlohy**: povedený výpočet (pevnost, teplo, proudění i ostatní) se uloží s modelem. \`výpočty\` ukáže výsledky a co po
+  změně modelu neplatí, \`výpočty přepočítat vše\` je spočítá znovu. Zadání pravidlem (\`-X\`, \`válcové\`) změnu modelu přežije;
+  číslo plochy (\`F3\`) se po přečíslování odmítne a je třeba ho zadat znovu.
 - \`u.radial\` je zvětšení poloměru za otáčení (vůle nad lopatkami); \`u.max\` počítá i naklopení a posun podél osy.
 
 - Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (\`strength.mesh\`) – ostrý vnitřní roh zaoblete podle

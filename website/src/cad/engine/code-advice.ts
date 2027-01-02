@@ -226,6 +226,7 @@ export const CODE_ADVICE: { [K in Code]: CodeAdvice } = {
   "strength.overload": A("zesil průřez v místě největšího napětí, zvětši rádius nebo zvol pevnější materiál a výpočet zopakuj", "check"),
   "strength.fatigue": A("sniž napětí v místě špičky (větší rádius, tlustší stěna), zlepši povrch nebo zvol pevnější materiál", "check"),
   "strength.no-limit": A("zadej přesné označení materiálu (materiál S355), nebo meze přímo v příkazu: Re=355 Rm=510", "check"),
+  "calc.openings": A("porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou", "check"),
   "calc.stale": A("spočítej úlohy na současném modelu: výpočty přepočítat vše", "check"),
   "strength.mesh": A("ostrý vnitřní roh udělej se zaoblením podle skutečného dílu, nebo zjemni síť (síť h) a sleduj, jestli se číslo ustálí", "check"),
   "material.not-used": A("napiš označení tak, jak ho vypíše materiál hledat, nebo ho zapiš jen do razítka (materiál <označení>) a hustotu zadej zvlášť", "check"),

@@ -21,3 +21,24 @@ export function parseCalcsLine(line: string): CalcsCmd | null {
   if (id === null || (what === "delete" && w[1] === undefined)) throw usage();
   return { do: what, ...(id ? { id } : {}) };
 }
+
+export const CALCS_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
+  {
+    cmd: "výpočty",
+    en: "calculations",
+    de: "berechnungen",
+    desc: tr("úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám"),
+  },
+  {
+    cmd: "výpočty přepočítat u2 | vše",
+    en: "calculations rerun u2 | all",
+    de: "berechnungen neu u2 | alle",
+    desc: tr("uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví"),
+  },
+  {
+    cmd: "výpočty smazat u2 | vše",
+    en: "calculations delete u2 | all",
+    de: "berechnungen löschen u2 | alle",
+    desc: tr("smaže uloženou úlohu výpočtu, model nemění"),
+  },
+];

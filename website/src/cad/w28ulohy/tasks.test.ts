@@ -27,7 +27,7 @@ it("zadání přežije uložení, po změně modelu se ohlásí a přepočet dá
   const ws2 = new MemoryWorkspace();
   ws2.openInTab(JSON.parse(JSON.stringify(doc(ws))));
   const list = await runReal("výpočty", {}, ws2);
-  expect([texts(list)].flat(9).join("\n")).toMatch(/u1 · .*platí pro současný model/);
+  expect([texts(list)].flat(9).join("\n")).toMatch(/u1 · .*platí pro současný model · pevnost/);
 
   const changed = await runReal('upravit "Kvádr 1" size.2=20\nvýpočty', {}, ws2);
   expect(changed.entries.some((e) => e.code === "calc.stale")).toBe(true);
@@ -37,4 +37,13 @@ it("zadání přežije uložení, po změně modelu se ohlásí a přepočet dá
   expect(mpa(doc(ws2).calcs![0].kv)).toBeLessThan(mpa(t1.kv) / 2); // dvojnásobná výška = čtvrtinové napětí v ohybu
   await runReal("výpočty smazat vše", {}, ws2);
   expect(doc(ws2).calcs).toBeUndefined();
+}, 240_000);
+
+it("zadání číslem plochy: po přečíslování se výpočet zastaví a řekne proč", async () => {
+  const ws = new MemoryWorkspace();
+  await runReal(`${PART}\npevnost podpora F1 síla F2 0 0 -500`, {}, ws);
+  expect(doc(ws).calcs![0].faces?.count).toBe(6);
+  await runReal("díra 8 skrz v 50 0", {}, ws);
+  const r = await runReal("výpočty přepočítat vše", {}, ws);
+  expect(r.entries.find((e) => e.level === "error")?.text).toMatch(/F1, F2.*přečíslovaly/);
 }, 240_000);

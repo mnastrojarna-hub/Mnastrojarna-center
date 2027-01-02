@@ -8,6 +8,7 @@ import { isEmptyDoc } from "../engine/files";
 import { modelRev } from "../engine/result-key";
 import { tr } from "../i18n";
 import type { CadDoc } from "../types";
+import type { FaceMarks } from "./faces";
 import { MAX } from "./carry";
 import { proofsOf, type CalcKind } from "../w28protokol/proof";
 
@@ -23,13 +24,15 @@ export type CalcTask = {
   /** strojový řádek výsledku */
   kv: string;
   at: string;
+  /** které plochy znamenala čísla v zadání (faces.ts) */
+  faces?: FaceMarks;
 };
 
 const MAX_BYTES = 40_000;
 const keyOf = (op: CalcOp): string => JSON.stringify([op.k, op.cmd]);
 
 /** zapíše úlohu (stejné zadání = nový výsledek téže úlohy); prázdný dokument a obří zadání se nezapisují */
-export function recordCalc(doc: CadDoc, e: { op: CalcOp; kv: string; src?: string; at: string }): CadDoc {
+export function recordCalc(doc: CadDoc, e: { op: CalcOp; kv: string; src?: string; at: string; faces?: FaceMarks }): CadDoc {
   if (isEmptyDoc(doc)) return doc;
   const key = keyOf(e.op);
   if (key.length > MAX_BYTES) return doc;
@@ -37,7 +40,7 @@ export function recordCalc(doc: CadDoc, e: { op: CalcOp; kv: string; src?: strin
   const old = list.find((t) => keyOf(t.op) === key);
   const op = JSON.parse(JSON.stringify({ k: e.op.k, cmd: e.op.cmd })) as CalcOp;
   const no = 1 + Math.max(0, ...list.map((t) => Number(t.id.slice(1)) || 0));
-  const task: CalcTask = { id: old?.id ?? `u${no}`, op, ...(old?.src ?? e.src ? { src: old?.src ?? e.src } : {}), rev: modelRev(doc), kv: e.kv, at: e.at };
+  const task: CalcTask = { id: old?.id ?? `u${no}`, op, ...(old?.src ?? e.src ? { src: old?.src ?? e.src } : {}), rev: modelRev(doc), kv: e.kv, at: e.at, ...(e.faces ? { faces: e.faces } : {}) };
   return { ...doc, calcs: old ? list.map((t) => (t === old ? task : t)) : [...list, task].slice(-MAX) };
 }
 

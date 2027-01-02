@@ -146,3 +146,13 @@ výpočty: úloha {0} v dokumentu není – {1}	calculations: task {0} is not in
 žádná uložená	none saved
 úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	tasks {0} were calculated on an older model – the result is no longer valid
 spočítej úlohy na současném modelu: výpočty přepočítat vše	calculate the tasks on the current model: calculations rerun all
+výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	calculations: {0} uses faces {1}, which were renumbered after the model change – enter the calculation again with today's numbers (measure face all)
+úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům	task {0} identifies the openings by number and the model has changed – check that the numbers still belong to the same openings
+porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou	compare the inlet and outlet in the result with the model; if they do not match, enter the flow again and define the openings by position
+Uložené s modelem	Saved with the model
+Platí pro současný model	Valid for the current model
+Model se od výpočtu změnil	The model has changed since the calculation
+Spočítat znovu	Calculate again
+úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám	calculation tasks saved with the model (strength, heat, flow, circuits and others): the result and whether it is valid for the current model; every successful calculation is saved automatically
+uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví	calculates the saved input again on the current model; a renumbered face stops the calculation
+smaže uloženou úlohu výpočtu, model nemění	deletes the saved calculation task, does not change the model

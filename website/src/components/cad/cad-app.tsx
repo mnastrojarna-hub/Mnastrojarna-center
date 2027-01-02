@@ -760,6 +760,8 @@ export function CadApp() {
   const liveWith = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => ({ ...h, present: settleRoll(fn(h.present)) })), []);
   /** záznam exportu po doběhnutí úlohy (mimo krok historie): do současného stavu i do stavů Znovu (cad/history-outputs.ts) */
   const recordOutput = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => recordOutsideHistory(h, fn)), []);
+  /** úlohy výpočtů uložené s modelem (AU28-15) – okna výpočtů */
+  const calcStore = useMemo<import("./calc-tasks").CalcStore>(() => ({ keep: recordOutput, run: (t) => runAgentRef.current(t) }), [recordOutput]);
   const undo = () => {
     flushPending("undo"); // rozepsané pole / list výkresu nejdřív jako vlastní krok – Zpět pak vrátí právě je
     lastStep.current = { key: null, at: 0 };
@@ -6028,6 +6030,7 @@ export function CadApp() {
               <HeatPanel
                 key={`heat:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6039,6 +6042,7 @@ export function CadApp() {
               <CouplePanel
                 key={`couple:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6051,6 +6055,7 @@ export function CadApp() {
               <TunnelPanel
                 key={`tunnel:${docKeyNow}`}
                 doc={isAsm ? doc : buildDocView}
+                store={calcStore}
                 run={(t) => runAgentRef.current(t)}
                 onView={(v) => setTunnelView(v && stampResult(v, resultId("compare", docKeyNow, isAsm ? doc : buildDocView, { sig: isAsm ? docAsmSig : geoKey(buildDocView) })))}
                 onFit={(c, r) => vp.current?.focus(c, r)}
@@ -6061,6 +6066,7 @@ export function CadApp() {
               <ChannelPanel
                 key={`channel:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6110,6 +6116,7 @@ export function CadApp() {
               <StrengthPanel
                 key={`strength:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
                 onView={(v) => setStrengthView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}

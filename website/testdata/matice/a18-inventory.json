@@ -2251,6 +2251,21 @@
    "scenarios": [],
    "rows": 1
   },
+  "výpočty": {
+   "cat": null,
+   "scenarios": [],
+   "rows": 1
+  },
+  "výpočty přepočítat": {
+   "cat": null,
+   "scenarios": [],
+   "rows": 1
+  },
+  "výpočty smazat": {
+   "cat": null,
+   "scenarios": [],
+   "rows": 1
+  },
   "potrubí voda": {
    "cat": "kontrola",
    "scenarios": [],

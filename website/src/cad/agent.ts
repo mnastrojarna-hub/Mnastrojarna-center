@@ -74,7 +74,7 @@ import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
-import { parseCalcsLine } from "./w28ulohy/parse";
+import { CALCS_COMMANDS, parseCalcsLine } from "./w28ulohy/parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { MATERIAL_COMMANDS, parseMaterialLine } from "./w28material/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
@@ -2417,6 +2417,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...CHECK_COMMANDS,
   ...DFM_COMMANDS,
   ...STRENGTH_COMMANDS,
+  ...CALCS_COMMANDS,
   ...FLOW_COMMANDS,
   ...MATERIAL_COMMANDS,
   ...HEAT_COMMANDS,
