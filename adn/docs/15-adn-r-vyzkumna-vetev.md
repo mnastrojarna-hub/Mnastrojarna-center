@@ -6120,3 +6120,65 @@ pravidel 257 až 384 padla mimo slovník (chyba kódu, ne výsledek). Oprava: sv
 a příliš mnoho pravidel teď skončí jasnou hláškou. Zkouška v malém (64 oborů, 384 pravidel, šířka 32) doběhla.
 Meze R0 až R10 se nemění. Mez R7 (šíře) se přečte, až běh se 64 obory doběhne; jeho slovník je o 256 řádků větší
 než u ostatních běhů a megabajty se proto hlásí zvlášť.
+
+## 28. Série G21: hrubý model ve sbaleném tvaru, změřený, proti běžnému 4bitovému stejné velikosti (směr S4; návrh a meze 2. 1. 2027, 10:31 UTC, před prvním během)
+
+**Proč.** Megabajty modelů se třemi hodnotami váhy jsme dosud jen počítali z počtu vah; modely běžely rozbalené
+v 16 bitech (3 440 MB místo vypočtených 457). Oponent (část 5) i zpětná kontrola to vytkly. A hlavně: proti
+neupravenému modelu vychází hrubý model 7,5× menší, ale poctivá laťka je **běžný model ve 4 bitech**, který má
+dnes každý. Otázka pro základ první velké sítě (README, kap. 5b, cesta A) tedy zní: **co je lepší při stejných
+megabajtech souboru, větší model se třemi hodnotami váhy, nebo menší model ve 4 bitech?**
+
+**Co je převzaté a co nové.** Převzaté: modely se třemi hodnotami váhy a jejich sbalené soubory (B3), 4 bity (B1),
+běhové prostředí výrobce (jeho větev programu llama.cpp; podle jeho popisu běží sbalené soubory i na kartě).
+Výrobce sám srovnává jen s přesným modelem stejné velikosti a u největšího modelu s hrubšími soubory téhož modelu;
+u 8 mld. vah udává na školních počtech 91 proti 93 % u přesného. Srovnání „větší hrubý proti menšímu 4bitovému při
+stejných megabajtech“ na našich sadách jsme nenašli: to je nové. Nezávislé zopakování čísel výrobce jsme nenašli.
+
+**Co se pouští.** Nic se neučí. Každý model běží jako sbalený soubor v tomtéž prostředí, stejné zadání jako v G2
+a G19 (bez režimu přemýšlení, psaní bez náhody). Sady: znalosti bez paměti (prvních 1 000 otázek sady z G2),
+znalosti čtené z paměti (tytéž otázky se třemi dohledanými odstavci), dva dané odstavce (prvních 500), školní počty
+(všech 1 319 úloh, strop 1 024 dílků; meze se čtou na 819 nových, jako v G19c). Měří se: megabajty souboru na
+disku, paměť karty s jednou krátkou odpovědí (model sám) a se 16 odpověďmi vedle sebe, paměť počítače, dílky za
+sekundu (jedna odpověď a 16 vedle sebe), kvalita. Program: [`gpu/g21.py`](../gpu/g21.py), stroj: `gpu/run21.sh`.
+
+| Zkratka | Model | Soubor | Megabajty souboru (údaj úložiště) |
+|---|---|---|---|
+| `t17` | Ternary-Bonsai 1,7 mld. | tři hodnoty váhy, sbalený | 463 |
+| `t4` | Ternary-Bonsai 4 mld. | tři hodnoty váhy, sbalený | 1 075 |
+| `q17k` | Qwen3 1,7 mld. | běžné 4 bity (nejpoužívanější veřejný soubor; výrobce 4 bity nevydal) | 1 107 |
+| `t8` | Ternary-Bonsai 8 mld. | tři hodnoty váhy, sbalený | 2 182 |
+| `q4k` | Qwen3 4 mld. | běžné 4 bity (soubor výrobce) | 2 497 |
+| `q8k` | Qwen3 8 mld. | běžné 4 bity (soubor výrobce) | 5 028 |
+| `t27` | Ternary-Bonsai 2.5, 27 mld. | tři hodnoty váhy, sbalený (1,76 bitu na váhu) | 5 994 |
+
+Dvojice stejných megabajtů: `t4` a `q17k`; `t8` a `q4k`; `t27` a `q8k` (tady je hrubý o 19 % větší a vychází z jiné
+řady modelů, která je stavěná na režim přemýšlení; v našem nastavení bez přemýšlení může být v nevýhodě).
+
+**Meze (rozdíly párově, s 95% intervalem a počty „lepší / horší“; verdikt podle bodového odhadu):**
+
+| Mez | Co říká | Hodnota |
+|---|---|---|
+| E0 (kontrola) | sbalený model odpovídá jako rozbalený | `t4` a `t17` na nových úlohách počtů do 2 bodů od téhož modelu v G19c; jinak série nic neříká |
+| E1 | model opravdu běží sbalený | paměť karty s jednou krátkou odpovědí nejvýš 1,5× velikost souboru (u `t4` tedy do 1,6 GB místo 8 GB) |
+| E2 (hlavní) | větší hrubý je při stejných megabajtech lepší než menší 4bitový | `t8` minus `q4k`: počty aspoň +2,0 bodu a znalosti čtené z paměti (přísné hodnocení) ne horší než −1,0 |
+| E3 | totéž o velikost níž | `t4` minus `q17k`: počty aspoň +2,0 a čtení z paměti ne horší než −1,0 |
+| E4 | rychlost | hrubý model píše aspoň 0,7× tak rychle jako 4bitový stejných megabajtů (jedna odpověď); hlásí se i 16 vedle sebe |
+| E5 | větší model víc ví | znalosti bez paměti (přísně): hrubý minus 4bitový stejných megabajtů aspoň +2,0 bodu |
+| E6 | největší základ | `t27` minus `q8k`: jako E2 (s výhradou výše) |
+
+**Co se stane podle výsledku (rozhodnuto předem).**
+- E0 a E1 splněny: megabajty hrubých modelů v plánu se přepíšou z „vypočtené“ na „změřené“ (soubor i karta).
+- E2 nebo E3 splněna: základem cesty A je největší sbalený model se třemi hodnotami váhy, který se vejde; násobek
+  proti běžnému 4bitovému modelu se spočítá z toho, jak velký 4bitový soubor by stejnou kvalitu dal.
+- E2 i E3 nesplněny: tři hodnoty váhy proti běžným 4 bitům při stejných megabajtech na našich sadách nic
+  nepřidávají; základem cesty A je běžný 4bitový model a zisk proti němu musí přinést paměť a naše díly. Směr
+  „tři hodnoty váhy jako základ“ se v této podobě zavírá (zůstává jen tam, kde rozhodují megabajty samy).
+- E4 nesplněna: hrubý model je za stejné megabajty pomalejší; do plánu se zapíše cena v rychlosti.
+
+**Zkouška v malém.** Na procesoru proti napodobenému běhovému prostředí: celý běh čtyř modelů, tabulka a meze
+prošly. Skutečné prostředí výrobce se z tohoto stroje stáhnout nedá (síť ho nepouští), proto jeho stavbu, sbalený
+formát na kartě a tvar zadání ověřuje až zkouška na kartě: nejmenší model, 8 otázek z každé sady; když neprojde,
+nic dalšího se nespustí. Do každého výsledku se zapisuje, z které verze prostředí byl postaven.
+
+**Odhad.** Jedna karta s aspoň 24 GB, 2 až 3 hodiny, asi 1,5 až 2 USD; automatické vypnutí po 5 hodinách.
