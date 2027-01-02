@@ -3984,6 +3984,16 @@ Když L1 nevyjde, zavírá se jen tato konfigurace: sítě s 12 a 42 miliony vah
 tabulky od prvního kroku, jeden průchod textem. Jiná podoba paměti (sousedé přimíchaní do výstupu, naučené hledání),
 větší sítě, delší učení a text učený vícekrát (kdy si přesná síť fakta opravdu uloží do vah) tím zavřené nejsou.
 
+**Zkouška celého skriptu pro kartu v malém (2. 1. 2027, 02:54 až 03:03 UTC, na procesoru; jen kontrola chodu).**
+Skript `gpu/run12b.sh` proběhl celý tak, jak poběží na kartě: stáhl čtyři soubory textu v pevné revizi, rozsekal je
+uloženým slovníkem a **počty kousků vyšly přesně** jako tam, kde se zapisovaly meze (153 034 017 / 320 555 /
+366 093); hledání sousedů si samo potvrdilo rozložení (žádný soused blíž než 512 kousků, žádný neukazuje držený
+text, žádné učicí okno se drženého textu nedotýká); šest maličkých sítí (šířka 64, 65 kroků učení) doběhlo
+a tabulka mezí se vypsala. Čísla z ní nic neříkají (sítě se nestihly nic naučit). Podle této zkoušky se opravil
+výpis: když nevyjde mez platnosti L0, tabulka to u ostatních mezí té velikosti napíše výslovně („nečtou se“).
+Na výřezu 3 milionů kousků má držený text známých článků nejlepšího souseda ze stejného článku asi ve 43 % oken
+(do 16 384 kousků daleko); nové články mají sousedy méně podobné (podobnost 0,30 proti 0,36).
+
 **Pohledy bez mezí (přidáno 02:38 až 02:45 UTC, před prvním během):** bity zvlášť na prvních 32 cílech okna (navazují
 přímo na dotaz, podle kterého se hledalo) a na zbylých 64; cena hrubých vah na nových článcích, na učeném textu a na
 vzácných kouscích; a cena hrubých vah podél křivky učení (po 2,5 až 120 milionech

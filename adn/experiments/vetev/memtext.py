@@ -411,6 +411,8 @@ def table(out):
         print(f"{label}\n  L0 (the memory works here: the exact network with the memory needs at least 2 % fewer bits): {'met' if gain >= 2 else 'NOT met'}. "
               f"{x0['bits_known']} -> {x1['bits_known']} bits a target ({gain:.1f} % fewer); with random neighbours {x1.get('bits_known_random_memory')}")
         print(f"    beside it, without limits: new articles that are not in the memory (test) {x0['bits_test']} -> {x1['bits_test']}; trained text (seen) {x0['bits_seen']} -> {x1['bits_seen']}")
+        if gain < 2:
+            print("    L0 is NOT met: the memory does not work here, so L1 to L6 of this size are NOT READ; the lines below are kept for the record only")
         for codes, what in ((3, "three values"), (2, "1 bit")):
             c0, c1 = get(size, codes, 0), get(size, codes, 1)
             if not (c0 and c1):
@@ -456,8 +458,10 @@ def table(out):
                     big[size, codes] = max(big.get((size, codes), 0), x0["megabytes"] / c1["megabytes"])
     print("L6 (a coarse network with the memory is as good as an exact network without it that has at least twice the weights): "
           + ("met. megabytes smaller by " + ", ".join(f"{v:.0f}x (d={k[0][0]}, {'three values' if k[1] == 3 else '1 bit'})" for k, v in big.items()) if big else "NOT met (or the bigger network is not finished)"))
-    print("What this series cannot show: a network of billions of weights; generated text; questions with one right answer. The memory here is 150 million pieces of "
-          "text on the disk (about 540 MB as text) and is not counted in the megabytes of the network: those are the weights that must lie on the card.")
+    one = next(iter(runs.values()))
+    print(f"What this series cannot show: a network of billions of weights; generated text; questions with one right answer. The memory here is "
+          f"{one['hold'] * (HELD - 1) / HELD / 1e6:.0f} million pieces of text on the disk ({one['memory_megabytes']:.0f} MB at 12 bits a piece) and is not counted in the "
+          f"megabytes of the network: those are the weights that must lie on the card.")
 
 
 if __name__ == "__main__":
