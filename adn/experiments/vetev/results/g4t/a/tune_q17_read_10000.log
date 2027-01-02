@@ -4,3 +4,24 @@
 23:20:18 step 186 of 1875 | loss 1.2521 | minutes 4.7
 23:22:21 step 279 of 1875 | loss 1.255 | minutes 6.8
 23:24:28 step 372 of 1875 | loss 1.2266 | minutes 8.9
+23:26:34 step 465 of 1875 | loss 1.2075 | minutes 11.0
+23:28:37 step 558 of 1875 | loss 1.1969 | minutes 13.0
+23:31:32 after pass 1 right on the gate questions: {'passes': 1, 'nq': 15.3, 'trivia': 33.6}
+23:32:05 step 651 of 1875 | loss 1.0603 | minutes 16.5
+out of memory: batch halved to 16
+23:34:12 step 1496 of 3750 | loss 0.7493 | minutes 18.6
+23:36:13 step 1683 of 3750 | loss 0.7449 | minutes 20.6
+23:38:16 step 1870 of 3750 | loss 0.7459 | minutes 22.7
+23:40:17 step 2057 of 3750 | loss 0.7357 | minutes 24.7
+23:42:19 step 2244 of 3750 | loss 0.7388 | minutes 26.7
+23:44:20 step 2431 of 3750 | loss 0.7432 | minutes 28.7
+23:46:47 after pass 2 right on the gate questions: {'passes': 2, 'nq': 17.1, 'trivia': 33.2}
+23:48:03 step 2618 of 3750 | loss 0.5307 | minutes 32.5
+23:50:03 step 2805 of 3750 | loss 0.3886 | minutes 34.5
+23:52:02 step 2992 of 3750 | loss 0.4017 | minutes 36.5
+23:54:04 step 3179 of 3750 | loss 0.3879 | minutes 38.5
+23:56:08 step 3366 of 3750 | loss 0.3997 | minutes 40.6
+23:58:09 step 3553 of 3750 | loss 0.4164 | minutes 42.6
+00:00:11 step 3740 of 3750 | loss 0.3947 | minutes 44.6
+00:19:47 nq trained (read, size 10000), right on probe and gate questions: memory 15.4 plain 13.2 random 13.2 gold 17.9
+00:19:48 trivia trained (read, size 10000), right on probe and gate questions: memory 31.1 plain 27.3 random 27.1 gold 32.1
