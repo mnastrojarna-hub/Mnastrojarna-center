@@ -22,7 +22,7 @@ P = [
     dict(sila="A", co="Model se učí paměť číst",
          odkud="princip převzatý; naše potvrzení",
          cislo="G1, Qwen2.5 s 1,5 mld. vah: doučení čtení při stejném dodaném odstavci 31,6 → 43,6 % (+12,1 bodu). Dřívější zápis „31,6 → 57 až 58 % u 3 mld. vah“ byl chybný: jsou to čísla modelu s 1,5 mld. vah a míchají doučení s jiným dodaným odstavcem (3 mld. vah: 33,7 → 60,8 %)",
-         omezeni="jedno doučení, otázky na fakta. „Nevím“ u skutečného modelu nemá férovou laťku: neupravené modely odmítnout nesměly (L12). Čtení paměti postupů hrubým modelem se rozhoduje (S1, S2)",
+         omezeni="jedno doučení, otázky na fakta. „Nevím“ u skutečného modelu nemá férovou laťku: neupravené modely odmítnout nesměly (L12). Paměť postupů podobných úloh hrubému modelu s počty nepomohla ani po doučení čtení (zavřeno, Z26); hromada dílů se rozhoduje (S2)",
          oponent="ano (část 2)", stavba="vrstva 4 stavby; předpis U1, U2, U31"),
     dict(sila="A", co="Tři vrstvy jistoty u záznamu v paměti, zamčená vrstva ověřených konstant (nápad majitele)",
          odkud="naše (nové)",
@@ -92,8 +92,8 @@ P = [
          oponent="– (výhrada k vložení přídavku: část 5)", stavba="vrstva 1 stavby; předpis U11"),
     dict(sila="C", co="Hrubý model se ladí na vlastních úvahách přesné podoby; po ladění odměnou kolo prostého ladění",
          odkud="převzato (B21; předpis U42, U44)",
-         cislo="cizí měření, model se 4 mld. vah: průměr pěti zkoušek 45,6 % s vlastními úvahami proti 20,1 % s úvahami většího cizího modelu. U nás první číslo druhé vlny G19t: doučení na ověřených řešeních přesného dvojčete 75,2 % slovních úloh proti 73,0 % bez doučení (jedno rameno, 500 úloh; rozdíl je uvnitř šumu ±4 body)",
-         omezeni="u nás se rozhoduje právě teď (S1)",
+         cislo="cizí měření, model se 4 mld. vah: průměr pěti zkoušek 45,6 % s vlastními úvahami proti 20,1 % s úvahami většího cizího modelu. U nás (G19t, druhá vlna): doučení na ověřených řešeních přesného dvojčete 75,2 % slovních úloh proti 73,0 % bez doučení (500 úloh; mez W4 splněna)",
+         omezeni="u nás jedno kolo, jeden model: +2,2 bodu (pásmo −1,6 až +5,6; opraveno 48, pokaženo 37), celý zisk je z dopsaných odpovědí (nedopsaných 38 → 19; kde oba dopsali, 79,7 proti 79,2 %). Neškodí, zisk neprokázán",
          oponent="–", stavba="vrstva 1 stavby; předpis U42, U44"),
     dict(sila="C", co="Šachovnice v pracovní převzaté podobě: hotová síť se převede na adresy do tabulek čísel a doučí (váha = součet položek tabulky)",
          odkud="převzato (B14, B15); naše postranní běhy jsou s tím v souladu",
@@ -112,7 +112,7 @@ P = [
     dict(sila="C", co="Paměť vlastních vyřešených úloh čtená u otázky",
          odkud="převzato (B22)",
          cislo="u velkých přesných modelů zvedá počty a úsudek bez změny vah",
-         omezeni="u hrubého modelu s 1,7 mld. vah čtyři podobné ukázky přiložené ke každé otázce bez doučení škodí (73,0 → 68,2 %); doučené čtení a dotaz „znovu jen tam, kde nedopsal“ se rozhodují (S1, S3)",
+         omezeni="u hrubého modelu s 1,7 mld. vah čtyři podobné ukázky přiložené ke každé otázce bez doučení škodí (73,0 → 68,2 %); doučené čtení paměti podobných řešení nepomohlo (73,8 proti 75,2 % bez paměti; zavřeno, Z26); dotaz „znovu jen tam, kde nedopsal“ se rozhoduje (S3)",
          oponent="–", stavba="vrstva 6 stavby; předpis U41"),
     dict(sila="C", co="Jistota učená ze zpětné vazby a spolehlivost zdrojů",
          odkud="převzato (B20)",
@@ -121,10 +121,6 @@ P = [
 ]
 
 S = [
-    dict(co="Hrubý skutečný model čte z paměti vlastní ověřená řešení (G19t, druhá vlna)",
-         vime="první číslo: doučení na ověřených řešeních přesného dvojčete, bez paměti, 75,2 % slovních úloh (bez doučení 73,0 %, první vlna s krátkými vzorovými řešeními 61,2 %). Mez W4 splněna, W1 nesplněna (nedoučený model s pamětí 68,6 %)",
-         rozhodne="mez W2: po doučení čtení aspoň 78,6 % (393 z 500) proti 79,6 % přesného modelu. K tomu párové počty úloh (opraveno / pokaženo), počet nedopsaných odpovědí a rozklad, co dělá doučení a co paměť",
-         cena="běží; asi 2 USD", stav="běží (karta do 12:28)"),
     dict(co="První hromada dílů na skutečném modelu: hrubý model + paměť faktů + paměť postupů na třech druzích úloh (G20)",
          vime="bez doučení: znalosti s pamětí hrubý model drží (42,9 proti 43,4 %), dvě fakta z dodaných odstavců 44,4 proti 46,3 %, počty 73,0 proti 79,6 %. Hypotézu tedy zkouší hlavně počty",
          rozhodne="mez H1: hrubý model s hromadou je na každém ze tří druhů úloh nejvýš 1 bod pod přesným dvojčetem (aspoň 42,4 / 45,3 / 78,6 %); H2: bez paměti se nic nerozbije (nejvýš −2 body). Hlásit i párové rozdíly s pásmem nejistoty a počty nedopsaných odpovědí",
@@ -132,11 +128,11 @@ S = [
     dict(co="Ztrácí hrubý model se 4 mld. vah počty, nebo jen nedopisuje odpověď? (nález zpětné kontroly)",
          vime="odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem",
          rozhodne="bez učení: strop 1 024 dílků, uložené celé odpovědi a jejich délky, všech 1 319 zkušebních úloh; pravidlo „zeptej se znovu“ na 819 dosud nepoužitých úlohách proti prostému dotazu a proti delšímu stropu. Meze se zapíšou před během. Když ztráta zmizí, je hrubý model se 4 mld. vah na počtech roven přesnému při 7,5× menším vypočteném souboru",
-         cena="asi 2 USD", stav="připraveno: první po otevření brány"),
+         cena="asi 2 USD", stav="připraveno (program, meze D0 až D6, zkouška); start čeká v pomocné relaci na potvrzení majitele"),
     dict(co="Skutečný provoz hrubého modelu ve sbaleném tvaru a větší hrubý základ (G21): z vypočtených megabajtů změřené",
          vime="„7× menší soubor“ je zatím výpočet (456,9 MB vah + 34,9 MB přídavku proti 3 441 MB); u nás model běžel rozbalený. Sbalený soubor výrobce existuje (442 až 467 MB, 2,125 bitu na váhu, což sedí s naším výpočtem) a běží v běžném programu. Větší hrubý model je lepší než menší přesný (P4), takže základem hromady má být největší hrubý model, který se vejde na kartu",
-         rozhodne="na jedné kartě změřit špičku paměti, rychlost a kvalitu sbaleného modelu (1,7, 4 a největší dostupná velikost) s naším přídavkem vedle vah proti přesnému dvojčeti a proti jeho 4bitové podobě; meze se zapíšou před během",
-         cena="asi 2 až 3 USD", stav="návrh: druhý po otevření brány"),
+         rozhodne="série G21, nic se neučí: sbalené soubory výrobce (463, 1 075, 2 182 a 5 994 MB) v jeho běhovém prostředí proti běžným 4bitovým souborům přesných modelů STEJNÝCH megabajtů (1 107, 2 497 a 5 028 MB). Měří se megabajty souboru a karty, rychlost, znalosti bez paměti a s pamětí (přísně) a počty s celými odpověďmi na 819 nových úlohách. Hlavní mez E2: hrubý 8 mld. proti 4bitovému 4 mld. aspoň +2 body v počtech a čtení z paměti ne horší než −1 bod (deník, kap. 28)",
+         cena="asi 2 USD", stav="připraveno (program, meze E0 až E6, zkouška proti napodobenému prostředí); start čeká v pomocné relaci na potvrzení majitele"),
     dict(co="Co musí zůstat ve vahách (G22): fakta, pravidla a postupy v paměti × 16 / 4 / 2 / 1 bit, a pořadí učení",
          vime="zákony v paměti čte čtenář na 1 bit (P9); se zákony ve vahách hrubé váhy bolí (G12). Zpětná kontrola: sítě bez paměti učené na všem naráz dva kroky skládají (šířka 64: 74,5 / 44,8 / 46,3 %; šířka 128: 99,7 / 76,6 / 100 %), sítě učené nejdřív na faktech ne (5,7 až 8,3 % a 68,2 / 8,2 / 7,1 %), v šesti dvojicích ze šesti. Brzda je tedy aspoň zčásti pořadí učení a restarty, ne „fakta ve vahách“",
          rozhodne="jedna mřížka: co leží v paměti (nic / fakta / fakta a pravidla / i postupy) × bity × pořadí učení (vše naráz / fakta napřed), bez restartů, všechny běhy stejně dlouhé a do ustálení, dvě losování; meze se zapíšou před během",
@@ -162,6 +158,10 @@ S = [
          rozhodne="při stejné šířce i stejném počtu násobení: mnoho sad / měkká směs / celé skupiny neuronů proti běžné síti; kontroly zamíchaná adresa a adresa jako obyčejný vstup; dvě losování. Mez se zapíše před během",
          cena="procesor + asi 2 USD", stav="návrh (po S9; poslední běhy G17 dobíhají do 11:29)"),
 ]
+
+# Čísla slibných směrů zůstávají, jak byla přidělena 2. 1. 2027 (odkazuje na ně deník a série). S1 je rozhodnuto: Z26.
+for _n, _row in zip((2, 3, 4, 5, 6, 7, 8, 9, 10), S):
+    _row["id"] = f"S{_n}"
 
 L = [
     dict(co="Žebřík při nejistotě: dohledat → zeptat se většího → „nevím“ (G7b)",
@@ -234,7 +234,7 @@ Z = [
          jak="N", neni="–", oponent="ano (naše oponentura kol Codexu)"),
     dict(co="Paměť plněná provozem jako náhrada většího modelu, bez učení i s naučeným čtením (G4, G4t)",
          vysledek="__Z_G4__", podoba="Qwen3 0,6 a 1,7 mld. vah a modely se třemi hodnotami váhy 1,7 a 4 mld.; paměť 300 až 87 622 odpovědí modelu se 14,8 mld. vah; dva proudy otázek, jedno losování",
-         jak="M", neni="paměť odpovědí jako pomoc s bránou (potvrzeno); paměť vlastních ověřených řešení (slibné, S1)", oponent="zčásti (G4 ano; G4t v části 5)"),
+         jak="M", neni="paměť odpovědí jako pomoc s bránou (potvrzeno). Paměť vlastních ověřených řešení podobných úloh je zavřena zvlášť (Z26)", oponent="zčásti (G4 ano; G4t v části 5)"),
     dict(co="Předání výš podle toho, jestli odpověď potvrdí paměť podobných otázek", vysledek="třídí správné od špatných na 0,57 až 0,58 (mez 0,80)", podoba="data G4t; pohled bez předem dané série",
          jak="M", neni="znamení učené od začátku", oponent="ne (balíček části 3)"),
     dict(co="Šachovnice od prvního kroku v podobě „čtyři váhy = jedno políčko tabulky 256 položek“ (G3a)",
@@ -258,11 +258,11 @@ Z = [
     dict(co="Čtyři podobné vyřešené úlohy přiložené ke každé otázce hrubému modelu bez doučení (G19; G19t, mez W1)",
          vysledek="1,7 mld. vah: 73,0 → 68,2 % (podobné ukázky) a 72,4 % (náhodné); ztráta při učení je s ukázkami stejná jako bez nich (0,567 proti 0,564), tedy ta paměť nenesla použitelnou informaci. U 4 mld. vah je znaménko kladné (84,2 → 86,8 a 85,6 %), skoro celé přes nedopsané odpovědi",
          podoba="veřejný model se třemi hodnotami váhy 1,7 a 4 mld. vah, 500 slovních úloh, strop 400 dílků; paměť krátkých vzorových řešení sady i vlastních ověřených řešení přesného dvojčete",
-         jak="M", neni="dotaz znovu jen tam, kde model nedopsal (slibné, S3); doučené čtení paměti vlastních ověřených řešení (slibné, S1)", oponent="ano (část 5)"),
+         jak="M", neni="dotaz znovu jen tam, kde model nedopsal (slibné, S3). Doučené čtení paměti vlastních ověřených řešení je zavřeno zvlášť (Z26)", oponent="ano (část 5)"),
     dict(co="Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, první vlna)",
          vysledek="73,0 → 61,2 % bez paměti a 59,2 % s pamětí. Příčinu ze souborů určit nejde (jedna rychlost, jeden tvar cíle, bez kontrolního ramene); věta „škodí to, na čem se učilo“ je domněnka opřená o cizí práci",
          podoba="veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola po 935 krocích",
-         jak="M", neni="ladění na vlastních úvahách přesné podoby (převzato; první číslo 75,2 %; slibné, S1)", oponent="ano (část 5)"),
+         jak="M", neni="ladění na vlastních ověřených řešeních přesné podoby (převzato; u nás 73,0 → 75,2 %, v pásmu nejistoty, neškodí)", oponent="ano (část 5)"),
     dict(co="Koeficient směru a sady koeficientů jako úspora megabajtů v malé síti, i v podobě „podle čtené buňky paměti“ (G17)",
          vysledek="při stejných megabajtech žádný zisk: širší běžná síť je vždy lepší (šířka 40: 95,4 % při 0,161 MB; 64 sad při šířce 32: 81,9 % při 0,184 MB). Sada stojí 0,9 až 1,0 % souboru. Meze S1, S2, S4 nesplněny; tvrdý naučený výběr sad sleduje obory jen ve 30 až 42 % (mez 50 %)",
          podoba="umělý svět (20 000 věcí, 200 pravidel v 8 oborech), síť šířky 32 až 48, 4 až 64 sad, učeno od začátku do ustálení, jedno losování. V podobě „podle buňky paměti“ byla adresou značka oblasti dodaná programem",
@@ -274,13 +274,17 @@ Z = [
     dict(co="Převzaté slepé cesty z rešerše: doučování faktů do vah; zaokrouhlení na 2 bity bez učení; prořezání vah; přepínání mezi dvěma modely; vypínání částí hotové sítě; opakované doučování na vlastních výstupech; učení proti hodnotiteli bez známé odpovědi; pokyn v zadání místo naučené důvěry",
          vysledek="např. fakta doučená do vah 50 až 59 % proti 87,5 % u dohledání", podoba="53 položek, každá s konfigurací a zdrojem v dokumentu 16",
          jak="C", neni="vždy jen konfigurace uvedená u položky", oponent="–"),
+    dict(co="Paměť vlastních ověřených řešení podobných úloh jako pomoc hrubému modelu s počty, bez doučení i s doučeným čtením (G19t, druhá vlna; dříve S1)",
+         vysledek="500 slovních úloh. Hrubý model sám 73,0 % (365 úloh). S pamětí bez doučení 68,6 % (343): −4,4 bodu, pásmo −8,4 až −0,4; opraveno 39, pokaženo 61. Doučený číst paměť a zeptaný s ní 73,8 % (369): proti témuž modelu doučenému bez paměti (75,2 %, 376) −1,4 bodu, pásmo −4,2 až +1,4. Hlavní mez W2 (aspoň 78,6 %) nesplněna o 4,8 bodu, W1 a W3 také ne. Přesnému dvojčeti táž paměť také nepomohla (79,6 → 78,4 %). Nejde jen o nedopsané odpovědi: kde obě odpovědi doběhly, je s pamětí hůř (hrubý 75,2 proti 80,0 %, přesný 80,7 proti 83,7 %)",
+         podoba="veřejný model se třemi hodnotami váhy 1,7 mld. vah; paměť 6 217 řešení, která přesné dvojče vyřešilo správně na učicí sadě; ke každé otázce čtyři nejpodobnější řešení JINÝCH úloh (v průměru 1 160 dílků čtení navíc); malý přídavek, jedno kolo doučení, strop odpovědi 400 dílků, jedno losování",
+         jak="M", neni="paměť faktů a zákonů (potvrzeno); zapamatovaná odpověď na TUTÉŽ otázku (potvrzeno, G4); doučení samotné na ověřených řešeních (neškodí: 73,0 → 75,2 %, v pásmu nejistoty, celý zisk z dopsaných odpovědí); větší hrubý model a celé odpovědi (S3, S4); hromada dílů (S2)", oponent="ne (čeká)"),
 ]
 
 RUNNING = [
-    ("G19t, druhá vlna: hrubý model čte vlastní ověřená řešení (S1)", "karta", "první rameno hotové (75,2 %); rameno s pamětí běží", "stroj do 12:28 UTC"),
+    ("G19t, druhá vlna: vedlejší kroky (hrubý model jako vlastní učitel)", "karta", "hlavní meze rozhodnuty (paměť podobných řešení zavřena, Z26); dobíhají vedlejší kroky", "stroj do 12:28 UTC"),
     ("G20: první hromada dílů na skutečném modelu (S2)", "karta", "měření bez doučení hotová; doučení běží", "stroj do 14:28 UTC"),
-    ("G14: pyramida po oborech, první losování (S7)", "karta", "12 běhů; běh se 64 obory spadl na chybě programu", "stroj do 16:46 UTC"),
-    ("G17: poslední běhy (meze S5 a S6)", "karta", "48 bloků hotových, 0 spadlých", "stroj do 11:29 UTC"),
+    ("G14: pyramida po oborech, první losování (S7)", "karta", "4 běhy hotové; běh se 64 obory opraven, pustí se znovu po ostatních", "stroj do 16:46 UTC"),
+    ("G17: poslední běhy (meze S5 a S6)", "karta", "52 bloků hotových, 0 spadlých; dvě větve ustálené (84,9 a 55,2 %)", "stroj do 11:29 UTC"),
     ("G18b první stupeň a prodloužení dvou svědků (S6, S8)", "procesor", "běží fronta", "během dopoledne"),
 ]
 
@@ -352,7 +356,7 @@ SERIES = [
     ("Nové prvky 2, 2b, 4 (procesor)", "31. 12. až 1. 1.", "malé sítě", "Paměť ve vrstvách jistoty; jistota z oprav", "majitel", "paměť 56 → 96 % správných záznamů z oprav", "potvrzeno (umělý svět)", "ano (části 1 a 2)"),
     ("G1", "1. 1.", "Qwen 0,5 až 7 mld. vah", "Vrstvy jistoty na skutečných otázkách", "majitel", "93,2 proti 45,2 %; mez přesnosti nevyšla (+1,2 bodu); 1,5 mld. vah s pamětí 31,6 % nad 7 mld. bez paměti 27,8 %; doučení čtení +12,1 bodu; vlastní zhrubení −8 až −29 bodů", "potvrzeno: paměť, čtení, vrstvy jako pojistka; zdroj přesnosti zavřen", "ano (část 2)"),
     ("G1b", "1. 1.", "54 běhů + dvojčata", "Svět pravidel ve více velikostech; rušení paměti", "naše / oponent", "s rušením paměti o třetinu až polovinu méně chyb mezi odpověďmi", "potvrzeno (umělý svět)", "ano (části 1 a 2)"),
-    ("G2", "1. 1.", "6 modelů × 4 sady", "Hromada převzatých dílů; vrátí paměť, co vzaly hrubé váhy?", "naše", "znalosti při shovívavém hodnocení ano, při přísnějším −2,9 a −4,9 bodu; počty ne (−6,6 až −7,0); větší hrubý model je lepší než menší přesný", "potvrzeno s omezením (megabajty vypočtené); počty řeší S1 až S3", "zčásti"),
+    ("G2", "1. 1.", "6 modelů × 4 sady", "Hromada převzatých dílů; vrátí paměť, co vzaly hrubé váhy?", "naše", "znalosti při shovívavém hodnocení ano, při přísnějším −2,9 a −4,9 bodu; počty ne (−6,6 až −7,0); větší hrubý model je lepší než menší přesný", "potvrzeno s omezením (megabajty vypočtené); počty řeší S2 až S4", "zčásti"),
     ("G4", "1. 1.", "2 proudy otázek", "Potřebuje malý model s rostoucí pamětí větší model čím dál méně?", "majitel", "__SER_G4__", "náhrada zavřena; pomoc s bránou potvrzena", "ano (část 2)"),
     ("G7", "1. 1.", "vnořená rodina 0,5 / 1,5 / 3,4 mld.", "Pyramida v jedné síti s naučenou hlavičkou předání", "majitel", "výpočet 0,78 celku (hlavička), 0,69 (prostý práh), tři východy 0,55; hlavička není lepší než prostý práh; menší model učený zvlášť je lepší než celá rodina", "zavřeno v této podobě; meze P4 a P5 nejsou stabilní", "ano"),
     ("Pyramida na cizích záznamech", "1. 1.", "6 modelů, bez učení", "Roste úspora s velikostí vrcholu a šíří záběru?", "majitel", "všechny čtyři meze nesplněny; uvnitř povolené ztráty 1,32×; s vrcholem roste jen poměr cen, podíl vyřízených otázek ne; šíře záběru se neměřila", "zavřeno pro hotové obecné modely", "ano"),
@@ -369,7 +373,7 @@ SERIES = [
     ("G17", "2. 1.", "17 podob, 48 bloků", "Váha s více hodnotami podle dotazu", "majitel", "při stejných megabajtech žádný zisk; při stejné šířce +1,5 až +8,4 bodu", "úspora megabajtů v malé síti zavřena; stejná šířka S10", "ne"),
     ("G19", "2. 1.", "4 modely × 3 podání", "Vrátí přiložená paměť řešených úloh hrubému modelu počty?", "naše", "1,7 mld.: 73,0 → 68,2 %; 4 mld.: 84,2 → 86,8 %; 32 z 35 ztracených úloh u 4 mld. jsou nedopsané odpovědi", "přikládání ke každé otázce zavřeno; nedopsané odpovědi S3", "ano (část 5)"),
     ("G19t, 1. vlna", "2. 1.", "2 ramena", "Totéž s doučením na krátkých vzorových řešeních", "naše", "73,0 → 61,2 %; příčinu ze souborů určit nejde", "zavřeno v této podobě", "ano (část 5)"),
-    ("G19t, 2. vlna", "běží", "5 kroků", "Paměť a cíle z vlastních ověřených řešení", "naše + převzaté", "první rameno 75,2 %", "běží (S1)", "–"),
+    ("G19t, 2. vlna", "2. 1.", "5 kroků", "Paměť a cíle z vlastních ověřených řešení", "naše + převzaté", "hrubý sám 73,0 %; s pamětí bez doučení 68,6 %; doučený čtenář s pamětí 73,8 %; doučený bez paměti 75,2 %; přesný 79,6 %", "paměť podobných řešení zavřena (Z26); doučení neškodí", "ne (čeká)"),
     ("G20", "běží", "hrubý a přesný model, 3 druhy úloh", "První hromada dílů na skutečném modelu", "naše", "měření bez doučení hotová", "běží (S2)", "–"),
     ("G14", "běží", "12 běhů prvního losování", "Pyramida po oborech, která roste", "majitel", "zatím bez výsledku", "běží (S7)", "–"),
 ]
@@ -392,7 +396,7 @@ a svět to má. Co je naše a změřené na skutečném modelu: paměť faktů n
 vrstvy jistoty řídí důvěru, větší hrubý model je lepší než menší přesný, paměť odpovědí většího modelu dá stejný zisk
 jako doučení do vah. Co je naše a jen z umělého světa: zákony a postupy v paměti s čtenářem na 1 bit, jistota
 v procentech, rušení paměti, opravy. Na skutečném modelu zatím paměť nahrazuje váhy u faktů, ne u počtů a úvahy; to
-rozhodnou S1 až S5. Řádová úspora na skutečném modelu prokázaná není.""",
+rozhodnou S2 až S5. Řádová úspora na skutečném modelu prokázaná není.""",
     sance="""**Šance na násobky** (úsudek hlavního řešitele, ne měření): 7× proti neupravenému modelu při stejné kvalitě asi
 50 %. Nad to, co svět už má (4 bity + paměť + směs odborníků): aspoň 2× asi 1 ku 3, 3 až 5× asi 1 ku 6, celý řád asi
 1 ku 15. Důvod: na skutečných modelech paměť zatím nahrazuje váhy u faktů, ne u počtů a úvahy, a náš jediný velký

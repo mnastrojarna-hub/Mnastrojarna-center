@@ -1,3 +1,5 @@
 run,trained,megabytes,added_megabytes,untrained_plain,untrained_near4,round1_near4,round1_loss,round2_near4,round2_loss,beside_plain,minutes,round1_plain,round2_plain,beside_near4
 t17m,with the memory,491.7,34.9,73.0,68.2,57.0,0.5787,59.2,0.4515,57.8,65,,,
 t17p,the problem alone,491.7,34.9,73.0,68.2,,0.5822,,0.4486,,24,57.4,61.2,57.6
+t17v,the problem alone,491.7,34.9,73.0,68.2,,0.1309,,,,20,75.2,,69.6
+t17w,with the memory,491.7,34.9,73.0,68.2,73.8,0.1343,,,73.6,53,,,

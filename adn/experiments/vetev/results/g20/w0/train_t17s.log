@@ -1,0 +1,66 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   8%|▊         | 26/310 [00:00<00:01, 158.03it/s]Loading weights:  15%|█▌        | 47/310 [00:00<00:01, 177.70it/s]Loading weights:  23%|██▎       | 70/310 [00:00<00:01, 195.77it/s]Loading weights:  29%|██▉       | 91/310 [00:00<00:01, 151.31it/s]Loading weights:  35%|███▍      | 108/310 [00:00<00:01, 154.34it/s]Loading weights:  40%|████      | 125/310 [00:00<00:01, 156.12it/s]Loading weights:  46%|████▌     | 142/310 [00:00<00:01, 126.61it/s]Loading weights:  51%|█████     | 157/310 [00:01<00:01, 106.62it/s]Loading weights:  55%|█████▍    | 169/310 [00:01<00:01, 109.53it/s]Loading weights:  58%|█████▊    | 181/310 [00:01<00:01, 111.36it/s]Loading weights:  62%|██████▏   | 193/310 [00:01<00:01, 113.52it/s]Loading weights:  66%|██████▌   | 205/310 [00:01<00:00, 114.31it/s]Loading weights:  72%|███████▏  | 223/310 [00:01<00:00, 105.91it/s]Loading weights:  76%|███████▌  | 235/310 [00:01<00:00, 107.82it/s]Loading weights:  82%|████████▏ | 253/310 [00:02<00:00, 102.26it/s]Loading weights:  85%|████████▌ | 264/310 [00:02<00:00, 104.00it/s]Loading weights:  90%|████████▉ | 278/310 [00:02<00:00, 111.15it/s]Loading weights:  94%|█████████▎| 290/310 [00:02<00:00, 112.35it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 125.45it/s]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
+08:59:02 asked nq_closed 2000 right 9.0 | pieces per second 247.7 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The song \"666 the Number of the Beast\" was sung by", "Iron Maiden"]]
+09:01:52 asked nq_word 2000 right 29.4 | pieces per second 113.6 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Revelation 13:18 appears as \"Here is wisdom, let h", "Iron Maiden"]]
+09:05:34 asked nq_dense 2000 right 42.9 | pieces per second 79.5 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Bruce Dickinson.", "Iron Maiden"]]
+09:08:10 asked nq_gold 2000 right 72.0 | pieces per second 102.7 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden.", "Iron Maiden"]]
+09:08:50 asked hotpot_closed 1000 right 12.0 | pieces per second 234.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Assistant: The woman who portrayed Corliss Archer ", "Chief of Protocol"]]
+09:12:42 asked hotpot_given 1000 right 44.4 | pieces per second 41.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Secretary of State for Constitutional Affairs.", "Chief of Protocol"]]
+09:17:29 asked gsm 500 right 73.0 | pieces per second 387.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+09:24:04 asked near4 500 right 68.6 | pieces per second 277.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ext{ dozen} \\times \\$2/\\text{dozen} = \\$1.50 $\n\nAnswer: 1.50", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " 1 \\text{ (white)} = 3 \\text{ bolts}\n$$\n\n**Answer:** 3 bolts", "3"]]
+09:25:12 round 1 step 25 of 2278 loss 0.4708 seconds 1648
+09:26:15 round 1 step 50 of 2278 loss 0.3671 seconds 1711
+09:27:27 round 1 step 75 of 2278 loss 0.2779 seconds 1783
+09:28:27 round 1 step 100 of 2278 loss 0.4359 seconds 1843
+09:29:32 round 1 step 125 of 2278 loss 0.2834 seconds 1908
+09:30:25 round 1 step 150 of 2278 loss 0.2933 seconds 1961
+09:31:23 round 1 step 175 of 2278 loss 0.3311 seconds 2019
+09:32:30 round 1 step 200 of 2278 loss 0.2472 seconds 2086
+09:33:46 round 1 step 225 of 2278 loss 0.2675 seconds 2162
+09:34:49 round 1 step 250 of 2278 loss 0.2770 seconds 2225
+09:35:55 round 1 step 275 of 2278 loss 0.2609 seconds 2291
+09:36:57 round 1 step 300 of 2278 loss 0.3348 seconds 2353
+09:38:12 round 1 step 325 of 2278 loss 0.2953 seconds 2428
+09:39:13 round 1 step 350 of 2278 loss 0.3206 seconds 2489
+09:40:23 round 1 step 375 of 2278 loss 0.2612 seconds 2559
+09:41:29 round 1 step 400 of 2278 loss 0.2047 seconds 2625
+09:42:36 round 1 step 425 of 2278 loss 0.2929 seconds 2692
+09:43:28 round 1 step 450 of 2278 loss 0.2701 seconds 2744
+09:44:30 round 1 step 475 of 2278 loss 0.2890 seconds 2806
+09:45:38 round 1 step 500 of 2278 loss 0.2402 seconds 2874
+09:46:51 round 1 step 525 of 2278 loss 0.2696 seconds 2947
+09:47:59 round 1 step 550 of 2278 loss 0.2491 seconds 3015
+09:49:06 round 1 step 575 of 2278 loss 0.2315 seconds 3082
+09:50:16 round 1 step 600 of 2278 loss 0.2241 seconds 3152
+09:51:18 round 1 step 625 of 2278 loss 0.2955 seconds 3214
+09:52:27 round 1 step 650 of 2278 loss 0.2558 seconds 3284
+09:53:46 round 1 step 675 of 2278 loss 0.1984 seconds 3362
+09:54:48 round 1 step 700 of 2278 loss 0.2419 seconds 3424
+09:56:01 round 1 step 725 of 2278 loss 0.2239 seconds 3497
+09:57:04 round 1 step 750 of 2278 loss 0.2108 seconds 3560
+09:58:05 round 1 step 775 of 2278 loss 0.2744 seconds 3621
+09:59:14 round 1 step 800 of 2278 loss 0.1953 seconds 3690
+10:00:22 round 1 step 825 of 2278 loss 0.2298 seconds 3758
+10:01:30 round 1 step 850 of 2278 loss 0.2158 seconds 3826
+10:02:36 round 1 step 875 of 2278 loss 0.1901 seconds 3892
+10:03:46 round 1 step 900 of 2278 loss 0.1987 seconds 3962
+10:04:51 round 1 step 925 of 2278 loss 0.2135 seconds 4027
+10:05:53 round 1 step 950 of 2278 loss 0.2797 seconds 4089
+10:06:59 round 1 step 975 of 2278 loss 0.2668 seconds 4155
+10:08:09 round 1 step 1000 of 2278 loss 0.1858 seconds 4226
+10:09:20 round 1 step 1025 of 2278 loss 0.2089 seconds 4296
+10:10:22 round 1 step 1050 of 2278 loss 0.2200 seconds 4358
+10:11:25 round 1 step 1075 of 2278 loss 0.2571 seconds 4421
+10:12:25 round 1 step 1100 of 2278 loss 0.2269 seconds 4481
+10:13:27 round 1 step 1125 of 2278 loss 0.2540 seconds 4543
+10:14:38 round 1 step 1150 of 2278 loss 0.2642 seconds 4614
+10:15:46 round 1 step 1175 of 2278 loss 0.2087 seconds 4682
+10:16:51 round 1 step 1200 of 2278 loss 0.2126 seconds 4748
+10:18:00 round 1 step 1225 of 2278 loss 0.2891 seconds 4816
+10:19:04 round 1 step 1250 of 2278 loss 0.2623 seconds 4880
+10:20:11 round 1 step 1275 of 2278 loss 0.2103 seconds 4947
+10:21:04 round 1 step 1300 of 2278 loss 0.2381 seconds 5000
+10:22:09 round 1 step 1325 of 2278 loss 0.2162 seconds 5065
+10:23:16 round 1 step 1350 of 2278 loss 0.2352 seconds 5132
+10:24:21 round 1 step 1375 of 2278 loss 0.2020 seconds 5197

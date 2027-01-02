@@ -24,7 +24,7 @@ def table(head, rows, numbered=None):
 
 
 def number(rows, letter):
-    return [dict(r, id=f"{letter}{i}") for i, r in enumerate(rows, 1)]
+    return [dict(r, id=r.get("id") or f"{letter}{i}") for i, r in enumerate(rows, 1)]  # a number given in the data stays
 
 
 def counts(d):

@@ -1,0 +1,36 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   7%|▋         | 23/310 [00:00<00:01, 218.98it/s]Loading weights:  15%|█▍        | 45/310 [00:00<00:01, 211.37it/s]Loading weights:  22%|██▏       | 67/310 [00:00<00:01, 150.60it/s]Loading weights:  27%|██▋       | 84/310 [00:00<00:01, 121.01it/s]Loading weights:  32%|███▏      | 98/310 [00:00<00:01, 125.03it/s]Loading weights:  36%|███▌      | 112/310 [00:00<00:01, 128.17it/s]Loading weights:  41%|████      | 126/310 [00:01<00:01, 103.29it/s]Loading weights:  45%|████▌     | 141/310 [00:01<00:01, 114.22it/s]Loading weights:  50%|████▉     | 154/310 [00:01<00:01, 95.34it/s] Loading weights:  53%|█████▎    | 165/310 [00:01<00:01, 97.82it/s]Loading weights:  58%|█████▊    | 179/310 [00:01<00:01, 88.45it/s]Loading weights:  61%|██████▏   | 190/310 [00:01<00:01, 93.00it/s]Loading weights:  65%|██████▍   | 201/310 [00:01<00:01, 95.58it/s]Loading weights:  68%|██████▊   | 212/310 [00:01<00:00, 99.05it/s]Loading weights:  72%|███████▏  | 223/310 [00:02<00:00, 101.58it/s]Loading weights:  76%|███████▌  | 236/310 [00:02<00:00, 108.76it/s]Loading weights:  80%|████████  | 248/310 [00:02<00:00, 111.70it/s]Loading weights:  84%|████████▍ | 260/310 [00:02<00:00, 112.79it/s]Loading weights:  88%|████████▊ | 272/310 [00:02<00:00, 92.18it/s] Loading weights:  91%|█████████ | 282/310 [00:02<00:00, 92.63it/s]Loading weights:  95%|█████████▌| 296/310 [00:02<00:00, 104.78it/s]Loading weights:  99%|█████████▉| 308/310 [00:02<00:00, 107.86it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 110.20it/s]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+09:16:53 round 1 step 25 of 778 loss 0.2411 seconds 79
+09:18:10 round 1 step 50 of 778 loss 0.1659 seconds 155
+09:19:30 round 1 step 75 of 778 loss 0.1500 seconds 235
+09:20:49 round 1 step 100 of 778 loss 0.1429 seconds 315
+09:22:05 round 1 step 125 of 778 loss 0.1400 seconds 390
+09:23:21 round 1 step 150 of 778 loss 0.1409 seconds 466
+09:24:42 round 1 step 175 of 778 loss 0.1351 seconds 547
+09:26:02 round 1 step 200 of 778 loss 0.1324 seconds 627
+09:27:20 round 1 step 225 of 778 loss 0.1302 seconds 705
+09:28:36 round 1 step 250 of 778 loss 0.1374 seconds 781
+09:29:55 round 1 step 275 of 778 loss 0.1308 seconds 860
+09:31:18 round 1 step 300 of 778 loss 0.1297 seconds 943
+09:32:40 round 1 step 325 of 778 loss 0.1268 seconds 1025
+09:34:01 round 1 step 350 of 778 loss 0.1307 seconds 1107
+09:35:24 round 1 step 375 of 778 loss 0.1275 seconds 1189
+09:36:46 round 1 step 400 of 778 loss 0.1285 seconds 1271
+09:38:07 round 1 step 425 of 778 loss 0.1332 seconds 1352
+09:39:30 round 1 step 450 of 778 loss 0.1289 seconds 1436
+09:40:50 round 1 step 475 of 778 loss 0.1277 seconds 1515
+09:42:12 round 1 step 500 of 778 loss 0.1228 seconds 1597
+09:43:36 round 1 step 525 of 778 loss 0.1206 seconds 1681
+09:44:53 round 1 step 550 of 778 loss 0.1307 seconds 1758
+09:46:14 round 1 step 575 of 778 loss 0.1299 seconds 1839
+09:47:35 round 1 step 600 of 778 loss 0.1228 seconds 1921
+09:48:53 round 1 step 625 of 778 loss 0.1224 seconds 1998
+09:50:11 round 1 step 650 of 778 loss 0.1158 seconds 2077
+09:51:31 round 1 step 675 of 778 loss 0.1230 seconds 2156
+09:52:54 round 1 step 700 of 778 loss 0.1248 seconds 2240
+09:54:13 round 1 step 725 of 778 loss 0.1251 seconds 2318
+09:55:38 round 1 step 750 of 778 loss 0.1242 seconds 2403
+09:57:02 round 1 step 775 of 778 loss 0.1228 seconds 2487
+09:57:11 round 1 step 778 of 778 loss 0.1204 seconds 2496
+10:03:29 asked near4 500 right 73.8 | pieces per second 287.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "daily revenue is:  \n   $9 \\times 2 = 18$ dollars.\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "xt{Blue bolts} + \\text{White bolts} = 2 + 1 = 3\n$$\nAnswer: 3", "3"]]
+10:08:38 asked plain 500 right 73.6 | pieces per second 344.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "s} \\times 2 \\text{ dollars/egg} = 18$ dollars.\n\n**Answer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "lue)} + 1 \\text{ (white)} = 3 \\text{ bolts}\n   $$\n\nAnswer: 3", "3"]]

@@ -5730,6 +5730,51 @@ hodnotami váhy 1,7 mld. vah, přídavek hodnosti 16, dvě kola po 1 870 krocíc
 řešení sady GSM8K. Co zavřené není: paměť a cíle z vlastních ověřených řešení přesné podoby (druhá vlna, meze W0
 až W4 výše; startuje hned po této).
 
+### Druhá vlna: výsledek (2. 1. 2027, 10:16 UTC; přepočteno ze surových souborů v 10:40 UTC)
+
+Soubory: `experiments/vetev/results/g19t/w0/` (`g19t_u_t17.json.gz`, `g19t_u_q17.json.gz`, `g19t_t17v.json`,
+`g19t_t17w.json`, `g19t_u_limits.log`). Všechna čísla jsou počty správně vyřešených z týchž 500 slovních úloh;
+pásmo je 95% interval z převzorkování úloh; „opraveno / pokaženo“ jsou počty úloh proti neučenému hrubému modelu
+bez paměti.
+
+| Rameno | Správně z 500 | Proti hrubému samotnému | Nedopsaných odpovědí |
+|---|---|---|---|
+| hrubý model neučený, sám | 365 = 73,0 % | – | 38 |
+| hrubý neučený + čtyři náhodná řešení z paměti | 350 = 70,0 % | −3,0 (40 / 55) | 22 |
+| hrubý neučený + čtyři nejpodobnější řešení | 343 = 68,6 % | −4,4, pásmo −8,4 až −0,4 (39 / 61) | 33 |
+| hrubý doučený na ověřených řešeních, sám (`t17v`) | 376 = 75,2 % | +2,2, pásmo −1,6 až +5,6 (48 / 37) | 19 |
+| týž, zeptaný s pamětí | 348 = 69,6 % | −3,4 | 12 |
+| hrubý doučený číst paměť, s pamětí (`t17w`) | 369 = 73,8 % | +0,8, pásmo −2,6 až +4,4 (40 / 36) | 21 |
+| týž, zeptaný bez paměti | 368 = 73,6 % | +0,6 | 33 |
+| přesné dvojče, samo | 398 = 79,6 % | +6,6, pásmo +3,2 až +10,2 | 31 |
+| přesné dvojče + čtyři nejpodobnější řešení | 392 = 78,4 % | – (proti sobě −1,2, pásmo −4,6 až +2,2) | 13 |
+
+| Mez | Výsledek |
+|---|---|
+| W0 platnost | **splněna:** učitel vyřešil 84,9 % ze 7 473 úloh, paměť má 6 217 řešení, hrubý sám 73,0 % |
+| W1 paměť bez učení aspoň 75,0 % | **nesplněna:** 68,6 % |
+| W2 (hlavní) čtenář s pamětí aspoň 78,6 % | **nesplněna:** 73,8 % (chybí 4,8 bodu) |
+| W3 čtenář s pamětí aspoň o 2 body nad doučeným bez paměti | **nesplněna:** −1,4 bodu (pásmo −4,2 až +1,4; 22 opraveno, 29 pokaženo) |
+| W4 doučení neškodí (aspoň 73,0 %) | **splněna:** 75,2 % |
+
+**Verdikt podle pravidla zapsaného předem** („W3 nevyjde a W4 ano → stačí doučení, paměť postupů na této sadě
+nepřidává“): paměť vlastních ověřených řešení podobných úloh se v této podobě **zavírá** (soupis Z26, předpis
+U41). Doučení samo neškodí, ale zisk +2,2 bodu je uvnitř pásma nejistoty.
+
+**Co přepočet ukázal navíc (bez mezí, zpětný pohled):**
+1. Zisk doučení je celý z dopsaných odpovědí: nedopsaných 38 → 19; na 453 úlohách, kde dopsal neučený i doučený
+   model, je to 79,2 proti 79,7 %. Doučení tedy naučilo model psát kratší odpověď, počítat lépe ho nenaučilo.
+2. Škoda z paměti není jen v delším zadání: kde odpověď doběhla bez paměti i s ní, je s pamětí hůř (hrubý 80,0 →
+   75,2 % na 440 úlohách, přesný 83,7 → 80,7 % na 460). Řešení jiných úloh model svádějí.
+3. Doučené čtení udělá paměť neškodnou (+5,2 bodu proti neučenému s touž pamětí, pásmo +1,6 až +8,8), ale nad
+   model bez paměti se nedostane.
+4. U dvojice s 1,7 mld. vah nedopsané odpovědi rozdíl hrubý–přesný NEVYSVĚTLUJÍ: kde oba dopsali (439 úloh), je to
+   80,0 proti 86,3 %, tedy 6,3 bodu z celkových 6,6. U dvojice se 4 mld. vah to bylo jinak (2,3 z 7,0; série G19).
+   Pro sérii G19c z toho plyne očekávání: mez D6 (menší dvojice) nejspíš nevyjde, D1 (větší dvojice) vyjít může.
+
+**Co zavřené není:** paměť faktů a zákonů; zapamatovaná odpověď na tutéž otázku; doučení na vlastních ověřených
+řešeních; větší hrubý základ a celé odpovědi (G19c, G21); hromada dílů (G20). Oponent výsledek neviděl.
+
 ## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
 
 ### Proč
