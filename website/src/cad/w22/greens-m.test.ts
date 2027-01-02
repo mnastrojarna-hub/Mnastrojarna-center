@@ -146,7 +146,7 @@ describe("zelené texty etapy M2 – kdy se nesmí vypsat", () => {
     expect(a.log.join("\n")).not.toContain(GREEN_MATES);
     expect(a.log.join("\n")).toMatch(/⚠ vazby splněny ve všech krocích, ale polohu „Přidržovač“ neurčují/);
     expect(a.codes.map((c) => c.code)).toContain("motion.undetermined");
-    expect(a.kv).toMatch(/ undetermined=1 level=kin groups=\S+$/); // M3: tuhé skupiny na konci řádku
+    expect(a.kv).toMatch(/ undetermined=1 level=kin groups=\S+$/); // M3: tuhé skupiny, za nimi místo zaseknutí (ZV28)
     // s preferovanou stranou je poloha určená → „Vazby splněny“ smí
     const b = await runLines(a.doc, env, 'sestava vazba 2 preferovat max', "pohyb spustit");
     expect(b.log).toContain(GREEN_MATES);
@@ -157,7 +157,7 @@ describe("zelené texty etapy M2 – kdy se nesmí vypsat", () => {
     const a = await runLines(press({ holder: true }), env, MATE, 'sestava vazba vzdálenost "Přidržovač" F1 "Rám" F2 hodnota 20', 'sestava vazba mez-vzdálenosti "Přidržovač" F2 "Deska A" F1 min 5 max 40', "pohyb motor lineární vazba 1 57,5..27,15 kroky 4");
     expect(a.log.join("\n")).not.toContain(GREEN_MATES);
     expect(a.codes.map((c) => c.code)).toContain("motion.motor-limit");
-    expect(a.kv).toMatch(/ stopped=\d+ level=kin groups=\S+$/); // M3: tuhé skupiny na konci řádku
+    expect(a.kv).toMatch(/ stopped=\d+ level=kin groups=\S+ jam=step:\d+,\S+ jam-mates=/); // M3: tuhé skupiny na konci řádku
   });
   it("„Vazby splněny…“ ne ani v DYNAMICE, když motor stojí na mezi – zastavený pohon = nesplněná vazba motoru jako v kinematice (kolo 7)", async () => {
     // dřív: dynamika vedle ⚠ motion.motor-limit (stopped=N) psala „Vazby splněny ve všech krocích“ a conflicts=0, kinematika téhož
@@ -349,7 +349,7 @@ describe("zelené texty etapy M3 – kdy se nesmí vypsat", () => {
     await expect(runLines(a.doc, env, 'pohyb fáze "Nikdy" při vazba "Z" <= 0')).rejects.toThrow(/nejde měřit/);
     const b = await runLines(a.doc, env, 'pohyb fáze "Dolů"', 'pohyb fáze "Dosed" při vazba "Dosed" <= 5', "pohyb motor lineární vazba 1 57,5..27,5 kroky 6");
     expect(b.log.join("\n")).not.toMatch(/nejbližší hodnota \?/);
-    expect(b.kv).toMatch(/ phases=2\/2$/);
+    expect(b.kv).toMatch(/ phases=2\/2 jam=step:/);
   });
   it("tuhá skupina: „na konci zpět ve výchozí poloze“ jen když se opravdu vrátila", async () => {
     const env = fakeEnv();
