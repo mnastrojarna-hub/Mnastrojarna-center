@@ -53,7 +53,7 @@ const hintOf = (ka: string, kb: string, level: Level): DistHint => {
   return h;
 };
 /** počty pro měření a testy: sítě (úroveň), rozhodnuté dvojice, přesné výpočty po neúspěchu hrubé fáze, čas dotazů na sítích [ms] */
-export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, separated2: 0, meshes2: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, meshMs2: 0, tris0: 0, tris1: 0, tris2: 0, gapMs0: 0, gapMs1: 0 };
+export const pairGapStats = { meshes0: 0, meshes1: 0, separated0: 0, separated1: 0, separated2: 0, meshes2: 0, faceMeshes: 0, undecided: 0, meshMs: 0, meshMs0: 0, meshMs1: 0, meshMs2: 0, tris0: 0, tris1: 0, tris2: 0, gapMs0: 0, gapMs1: 0 };
 
 function infoOf(key: string, body: Shape): Info {
   const hit = infoCache.get(key);
@@ -169,6 +169,12 @@ function meshOf(key: string, body: Shape, level: Level, fresh = true): PairMesh 
       }
     }
   }
+  keep(ck, out);
+  return out;
+}
+
+/** uložit síť a vyřadit nejdéle nepoužité nad mez trojúhelníků */
+function keep(ck: string, out: PairMesh | null): void {
   meshCache.set(ck, out);
   cachedTris += out?.triangles ?? 0;
   while (cachedTris > CACHE_TRIS && meshCache.size > 1) {
@@ -176,16 +182,30 @@ function meshOf(key: string, body: Shape, level: Level, fresh = true): PairMesh 
     meshCache.delete(k);
     cachedTris -= m?.triangles ?? 0;
   }
-  return out;
 }
 
-/** síť L2 jediné plochy dílu (near-faces.ts), ne jemnější než `atLeast` */
-function faceMesh(key: string, info: Info, face: unknown, atLeast: number): PairMesh | null {
+/**
+ * Síť L2 jediné plochy dílu (near-faces.ts), ne jemnější než `atLeast`. Zůstává v mezipaměti: potah křídla sousedí s desítkami
+ * žeber a jeho síť se dřív počítala pro každou dvojici znovu. Odchylky jdou po krocích √2, aby se síť použila i pro jiný
+ * požadavek; jemnější hotová síť prokáže totéž co hrubší.
+ */
+function faceMesh(key: string, info: Info, face: unknown, index: number, atLeast: number): PairMesh | null {
   const flat = (meshCache.get(`${key}|1`)?.triangles ?? 0) < 1.5 * (meshCache.get(`${key}|0`)?.triangles ?? 0);
+  const step = Math.ceil(-2 * Math.log2(Math.max(atLeast, deflOf(info.diag, 2) / (flat ? 12 : 3.5))));
+  const ck = (s: number) => `${key}#${index}|${s}`;
+  for (let s = step; s <= step + 24; s++) {
+    const hit = meshCache.get(ck(s));
+    if (hit === undefined) continue;
+    meshCache.delete(ck(s));
+    meshCache.set(ck(s), hit);
+    return hit;
+  }
   const t0 = Date.now();
-  const out = meshCopy({ wrapped: face } as Shape, Math.max(atLeast, deflOf(info.diag, 2) / (flat ? 12 : 3.5)), info);
+  const out = meshCopy({ wrapped: face } as Shape, 2 ** (-step / 2), info);
+  pairGapStats.faceMeshes++;
   pairGapStats.meshMs2 += Date.now() - t0;
   pairGapStats.tris2 += out?.triangles ?? 0;
+  keep(ck(step), out);
   return out;
 }
 
@@ -300,7 +320,7 @@ export function pairGap(ka: string, a: Shape, kb: string, b: Shape, m: RelM, wid
     const margin = a1.err + b1.err;
     const d = meshDistance(a1, b1, m, margin / 8, undefined, margin);
     // nejdřív síť jen o málo jemnější než mezera (ocasní plocha u trupu: 0,4 mm místo 0,06 mm), pak nejjemnější
-    const near2 = (defl: number) => nearFacesGap({ body: a, whole: a1, mesh: (f) => faceMesh(ka, ia, f, defl) }, { body: b, whole: b1, mesh: (f) => faceMesh(kb, ib, f, defl) }, m);
+    const near2 = (defl: number) => nearFacesGap({ body: a, whole: a1, mesh: (f, i) => faceMesh(ka, ia, f, i, defl) }, { body: b, whole: b1, mesh: (f, i) => faceMesh(kb, ib, f, i, defl) }, m);
     const fine = d > margin / 8 ? (near2(d / 10) ?? near2(0)) : null;
     if (fine) {
       pairGapStats.separated2++;

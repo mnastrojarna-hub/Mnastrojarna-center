@@ -12,8 +12,8 @@ import { noteBug } from "../w28hlaseni/quiet";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- vazby OCCT bez typů */
 type Box = [Vec3, Vec3];
-/** díl dvojice: síť celého tělesa (hrubší úroveň) a síť jedné plochy s jemnější odchylkou */
-export type Side = { body: r.Shape3D; whole: PairMesh; mesh: (face: unknown) => PairMesh | null };
+/** díl dvojice: síť celého tělesa (hrubší úroveň) a síť jedné plochy (pořadí v tělese) s jemnější odchylkou */
+export type Side = { body: r.Shape3D; whole: PairMesh; mesh: (face: unknown, index: number) => PairMesh | null };
 
 const apart = (a: Box, b: Box, by: number) => [0, 1, 2].some((k) => a[0][k] - by > b[1][k] || b[0][k] - by > a[1][k]);
 /** obálka kvádru po převodu `p → R·p + t` */
@@ -28,10 +28,10 @@ function moved([lo, hi]: Box, R: ArrayLike<number>, t: ArrayLike<number>): Box {
   return [out.map((x) => x[0]) as Vec3, out.map((x) => x[1]) as Vec3];
 }
 
-function faceBoxes(body: r.Shape3D): { face: any; box: Box }[] {
+function faceBoxes(body: r.Shape3D): { face: any; index: number; box: Box }[] {
   const oc = r.getOC() as any;
   const ex = new oc.TopExp_Explorer(body.wrapped, oc.TopAbs_ShapeEnum.TopAbs_FACE, oc.TopAbs_ShapeEnum.TopAbs_SHAPE);
-  const out: { face: any; box: Box }[] = [];
+  const out: { face: any; index: number; box: Box }[] = [];
   try {
     for (; ex.More(); ex.Next()) {
       const face = ex.Current();
@@ -39,7 +39,7 @@ function faceBoxes(body: r.Shape3D): { face: any; box: Box }[] {
       oc.BRepBndLib.Add(face, b, false); // podle geometrie, ne podle sítě: obálka plochu vždy obsahuje
       const whole = b.IsVoid() || b.IsOpen();
       const [p, q] = whole ? [null, null] : [b.CornerMin(), b.CornerMax()];
-      out.push({ face, box: whole ? [[-Infinity, -Infinity, -Infinity], [Infinity, Infinity, Infinity]] : [[p.X(), p.Y(), p.Z()], [q.X(), q.Y(), q.Z()]] });
+      out.push({ face, index: out.length, box: whole ? [[-Infinity, -Infinity, -Infinity], [Infinity, Infinity, Infinity]] : [[p.X(), p.Y(), p.Z()], [q.X(), q.Y(), q.Z()]] });
       for (const x of [p, q, b]) x?.delete();
     }
   } finally {
@@ -112,9 +112,9 @@ export function nearFacesGap(a: Side, b: Side, m: RelM): { d: number; lb: number
     const nearA = A.filter((f) => !apart(f.box, boxB, pad));
     const nearB = B.filter((f) => !apart(f.box, boxA, pad));
     const mesh = new Map<unknown, PairMesh | null>();
-    const of = (s: Side, f: { face: unknown }) => {
+    const of = (s: Side, f: { face: unknown; index: number }) => {
       let x = mesh.get(f);
-      if (x === undefined) mesh.set(f, (x = s.mesh(f.face)));
+      if (x === undefined) mesh.set(f, (x = s.mesh(f.face, f.index)));
       return x;
     };
     let [d, lb] = [Infinity, Infinity];
