@@ -25,8 +25,8 @@ const PART = (n) => `nový díl "${n}"\nkvádr 60 40 10\ndíra 8 skrz v 20 20\nv
   ok(open('B') === 0, 'AU28-24 okno: chyba dílu A není otevřeným bodem dílu B');
   ok(/^F pdf "a\.pdf".*own=open/m.test(a) && /^F pdf "b\.pdf".*own=ok/m.test(a), 'AU28-02 okno: stav každého souboru zvlášť: ' + a.split('\n').filter((l) => /^F /.test(l)).join(' | ').slice(0, 300));
 
-  const d = await run('smazat "Díra 1"');
-  const e = await run('smazat "Díra 1"');
+  const d = await run('smazat "Díra 2"');
+  const e = await run('smazat "Díra 2"');
   ok(!/^✗/m.test(d) && !/^✗/m.test(e) && /už proběhlo/.test(e), 'AU28-17 okno: druhé smazání v dalším běhu není chyba');
 
   const s = await run(`${PART('C')}\nvýkres kóta šikmo pohled horní 20 20 60 40\nvýkres značka drsnost Ra 1,6 na Ø8\nexport skript "c"`);
