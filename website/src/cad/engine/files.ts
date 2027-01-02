@@ -163,7 +163,7 @@ export async function verifyExport(kernel: Pick<KernelApi, "exportStats">, d: Ca
   // záznamy exportů (`outputs`, vlna 22 D2) mění dokument po každém exportu, model ne – do klíče nepatří (jinak by se
   // kontrola nezměněného modelu nikdy nepřevzala)
   const hash = globalThis.crypto?.subtle ? await sha256Hex(bytes) : null;
-  const key = hash && `${format}${full ? ":full" : ""}${exactMax ? `:x${exactMax}` : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined })}`;
+  const key = hash && `${format}${full ? ":full" : ""}${exactMax ? `:x${exactMax}` : ""}:${hash}:${JSON.stringify({ ...d, name: "", outputs: undefined, calcs: undefined })}`;
   const hit = key && checks.get(key);
   if (hit) return { ...hit, line: `${hit.line}${tr(" (model od minulé kontroly beze změny)")}` };
   try {

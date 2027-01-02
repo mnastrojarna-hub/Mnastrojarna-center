@@ -136,3 +136,13 @@ Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pooto
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	simplified tooth shape – for layout only, not for manufacture
 poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	the last sharing of document “{0}” created no link – there is nothing to hand over or verify; repeat “share”
  (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (the older link {0} shows an earlier state; verify it by giving its address)
+model se od výpočtu změnil – přepočítej	the model has changed since the calculation – recalculate
+platí pro současný model	valid for the current model
+smazané úlohy výpočtu: {0}	deleted calculation tasks: {0}
+Uložené úlohy výpočtu: {0}	Saved calculation tasks: {0}
+V dokumentu není uložená žádná úloha výpočtu.	No calculation task is saved in the document.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	calculations: expected “calculations”, “calculations rerun u2”, “calculations rerun all” or “calculations delete u2”
+výpočty: úloha {0} v dokumentu není – {1}	calculations: task {0} is not in the document – {1}
+žádná uložená	none saved
+úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	tasks {0} were calculated on an older model – the result is no longer valid
+spočítej úlohy na současném modelu: výpočty přepočítat vše	calculate the tasks on the current model: calculations rerun all

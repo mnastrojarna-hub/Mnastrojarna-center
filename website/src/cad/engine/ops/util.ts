@@ -2,6 +2,7 @@
 import type { AsmEnvOptions } from "../asm-env";
 import type { CodeEntryInit, Code } from "../codes";
 import { proofLines, proofsOf, type CalcKind } from "../../w28protokol/proof";
+import { recordCalc } from "../../w28ulohy/tasks";
 import type { OpCtx, OpHandler, OpKind } from "./registry";
 
 export type { OpCtx, OpHandler, OpKind };
@@ -30,8 +31,20 @@ export function sayKvAs(ctx: OpCtx, doc: string | undefined, kv: string, ...text
   else ctx.report.measure(ctx.line, opKind(ctx), kv, { ...(doc !== undefined ? { doc } : {}), detail: texts.join("\n") });
 }
 
+/** AU28-15: zadání výpočtu s výsledkem do dokumentu, aby ho otevřený soubor uměl spočítat znovu */
+function keepCalc(ctx: OpCtx, kind: CalcKind, kv: string): void {
+  const { op, run } = ctx;
+  if (!op || op.k !== kind || !run.doc || !("cmd" in op)) return;
+  const src = run.srcLines?.[ctx.line - 1]?.trim();
+  const doc = recordCalc(run.doc, { op: { k: kind, cmd: op.cmd }, kv, at: new Date((ctx.host.now ?? Date.now)()).toISOString(), ...(src ? { src } : {}) });
+  if (doc === run.doc) return;
+  run.doc = doc;
+  run.changed = true;
+}
+
 /** LT28-01: protokol ověřeného výsledku za výpočtem (`= L<n> proof …`) – hodnota, nejistota, ověřený rozsah, stav; `kv` = řádek výsledku */
 export function sayProof(ctx: OpCtx, kind: CalcKind, kv: string, doc: string | undefined = ctx.run.doc?.name): void {
+  keepCalc(ctx, kind, kv);
   for (const p of proofsOf(kind, kv)) {
     if (ctx.log) ctx.log.push(ctx.line, "proof", proofLines(p), doc, p.kv);
     else ctx.report.measure(ctx.line, "proof", p.kv, { ...(doc !== undefined ? { doc } : {}), detail: proofLines(p).join("\n") });

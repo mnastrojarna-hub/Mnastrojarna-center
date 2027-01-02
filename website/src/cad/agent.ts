@@ -74,6 +74,7 @@ import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
+import { parseCalcsLine } from "./w28ulohy/parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { MATERIAL_COMMANDS, parseMaterialLine } from "./w28material/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
@@ -221,6 +222,8 @@ export type AgentOp =
   | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number }
   /** vlna 28 (MO28-08): výpočet pevnosti, únavy a vlastních kmitů dílu (w28pevnost/) */
   | { k: "strength"; cmd: import("./w28pevnost/parse").StrengthCmd; line: number }
+  /** úlohy výpočtů uložené s modelem: výpočty [přepočítat | smazat] (vlna 28, AU28-15 – w28ulohy/) */
+  | { k: "calcs"; cmd: import("./w28ulohy/parse").CalcsCmd; line: number }
   /** vlna 28 (SI28-02): tlaková ztráta potrubí, čerpadlo a hydraulický válec (w28potrubi/) */
   | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
   | { k: "material"; cmd: import("./w28material/parse").MaterialCmd; line: number }
@@ -876,6 +879,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (strength) {
         endBlock();
         ops.push({ k: "strength", cmd: strength, line: no });
+        return;
+      }
+      // uložené úlohy výpočtů (vlna 28, AU28-15) – null = jiný příkaz
+      const calcs = parseCalcsLine(line);
+      if (calcs) {
+        endBlock();
+        ops.push({ k: "calcs", cmd: calcs, line: no });
         return;
       }
       // let letadla (vlna 28, LT28-09) – null = jiný příkaz

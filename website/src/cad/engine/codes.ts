@@ -245,6 +245,7 @@ export const CODES = [
   { code: "strength.overload", level: "warn", key: "díl zatížení nevydrží: bezpečnost {0} je pod 1" },
   { code: "strength.fatigue", level: "warn", key: "díl praskne únavou asi po {0} cyklech, požadováno {1}" },
   { code: "strength.no-limit", level: "warn", key: "pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila" },
+  { code: "calc.stale", level: "warn", key: "úlohy {0} byly spočítané na starším modelu – výsledek už neplatí" },
   { code: "strength.mesh", level: "warn", key: "největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť" },
   // vlna 28 (NM28): materiálová knihovna a převody (engine/ops/material.ts)
   { code: "material.no-data", level: "note", key: "materiály a převody: {0}" }, // dotaz bez odpovědi je odpověď, přísný režim nezastaví

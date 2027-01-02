@@ -23,7 +23,7 @@ export type SharePick = {
 };
 
 /** z výběru se neposílá: historie zakázky, záznamy výstupů a předlohy mluví o celém projektu */
-const PRIVATE = ["outputs", "exportFailures", "job", "autoJob", "reference", "refList", "underlays", "draftSource", "generator"] as const satisfies readonly (keyof CadDoc)[];
+const PRIVATE = ["outputs", "exportFailures", "calcs", "job", "autoJob", "reference", "refList", "underlays", "draftSource", "generator"] as const satisfies readonly (keyof CadDoc)[];
 const bare = (d: CadDoc): CadDoc => {
   const o: CadDoc = { ...d };
   for (const k of PRIVATE) delete o[k];

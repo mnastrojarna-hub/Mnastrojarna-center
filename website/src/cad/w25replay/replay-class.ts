@@ -68,6 +68,7 @@ const KIND: { [K in AgentOp["k"]]: ReplayClass | ((op: Op<K>) => ReplayClass) } 
   /** kontrola vyrobitelnosti jen čte (vlna 26, AU26-11) */
   dfm: "output",
   strength: "output",
+  calcs: "output",
   flow: "output",
   material: (op) => (op.cmd.k === "use" ? "model" : "output"),
   heat: "output",

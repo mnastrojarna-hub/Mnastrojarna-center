@@ -136,3 +136,13 @@ Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pooto
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	vereinfachte Zahnform – nur für die Anordnung, nicht für die Fertigung
 poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	die letzte Freigabe des Dokuments „{0}“ hat keinen Link erzeugt – nichts zu übergeben oder zu prüfen; „freigeben“ wiederholen
  (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (der ältere Link {0} zeigt einen früheren Stand; zum Prüfen die Adresse angeben)
+model se od výpočtu změnil – přepočítej	das Modell wurde seit der Berechnung geändert – neu berechnen
+platí pro současný model	gilt für das aktuelle Modell
+smazané úlohy výpočtu: {0}	gelöschte Berechnungsaufgaben: {0}
+Uložené úlohy výpočtu: {0}	Gespeicherte Berechnungsaufgaben: {0}
+V dokumentu není uložená žádná úloha výpočtu.	Im Dokument ist keine Berechnungsaufgabe gespeichert.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	berechnungen: erwartet „berechnungen“, „berechnungen neu u2“, „berechnungen neu alle“ oder „berechnungen löschen u2“
+výpočty: úloha {0} v dokumentu není – {1}	berechnungen: Aufgabe {0} ist nicht im Dokument – {1}
+žádná uložená	keine gespeichert
+úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	Aufgaben {0} wurden an einem älteren Modell berechnet – das Ergebnis gilt nicht mehr
+spočítej úlohy na současném modelu: výpočty přepočítat vše	Aufgaben am aktuellen Modell berechnen: berechnungen neu alle

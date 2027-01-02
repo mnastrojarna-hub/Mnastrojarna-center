@@ -13,6 +13,7 @@
  */
 import { OUTPUTS_MAX } from "./doc-outputs";
 import { carryFailures } from "./export-failures";
+import { carryCalcs } from "./w28ulohy/carry";
 import type { CadDoc, ExportRecord } from "./types";
 
 const ids = (d: CadDoc): Set<string> => new Set((d.outputs ?? []).map((r) => r.id));
@@ -41,7 +42,7 @@ export function addRecords(doc: CadDoc, recs: ExportRecord[]): CadDoc {
  * krok Zpět z `from` do `target`: cíl dostane záznamy exportů, které vznikly po něm (viz hlavička) – i záznamy NEÚSPĚŠNÝCH
  * exportů (kolo 7, bod 22h – cad/export-failures.ts: soubor nevznikl, ale stopa po pokusu Zpět nemizí)
  */
-export const carryOutputs = (target: CadDoc, from: CadDoc): CadDoc => carryFailures(addRecords(target, addedRecords(target, from)), from);
+export const carryOutputs = (target: CadDoc, from: CadDoc): CadDoc => carryCalcs(carryFailures(addRecords(target, addedRecords(target, from)), from), from);
 
 export type OutHist = { past: CadDoc[]; present: CadDoc; future: CadDoc[] };
 

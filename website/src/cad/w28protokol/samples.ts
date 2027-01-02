@@ -15,6 +15,8 @@ export const OPS: { [K in OpKind]: K extends CalcKind ? "calc" : Why } = {
   drawing: "drawing", drawingCmd: "drawing", draft: "drawing", api: "info", status: "info", info: "info", reference: "info",
   // knihovna materiálů a převody: hodnoty z norem, zdroj a rozptyl nese každý řádek výpisu sám (NM28)
   material: "info",
+  // seznam uložených úloh; výpočet sám ohlásí jeho vlastní operace (AU28-15)
+  calcs: "info",
   // přesná geometrie modelu a její porovnání, ne fyzikální výpočet; přesnost mají ve vlastním výpisu
   measure: "geometry", clash: "geometry", check: "geometry", compare: "geometry", dfm: "geometry", develop: "geometry", out: "output", handover: "output",
 };

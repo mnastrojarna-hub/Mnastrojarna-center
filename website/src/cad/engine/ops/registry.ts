@@ -97,6 +97,8 @@ export interface OpCtx {
   log?: ConsoleLog;
   /** druh právě prováděné operace (nastaví `runEngineOp`) – druh výpisu `=` */
   kind?: OpKind;
+  /** právě prováděná operace (nastaví `runEngineOp`) – výpočet ji uloží s modelem (AU28-15) */
+  op?: AgentOp;
   /** přísný režim běhu (volba běhu + řádky `přísně`, engine/strict.ts) */
   strict?: StrictState;
   /**
@@ -134,6 +136,7 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
   const now = ctx.host.now ?? (() => Date.now());
   ctx.line = op.line;
   ctx.kind = op.k;
+  ctx.op = op;
   const t0 = now();
   // AU26-03: zamítnutá změna listu = otevřený bod výstupu běhu (w26menu/refused-sheet.ts)
   beginSheetRun(ctx.ws, ctx.report);
