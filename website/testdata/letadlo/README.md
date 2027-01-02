@@ -252,7 +252,7 @@ trhací nýty podle ISO 15977 (tabulka 1 ověřená z ukázky normy). Požadavky
 
 `sestavy/P21-pohyb.txt`: opěradlo 0 → 12° s aretačním válcem jen přes vazby, pak loketní opěrka o 95°; 25 poloh, **0 průniků**.
 `sestavy/S02-pohyb.txt`: západka o 90°, pak stolek o 90°; 33 poloh, **0 průniků**. Obojí ověřené kritériem. Mezi polohami je
-prokázáno 92,4 % a 98,3 % úseků, zbytek jsou čepy a díly, které po sobě kloužou v dotyku.
+prokázáno 82,7 % a 99,8 % úseků (podle vytížení počítače, dřívější běh 92,4 % a 98,3 %), zbytek jsou čepy a díly, které po sobě kloužou v dotyku.
 
 ### Pevnost při 9 g dopředu (77 kg na místo)
 
