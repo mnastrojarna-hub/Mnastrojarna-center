@@ -2,7 +2,7 @@
 import { tr } from "../../i18n";
 import { breathe } from "../../w28rychlost/breathe";
 import { checkCraft } from "../../w28drak/check";
-import { parseCraft } from "../../w28drak/parse";
+import { craftOfDoc } from "../../w28drak/parse";
 import { weigh } from "../../w28drak/weigh";
 import { sparCut, sparDoc } from "../../w28zatizeni/spar";
 import { loadCsv, loadJudge, loadKv, loadLines, loadSvg, setLastLoad, type LoadReport } from "../../w28zatizeni/text";
@@ -18,8 +18,7 @@ export const wingLoadOp: OpHandler<"wingload"> = async (op, ctx) => {
   const doc = run.doc;
   const g = doc?.kind === "assembly" && doc.generator?.kind === "airframe" ? doc.generator : null;
   if (!g) throw new Error(tr("zatížení: otevřený dokument není drak; nejdřív ho postav, třeba: drak ukázka; nosníky"));
-  const craft = parseCraft(String(g.params.text ?? ""));
-  craft.name = doc.name || craft.name;
+  const craft = craftOfDoc(doc);
   checkCraft(craft);
   const w = weigh(await ensureLeaves(ctx.ws, ctx.host.kernel, doc, asmHooks(ctx)), (k) => ctx.ws.asm.cache.get(k));
   await breathe();

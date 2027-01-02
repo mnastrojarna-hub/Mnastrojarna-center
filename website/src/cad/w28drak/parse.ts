@@ -385,3 +385,6 @@ export function parseAirframeLine(line: string): AirframeCmd | null {
   if (rest.length === 1 && /^(hmotnost|hmotnosti|weight|weigh|gewicht)$/.test(fold(rest[0]))) return { op: "weigh", clash: rest.length === parts.length };
   return { op: "build", craft: parseCraft(rest.join(";")), clash: rest.length === parts.length };
 }
+
+/** zadání otevřeného draku; název se v textu zadání nedrží, platí jméno sestavy (i po přejmenování a znovuotevření) */
+export const craftOfDoc = (d: { name: string; generator?: { params: Record<string, unknown> } }): Craft => ({ ...parseCraft(String(d.generator?.params.text ?? "")), name: d.name });

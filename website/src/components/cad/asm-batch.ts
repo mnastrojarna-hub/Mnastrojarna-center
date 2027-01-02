@@ -667,9 +667,8 @@ export class AsmBatcher {
       const refs = lines ? this.edgeRef : this.faceRef;
       const at = this.packAt[lines ? "edges" : key.startsWith("faces:t") ? "faces:t" : "faces:o"];
       const order: number[] = [];
-      for (let i = 0; i < n; i++) {
-        const ref = refs[i];
-        if (!ref || ref.bm !== s.bm || at[i] >= 0) continue; // spojené už jsou nakreslené výš
+      for (const i of this.looseOf(s.bm, refs, at)) {
+        const ref = refs[i]!;
         const l = lv[i];
         const shown = bi._instanceInfo[ref.id].visible;
         if (!lines) {
@@ -726,6 +725,17 @@ export class AsmBatcher {
         d.triangles += boxList.length * 12;
       } else if (this.boxes) this.boxes.visible = false;
     }
+  }
+
+  private loose = new WeakMap<THREE.BatchedMesh, { refs: (Ref | null)[]; at: Int32Array; list: number[] }>();
+  /** díly, které kreslí dávka `bm` sama (spojené už jsou nakreslené); seznam platí, dokud se nezmění sestava nebo spojená geometrie */
+  private looseOf(bm: THREE.BatchedMesh, refs: (Ref | null)[], at: Int32Array): number[] {
+    const kept = this.loose.get(bm);
+    if (kept && kept.refs === refs && kept.at === at) return kept.list;
+    const list: number[] = [];
+    for (let i = 0; i < refs.length; i++) if (refs[i]?.bm === bm && !(at[i] >= 0)) list.push(i);
+    this.loose.set(bm, { refs, at, list });
+    return list;
   }
 
   /** je objekt komponenty zastoupen dávkou? */

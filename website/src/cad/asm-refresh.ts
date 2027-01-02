@@ -99,18 +99,25 @@ export const pickPart = (candidates: CadDoc[], want?: CopyOrigin): CadDoc | null
 export type AsmLookup = (name: string) => CadDoc | null | undefined;
 export type StaleCopy = { comp: AsmComponent; index: number; part: string } & CopyState;
 
+/** co už jeden průchod zjistil: stejná podsestava vložená stokrát se prohlíží jednou (VE28-02) */
+type Pass = { subs: Map<CadDoc, boolean>; tabs: Map<string, CadDoc | null | undefined>; parts: Map<string, CadDoc | null | undefined> };
 /**
  * Komponenty nejvyšší úrovně, jejichž díl v záložce se od vložení změnil (kopie je starší než díl). Díl, který není
  * otevřený, se nehodnotí (`partOf` vrátí null) – nic se nehlásí, ale ani netvrdí, že kopie odpovídá.
  */
-export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup): StaleCopy[] {
+export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup, pass: Pass = { subs: new Map(), tabs: new Map(), parts: new Map() }): StaleCopy[] {
   if (!partOf || asm.kind !== "assembly") return [];
   const out: StaleCopy[] = [];
+  const part: PartLookup = (name, want) => {
+    const k = `${name}\n${want ? JSON.stringify(want) : ""}`;
+    if (!pass.parts.has(k)) pass.parts.set(k, partOf(name, want));
+    return pass.parts.get(k);
+  };
   // tisíce kusů téhož dílu sdílejí dokument i otisk: díl v záložce a rozdíly se hledají jednou (VE28-02)
   const seen = new Map<CadDoc, { origin: CopyOrigin | undefined; name: string; st: CopyState | null }[]>();
   (asm.components ?? []).forEach((c, index) => {
     if (asmOf && c.source.kind === "asm") {
-      if (subStale(c, partOf, asmOf)) out.push({ comp: c, index, part: c.origin?.part ?? c.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: false });
+      if (subStale(c, partOf, asmOf, pass)) out.push({ comp: c, index, part: c.origin?.part ?? c.name, stale: ["geometry"], local: subLocal(c) ? ["geometry"] : [], legacy: false });
       return;
     }
     const name = originName(c);
@@ -119,7 +126,7 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
     const known = seen.get(doc) ?? [];
     let hit = known.find((x) => x.origin === c.origin && x.name === name);
     if (!hit) {
-      hit = { origin: c.origin, name, st: copyState(c, partOf(name, c.origin)) };
+      hit = { origin: c.origin, name, st: copyState(c, part(name, c.origin)) };
       known.push(hit);
       seen.set(doc, known);
     }
@@ -159,7 +166,19 @@ export function sameNameSub(c: AsmComponent, asmOf: AsmLookup): CadDoc | null {
   return t && t.kind === "assembly" && asmKey(t) !== asmKey(c.source.doc) ? t : null;
 }
 const subLocal = (c: AsmComponent) => c.source.kind === "asm" && !!c.origin && asmKey(c.source.doc) !== c.origin.sig;
-const subStale = (c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup): boolean => c.source.kind === "asm" && (!!subTab(c, asmOf, partOf) || staleCopies(c.source.doc, partOf, asmOf).length > 0);
+function subStale(c: AsmComponent, partOf: PartLookup, asmOf: AsmLookup, pass: Pass): boolean {
+  if (c.source.kind !== "asm") return false;
+  // hledání záložky podle názvu projde všechny otevřené dokumenty – jednou pro každý název, ne pro každý kus
+  const tab: AsmLookup = (name) => {
+    if (!pass.tabs.has(name)) pass.tabs.set(name, asmOf(name));
+    return pass.tabs.get(name);
+  };
+  if (subTab(c, tab, partOf)) return true;
+  const doc = c.source.doc;
+  let old = pass.subs.get(doc);
+  if (old === undefined) pass.subs.set(doc, (old = staleCopies(doc, partOf, tab, pass).length > 0));
+  return old;
+}
 /** otisk podsestavy v okamžiku otevření ve vlastní kartě – od něj se pozná, že se tam změnila */
 export const subOrigin = (d: CadDoc): CopyOrigin => ({ part: d.name, sig: asmKey(d), material: d.material });
 

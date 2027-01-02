@@ -5,7 +5,7 @@ import { checkCraft } from "../../w28drak/check";
 import type { Craft, RealEngine } from "../../w28drak/craft";
 import { findEngine, measureEngine, seatEngines } from "../../w28drak/engine-asm";
 import { outfit } from "../../w28drak/outfit";
-import { parseCraft } from "../../w28drak/parse";
+import { craftOfDoc, parseCraft } from "../../w28drak/parse";
 import { buildCraft } from "../../w28drak/solids";
 import { airframeKv, airframeLines, judge, setLastReport, type Report } from "../../w28drak/text";
 import { weigh } from "../../w28drak/weigh";
@@ -46,7 +46,7 @@ export const airframeOp: OpHandler<"airframe"> = async (op, ctx) => {
   } else {
     const g = r.doc.generator;
     if (r.doc.kind !== "assembly" || g?.kind !== "airframe") throw new Error(tr("drak hmotnost: otevřený dokument není sestava draku; postav ji příkazem drak"));
-    craft = parseCraft(String(g.params.text ?? ""));
+    craft = craftOfDoc(r.doc);
   }
   const d = r.doc;
   const hooks = asmHooks(ctx);

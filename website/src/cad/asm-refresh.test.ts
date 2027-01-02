@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { emptyAssembly, partComponent } from "./assembly";
-import { copyOrigin, copyState, refreshPlan, staleCopies, staleCopyText } from "./asm-refresh";
+import { copyOrigin, copyState, refreshPlan, staleCopies, staleCopyText, subOrigin } from "./asm-refresh";
 import { emptyDoc, type AsmComponent, type CadDoc, type Feature } from "./types";
 
 const box = (h = 20): Feature => ({ id: "b1", name: "Kvádr 1", type: "box", size: [100, 60, h], position: [0, 0, 0], centered: false, mode: "new" });
@@ -12,6 +12,22 @@ const part = (name: string, extra: Partial<CadDoc> = {}): CadDoc => ({ ...emptyD
 /** vložení jako `vložit "…"`: kopie dílu + otisk (engine/ops/insert.ts) */
 const insert = (p: CadDoc, extra: Partial<AsmComponent> = {}): AsmComponent => partComponent(JSON.parse(JSON.stringify(p)) as CadDoc, { position: [5, 6, 7] }, { origin: copyOrigin(p), ...extra });
 const asmOf = (...comps: AsmComponent[]): CadDoc => ({ ...emptyAssembly("Nástroj"), components: comps });
+
+describe("velká sestava: stejná podsestava se v jednom průchodu prohlíží jednou (VE28-02)", () => {
+  it("sto stejných panelů = jedno hledání záložky, hlásí se ale každý", () => {
+    const p0 = part("Šroub");
+    const sub = { ...asmOf(insert(p0)), name: "Panel" };
+    const comps = Array.from({ length: 100 }, (_, i): AsmComponent => ({ id: `s${i}`, name: "Panel", source: { kind: "asm", doc: sub }, origin: subOrigin(sub), placement: { position: [i, 0, 0], rotation: [0, 0, 0] } }));
+    let parts = 0;
+    let tabs = 0;
+    const find = (p: CadDoc) => (parts++, p);
+    const none = () => (tabs++, null);
+    expect(staleCopies(asmOf(...comps), () => find(p0), none)).toEqual([]);
+    expect([parts, tabs]).toEqual([1, 1]);
+    const p1 = { ...p0, props: { number: "S-1" } };
+    expect(staleCopies(asmOf(...comps), () => find(p1), none).length).toBe(100);
+  });
+});
 
 describe("stav kopie dílu – směr změny podle otisku", () => {
   it("číslo a materiál zadané na díl AŽ PO vložení = kopie starší než díl (dřív bez ⚠, kusovník prázdné číslo a „Ocel“)", () => {
