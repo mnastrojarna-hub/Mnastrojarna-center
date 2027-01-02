@@ -146,3 +146,27 @@ step 28200 of 62500 loss 0.7754 right 0.463 seconds 3768
 step 28400 of 62500 loss 0.8191 right 0.430 seconds 3794
 step 28600 of 62500 loss 0.7902 right 0.467 seconds 3820
 step 28800 of 62500 loss 0.7985 right 0.479 seconds 3846
+step 29000 of 62500 loss 0.7882 right 0.447 seconds 3873
+step 29200 of 62500 loss 0.8003 right 0.455 seconds 3899
+step 29400 of 62500 loss 0.7734 right 0.492 seconds 3925
+step 29600 of 62500 loss 0.8200 right 0.434 seconds 3951
+step 29800 of 62500 loss 0.8016 right 0.455 seconds 3978
+step 30000 of 62500 loss 0.8129 right 0.447 seconds 4004
+step 30200 of 62500 loss 0.7840 right 0.463 seconds 4030
+step 30400 of 62500 loss 0.7901 right 0.465 seconds 4056
+step 30600 of 62500 loss 0.7638 right 0.488 seconds 4082
+step 30800 of 62500 loss 0.8186 right 0.441 seconds 4108
+step 31000 of 62500 loss 0.8015 right 0.434 seconds 4135
+step 31200 of 62500 loss 0.8194 right 0.459 seconds 4161
+{"share": 0.5, "questions_million": 16.0, "fact": 1.0, "one_seen": 0.343, "one_apart": 0.3163, "two_seen": 0.1563, "two_apart": 0.1407, "fact_bare": 0.0617, "fact_wrong": 0.0, "one_apart_bare": 0.0687, "one_apart_wrong": 0.0757, "given_one_seen": 0.343, "given_one_apart": 0.3163, "given_two_seen": 0.1563, "step2_two_seen": 0.27, "given_two_apart": 0.1407, "step2_two_apart": 0.2633, "given_one_apart_bare": 0.2217, "given_one_apart_wrong": 0.237, "facts_one_apart": 1.0}
+step 31400 of 62500 loss 0.7619 right 0.492 seconds 4192
+step 31600 of 62500 loss 0.8033 right 0.461 seconds 4218
+step 31800 of 62500 loss 0.7630 right 0.441 seconds 4245
+step 32000 of 62500 loss 0.7476 right 0.488 seconds 4272
+step 32200 of 62500 loss 0.7749 right 0.473 seconds 4299
+step 32400 of 62500 loss 0.7719 right 0.480 seconds 4326
+step 32600 of 62500 loss 0.7660 right 0.469 seconds 4352
+step 32800 of 62500 loss 0.7949 right 0.447 seconds 4379
+step 33000 of 62500 loss 0.7931 right 0.461 seconds 4405
+step 33200 of 62500 loss 0.8032 right 0.438 seconds 4431
+step 33400 of 62500 loss 0.8296 right 0.422 seconds 4458
