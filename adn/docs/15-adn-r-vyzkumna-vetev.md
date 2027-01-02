@@ -4457,3 +4457,76 @@ takže by jí čtení slábnout nemělo. Kdyby to platilo, je to vlastnost naš�
 
 Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
 
+## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:40 UTC)
+
+### Proč
+
+Série G2 ukázala na dvou velikostech veřejných modelů (nic naše), že hrubé váhy s pamětí drží znalosti, ale
+počty a úvaha padají: slovní úlohy 73,0 proti 79,6 % (1,7 mld. vah) a 84,2 proti 91,2 % (4 mld.). Série G18
+v umělém světě ukazuje, že hrubá síť umí číst z paměti i zákony. Tohle je první krok téže myšlenky na skutečných
+modelech: když hrubý model dostane před úlohou z paměti **řešené postupy podobných úloh**, vrátí se mu to, co
+hrubé váhy vzaly?
+
+Je to předzkouška bez učení (pravidlo 12): modely jsou hotové a paměť se jim jen podá. Naučená podoba (model
+doučený číst paměť postupů; hrubý čtenář učený s pamětí od začátku) je další stupeň a rozhoduje ona.
+
+### Co už ve světě je (rešerše 2. 1. 2027; jen z výsledků hledání, práce nečteny celé, čísla nepřevzata)
+
+- Převzato (plán stavby B17): převod na 4 bity zhorší matematickou úvahu a krátké cílené doučení ji vrátí
+  ([2505.11574](https://arxiv.org/abs/2505.11574)). Selhání hrubých modelů řady Qwen3 při 2 až 3 bitech je v postupu
+  úvahy, ne ve znalostech ([2606.02011](https://arxiv.org/abs/2606.02011)); úpravy samotného převodu na tři hodnoty
+  ([2608.01078](https://arxiv.org/abs/2608.01078), [2509.16989](https://arxiv.org/abs/2509.16989)).
+- Řešené příklady v zadání velkým modelům pomáhají; jestli **podobné** příklady pomáhají víc než náhodné, je
+  u slovních úloh sporné: jedna práce hlásí, že výběr podle podobnosti náhodný výběr neporazí a někdy škodí
+  ([2503.11154](https://arxiv.org/abs/2503.11154)), jiné hlásí zisk ([2305.18170](https://arxiv.org/abs/2305.18170),
+  [2510.01165](https://arxiv.org/abs/2510.01165)); dohledané příklady z jiného oboru „opravují stavbu úvahy“
+  ([2604.05396](https://arxiv.org/abs/2604.05396)).
+- **Nenašlo se** (díra E-23): jestli dohledané řešené příklady vrátí úvahu ztracenou zhrubením vah, při zamčených
+  vahách a ve srovnání hrubého modelu s jeho přesným dvojčetem.
+
+### Jak je to postavené (`gpu/g19.py`, `gpu/run19.sh`, ovládání `gpu/g19.sh`)
+
+- Modely jako v G2: neupravený Qwen3 (přesné váhy) a veřejný model se třemi hodnotami váhy z téhož Qwen3
+  (Ternary-Bonsai), velikosti 1,7 a 4 mld. vah; volitelně 8 mld. na druhém stroji.
+- Úlohy: stejných 500 slovních úloh jako v G2 (GSM8K, zkušební část), stejné zadání, stejná kontrola odpovědi.
+- Paměť postupů: 7 473 úloh učicí části téže sady s rozepsaným řešením. Adresa: naučený vyhledávač ze série G2
+  (e5-base-v2), podobnost otázky s otázkou. Žádná úloha ze zkoušky v paměti není (program to hlídá).
+- Tři podání: `plain` úloha sama (přesně jako v G2); `rand4` čtyři náhodné řešené úlohy z paměti (kontrola: je zisk
+  z podobnosti, nebo jen z toho, že model vidí nějaké příklady?); `near4` čtyři nejpodobnější řešené úlohy.
+- Vedle hlavního čísla se hlásí: kolik kousků zadání model čte (cena paměti), jak často opíše číslo z paměti a je
+  to špatně, jak často stojí správné číslo přímo mezi ukázanými odpověďmi.
+
+### Meze (zapsané 2. 1. 2027 ve 04:40 UTC, před prvním během; malá zkouška chodu na procesoru běží až po zápisu a jen na modelu s 0,6 mld. vah, který se v sérii neměří)
+
+Hlavní číslo: podíl správně vyřešených úloh z 500. Rozdíly se počítají na stejných úlohách, s 95% pásmem
+z opakovaného losování úloh.
+
+- **V0 platnost:** podání `plain` dá u každého modelu do 2 bodů totéž co v G2 (79,6 / 73,0 / 91,2 / 84,2 %). Jinak
+  se něco liší v nastavení a ostatní meze se nečtou.
+- **V1 hlavní:** hrubý model s pamětí postupů (`near4`) je nejvýš o 1 bod pod přesným modelem bez paměti (`plain`),
+  v obou velikostech. Tedy: soubor 7,5× menší a stejná úvaha.
+- **V2 paměť zmenší rozdíl:** ztráta hrubého modelu proti přesnému se s pamětí (obojí `near4`) zmenší aspoň na
+  polovinu ztráty bez paměti (obojí `plain`), v obou velikostech. Když je ztráta bez paměti pod 3 body, mez
+  nerozhoduje.
+- **V3 jde o podobnost:** u hrubého modelu je `near4` aspoň o 2 body nad `rand4`, v obou velikostech.
+
+Co znamená výsledek:
+
+- V1 a V2 vyjdou: paměť postupů je druhá půlka hrubého jádra. Jde do stavby jako vrstva paměti s předností
+  (README 5b, vrstva 3) a následuje naučená podoba a těžší sada úloh.
+- V1 vyjde, V2 ne (pomůže oběma stejně): paměť postupů je zisk pro každého, ne oprava hrubých vah; opravou zůstává
+  krátké cílené doučení (B17). Do stavby jde i tak (zisk je zisk), ale ne jako náhrada doučení.
+- V3 nevyjde: zisk je z příkladů jako takových, adresa není potřeba; stačí pevná sada příkladů a paměť postupů
+  v této podobě (hotový model, podobnost otázek) se zavírá. Otevřené zůstane učené čtení.
+- V0 nevyjde: chyba v nastavení; opravit a pustit znovu, nic se nečte.
+
+### Slabá místa (vlastní)
+
+1. Hotové modely, nic se neučí: podle pravidla 12 je to jen předzkouška.
+2. Jedna sada úloh (školní počty), jeden jazyk, 500 úloh: pásmo jednoho čísla je asi ±3,5 bodu, rozdílu na stejných
+   úlohách asi ±2 až 3 body. Mez V3 (2 body) je proto na hraně rozlišení; čte se s pásmem.
+3. Paměť a zkouška jsou ze stejné sady: podobné úlohy v ní jsou podobnější, než by byly v provozu.
+4. Delší zadání (čtyři řešené úlohy) stojí výpočet; hlásí se počet čtených kousků.
+
+Cena: jeden stroj asi na hodinu (čtyři modely, tři podání, 500 úloh), odhad 1 USD. Pustí se po dobití, po G12b.
+

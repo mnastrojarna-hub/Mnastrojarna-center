@@ -71,6 +71,10 @@ PLAN["g12w0"] = PLAN["g12w1"] = PLAN["g12w2"] = PLAN["g12"]
 PLAN["g12b"] = (["adn/gpu/run12b.sh", "adn/experiments/vetev/memtext.py", "adn/experiments/vetev/net.py", "adn/experiments/vetev/prep.py",
                  "adn/experiments/vetev/wt103_tokenizer.json"], "*.json *.csv *.log *.out *.npy trial/*.json")
 PLAN["g12bs"] = PLAN["g12bm"] = PLAN["g12bl"] = PLAN["g12b"]
+# g19: a memory of solved problems for a public model with coarse weights and for its exact twin (run19.sh; nothing is trained);
+# g19 does the pairs with 1.7 and 4 billion weights, g19b the pair with 8 billion
+PLAN["g19"] = (["adn/gpu/run19.sh", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19_*.json g19*.csv *.log")
+PLAN["g19b"] = PLAN["g19"]
 # g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")
