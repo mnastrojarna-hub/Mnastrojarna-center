@@ -1,2 +1,12 @@
 card: NVIDIA A40
 10:38 start build of the runtime
+11:01 runtime built from commit e3d4ca2e33fab4d64d7660d9418b20c92759e185   [22 min since the start]
+11:01 start data2   [22 min since the start]
+FAILED data2: last lines of /workspace/g21/data2.log
+    for it, top in zip(everything, Index(store).tops([it["question"] for it in everything])):
+                                   ^^^^^^^^^^^^
+  File "/workspace/code/g1.py", line 68, in __init__
+    from scipy import sparse
+ModuleNotFoundError: No module named 'scipy'
+THE DATA STEP FAILED - nothing else was started
+run21.sh ended with 1

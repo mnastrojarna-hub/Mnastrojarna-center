@@ -1,0 +1,12 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Traceback (most recent call last):
+  File "/workspace/code/g2.py", line 374, in <module>
+    data(work, sys.argv[3:])
+  File "/workspace/code/g2.py", line 86, in data
+    g1.data(work, *paths[:1])
+  File "/workspace/code/g1.py", line 121, in data
+    for it, top in zip(everything, Index(store).tops([it["question"] for it in everything])):
+                                   ^^^^^^^^^^^^
+  File "/workspace/code/g1.py", line 68, in __init__
+    from scipy import sparse
+ModuleNotFoundError: No module named 'scipy'
