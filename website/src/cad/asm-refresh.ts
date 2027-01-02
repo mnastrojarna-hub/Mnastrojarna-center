@@ -100,14 +100,19 @@ export type AsmLookup = (name: string) => CadDoc | null | undefined;
 export type StaleCopy = { comp: AsmComponent; index: number; part: string } & CopyState;
 
 /** co už jeden průchod zjistil: stejná podsestava vložená stokrát se prohlíží jednou (VE28-02) */
-type Pass = { subs: Map<CadDoc, boolean>; tabs: Map<string, CadDoc | null | undefined> };
+type Pass = { subs: Map<CadDoc, boolean>; tabs: Map<string, CadDoc | null | undefined>; parts: Map<string, CadDoc | null | undefined> };
 /**
  * Komponenty nejvyšší úrovně, jejichž díl v záložce se od vložení změnil (kopie je starší než díl). Díl, který není
  * otevřený, se nehodnotí (`partOf` vrátí null) – nic se nehlásí, ale ani netvrdí, že kopie odpovídá.
  */
-export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup, pass: Pass = { subs: new Map(), tabs: new Map() }): StaleCopy[] {
+export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?: AsmLookup, pass: Pass = { subs: new Map(), tabs: new Map(), parts: new Map() }): StaleCopy[] {
   if (!partOf || asm.kind !== "assembly") return [];
   const out: StaleCopy[] = [];
+  const part: PartLookup = (name, want) => {
+    const k = `${name}\n${want ? JSON.stringify(want) : ""}`;
+    if (!pass.parts.has(k)) pass.parts.set(k, partOf(name, want));
+    return pass.parts.get(k);
+  };
   // tisíce kusů téhož dílu sdílejí dokument i otisk: díl v záložce a rozdíly se hledají jednou (VE28-02)
   const seen = new Map<CadDoc, { origin: CopyOrigin | undefined; name: string; st: CopyState | null }[]>();
   (asm.components ?? []).forEach((c, index) => {
@@ -121,7 +126,7 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
     const known = seen.get(doc) ?? [];
     let hit = known.find((x) => x.origin === c.origin && x.name === name);
     if (!hit) {
-      hit = { origin: c.origin, name, st: copyState(c, partOf(name, c.origin)) };
+      hit = { origin: c.origin, name, st: copyState(c, part(name, c.origin)) };
       known.push(hit);
       seen.set(doc, known);
     }

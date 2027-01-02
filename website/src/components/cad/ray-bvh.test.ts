@@ -126,4 +126,16 @@ describe("BVH raycast komponent sestavy", () => {
     warm.run(0);
     expect(bvhOf(half, 3)!.prims).toEqual(once.prims);
   });
+  it("dotaz na velký díl bez hierarchie ji nestaví naráz (na mobilu čtvrt vteřiny), výsledek je stejný a v klidu se dostaví první", () => {
+    const big = new THREE.TorusKnotGeometry(3, 1, 600, 40);
+    const warm = new BvhWarm();
+    const [a, b] = [new THREE.Mesh(big, new THREE.MeshBasicMaterial()), new THREE.Mesh(big, new THREE.MeshBasicMaterial())];
+    enableBvhRaycast(b);
+    compare(a, b);
+    expect(warm.pending).toBe(true); // čeká na klid, při dotazu se nestavělo
+    while (warm.pending) warm.run(5);
+    compare(a, b);
+    expect(warm.pending).toBe(false);
+    warm.dispose();
+  });
 });

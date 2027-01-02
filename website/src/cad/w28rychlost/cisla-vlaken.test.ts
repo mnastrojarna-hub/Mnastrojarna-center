@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { afterAll, describe, expect, it } from "vitest";
+// @ts-expect-error – prostý skript sestavení bez typů
 import { workerId, WorkerIdsPlugin } from "../../../scripts/cisla-vlaken.mjs";
 
 const load = createRequire(path.resolve(__dirname, "../../../package.json"));

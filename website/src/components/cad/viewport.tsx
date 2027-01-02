@@ -865,7 +865,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const calm = !batch.busy && !moving && !interacting && !propsRef.current.loading;
       if (calm && batch.bakePending) {
         if (batch.bakeStep(now, 8)) dirty = true;
-      } else if (calm && !dirty && asmGroup.children.length) {
+      } else if (calm && !dirty && (asmGroup.children.length || pickWarm.pending)) {
         // hledání pod kurzorem připravit předem, ať první najetí nečeká (ray-bvh.ts)
         if (warmFor !== batch.changedAt) {
           warmFor = batch.changedAt;
@@ -967,6 +967,8 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       // obraz v okně odpovídá scéně a pohled stojí (e2e: kdy je co porovnávat)
       const settled = dirty || moving || moved || interacting || side?.pending || S.current?.job.busy || batch.bakePending || (cpuOn && (glStale || !cpu!.idle)) ? "" : "1";
       if (el.dataset.settled !== settled) el.dataset.settled = settled;
+      const loading = propsRef.current.loading ? "1" : "";
+      if (el.dataset.loading !== loading) el.dataset.loading = loading; // díly sestavy ještě přibývají (měření otevření v e2e)
     };
     // nápověda u kurzoru se vyhne popiskům naměřených hodnot (majitel: hodnota musí být vidět)
     let tipAt = { x: 0, y: 0 };
@@ -1885,6 +1887,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       pmrem.dispose();
       clearTimeout(warm);
       S.current?.job.cancel();
+      pickWarm.dispose();
       batch.dispose();
       side?.dispose();
       cpu?.dispose();

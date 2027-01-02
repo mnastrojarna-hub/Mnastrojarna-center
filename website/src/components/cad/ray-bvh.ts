@@ -202,6 +202,18 @@ export function bvhOf(geo: THREE.BufferGeometry, per: 2 | 3): Bvh | null {
   if (c[k] === undefined) c[k] = buildBvh(geo, per);
   return c[k] ?? null;
 }
+/** nad tolik primitiv se kvůli jednomu dotazu hierarchie nestaví naráz – stavba je mnohem dražší než jeden průchod všech */
+const LATER = 20_000;
+/** na tyhle geometrie se někdo ptal a hierarchie ještě není: okno je postaví v klidu první */
+const wanted: { geo: THREE.BufferGeometry; per: 2 | 3; n: number }[] = [];
+/** okna, která hierarchie staví v klidu; bez nich se staví hned */
+let warmers = 0;
+/** hierarchie velké geometrie není hotová a okno ji postaví v klidu → tenhle dotaz projde všechno */
+function later(geo: THREE.BufferGeometry, per: 2 | 3, n: number): boolean {
+  if (!warmers || n < LATER || cache.get(geo)?.[per === 3 ? "tri" : "seg"] !== undefined) return false;
+  if (!wanted.some((w) => w.geo === geo && w.per === per)) wanted.push({ geo, per, n });
+  return true;
+}
 /** jeden kousek rozdělané stavby; true = hotovo */
 function step(c: Kept): boolean {
   const { k, g } = c.job!;
@@ -218,6 +230,13 @@ function step(c: Kept): boolean {
  */
 export class BvhWarm {
   private queue: { geo: THREE.BufferGeometry; per: 2 | 3; n: number }[] = [];
+  constructor() {
+    warmers++;
+  }
+  dispose(): void {
+    warmers--;
+    this.queue = [];
+  }
   /** nový seznam objektů sestavy; geometrie sdílené víc kusy se berou jednou */
   plan(objects: readonly THREE.Object3D[], max = Infinity): void {
     const seen = new Set<THREE.BufferGeometry>();
@@ -236,13 +255,14 @@ export class BvhWarm {
     for (let i = list.length - 1; i >= 0; i--) if (sum + list[i].n <= max) this.queue.unshift(list[i]), (sum += list[i].n);
   }
   get pending(): boolean {
-    return this.queue.length > 0;
+    return this.queue.length > 0 || wanted.length > 0;
   }
   /** pracuje nejvýš `ms` milisekund */
   run(ms: number): void {
     const end = performance.now() + ms;
-    while (this.queue.length) {
-      const { geo, per } = this.queue[this.queue.length - 1];
+    while (this.pending) {
+      const from = wanted.length ? wanted : this.queue;
+      const { geo, per } = from[from.length - 1];
       const k = per === 3 ? "tri" : "seg";
       let c = cache.get(geo);
       if (!c) cache.set(geo, (c = {}));
@@ -251,7 +271,7 @@ export class BvhWarm {
         c.job ??= { k, g: bvhSteps(geo, per) };
         while (!step(c)) if (performance.now() >= end) return;
       }
-      this.queue.pop();
+      from.pop();
       if (performance.now() >= end) return;
     }
   }
@@ -315,6 +335,7 @@ function meshRaycast(this: THREE.Mesh, raycaster: THREE.Raycaster, intersects: T
   _inv.copy(this.matrixWorld).invert();
   _ray.copy(raycaster.ray).applyMatrix4(_inv);
   if (geo.boundingBox !== null && !_ray.intersectsBox(geo.boundingBox)) return;
+  if (later(geo, 3, prims)) return void THREE.Mesh.prototype.raycast.call(this, raycaster, intersects);
   const bvh = bvhOf(geo, 3);
   if (!bvh) return;
   _cand.length = 0;
@@ -380,6 +401,7 @@ function segRaycast(this: THREE.LineSegments, raycaster: THREE.Raycaster, inters
   _ray.copy(raycaster.ray).applyMatrix4(_inv);
   const local = threshold / ((this.scale.x + this.scale.y + this.scale.z) / 3);
   const localSq = local * local;
+  if (later(geo, 2, prims)) return void THREE.LineSegments.prototype.raycast.call(this, raycaster, intersects);
   const bvh = bvhOf(geo, 2);
   if (!bvh) return;
   _cand.length = 0;

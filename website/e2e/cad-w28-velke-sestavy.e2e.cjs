@@ -77,10 +77,9 @@ async function measure(b, file, kind) {
       document.querySelector('input[type="file"]')?.addEventListener('change', () => { t.at = performance.now(); }, { once: true, capture: true });
       tick();
     });
-    const before = await p.evaluate(() => window.mcad.getDocument().id ?? '');
+    await p.evaluate(() => { window.__open.ready = true; }); // okno je prázdné, první kreslené objekty jsou z otevřeného souboru (kopii dokumentu by sondování počítalo samo sobě)
     await p.locator(FILE).first().setInputFiles(file);
-    await p.waitForFunction((n) => { const d = window.mcad.getDocument(); if (d.kind === 'assembly' && d.components?.length > 1 && (n || true)) { window.__open.ready = true; return true; } return false; }, before, { timeout: 600000, polling: 50 });
-    await p.waitForFunction(() => window.__open.first && !window.mcad.progress() && performance.now() - window.__open.at - window.__open.full > 1500 && document.querySelector('[data-settled]')?.dataset.settled === '1', null, { timeout: 900000, polling: 100 });
+    await p.waitForFunction(() => window.__open.first && !document.querySelector('[data-loading="1"]') && !window.mcad.progress() && performance.now() - window.__open.at - window.__open.full > 1500 && document.querySelector('[data-settled]')?.dataset.settled === '1', null, { timeout: 900000, polling: 100 });
     return p.evaluate(() => { window.__open.on = false; const { first, full, n } = window.__open; return { first: Math.round(first), full: Math.round(full), n }; });
   };
   const o1 = await step('první otevření', open, 1500, false);
