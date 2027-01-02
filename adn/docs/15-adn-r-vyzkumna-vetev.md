@@ -5310,6 +5310,34 @@ Nové v G19t je (a) **T2**: přidá paměť postupů něco nad samotné doučen�
 Hlavní nová otázka, ke které G19t vede, je až další série: totéž **napříč obory** s pamětí faktů i postupů
 (první hromada na skutečném modelu), protože „pro jednu úlohu“ už je známé.
 
+### První start na kartě: zdroj modelů omezil stahování; oprava skriptu (06:59 UTC; meze se nemění)
+
+Stroj `adn-g19t` (A40, 0,59 USD/h) založen 06:37 s pojistkou **2,5 hodiny** místo 3,5 (pomocník tak drží
+rezervu 3 USD na účtu; rozhodnutí je správné). Důsledek zapsaný předem: jistě se stihnou ramena `t17m` a `t17p`
+(meze T1 a T2), rameno `q17m` (mez T3) nejspíš nedoběhne a `q17p` se nespustí; T3 pak zůstane „neměřeno“ a doměří
+se po dobití.
+
+Zkouška chodu při prvním startu spadla po 3 minutách: Hugging Face vrátil „429 Too Many Requests“ (limit
+požadavků ze společné adresy datového centra). Není to chyba našeho programu. Příčina: knihovna si při každém
+načtení modelu na kartě stahuje z hubu zrychlovací balíček (stejný výpočet, jen rychlejší), a to jsou požadavky
+navíc. Pomocník sérii jednou spustil znovu (06:41); knihovna při druhém pokusu čeká a zkouší to sama.
+
+Oprava ve skriptu `run19t.sh` (commit po tomto zápisu; stejně v `run19.sh` pro příští starty):
+1. `USE_HUB_KERNELS=NO`: knihovna balíček nestahuje a jde svou běžnou cestou. Ověřeno tady na procesoru: model
+   se načte, píše stejný text a dává stejná čísla na výstupu jako bez přepínače.
+2. Model, který se v téže složce už jednou načetl, se příště načítá z disku bez dotazu na hub; když to selže,
+   zkusí se krok jednou znovu s hubem. Ověřeno zkouškou funkcí skriptu s náhradním krokem (6 případů) a chodem
+   celého skriptu v malém (rameno bez paměti prošlo; rameno s pamětí tady spadlo na nedostatek paměti tohoto
+   stroje, protože vedle běží čtyři pokusy; program ramene se neměnil a dřív tady prošel).
+
+Poctivá poznámka ke srovnání: čísla neučených modelů ze série G19 (73,0 / 68,2 / 79,6 %) byla měřena se
+zrychlovacím balíčkem, učená ramena poběží po restartu bez něj. Výpočet je tentýž, rozdíl může být jen
+v zaokrouhlení (jedna až dvě úlohy z 500). Mez T1 (78,6 %) je pevné číslo a nemění se; T2 a T3 porovnávají
+ramena měřená stejně. Zkouška chodu navíc znovu změří neučený model na 6 úlohách.
+
+Kdy se oprava nasadí (pokyn pomocníkovi): hned, pokud zkouška chodu ještě čeká nebo znovu spadla; jinak až
+mezi rameny (po doběhnutí `t17m`), aby se neztratilo rozběhnuté učení (rameno od začátku neumí pokračovat).
+
 ### Rešerše k další sérii: první hromada na skutečném modelu napříč obory (06:31 UTC; dvě hledání, jen souhrny)
 
 Pracovně G20; návrh a meze se zapíší po prvním výsledku G19t, poběží po dobití. Co už existuje:

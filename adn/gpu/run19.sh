@@ -7,6 +7,7 @@
 # ("GSM_TEST_PARQUET GSM_TRAIN_PARQUET") and G2_DENSE (folder with the address model) point to files already here.
 WORK=${1:-/workspace/g19}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
 export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false
+export USE_HUB_KERNELS=NO  # no fetching of the speed-up package from the hub at every loading of a model (the hub limits requests; see run19t.sh)
 command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
 NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub'
 have() { python -c "import transformers, pandas, pyarrow, huggingface_hub; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
