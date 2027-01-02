@@ -183,6 +183,8 @@ Sestava: 100 komponent (100 dílů po rozložení podsestav) · obálka 300 × 2
 Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 184: kolize „Deska B“ × „Kolík 6 [K 6-8]“ (113,1 mm³) – místo [285; 190; 52] · obálka 6 × 6 × 4 mm
+ nejspíš: v dílu chybí díra pro Ø6 v délce 4 mm · plochy „Deska B“ F5 (rovina −Z) × „Kolík 6 [K 6-8]“ F1 (válec Ø6), F2 (rovina +Z) · nejkratší cesta ven 24 mm
+  rada (vyzkoušená, průnik po ní zmizí): vyvrtej v „Deska B“ díru Ø6 do hloubky 4 mm – sestava upravit "Deska B" ⏎ díra 6 hloubka 4 dno ploché v 285 190 0 směr 0 0 1 ⏎ sestava hotovo
 ✓ Kvádr 1 (box) · přidáno 600000 mm³ · těleso platné
 ✓ Kvádr 2 (box) · přidáno 720000 mm³ · těleso platné
 ✓ Kvádr 3 (box) · přidáno 48000 mm³ · těleso platné

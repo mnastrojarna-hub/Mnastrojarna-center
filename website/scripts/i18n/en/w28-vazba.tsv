@@ -90,7 +90,8 @@ Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zp�
 Otevřít „{0}“ – proč a jak opravit	Open “{0}” – why and how to fix
 díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový	the part does not meet the calculation – this is a result, not a program error: change the design as the message advises and repeat the calculation; do not report it as a bug and do not present the part as finished
 výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas	the calculation is only approximate – this is a result, not a program error: add the missing data or refine the calculation as the message advises; do not report it as a bug
- · přísný běh se u závěru zastavil, řádky za ním se neprovedly	 · the strict run stopped at this result, the lines after it were not executed
+ · přísný běh se u závěru zastavil, případné další řádky se neprovedly	 · the strict run stopped at this result, any lines after it were not executed
 Návrh výpočtu nevyhovuje – je to výsledek, ne chyba programu. Co změnit, je v protokolu.	The design does not meet the calculation – this is a result, not a program error. The log says what to change.
 Skript doběhl, ale zůstaly otevřené body (⚠) – jsou v protokolu.	The script finished, but open points (⚠) remain – they are in the log.
 „{0}“ se tělesa jen dotýká ve směru {1}, nemá co ubrat	“{0}” only touches the body along {1}, there is nothing to remove
+Počítám prvek {0}/{1}	Computing feature {0}/{1}

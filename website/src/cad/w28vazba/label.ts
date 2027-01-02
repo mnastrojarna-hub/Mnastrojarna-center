@@ -21,7 +21,7 @@ export function progressLabel(p: LabelStep): string {
   if (p.op === "export" && p.phase === "feature") return tr("Export – krok {0}/{1} převodu{2}", p.index + 1, p.total, p.name ? ` (${p.name})` : "");
   if ((p.op === "validity" || p.op === "exportStats") && p.phase === "feature") return tr("Přesná kontrola: plocha {0}/{1}", p.index + 1, p.total);
   if (p.op === "drawing" && p.phase === "feature" && p.type) return drawStepText(p.type, p.index, p.total);
-  if (p.phase === "feature") return tr("Počítám prvek {0}/{1}: {2}", p.index + 1, p.total, p.name ?? "");
+  if (p.phase === "feature") return !p.name ? tr("Počítám prvek {0}/{1}", p.index + 1, p.total) : tr("Počítám prvek {0}/{1}: {2}", p.index + 1, p.total, p.name);
   if (p.phase === "mesh") return tr("Počítám síť modelu…");
   if (p.op === "drawing") return tr("Počítám pohledy výkresu…");
   if (p.op === "export") return tr("Připravuji export…");

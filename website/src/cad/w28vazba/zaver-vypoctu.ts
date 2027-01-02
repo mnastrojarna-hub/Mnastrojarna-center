@@ -23,7 +23,7 @@ export function calcRule(v: "bad" | "rough", stopped: boolean): string {
     v === "bad"
       ? tr("díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový")
       : tr("výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas");
-  return what + (stopped ? tr(" · přísný běh se u závěru zastavil, řádky za ním se neprovedly") : "");
+  return what + (stopped ? tr(" · přísný běh se u závěru zastavil, případné další řádky se neprovedly") : "");
 }
 
 export type Verdict = "passed" | "open" | "failed";

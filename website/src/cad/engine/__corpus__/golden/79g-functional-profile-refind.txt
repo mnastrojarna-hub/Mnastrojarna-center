@@ -128,7 +128,7 @@ Kontrola vychází z výsledného tělesa (roviny, válce, zaoblení, sražení,
 ⚠ řádek 10: funkční poloha plochy F12 – Z 5 (dno Vysunutí 1 – hloubka 5) (výsledné těleso) [pohled přední]: kóta na listu chybí – doplňte ji s tolerancí
 ⚠ řádek 10: funkční prvky a základny označené na starší revizi modelu (1) se nekontrolují – označte je znovu (funkční F… / základna A F…)
 ✗ řádek 10: list List 1: funkční prvky z modelu bez tolerance (R9c): poloha Vysunutí 1 – X 35; délka Vysunutí 1 – X 30; poloha Vysunutí 1 – Y 20; šířka Vysunutí 1 – Y 20 – zadejte uložení / úchylky: výkres tolerance <kóta> H7
-⚠ řádek 10: překryv na listu List 1: 1 překryvů – text kóty × čára jiné kóty 1; např. „Rozměry v mm“ × čára kóty a10 – kótu odsuňte (výkres upravit <id> odsazení=…), poznámku, text i popis díry posuňte (výkres upravit <id> posun="dx dy"); odsazení kót tento překryv neodstraní; oprava ověřená MCADem: výkres A3 (překryvů na listu 1 → 0)
+⚠ řádek 10: překryv na listu List 1: 1 překryvů – text kóty × čára jiné kóty 1; např. „Rozměry v mm“ × čára kóty a10 – kótu odsuňte (výkres upravit <id> odsazení=…), poznámku, text i popis díry posuňte (výkres upravit <id> posun="dx dy"); odsazení kót tento překryv neodstraní; oprava ověřená MCADem: výkres A3 (překryvů na listu 1 → 0); místa na listu „List 1“ (mm zleva; shora): 1) pohled horní [116; 145,8] „Rozměry v mm“ × čára kóty a10 – obrázek s kroužky: ukázat chybu
 Funkční prvky a základny (3):
   f1 funkční profil Skica 1 · tolerance ±0,02
   f2 funkční F2 · tolerance ±0,02 · rovina, normála 0; -1; 0, bod 55; 0; 10

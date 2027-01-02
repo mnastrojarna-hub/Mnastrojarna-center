@@ -1,5 +1,8 @@
 === run 1 ===
 → dokument „Deska A“ (2 prvků) – otevře se v nové záložce – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 15 mm neprojde u hran E2 [0; 10; 10], E4 [0; 10; 0], E6 [20; 10; 10], E8 [20; 10; 0], E9 [10; 0; 0], E10 [10; 0; 10] a další 2
+ největší hodnota, která se postavila: 4,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 1" radius=4.5
 ✗ Zaoblení 1: Zaoblení R15 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.
 
 Dokument: „Deska A“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (1 ✓, 1 ✗)
@@ -10,6 +13,8 @@ Prvky:
  2. Zaoblení 1 [fillet, id #] ✗ Zaoblení R15 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží. – R15, hrany vše
 === run 2 ===
 → dokument „Deska B“ (3 prvků) – otevře se v nové záložce – výsledek po výpočtu níže
+„Kvádr 2“ se tělesa jen dotýká ve směru Z, nemá co ubrat
+ oprava ověřená stavbou: upravit "Kvádr 2" position=0;0;7.5
 ⚠ Kvádr 2: Prvek těleso nezměnil (objem i počet ploch zůstaly stejné) – nástroj se s tělesem nepřekrývá, leží mimo něj, nebo operace v jádře selhala. Zkontrolujte polohu a rozměry.
 
 Dokument: „Deska B“ · díl · materiál Ocel (7.85 g/cm³) · prvků 3 (2 ✓, 1 ⚠, 0 ✗)
@@ -23,6 +28,9 @@ Prvky:
 → dokument „Deska C“ (2 prvků) – otevře se v nové záložce – výsledek po výpočtu níže
 ℹ řádek 2: stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku 3
 → Zaoblení 1: radius 2 → 30 – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 30 mm neprojde u hran E1 [0; 0; 5], E2 [0; 10; 10], E3 [0; 20; 5], E4 [0; 10; 0], E5 [20; 0; 5], E6 [20; 10; 10] a další 6
+ největší hodnota, která se postavila: 4,5 mm (zkoušeno po 0,5 mm)
+ oprava ověřená stavbou: upravit "Zaoblení 1" radius=4.5
 ✗ Zaoblení 1 (fillet): Zaoblení R30 nelze provést – poloměr je pro vybrané hrany příliš velký nebo se zaoblení kříží.
 
 Dokument: „Deska C“ · díl · materiál Ocel (7.85 g/cm³) · prvků 2 (1 ✓, 1 ✗)

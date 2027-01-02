@@ -30,6 +30,8 @@ Prvky:
 ℹ řádek 6: stav modelu po tomto příkazu se samostatně nestavěl (následovala další změna) – ověřen je až stav po řádku 8
 → zapnuto: Díra 2 – výsledek po výpočtu níže
 → smazáno: Kopie díry – výsledek po výpočtu níže
+„Zaoblení 1“: poloměr 2 mm projde na každé hraně zvlášť, ale ne najednou – plochy se na společných rozích kříží
+ neprošla ani nejmenší zkoušená hodnota 0,1 mm – překáží tvar, ne velikost
 ✓ Kvádr 1 (box) · přidáno 28000 mm³ · těleso platné
 ✗ Zaoblení 1 (fillet): Hrana 18 se po změně modelu nenašla podle otisku a těleso ji už nemá (hran: 15) – vyberte ji znovu.
 ✓ Díra 2 (hole) · úběr 502,7 mm³ (5 % nástroje) · těleso platné
