@@ -494,7 +494,9 @@ strop (malá patra by stačila na 69 % otázek) jako podklad pro pyramidu po obo
    takže příčina (místo, nebo pomalé učení) rozhodnutá není. Rozhoduje série G1d (běží od 01:15 UTC: stejná pravidla,
    učení do ustálení, fakta podle pravidla proti náhodným; 30 % rozpočtu), potom osa „přesnost vah × paměť“
    (G12; 25 %; dvě losování na kartě) a vlastní jazykový model učený od nuly s pamětí (druhý stupeň G12: program
-   `memtext.py` hotový a vyzkoušený v malém, meze L0 až L6 zapsané; čeká na kredit). Průběžně z G1d (první blok, jedno
+   `memtext.py` hotový a vyzkoušený v malém, meze L0 až L6 zapsané; čeká na kredit). Cizí doklad, proč to může vyjít
+   (dokument 16, B16): převod hotového modelu na tři hodnoty váhy bere jako první odborná fakta (43,8 → 26,2 %),
+   dovednosti se drží na 77 až 96 %; jestli fakta vrátí paměť, neměřil nikdo. Průběžně z G1d (první blok, jedno
    losování): nic k zapamatování 99,1 %, 2 000 věcí 95,8 %, 5 000 věcí 56,6 až 85,9 %, 10 000 věcí 24,4 %, s pamětí 99,4 %;
    všechny křivky ještě rostou. Uložení faktů do vah hotové sítě jí odvozování přemazalo (99,4 → 6,0 %).
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených

@@ -3831,6 +3831,21 @@ nic neříkají.
 textem ve vstupu (A18) a hrubé váhy učené od prvního kroku (B11). Nové (díra B-1): jejich součin, tedy jestli paměť
 sníží cenu hrubých vah.
 
+**Rešerše před prvním během (2. 1. 2027 02:33 UTC; tři hledání a pět abstraktů, práce nečteny celé).** Práci, která
+by u sítě s pamětí textu měřila cenu hrubých vah proti stejné síti bez paměti, hledání nenašlo; díra B-1 trvá.
+Co se našlo vedle a přebírá se:
+
+- Převod hotového modelu se 752 mil. vah na tři hodnoty bere jako první odborná fakta (čtení odpovědi ze stavu sítě
+  43,8 → 26,2 %), dovednosti se drží na 77 až 96 % ([2608.28809](https://arxiv.org/abs/2608.28809); dokument 16,
+  B16). To je přímý důvod čekat, že paměť faktů cenu hrubých vah sníží; změřené to není.
+- Jedno slovo paměti na jednu váhu modelu dá 91 % největšího zisku z paměti; dohledávání v textu, který model už
+  viděl, si většinu zisku drží ([2604.00715](https://arxiv.org/abs/2604.00715); dokument 16, A11). Naše paměť má
+  151 milionů kousků na 12 až 105 milionů vah, tedy nad tímto pravidlem u všech tří velikostí.
+- Síť se třemi hodnotami váhy učená od nuly (132 mil. vah, bez paměti; [TernaryLM](https://arxiv.org/abs/2602.07374))
+  a paměť jako samostatná naučená síť ([2607.27919](https://arxiv.org/abs/2607.27919); dokument 16, A20): obojí
+  bez spojení hrubých vah s pamětí.
+- Dvojkové zápisy dohledaných textů ([BTR](https://arxiv.org/abs/2310.01329)) zmenšují paměť, ne váhy sítě.
+
 **Meze.** „Cena hrubých vah“ = o kolik bitů na cílový kousek je hrubá síť horší než přesná síť stejné velikosti
 a stejné podoby (s pamětí, nebo bez ní), počítáno na stejných oknech.
 
