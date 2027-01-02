@@ -4245,3 +4245,39 @@ Délka učení jako v první vlně (4 miliony otázek; jednou 16 milionů, když
 a mez není splněna). Běhy: `k64` (1 bit, šířka 64, 2 000 pravidel), `s4x` a `s4b` (čtyři řádky; přesná a 1 bit,
 šířka 64), a podle první vlny nejmenší sítě (1 bit šířky 24 a 32, 2 bity šířky 16).
 
+### Třetí vlna: zákon jako postup, ne jako tabulka (meze zapsané 2. 1. 2027 ve 03:54 UTC, před prvním během)
+
+**Proč.** Největší slabé místo první vlny: zákon je tabulka a síť z ní jen vybere buňku. Skutečný zákon je spíš
+postup složený ze známých úkonů. Tady proto svět dostane 16 základních úkonů (pevná přeházení hodnot 0 až 15,
+stejná pro všechny zákony) a zákon je **recept ze tří úkonů**: odvozená hodnota = h[(f[první vlastnost] +
+g[druhá vlastnost]) mod 16]. Paměť vrátí jen tři jména úkonů (3 kousky místo 16 buněk). Úkony samotné musí síť
+umět z vah a recept musí sama provést. Žádné dva zákony nemají stejný recept, takže zákon, který v učení nebyl,
+je kombinace úkonů, kterou síť nikdy neviděla. Přepínač `form=1` v `laws.py`.
+
+**Co už existuje (rešerše 2. 1. 2027, jen souhrny z hledání, práce nečteny).** Malá síť učená na proudu
+různých úloh umí použít novou kombinaci známých prvků podanou v zadání, a to na úrovni lidí
+([Lake a Baroni, Nature 2023](https://www.nature.com/articles/s41586-023-06668-3)); rozbor obvodu, kterým to
+malá síť dělá ([2502.15801](https://arxiv.org/abs/2502.15801)); provádění nových programů sítí učenou na
+stopách výpočtu ([2604.25166](https://arxiv.org/abs/2604.25166)). Výhrada z literatury: funguje to jen v úzce
+vymezeném nastavení ([2506.01820](https://arxiv.org/abs/2506.01820)); přechod od pamatování k zobecnění řídí
+pestrost úloh v učení ([2412.00104](https://arxiv.org/abs/2412.00104)). To přebíráme: síť se má učit na mnoha
+různých zákonech. **Nenašlo se:** totéž s hrubými vahami (1 bit), se zákony čtenými z paměti vedle faktů,
+s účtem megabajtů proti zákonům ve vahách a s přepsáním zákona po učení.
+
+**Meze** (4 miliony otázek; jednou 16 milionů, když křivka v poslední čtvrtině ještě stoupá a mez není splněna;
+hlavní běhy mají 2 000 zákonů, z toho 1 600 v učení = 39 % všech 4 096 možných receptů):
+
+- **Z8 platnost:** přesná síť šířky 64 s recepty v paměti odvodí na nevyptaných dvojicích aspoň 95 %. Když ne,
+  je přímá odpověď na tuhle hloubku moc těžká a zkusí se dodatek, kde síť píše mezikroky.
+- **Z9 nový zákon je nová kombinace:** táž síť na zákonech, které v učení nebyly (recept, který nikdy neviděla),
+  aspoň 90 %; přepsaný zákon aspoň 90 % a podle starého nejvýš 10 %.
+- **Z10 hrubý vykonavatel:** síť na 1 bit šířky 64 splní totéž (95 % a 90 %).
+- **Z11 dva kroky:** sítě, které splní Z8 nebo Z10: dva kroky na nevyptaných dvojicích zákonů aspoň 90 %, na
+  nových zákonech aspoň 85 %.
+- **Vedle, bez meze:** síť na 1 bit šířky 16; totéž s 200 zákony (v učení 160 = 3,9 % možných receptů: kolik
+  různých zákonů je k zobecnění potřeba); kontrola bez receptů v paměti při 200 zákonech (síť se musí každý
+  zákon naučit podle jména); megabajty a výpočet na otázku (18 kousků zadání).
+
+**Co tahle vlna neukáže:** recept má pevný tvar a tři úkony; skutečné postupy jsou různě dlouhé a větvené.
+Adresu zákona dál dává paměť. Jedno losování, procesor.
+

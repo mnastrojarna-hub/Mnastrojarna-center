@@ -21,6 +21,18 @@ laws as well.  A question is answered in steps, and each step is one reading of 
 
   laws=1   the rows are shown
   laws=0   the places of the rows are empty: the rules have to go into the weights (the earlier series, same length)
+  shown=K  (second wave) the memory returns K candidate rows for each reading, in a random order: the right one and
+           K-1 near misses (the same rule for another value, or another rule for the same value, in turn).  Each row
+           then begins with its key (rule, value), and the network has to find the right row itself.  shown=1: one
+           row without a key, as in the first wave.
+  rules=N  more than 256 rules are allowed with shown=1: the name of a rule is then one of 256 pieces that many rules
+           share, so the name alone does not say which rule it is; the memory is addressed by the full number.
+  form=1   (third wave) a law is not a table but a RECIPE of three known operations: the world has `prims` primitive
+           operations (fixed shufflings of the values 0..15, the same for all laws), and the law (f, g, h) says
+           derived = h[(f[first] + g[second]) mod 16].  The memory returns the three names f, g, h (3 pieces in place of
+           16 cells); the network has to know the operations itself and carry the recipe out.  No two laws share a
+           recipe, so a law that was never asked in training is a combination of operations the network never saw.
+           laws=0: the recipes are not shown and the network has to learn each law by its name.
 
 The finding of the address is not learned (as for the facts).  What is learned: how to read.
 Kept apart: the share `new` of the rules (the last ones) is NEVER asked in training: they are laws written into the
@@ -55,22 +67,48 @@ import net
 import world2 as w2
 from world2 import V, NAME, RULE, ATTR, NONE, TIER, ANS, PAD, KIND, VOCAB
 
-LENGTH, ROW1, ROW2 = 45, 11, 28
-OUT = (9, 10, 27, 44)  # the places the network writes
-DEFAULT = dict(laws=1, things=5000, rules=200, new=0.2, apart=0.2, questions=4.0, mix_fact=0.2, mix_one=0.4, d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0,
+ROW1 = 11  # the first row of laws begins here; the other places depend on how many rows are shown (layout())
+DEFAULT = dict(laws=1, shown=1, form=0, prims=16, things=5000, rules=200, new=0.2, apart=0.2, questions=4.0, mix_fact=0.2, mix_one=0.4, d=64, layers=3, heads=4, hidden=0, groups=0, active=0, table=0,
                table_start=0.0, group=0, codes=256, parts=1, shared=1, batch=512, lr=2e-3, seed=0, world=0)
 WORLD = dict(split=1, plain=0.0, areas=0, alike=0.5, hard=1.0, mix_fact=0.2, mix_one=0.4)  # what world2.World reads beside things, rules, apart, world
 SETS = ("fact", "one_apart", "one_new", "one_rewritten", "one_bare", "two_apart", "two_new")
 
 
+PRIM = VOCAB  # the names of the primitive operations come after the pieces of world2.py
+
+
+def layout(shown, form=0):
+    """length of one row, of one reading, the four places the network writes, the start of the second reading, the whole length"""
+    row = 3 if form else V if shown == 1 else V + 2
+    span = shown * row
+    return row, span, (9, 10, ROW1 + span, ROW1 + 2 * span + 1), ROW1 + span + 1, ROW1 + 2 * span + 2
+
+
 class World:
     def __init__(self, c):
+        self.shown, self.form = c["shown"], c["form"]
+        self.rowlen, self.span, self.out, self.row2, self.length = layout(self.shown, self.form)
+        assert self.shown == 1 or c["rules"] <= w2.MAXRULES, "candidate rows carry the name of their rule: at most 256 rules"
+        assert not (self.form and self.shown > 1), "recipes are shown alone"
         self.w = w2.World(dict(WORLD, things=c["things"], rules=c["rules"], apart=c["apart"], world=c["world"]))
         self.E, self.R = self.w.E, self.w.R
         self.old = self.R - int(round(c["new"] * self.R))  # rules 0..old-1 are trained; the rest are written afterwards
         self.table = self.w.table
         self.other = np.random.default_rng([1000 + c["world"], 9]).integers(0, V, self.table.shape)  # the rewritten laws
+        if self.form:
+            g, P = np.random.default_rng([2000 + c["world"], 3]), c["prims"]
+            self.prim = np.stack([g.permutation(V) for _ in range(P)])  # the primitive operations
+            code = g.choice(P**3, self.R, replace=False)  # no two laws share a recipe
+            other = (code + g.integers(1, P**3, self.R)) % P**3  # the rewritten law is another recipe
+            unpack = lambda x: np.stack([x // P**2, x // P % P, x % P], 1)
+            self.rec, self.rec_other = unpack(code), unpack(other)
+            self.table, self.other = self.by_recipe(self.rec), self.by_recipe(self.rec_other)
         self.mix = [c["mix_fact"], c["mix_one"], 1 - c["mix_fact"] - c["mix_one"]]
+
+    def by_recipe(self, rec):
+        """the table each recipe stands for: derived = h[(f[first] + g[second]) mod 16]"""
+        f, g, h = self.prim[rec[:, 0]], self.prim[rec[:, 1]], self.prim[rec[:, 2]]
+        return np.take_along_axis(np.repeat(h[:, None, :], V, 1), (f[:, :, None] + g[:, None, :]) % V, 2)
 
     def draw(self, rng, n):
         kind, e, attr = rng.choice(3, n, p=self.mix), rng.integers(0, self.E, n), rng.integers(0, 2, n)
@@ -97,26 +135,42 @@ class World:
 
     def head(self, kind, e, r1, r2, attr):
         """the question and the record of the thing; the rest of the row is empty"""
-        seq = np.full((len(e), LENGTH), PAD, np.int64)
+        seq = np.full((len(e), self.length), PAD, np.int64)
         seq[:, 0], seq[:, 1:3] = KIND + kind, NAME + self.w.name[e]
-        seq[:, 3], seq[:, 4] = np.where(kind == 0, ATTR + attr, RULE + r1), np.where(kind == 2, RULE + r2, PAD)
+        seq[:, 3], seq[:, 4] = np.where(kind == 0, ATTR + attr, RULE + r1 % w2.MAXRULES), np.where(kind == 2, RULE + r2 % w2.MAXRULES, PAD)
         seq[:, 5:7], seq[:, 7], seq[:, 8] = self.w.fact[e], TIER + 1, ANS
         return seq
 
-    def row(self, rule, value, laws, table=None):
-        """one reading of the memory of laws: the row of the rule for the value (16 cells); empty without the memory or for a value that is no value"""
+    def row(self, rule, value, laws, table=None, rng=None):
+        """one reading of the memory of laws: the row of the rule for the value (16 cells); empty without the memory or for a value that is no value.
+        shown > 1: that row among near misses, in a random order, each row behind its key (rule, value)"""
         table = self.table if table is None else table
         ok = (value >= 0) & (value < V)
-        cells = table[rule, np.where(ok, value, 0)]
-        return np.where(ok[:, None] & bool(laws), cells, NONE)
+        value = np.where(ok, value, 0)
+        if self.form:
+            return np.where(ok[:, None] & bool(laws), PRIM + (self.rec_other if table is self.other else self.rec)[rule], NONE)
+        if self.shown == 1:
+            return np.where(ok[:, None] & bool(laws), table[rule, value], NONE)
+        n, k = len(rule), self.shown
+        rules, values = np.repeat(rule[:, None], k, 1), np.repeat(value[:, None], k, 1)
+        for j in range(1, k):  # near misses: the same rule for another value, another rule for the same value, in turn
+            if j % 2:
+                values[:, j] = (value + rng.integers(1, V, n)) % V
+            else:
+                rules[:, j] = (rule + rng.integers(1, self.R, n)) % self.R
+        order = np.argsort(rng.random((n, k)), 1)
+        rules, values = np.take_along_axis(rules, order, 1), np.take_along_axis(values, order, 1)
+        out = np.concatenate([RULE + rules[:, :, None] % w2.MAXRULES, values[:, :, None], table[rules, values]], 2).reshape(n, k * self.rowlen)
+        return np.where(ok[:, None] & bool(laws), out, NONE)
 
-    def rows(self, kind, e, r1, r2, attr, laws):
+    def rows(self, kind, e, r1, r2, attr, laws, rng=None):
         """training rows: the readings are made with the right values (the network is shown what it should have written)"""
         seq, (want, _) = self.head(kind, e, r1, r2, attr), self.truth(kind, e, r1, r2, attr)
-        seq[:, 9], seq[:, 10], seq[:, 27], seq[:, 44] = want.T
+        for place, column in zip(self.out, want.T):
+            seq[:, place] = column
         one, two = kind > 0, kind == 2
-        seq[one, ROW1 : ROW1 + V] = self.row(r1[one], want[one, 0], laws)
-        seq[two, ROW2 : ROW2 + V] = self.row(r2[two], want[two, 2], laws)
+        seq[one, ROW1 : ROW1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng)
+        seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, 2], laws, rng=rng)
         return seq
 
     def tests(self, n=3000):
@@ -148,8 +202,8 @@ def answer(model, world, s, laws, device):
     laws = laws and not s.get("bare")
     seq, got = world.head(s["kind"], s["e"], s["r1"], s["r2"], s["attr"]), []
     one, two = s["kind"] > 0, s["kind"] == 2
-    w = model.words.get()
-    for step, place in enumerate(OUT):
+    w, rng = model.words.get(), np.random.default_rng(7)  # the same near misses at every measuring
+    for step, place in enumerate(world.out):
         out = []
         for i in range(0, len(seq), 2048):
             x = t.from_numpy(seq[i : i + 2048, :place]).to(device)
@@ -157,9 +211,9 @@ def answer(model, world, s, laws, device):
         got.append(np.concatenate(out))
         seq[:, place] = got[-1]
         if step == 1:
-            seq[one, ROW1 : ROW1 + V] = world.row(s["r1"][one], got[0][one], laws, table)
+            seq[one, ROW1 : ROW1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng)
         if step == 2:
-            seq[two, ROW2 : ROW2 + V] = world.row(s["r2"][two], got[2][two], laws, table)
+            seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[2][two], laws, table, rng)
     return np.stack(got, 1)
 
 
@@ -175,10 +229,11 @@ def train(out, name, args):
     c = settings(args)
     device = "cuda" if t.cuda.is_available() else "cpu"
     t.set_num_threads(int(os.environ.get("THREADS", 4)))
-    net.VOCAB, net.CTX = VOCAB, LENGTH - 1
+    net.VOCAB, net.CTX = VOCAB + (c["prims"] if c["form"] else 0), layout(c["shown"], c["form"])[4] - 1
     t.manual_seed(c["seed"])
     c = dict(c, hidden=c["hidden"] or 4 * c["d"])
     world, model = World(c), net.Net(c).to(device)
+    LENGTH = world.length
     tests = world.tests()
     params = list(model.parameters())
     opt = t.optim.AdamW([dict(params=[p for p in params if p.ndim == 2], weight_decay=0.01), dict(params=[p for p in params if p.ndim != 2], weight_decay=0.0)], lr=c["lr"], betas=(0.9, 0.95))
@@ -190,7 +245,7 @@ def train(out, name, args):
         model.load_state_dict(saved["state"]), opt.load_state_dict(saved["opt"])  # the saved state says whether the coarse weights are already on
         first, spent, curve = saved["step"], saved["seconds"], saved["curve"]
     began = time.time() - spent
-    places = t.tensor(OUT, device=device)
+    places = t.tensor(world.out, device=device)
 
     def measure():
         got = {}
@@ -215,7 +270,7 @@ def train(out, name, args):
         for group in opt.param_groups:
             group["lr"] = rate
         rng = np.random.default_rng([c["seed"] + 1, step])
-        seq = t.from_numpy(world.rows(*world.draw(rng, c["batch"]), c["laws"])).to(device)
+        seq = t.from_numpy(world.rows(*world.draw(rng, c["batch"]), c["laws"], rng)).to(device)
         w = model.words.get()
         h = model.hidden(seq[:, : LENGTH - 1], w)
         logits, want = h[:, places - 1] @ w.T, seq[:, places]
@@ -237,9 +292,9 @@ def train(out, name, args):
     megabytes, madds = model.bill()
     skip = ("values", "scale") if c["group"] else ()
     weights = sum(p.numel() for n, p in model.named_parameters() if not n.endswith(skip))
-    law_bits, fact_bits = world.R * V * V * 4, world.E * 2 * 4
+    law_bits, fact_bits = world.R * (3 * math.log2(c["prims"]) if c["form"] else V * V * 4), world.E * 2 * 4
     row = dict(name=name, **c, weights=weights, megabytes=round(megabytes, 4), madds_a_piece=round(madds), pieces_a_two_step_question=LENGTH - 1,
-               memory_of_laws_megabytes=round(law_bits / 8e6, 4) if c["laws"] else 0.0, memory_of_facts_megabytes=round(fact_bits / 8e6, 4),
+               memory_of_laws_megabytes=round(law_bits / 8e6, 6) if c["laws"] else 0.0, memory_of_facts_megabytes=round(fact_bits / 8e6, 4),
                **{f"right_{k}": round(100 * v, 1) for k, v in curve[-1].items() if k not in ("share", "questions_million")},
                questions_done=round(steps * c["batch"] / 1e6, 3), seconds=round(time.time() - began), curve=curve)
     json.dump(row, open(f"{out}/{name}.json", "w"))
@@ -254,14 +309,15 @@ def table(out, names):
     rows = [json.load(open(f"{out}/{n}.json")) for n in names if os.path.exists(f"{out}/{n}.json")]
     form = lambda r: "exact" if not r["group"] else f"{math.log2(r['codes']) / r['group']:.3g} bits"
     print("=== G18 RESULTS BEGIN ===")
-    print(f"{'name':24s} {'laws':>4s} {'d':>3s} {'weights':>8s} {'form':>9s} {'megabytes':>9s} {'fact':>5s} {'apart':>6s} {'new':>5s} {'rewr.':>6s} {'(old)':>6s} {'bare':>5s} {'2 apart':>7s} {'2 new':>6s} {'mil.q':>6s}")
+    print(f"{'name':24s} {'laws':>4s} {'law is':>6s} {'rows':>4s} {'rules':>5s} {'d':>3s} {'weights':>8s} {'form':>9s} {'megabytes':>9s} {'fact':>5s} {'apart':>6s} {'new':>5s} {'rewr.':>6s} {'(old)':>6s} {'bare':>5s} {'2 apart':>7s} {'2 new':>6s} {'mil.q':>6s}")
     for r in rows:
         g = lambda k: f"{r.get('right_' + k, float('nan')):.1f}"
-        print(f"{r['name']:24s} {r['laws']:4d} {r['d']:3d} {r['weights']:8d} {form(r):>9s} {r['megabytes']:9.4f} {g('fact'):>5s} {g('one_apart'):>6s} {g('one_new'):>5s} {g('one_rewritten'):>6s} "
+        print(f"{r['name']:24s} {r['laws']:4d} {'recipe' if r.get('form') else 'table':>6s} {r.get('shown', 1):4d} {r['rules']:5d} {r['d']:3d} {r['weights']:8d} {form(r):>9s} {r['megabytes']:9.4f} {g('fact'):>5s} {g('one_apart'):>6s} {g('one_new'):>5s} {g('one_rewritten'):>6s} "
               f"{g('one_rewritten_old'):>6s} {g('one_bare'):>5s} {g('two_apart'):>7s} {g('two_new'):>6s} {r['questions_done']:6.1f}")
-    print("curves (one step apart, per cent, at 1/16, 1/8, 1/4, 1/2, 3/4 and the whole of the training):")
-    for r in rows:
-        print(f"  {r['name']:24s} " + " ".join(f"{100 * p['one_apart']:5.1f}" for p in r["curve"]))
+    for key, what in (("one_apart", "one step apart"), ("one_new", "one step, laws never asked in training"), ("two_new", "two steps, laws never asked in training")):
+        print(f"curves ({what}, per cent, at 1/16, 1/8, 1/4, 1/2, 3/4 and the whole of the training):")
+        for r in rows:
+            print(f"  {r['name']:24s} " + " ".join(f"{100 * p[key]:5.1f}" for p in r["curve"]))
     print("=== G18 RESULTS END ===")
 
 
