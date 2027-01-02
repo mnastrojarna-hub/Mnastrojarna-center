@@ -1,5 +1,8 @@
-W0  not run    the teacher's summary and the untrained coarse model
-W1  not run    the untrained coarse model with the memory
-W2  not run    t17w on all 500 problems
-W3  not run    t17w and t17v
-W4  not run    t17v on all 500 problems
+W0  met        the teacher solved 84.9 % of 7473 training problems (limit 65 to 95), the memory holds 6217 verified solutions (limit: at least 4000); the coarse model untrained and alone here: 73.0 % (limit: 73.0 within 2)
+W1  NOT met    the coarse model untrained, with the four most similar verified solutions: 68.6 % [64.4, 72.6] (limit: at least 75.0; alone 73.0, with the short worked solutions 68.2); against itself alone here: -4.4 points
+W2  NOT met    the coarse reader trained to read the memory, asked with it (492 MB): 73.8 % [70.0, 77.6] (limit: at least 78.6; the untrained exact twin alone has 79.6 % at 3441 MB)
+W3  NOT met    the reader with the memory minus the coarse model tuned on the verified solutions and asked alone: -1.4 points [-4.2, 1.4] (limit: at least 2)
+W4  met        the coarse model tuned on the verified solutions, asked alone: 75.2 % [71.4, 79.0] (limit: at least 73.0, the untrained one)
+beside: the coarse model untrained | alone / four random / four most similar: 73.0 / 70.0 / 68.6
+beside: t17v asked plain: 75.2 | asked near4: 69.6 | loss of the training 0.1309
+beside: t17w asked near4: 73.8 | asked plain: 73.6 | loss of the training 0.1343
