@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 02:55 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 03:05 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -83,9 +83,21 @@ u hrubých sítí také hrubá; paměť ukazuje i pozdější části téhož č
 ## 2. G12: paměť × hrubé váhy ve světě pravidel (průběžné, dvě losování)
 
 Přesné sítě, 5 000 věcí: síť s pamětí odvodí po prvním bloku (32 milionů otázek) 98,5 % a ustálila se na 99,5 %;
-síť bez paměti 13,4 → 71,8 → 84,5 % po třech blocích a stále roste. Druhé losování po prvním bloku: 95,4 % proti
-17,4 %. Jen ukládání faktů bez paměti: 1 bit 52,1 %, 2 bity 89,6 %, 4 bity 99,0 % (s pamětí se fakta čtou na 100 %).
-Hrubé sítě s pamětí (hlavní otázka, meze Q0 až Q4) ještě počítají.
+síť bez paměti 13,4 → 71,8 → 84,5 → 90,9 % po čtyřech blocích (strop bloků, neustáleno). Druhé losování po prvním
+bloku: 95,4 % proti 17,4 %. Jen ukládání faktů bez paměti: 1 bit 52,1 %, 2 bity 89,6 %, 4 bity 99,0 % (s pamětí se
+fakta čtou na 100 %).
+
+**Hrubé sítě s pamětí (hlavní otázka), první blok, losování 0, neustáleno:**
+
+| váhy sítě s pamětí | megabajty | odvodí | křivka po čtvrtinách | dva kroky |
+|---|---|---|---|---|
+| přesné | 0,369 | 98,5 % (ustáleno 99,5 %) | | 36,3 % |
+| 4 bity | 0,100 | 62,8 % | 44,2 → 59,7 → 65,3 → 62,8 | 35,4 % |
+| 2 bity | 0,055 | 39,4 % | 25,2 → 32,1 → 36,8 → 39,4 | 18,5 % |
+| 1 bit | 0,032 | 20,0 % | 14,8 → 17,1 → 19,7 → 20,0 | 10,0 % |
+
+Naše průběžné čtení: paměť dodá fakta, odvozování ale hrubé váhy po prvním bloku nezvládají. Stejně hrubé sítě
+bez paměti (druhá polovina meze Q1) ještě počítají; verdikty mezí Q0 až Q4 až po ustálení.
 
 ## 3. G1d: proč síť bez paměti hůř odvozuje (průběžné, první blok, jedno losování)
 
@@ -98,6 +110,10 @@ Hrubé sítě s pamětí (hlavní otázka, meze Q0 až Q4) ještě počítají.
 | bez paměti, 5 000 náhodných věcí | 100 % | 56,6 % | 5,8 % |
 | bez paměti, 10 000 náhodných věcí | 100 % | 24,4 % | 6,7 % |
 
+Druhý blok (losování 0): s pamětí 99,9 % (ustáleno), nic k zapamatování 99,7 % (ustáleno), 2 000 věcí 97,8 %,
+polovina náhodně 95,4 %. Losování 1, první blok: 99,9 / 99,8 / 94,1 / 77,0 / 28,2 % (paměť / nic / 2 000 / polovina /
+5 000). Skládání dvou kroků se mezi losováními liší tak, že z něj o paměti nejde říct nic (síť s pamětí 86,3 a 12,1 %).
+
 Křivka běhu s 10 000 náhodnými věcmi: odvozování se zvedá až poté, co jsou fakta uložená (7,9 → 6,3 → 10,1 →
 24,4 %). Obrácené pořadí: síť, která odvozovala na 99,4 %, po uložení 10 000 náhodných faktů do vah odvodí 6,0 %.
 Verdikty mezí D0 až D5 až po ustálení.
@@ -108,12 +124,15 @@ Verdikty mezí D0 až D5 až po ustálení.
 |---|---|---|---|---|
 | běžná, šířka 24 | 0,069 | 32 tisíc násobení | 60,5 % | 9,1 % |
 | běžná, šířka 32 | 0,111 | 56,4 tisíce | 69,1 % | 34,0 % |
+| šířka 32 + koeficient směru, sadu vybírá každá vrstva sama (4 sady) | 0,115 | 57,3 tisíce | 69,7 % | 26,8 % |
+| šířka 32 + koeficient směru, sadu vybírá první vrstva (4 sady) | 0,115 | 57,1 tisíce | 70,5 % | 33,6 % |
 | šířka 32 + koeficient směru, sadu vybírá políčko paměti (8 sad) | 0,118 | 56,9 tisíce | 74,3 % | 41,2 % |
 | běžná, šířka 40 | 0,161 | 82,1 tisíce | 89,2 % | 41,8 % |
 | běžná, šířka 48 | 0,221 | 112 tisíc | 98,9 % | 50,8 % |
 
-Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok zatím asi 2 body; mez S4 chce 10. Běhy s naučeným
-výběrem sady ještě počítají. Verdikty mezí S1 až S7 až po ustálení.
+Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok výběru podle paměti zatím asi 2 body; mez S4 chce
+10. Naučený výběr nepřidal skoro nic a sady obory nenašly (31 až 34 % otázek v hlavním oboru své sady; mez S7 chce
+50 %). Verdikty mezí S1 až S7 až po ustálení.
 
 ## 5. G3b: šachovnice jako součet políček (průběžné)
 
