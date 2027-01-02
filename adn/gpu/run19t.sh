@@ -19,7 +19,7 @@ python -c "import torch, transformers; print('torch', torch.__version__, '| tran
 
 if [ -n "${G19_SMALL:-}" ]; then
   M=${G19_MODELS:?folder with the models}; DATA_KEYS="limit=${G19_LIMIT:-3} store=${G19_STORE:-60}"
-  KEYS="limit=${G19_LIMIT:-3} most=${G19_MOST:-40} learn=${G19_LEARN:-8} batch=2 rounds=1 rank=4"
+  KEYS="limit=${G19_LIMIT:-3} most=${G19_MOST:-40} learn=${G19_LEARN:-8} batch=2 rounds=1 rank=4 before=1"
   RUNS="q06m|$M/Qwen/Qwen3-0.6B|memory=1 q06p|$M/Qwen/Qwen3-0.6B|memory=0"; TRIAL=""
 else
   KEYS=""; DATA_KEYS=""; T=prism-ml/Ternary-Bonsai-1.7B-unpacked; Q=Qwen/Qwen3-1.7B
@@ -46,7 +46,7 @@ step near g19t.py data "$WORK" || { echo "THE NEIGHBOURS STEP FAILED - nothing e
 if [ -n "$TRIAL" ] && [ ! -f "$WORK/trial.done" ]; then
   mkdir -p "$WORK/trial" && ln -sf "$WORK/g19tdata.json" "$WORK/trial/g19tdata.json"; bad=0
   for r in $TRIAL; do IFS='|' read -r name model keys <<< "$r"
-    python -u "$HERE/g19t.py" train "$WORK/trial" $name $model ${keys//,/ } learn=64 rounds=1 limit=6 >> "$WORK/trial.log" 2>&1 || bad=1
+    python -u "$HERE/g19t.py" train "$WORK/trial" $name $model ${keys//,/ } learn=64 rounds=1 limit=6 before=1 >> "$WORK/trial.log" 2>&1 || bad=1
   done
   grep -h "right\|megabytes\|loss" "$WORK/trial.log" | tail -8 | cut -c1-300
   if [ $bad = 0 ] && [ "$(ls "$WORK"/trial/g19t_*.json 2> /dev/null | wc -l)" = 1 ]; then touch "$WORK/trial.done"; rm -f "$WORK"/trial/*.pt; echo "$(date -u +%H:%M) trial passed"

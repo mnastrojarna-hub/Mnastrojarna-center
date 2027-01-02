@@ -17,6 +17,7 @@ solved procedures, against its exact twin with the same training, with megabytes
         keys: memory (1: trained and asked with the four most similar solved problems; 0: the problem alone)
               weight_bits (bits a weight takes in the model's own packed file; 0 = 16)   rank   rounds (passes over the data)
               batch   lr   limit (only so many test problems)   learn (only so many training problems)   most
+              before (1: the untrained model is asked first, for the trial)
   g19t.py table WORK CSV
   g19t.py limits FOLDER                        the limits T1-T3 from the results in FOLDER
 
@@ -98,10 +99,38 @@ def ask(model, tok, device, d, cond, c, batch):
     return rows
 
 
+def descend(model, tok, device, pairs, pieces):
+    """adds to the gradients the loss of these (prompt, solution) pairs, counted on the solution only and divided by the
+    pieces of the whole batch; when the card's memory does not hold the batch, its two halves go one after the other
+    (the same gradient, so the result stays comparable)"""
+    import torch as t
+
+    try:
+        width = max(len(a) + len(y) for a, y in pairs)
+        x = t.tensor([a + y + [tok.pad_token_id] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+        mask = t.tensor([[1] * (len(a) + len(y)) + [0] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+        want = t.tensor([[-100] * len(a) + y + [-100] * (width - len(a) - len(y)) for a, y in pairs], device=device)
+        keep = want[:, 1:] != -100  # the places of the solution; the word scores are computed only there (the whole table of scores would take gigabytes)
+        with t.autocast(device, dtype=t.bfloat16, enabled=device == "cuda"):
+            hidden = model.base_model(input_ids=x, attention_mask=mask).last_hidden_state
+            logits = model.get_output_embeddings()(hidden[:, :-1][keep])
+        loss = t.nn.functional.cross_entropy(logits.float(), want[:, 1:][keep], reduction="sum") / pieces
+        loss.backward()
+        return loss.item()
+    except t.OutOfMemoryError:
+        if len(pairs) == 1:
+            raise
+        x = mask = want = keep = hidden = logits = loss = None
+        t.cuda.empty_cache()
+        print("out of memory: this batch goes in two halves", flush=True)
+        half = len(pairs) // 2
+        return descend(model, tok, device, pairs[:half], pieces) + descend(model, tok, device, pairs[half:], pieces)
+
+
 def train(work, name, model_name, args):
     import torch as t
 
-    c = settings(args, dict(memory=1, weight_bits=0.0, rank=16, rounds=2, batch=8, lr=2e-4, limit=0, learn=0, most=g2.LONG, seed=0))
+    c = settings(args, dict(memory=1, weight_bits=0.0, rank=16, rounds=2, batch=8, lr=2e-4, limit=0, learn=0, most=g2.LONG, seed=0, before=0))
     d = json.load(open(f"{work}/g19tdata.json"))
     tok, model, device = g2.load(model_name)
     base = sum(p.numel() for p in model.parameters())
@@ -117,6 +146,8 @@ def train(work, name, model_name, args):
     steps_a_round = math.ceil(len(rows) / c["batch"])
     total, step, began, curve, got, rng = steps_a_round * c["rounds"], 0, time.time(), [], {}, np.random.default_rng(c["seed"])
     batch = c["batch"]
+    if c["before"]:  # the trial: the untrained model with the added part in place (it adds nothing yet) answers as in series G19
+        got["round0"] = {own: ask(model, tok, device, d, own, c, ask_batch)}
     for r in range(c["rounds"]):
         model.train()
         tok.padding_side = "right"
@@ -127,32 +158,16 @@ def train(work, name, model_name, args):
         rng.shuffle(batches)
         seen = []
         for idx in batches:
-            prompts, targets = [rows[i][0] for i in idx], [rows[i][1] for i in idx]
-            ids, labels = [], []
-            for p, y in zip(prompts, targets):
-                a, b = tok(p, add_special_tokens=False).input_ids, tok(y, add_special_tokens=False).input_ids
-                ids.append(a + b), labels.append([-100] * len(a) + b)  # the loss is counted on the solution only
-            width = max(len(x) for x in ids)
-            x = t.tensor([v + [tok.pad_token_id] * (width - len(v)) for v in ids], device=device)
-            mask = t.tensor([[1] * len(v) + [0] * (width - len(v)) for v in ids], device=device)
-            want = t.tensor([v + [-100] * (width - len(v)) for v in labels], device=device)
             rate = c["lr"] * min(1.0, (step + 1) / 30) * (0.1 + 0.9 * 0.5 * (1 + math.cos(math.pi * step / total)))
             for g in opt.param_groups:
                 g["lr"] = rate
-            try:
-                keep = want[:, 1:] != -100  # the places of the solution; the word scores are computed only there (the whole table of scores would take gigabytes)
-                with t.autocast(device, dtype=t.bfloat16, enabled=device == "cuda"):
-                    hidden = model.base_model(input_ids=x, attention_mask=mask).last_hidden_state
-                    logits = model.get_output_embeddings()(hidden[:, :-1][keep])
-                loss = t.nn.functional.cross_entropy(logits.float(), want[:, 1:][keep])
-                opt.zero_grad(set_to_none=True)
-                loss.backward()
-            except t.OutOfMemoryError:
-                raise SystemExit("out of memory in training: start again with a smaller batch= (the result would not be comparable otherwise)")
+            opt.zero_grad(set_to_none=True)
+            pairs = [(tok(rows[i][0], add_special_tokens=False).input_ids, tok(rows[i][1], add_special_tokens=False).input_ids) for i in idx]
+            loss = descend(model, tok, device, pairs, sum(len(y) for _, y in pairs))
             t.nn.utils.clip_grad_norm_(params, 1.0)
             opt.step()
             step += 1
-            seen.append(loss.item())
+            seen.append(loss)
             if step % 25 == 0 or step == total:
                 print(time.strftime("%H:%M:%S"), f"round {r + 1} step {step} of {total} loss {np.mean(seen[-25:]):.4f} seconds {time.time() - began:.0f}", flush=True)
         curve.append(dict(round=r + 1, loss=round(float(np.mean(seen)), 4), loss_last_tenth=round(float(np.mean(seen[-max(1, len(seen) // 10):])), 4), seconds=round(time.time() - began)))

@@ -5050,3 +5050,22 @@ model, který má 7× větší soubor?**
 3. Jedno losování učení, 500 úloh (šum asi ±1,8 bodu); rozdíly pod 3 body nejsou průkazné.
 4. Veřejné modely mohly sadu vidět při svém učení; platí pro přesný i hrubý stejně.
 
+### Doplněk před prvním během (06:20 UTC; meze T0 až T3 se nemění)
+
+- **Zkouška v malém na procesoru prošla** (Qwen3 s 0,6 mld. vah, jen kontrola chodu, ne výsledek): obě ramena
+  se učí, ztráta klesá (48 úloh, 12 kroků: 0,92 → 0,52 v poslední desetině), doučený model končí řádkem
+  „Answer: číslo“ a zastaví se sám. Nalezená a opravená chyba: tabulka skóre přes celý slovník vzala 12 GB;
+  ztráta se teď počítá jen na místech řešení. Zkouška ovládání karet prošla.
+- **Odhad času opraven** (počítal jsem ho znovu z délky zadání: s pamětí asi 870 dílků na úlohu proti 220 bez):
+  čtyři ramena asi 140 až 230 minut, ne 80 až 100. Pojistka stroje proto 3,5 hodiny (nejvýš asi 1,5 USD).
+  Hrubý model jede první: T1 a T2 padnou i tehdy, kdyby se přesná ramena nestihla (T3 by pak zůstala „neběželo“
+  a doměří se po dobití).
+- **Pojistky v programu:** když se dávka nevejde do paměti karty, jde po polovinách se stejným gradientem
+  (výsledek zůstává srovnatelný); zkouška chodu na kartě (64 úloh, jedno kolo, 6 zkušebních úloh) se nejdřív
+  zeptá nedoučeného modelu (mez T0) a bez ní se nic dlouhého nespustí.
+- **Peníze (moje čára „pod 12 USD nic nového“ se uvolňuje podruhé, jen pro tuto sérii):** zůstatek 7,04 USD
+  (06:09), běžící stroje do svých pojistek spotřebují asi 1,5 USD, prodloužení G12 (klíčová dvojice 4 bitů
+  do stropu) 0,5 USD, G19t nejvýš 1,5 USD; zbude asi 3,5 USD, rezerva 3 USD drží. Důvod: je to učená podoba
+  právě uzavřeného nápadu (pravidlo 12) na skutečném modelu a míří přímo na první metu; čekat na dobití by
+  smyčku zastavilo. Stroj se zakládá až po smazání stroje G19.
+
