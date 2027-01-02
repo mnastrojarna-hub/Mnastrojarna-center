@@ -16,5 +16,8 @@ export type ClashOpts = {
 };
 export type StatsLike = { pairs: number; undetermined: number; open?: OpenPair[]; openCount?: number };
 
+/** AU28-16: dvojice uložené kontroly, na které nedošlo (0 = kontrola je hotová) */
+export const openPairs = (entry: { res: unknown } | null | undefined): number => (entry?.res as { stats?: StatsLike } | undefined)?.stats?.openCount ?? 0;
+
 /** kolik neurčených dvojic se posílá z jádra (počet je vždy celý) */
 export const OPEN_MAX = 20_000;

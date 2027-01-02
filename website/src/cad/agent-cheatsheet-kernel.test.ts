@@ -47,9 +47,12 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       try {
         setLang(lang);
         const r = await runScript(new MemoryWorkspace(), script.join("\n"), host, { lang });
-        expect(problems(r, script)).toEqual([]);
+        // AU28-12: kóta kreslená do detailu se do skriptu přepsat nedá – export skript ji musí přiznat; jiné ⚠ být nesmí
+        const lost = problems(r, script).filter((x) => x.startsWith("⚠") && x.includes("msg.warn") && x.includes("16 ("));
+        expect(lost).toHaveLength(1);
+        expect(problems(r, script).filter((x) => !lost.includes(x))).toEqual([]);
         expect(r.counts.errors).toBe(0);
-        expect(r.counts.warnings).toBe(0);
+        expect(r.counts.warnings).toBe(1);
         const short = formatShort(r, { budget: Infinity });
         const eq = short.split("\n").filter((l) => l.startsWith("= "));
         // díl: 13 prvků bez chyby (sražení se po ukázce smazalo), jedno platné těleso 100 × 60 × 12
@@ -94,7 +97,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
 
   /** kolo 16 (CLI16-06): ukázka „zpět“ z taháku vypadla (zpět vrací celý běh, agenta mátla)
    *  ukázky za „Jinde:“ podle pořadí v taháku (stejné ve všech jazycích) – kontext česky (engine čte cs / en / de v každém běhu) */
-  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, stepLink: 15, openDwg: 16, compare: 17, reference: 18, refInventory: 19, refControl: 20, refItem: 21, refPos: 22, refCheck: 23, refSheets: 24 } as const;
+  const SAMPLE = { closeTab: 0, cylinderAt: 1, sketchXZ: 2, revolve: 3, circular: 4, mirror: 5, library: 6, spring: 7, develop: 8, treeEnd: 9, contact: 10, weld: 11, rotary: 12, drawingBom: 13, shareDays: 14, shareView: 15, stepLink: 16, openDwg: 17, compare: 18, reference: 19, refInventory: 20, refControl: 21, refItem: 22, refPos: 23, refCheck: 24, refSheets: 25 } as const;
 
   it.each(LANGS)(
     "%s: samostatné ukázky za „Jinde:“ fungují ve svém kontextu",
@@ -146,7 +149,7 @@ describe("tahák pro agenty ve skutečném jádře", async () => {
       }
       // mimo zkoušku zůstávají jen ukázky, které potřebují něco mimo engine: úložiště odkazů
       // na síti a vstupní soubory zákazníka – jejich zápis hlídá rozbor (agent-cheatsheet.test.ts)
-      const outside = [SAMPLE.shareDays, SAMPLE.stepLink, SAMPLE.openDwg, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
+      const outside = [SAMPLE.shareDays, SAMPLE.shareView, SAMPLE.stepLink, SAMPLE.openDwg, SAMPLE.compare, SAMPLE.reference, SAMPLE.refInventory, SAMPLE.refControl, SAMPLE.refItem, SAMPLE.refCheck];
       expect(outside.map((i) => typeof e[i])).toEqual(Array(outside.length).fill("string"));
     },
     240_000,

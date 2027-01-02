@@ -55,3 +55,6 @@ Výběr z projektu	Auswahl aus dem Projekt
 Vyberte aspoň jednu položku.	Wählen Sie mindestens ein Element.
 Živě se posílá vždy celý projekt, výběr jde jen odkazem.	Live wird immer das ganze Projekt gesendet; eine Auswahl geht nur per Link.
 souměrně s okótovanou plochou	symmetrisch zur bemaßten Fläche
+„{0}“ tu není – šířka se zadává šířkou řemene: w {1} (ozubená část vyjde o 2 až 3 mm širší)	„{0}“ gibt es hier nicht – die Breite wird als Riemenbreite angegeben: w {1} (der verzahnte Teil wird 2 bis 3 mm breiter)
+ (výpočet hotov z {0} %)	 (Berechnung zu {0} % fertig)
+ℹ {0}: bod leží na spodní straně tělesa, vrtá se dovnitř (+{1}) – opačný směr by nic neodebral	ℹ {0}: Der Punkt liegt auf der unteren Seite des Körpers, daher wird nach innen gebohrt (+{1}) – die andere Richtung würde nichts abtragen

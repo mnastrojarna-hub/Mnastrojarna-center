@@ -1,0 +1,75 @@
+. Příjemce odkaz otevře v prohlížeči bez instalace a registrace – může model prohlížet, otáčet, měřit, řezat a prohlédnout výkresy.	. Der Empfänger öffnet den Link im Browser ohne Installation und Anmeldung – er kann das Modell ansehen, drehen, messen, schneiden und die Zeichnungen ansehen.
+„{0}“: příjemce teď smí {1}	„{0}“: Der Empfänger darf jetzt {1}
++ Jen prohlížet, bez uložení	+ Nur ansehen, ohne Speichern
+Bez omezení – příjemce model má celý, dodatečně omezit nejde.	Ohne Einschränkung – der Empfänger hat das ganze Modell, nachträglich einschränken geht nicht.
+Co smí příjemce:	Der Empfänger darf:
+export souborů	Dateien exportieren
+Jde o	Es ist eine
+jen prohlížení	nur ansehen
+Jen prohlížení	Nur ansehen
+jen prohlížet	nur ansehen
+Jen prohlížet	Nur ansehen
+Kopii si může uložit a upravovat.	Er kann eine Kopie speichern und bearbeiten.
+Model můžete otáčet, řezat, měřit a na zkoušku v něm mazat nebo kreslit; po zavření se to neuloží.	Sie können das Modell drehen, schneiden, messen und zur Probe darin löschen oder zeichnen; nach dem Schließen bleibt nichts gespeichert.
+Model si otočí, změří a na zkoušku v něm může mazat nebo kreslit, ale neodnese ho.	Er kann das Modell drehen, messen und zur Probe darin löschen oder zeichnen, aber nicht mitnehmen.
+Model uvidí jen v prohlížeči; uložit ani exportovat ho nemůže, dokud to nepovolíte	Er sieht das Modell nur im Browser; speichern oder exportieren kann er es erst, wenn Sie es erlauben
+Moje odkazy ({0})	Meine Links ({0})
+odesílatel {0}	der Absender {0}
+odesílatel odkazu	der Absender des Links
+Odeslané odkazy z tohoto počítače: {0}	Von diesem Computer gesendete Links: {0}
+odkaz „{0}“ ({1}): příjemce teď smí {2}; otevřená okna to převezmou do minuty	Link „{0}“ ({1}): Der Empfänger darf jetzt {2}; offene Fenster übernehmen es innerhalb einer Minute
+Odkaz je jen k prohlížení	Der Link ist nur zum Ansehen
+Odkaz je jen k prohlížení – {0} není povoleno. Povolit to může {1}.	Der Link ist nur zum Ansehen – nicht erlaubt: {0}. Erlauben kann es {1}.
+odkaz jen k prohlížení: díl „{0}“ nemá hotový tvar – {1}	Link nur zum Ansehen: Teil „{0}“ hat keine fertige Form – {1}
+Odkaz má omezení od odesílatele – otevřete ho přímo v CADu v prohlížeči.	Der Link ist vom Absender eingeschränkt – öffnen Sie ihn direkt im CAD im Browser.
+odkaz nemá další volby – vypíše poslední sdílený odkaz („odkaz ověřit [odkaz] [heslo X]“ ho ověří; „odkaz práva“ ukáže a změní, co příjemce smí; kopírovat, zpráva, whatsapp, e-mail, zneplatnit = tlačítka dialogu Sdílet); nový vytvoří „sdílet“	link hat keine weiteren Optionen – gibt den letzten freigegebenen Link aus („link prüfen [Link] [passwort X]“ prüft ihn; „link rechte“ zeigt und ändert, was der Empfänger darf; kopieren, nachricht, whatsapp, email, widerrufen = Schaltflächen des Freigabe-Dialogs); „freigeben“ erstellt einen neuen
+odkaz práva [kód] uložit, export, tisk, sdílet | vše | nic	link rechte [Code] speichern, export, drucken, teilen | alles | nichts
+odkaz práva: nerozumím „{0}“ – {1}	link rechte: „{0}“ nicht verstanden – {1}
+odkaz práva: odkaz „{0}“ z tohoto počítače neodešel – práva mění jen ten, kdo ho vytvořil	link rechte: Link „{0}“ wurde nicht von diesem Computer gesendet – die Rechte ändert nur, wer ihn erstellt hat
+odkaz práva: žádný omezený odkaz z tohoto počítače – vytvoří ho „sdílet jen prohlížení“	link rechte: kein eingeschränkter Link von diesem Computer – „freigeben nur ansehen“ erstellt einen
+Odkaz s omezením	Eingeschränkter Link
+Odkaz už neplatí.	Der Link gilt nicht mehr.
+Odkaz zatím dovolí jen prohlížení: {0}	Der Link erlaubt vorerst nur das Ansehen: {0}
+Omezený odkaz potřebuje krátký odkaz přes úložiště na webu – celý dokument v odkazu omezit nejde.	Ein eingeschränkter Link braucht den Kurzlink über den Webspeicher – ein ganzes Dokument im Link lässt sich nicht einschränken.
+Omezený odkaz zatím nejde vytvořit: úložiště odkazů na webu je starší verze a práva příjemce neumí.	Ein eingeschränkter Link ist noch nicht möglich: Der Linkspeicher im Web ist eine ältere Version und kennt keine Empfängerrechte.
+omezený odkaz, příjemce smí: {0}	eingeschränkter Link, der Empfänger darf: {0}
+omezí příjemce krátkého odkazu: bez práv model jen prohlíží a zkouší, neuloží, neexportuje, nevytiskne ani nesdílí; „odkaz práva“ vypíše odeslané odkazy a práva změní i po odeslání (příjemce je převezme do minuty)	schränkt den Empfänger eines Kurzlinks ein: Ohne Rechte sieht er das Modell nur an und probiert, er speichert, exportiert, druckt und teilt nicht; „link rechte“ listet die gesendeten Links auf und ändert die Rechte auch nach dem Senden (der Empfänger übernimmt sie innerhalb einer Minute)
+Otevřete ho v novém okně prohlížeče. V tomhle máte rozdělanou práci, která se neukládá, a prohlížení by ji zavřelo.	Öffnen Sie ihn in einem neuen Browserfenster. In diesem haben Sie eine Arbeit, die nicht gespeichert wird, und das Ansehen würde sie schließen.
+Postup tvorby v odkazu není.	Der Link enthält keinen Konstruktionsverlauf.
+Povolit navíc (živě se posílá celý projekt i s postupem tvorby; snímku obrazovky zabránit nejde):	Zusätzlich erlauben (live wird das ganze Projekt samt Konstruktionsverlauf gesendet; Bildschirmfotos lassen sich nicht verhindern):
+Pozvánka má omezení – otevřete ji v prohlížeči; příkazový řádek a agent se s ní nepřipojí.	Die Einladung ist eingeschränkt – öffnen Sie sie im Browser; Kommandozeile und Agent treten damit nicht bei.
+Práva k odkazu se změnila – teď smíte: {0}	Die Rechte des Links haben sich geändert – Sie dürfen jetzt: {0}
+Práva můžete změnit i po odeslání, snímku obrazovky ale zabránit nejde.	Die Rechte können Sie auch nach dem Senden ändern, Bildschirmfotos lassen sich aber nicht verhindern.
+práva odkazu: mezitím je změnilo jiné okno – otevřete seznam znovu	Linkrechte: Ein anderes Fenster hat sie inzwischen geändert – öffnen Sie die Liste erneut
+práva odkazu: odkaz „{0}“ byl odeslán bez omezení – příjemce už model má celý; omezit jde jen nový odkaz	Linkrechte: Link „{0}“ wurde ohne Einschränkung gesendet – der Empfänger hat das Modell bereits ganz; einschränken lässt sich nur ein neuer Link
+práva odkazu: odkaz „{0}“ nenese postup tvorby, úpravy dodatečně povolit nejde – pošlete nový odkaz	Linkrechte: Link „{0}“ enthält keinen Konstruktionsverlauf, Bearbeiten lässt sich nachträglich nicht erlauben – senden Sie einen neuen Link
+práva odkazu: odkaz už neplatí	Linkrechte: Der Link gilt nicht mehr
+práva odkazu: úložiště neodpovídá – práva zůstala, jak byla; zkuste to znovu	Linkrechte: Der Speicher antwortet nicht – die Rechte blieben unverändert; versuchen Sie es erneut
+práva odkazu: úložiště odkazů není nastavené	Linkrechte: Kein Linkspeicher eingestellt
+práva odkazu: úložiště změnu odmítlo ({0}) – práva zůstala, jak byla	Linkrechte: Der Speicher hat die Änderung abgelehnt ({0}) – die Rechte blieben unverändert
+Práva pozvánky se nezměnila – úložiště neodpovědělo, zkuste to znovu.	Die Rechte der Einladung wurden nicht geändert – der Speicher hat nicht geantwortet, versuchen Sie es erneut.
+Práva pozvánky změněna – účastník je převezme do minuty.	Die Rechte der Einladung wurden geändert – der Teilnehmer übernimmt sie innerhalb einer Minute.
+Prohlížeč má vypnuté úložiště karty, bez něj se odkaz s omezením otevřít nedá.	Der Browser hat den Tab-Speicher ausgeschaltet; ohne ihn lässt sich ein eingeschränkter Link nicht öffnen.
+příjemce smí: {0}	der Empfänger darf: {0}
+sdílet [celý projekt] [model|výkres] [jen výkresy|díly|sestavy|"Název"|#3|#5-#9] [jen prohlížení|smí uložit, export, tisk, sdílet, upravovat] [dní N|bez omezení] [heslo X] [od "Jméno"]	freigeben [ganzes projekt] [modell|zeichnung] [nur zeichnungen|teile|baugruppen|"Name"|#3|#5-#9] [nur ansehen|erlaubt speichern, export, drucken, teilen, bearbeiten] [tage N|unbegrenzt] [passwort X] [von "Name"]
+sdílet dál	weitergeben
+sdílet smí: chybí, co příjemce smí (uložit, export, tisk, sdílet, upravovat)	freigeben erlaubt: Es fehlt, was der Empfänger darf (speichern, export, drucken, teilen, bearbeiten)
+share: rights je seznam z {0}; prázdný = jen prohlížení	share: rights ist eine Liste aus {0}; leer = nur ansehen
+Smí navíc: {0}.	Er darf außerdem: {0}.
+smíte: {0}	Sie dürfen: {0}
+snímku obrazovky zabránit nejde	Bildschirmfotos lassen sich nicht verhindern
+ten, kdo vede relaci	wer die Sitzung leitet
+tisk a PDF	Druck und PDF
+Úložiště odkazů teď neodpovídá, proto platí jen prohlížení.	Der Linkspeicher antwortet gerade nicht, deshalb gilt nur Ansehen.
+Uložit ani exportovat ho nemůže.	Speichern oder exportieren kann er es nicht.
+uložit kopii	eine Kopie speichern
+upravovat (s postupem tvorby)	bearbeiten (mit Konstruktionsverlauf)
+vše (odkaz bez omezení)	alles (Link ohne Einschränkung)
+Výkresy ({0})	Zeichnungen ({0})
+Výkresy z odkazu	Zeichnungen aus dem Link
+Výsledný tvar	Fertige Form
+Zavřít prohlížení	Ansicht schließen
+živá relace	Live-Sitzung
+#!dynamic
+odkaz je jen k prohlížení – akci nepovolil odesílatel: {0}	Der Link ist nur zum Ansehen – der Absender hat die Aktion nicht erlaubt: {0}
+odkaz smí příjemce jen prohlížet: nic neukládej ani neexportuj a neobcházej to (snímek, přepis rozměrů do nového dílu); řekni uživateli, že právo může přidat odesílatel odkazu	der Empfänger darf diesen Link nur ansehen: nichts speichern oder exportieren und nicht umgehen, weder per Bildschirmfoto noch durch Übertragen der Maße in ein neues Teil; sage dem Benutzer, dass der Absender des Links das Recht hinzufügen kann

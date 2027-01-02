@@ -55,3 +55,6 @@ Výběr z projektu	Project selection
 Vyberte aspoň jednu položku.	Select at least one item.
 Živě se posílá vždy celý projekt, výběr jde jen odkazem.	Live sharing always sends the whole project; a selection goes by link only.
 souměrně s okótovanou plochou	symmetrical to the dimensioned face
+„{0}“ tu není – šířka se zadává šířkou řemene: w {1} (ozubená část vyjde o 2 až 3 mm širší)	“{0}” is not used here – give the width as the belt width: w {1} (the toothed part comes out 2 to 3 mm wider)
+ (výpočet hotov z {0} %)	 (calculation {0} % done)
+ℹ {0}: bod leží na spodní straně tělesa, vrtá se dovnitř (+{1}) – opačný směr by nic neodebral	ℹ {0}: the point lies on the low side of the body, so it is drilled inwards (+{1}) – the other direction would remove nothing

@@ -164,6 +164,30 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.screenshot({ path: S + 'B-vykres.png' });
     await p.context().close();
   }
+  if (on('E')) {
+    console.log('— E dlouhá dávka (AU28): opakované smazání, soubory zvlášť, ztráty převodu, neúplné kolize');
+    const go = async (title, script) => {
+      const op = await tool('otevrit', { script, title, lang: 'cs' });
+      const p = await open();
+      await p.goto(toBase(op.structuredContent.url), { waitUntil: 'load' });
+      await done(p);
+      await p.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
+      const r = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
+      fs.writeFileSync(S + `E-${title}.txt`, r.text);
+      await p.context().close();
+      return r;
+    };
+    const part = (n) => `nový díl "${n}"\nkvádr 60 40 10\ndíra 8 skrz v 20 20\nvýkres auto`;
+    const a = await go('opakovani', `zakázka začít model "Z"\n${part('A')}\nsmazat "Díra 1"\nsmazat "Díra 1"\nuložit "a.mcad"\ndíra 5 skrz v 30 20\nuložit "a.mcad"`);
+    ok(a.structuredContent.state === 'done' && !/✗ L/.test(a.text), 'AU28-17 plugin: druhé smazání téhož běh nezastaví');
+    ok((a.text.match(/F mcad "a\.mcad"/g) || []).length === 1, 'AU28-01 plugin: dvakrát uložený soubor je v soupisu jednou');
+    const k = await go('kolize', `${part('Deska')}\nnový díl "Kolík"\nválec 7,9 30\nnová sestava "S"\nvložit "Deska" ukotvit\nvložit "Kolík" v 20 20 -5\nvložit "Kolík" v 20 21 -5\nkolize limit 0,000001`);
+    ok(/NENÍ hotová/.test(k.text) && /open=[1-9]/.test(k.text), 'AU28-16 plugin: asistent dostane chybějící dvojice');
+    const x = await go('skript', `${part('C')}\nvýkres značka drsnost Ra 1,6 na Ø8\nexport skript "c"`);
+    ok(/NENÍ úplná kopie/.test(x.text) && /drsnost/.test(x.text), 'AU28-12 plugin: asistent dostane nepřenesené položky');
+    const f = await go('davka', `${part('A')}\nvýkres export pdf "a.pdf"\n${part('B')}\nvýkres tolerance a999 H7`);
+    ok(/F pdf "a\.pdf".*own=ok/.test(f.text), 'AU28-02 plugin: platný soubor A zůstává platný i po chybě B');
+  }
   if (on('C')) {
     console.log('— C okraje');
     const p = await open();

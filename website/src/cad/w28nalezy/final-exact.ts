@@ -7,9 +7,10 @@
  *  - větší těleso a výpočet nad `BUDGET_MS` zůstanou „zběžně platné“.
  */
 import * as r from "replicad";
-import { countSub, exactCheck, type ExactCheck } from "../check";
+import { countSub, type ExactCheck } from "../check";
 import { tr } from "../i18n";
 import { EXACT_AUTO_FACES } from "../validity";
+import { exactSound } from "../w28audit/heal";
 import { noteBug } from "../w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
@@ -30,14 +31,14 @@ let last: { oc: unknown; shape: Shape; res: ExactCheck | null } | null = null;
  * Přesná kontrola tělesa, které už prošlo rychlou: stačí vazba hrana × plocha po jednotlivých plochách (w26pohyb/exact-progress.ts).
  * null = nad mezí ploch nebo času, platí jen rychlá kontrola.
  */
-export function finalExact(body: Shape, o: { budget?: number } = {}): ExactCheck | null {
+export async function finalExact(body: Shape, o: { budget?: number } = {}): Promise<ExactCheck | null> {
   const faces = countSub(body, "FACE");
   if (!faces || faces > EXACT_AUTO_FACES || !countSub(body, "SOLID")) return null;
   // těleso z předchozího jádra (po obnově jádra) nejde porovnat ani uvolnit – jen se zapomene
   const oc = r.getOC();
   if (last && last.oc !== oc) last = null;
   if (last && (last.shape.wrapped as unknown as Handle).IsSame(body.wrapped)) return last.res;
-  const res = byFaces(body, faces, o.budget ?? BUDGET_MS);
+  const res = await byFaces(body, faces, o.budget ?? BUDGET_MS);
   try {
     last?.shape.delete();
   } catch (bug0) {
@@ -57,7 +58,7 @@ export function forgetFinal(): void {
   last = null;
 }
 
-function byFaces(body: Shape, faces: number, budget: number): ExactCheck | null {
+async function byFaces(body: Shape, faces: number, budget: number): Promise<ExactCheck | null> {
   const oc = r.getOC() as unknown as Oc;
   const E = oc.TopAbs_ShapeEnum;
   const t0 = Date.now();
@@ -69,7 +70,7 @@ function byFaces(body: Shape, faces: number, budget: number): ExactCheck | null 
       const ok = a.IsValid();
       a.delete();
       face.delete?.();
-      if (!ok) return exactCheck(body); // verdikt a čísla vadných ploch dá kontrola celku
+      if (!ok) return await exactSound(body); // verdikt a čísla vadných ploch dá kontrola celku
       if (Date.now() - t0 > budget) return null;
     }
     return { valid: true, faces, badFaces: 0, ms: Date.now() - t0 };

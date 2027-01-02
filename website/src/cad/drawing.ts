@@ -4301,7 +4301,8 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
     }
   }
   // sestava (vlna 27, MO28-96): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem nebo za kuželem
-  const arcs = big ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
+  // totéž v řezu dílu: díra před rovinou řezu (ústí z odříznuté strany) v řezu není, kříž by ležel v plném materiálu
+  const arcs = big || sectioned ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
   for (const { c, r: rad } of faceOn.values()) {
     const L = rad * s + ext;
     if (rad * s < 1) continue;

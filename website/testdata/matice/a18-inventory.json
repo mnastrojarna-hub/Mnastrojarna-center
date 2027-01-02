@@ -2056,6 +2056,21 @@
    "scenarios": [],
    "rows": 2
   },
+  "sdílet jen": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "sdílet smí": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
+  "odkaz práva": {
+   "cat": "soubor",
+   "scenarios": [],
+   "rows": 1
+  },
   "odkaz ověřit": {
    "cat": "soubor",
    "scenarios": [],

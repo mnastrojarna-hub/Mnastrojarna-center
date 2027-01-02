@@ -74,7 +74,7 @@ export type DocSummary = {
   mates?: { total: number; ok: number; conflict: number; missing: number; suppressed: number; /** ztracené reference (vlna 22, bod 20) */ lost?: number };
   /** pružiny sestavy: jen když má některá ztracenou dosedací plochu (řádek D / Σ `springs.lost=N`, vlna 22, bod 20) */
   springs?: { total: number; lost: number };
-  clashes?: { total: number; thread: number; real: number; undetermined: number; /** prstenec pod hlavou šroubu (ℹ clash.underhead) */ underhead?: number; /** dotyk pod tolerancí a pracovní kontakt podle pravidla (vlna 22, bod 5) */ touch?: number; work?: number };
+  clashes?: { /** dvojice, na které nedošlo (AU28-16) – kontrola není hotová */ open?: number; total: number; thread: number; real: number; undetermined: number; /** prstenec pod hlavou šroubu (ℹ clash.underhead) */ underhead?: number; /** dotyk pod tolerancí a pracovní kontakt podle pravidla (vlna 22, bod 5) */ touch?: number; work?: number };
   sheets?: number;
   /** díl: počet objemových těles (vlna 22 – úroveň „konečné těleso“) */
   solids?: number;
@@ -116,6 +116,8 @@ export type OutFile = {
   /** `sha256` (N19-21) = otisk souboru, ke kterému výsledek kontroly patří (jiný soubor = jiná kontrola) */
   check?: { ok: boolean; text: string; unchecked?: boolean; sha256?: string };
   run?: "fail";
+  /** AU28-02: stav samotného souboru v neúspěšném běhu (w28behy/file-state.ts) */
+  own?: "ok" | "open" | "fail";
   /** revize modelu, ze které soubor vznikl (`r·a1b2c3` – řádek F `rev=`; vlna 22, bod 12) */
   modelRev?: string;
   /** časy fází exportu 3D modelu (model / convert / verify / write – engine/export-job.ts, bod 22h) */
@@ -156,6 +158,8 @@ export type RunReport = {
   entries: Entry[];
   docs: DocSummary[];
   files: OutFile[];
+  /** AU28-02: vyžádané soubory, které kvůli ✗ nevznikly (řádek F `written=no`) */
+  unwritten?: { name: string; format: string; doc?: string; line: number; code?: string }[];
   share?: ShareInfo;
   /**
    * všechny odkazy běhu v pořadí vzniku (vlna 22, bod 16: tři `sdílet` = tři adresy); `share` = poslední (řádek O,

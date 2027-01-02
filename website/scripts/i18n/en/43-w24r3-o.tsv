@@ -30,7 +30,6 @@ model není platné těleso – STEP by nebyl platný; ověřte „kontrola pře
 model {0} → {1}	model {0} → {1}
 nese toleranci {0}	carries the tolerance {0}
 odeberte závorku (výkres upravit {0} pomocná=ne) a do závorky dejte jiný, nefunkční článek řetězu	remove the parentheses (drawing edit {0} aux=no) and put another, non-functional link of the chain in parentheses
-opravte přepsaný text kóty (výkres upravit {0} text=…) nebo kótu smažte – hodnota kóty plyne z geometrie	fix the overridden dimension text (drawing edit {0} text=…) or delete the dimension – the dimension value comes from the geometry
 pozice	balloons
 překryvy na listu: {0}	overlaps on the sheet: {0}
 soubor nenese stav „PRACOVNÍ“, ač má list otevřené body – před předáním exportujte znovu (výkres export …)	the file does not carry the “WORKING” state although the sheet has open points – export again before handing it over (drawing export …)

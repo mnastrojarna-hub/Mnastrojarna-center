@@ -331,6 +331,8 @@ function shareOpt(v: string | true | undefined): false | ShareView {
 export function parseArgs(argv: string[]): CliArgs {
   const [cmd0, ...rest] = argv;
   const cmd = (cmd0 ?? "").toLowerCase();
+  // `mcad run --help`: nápověda příkazu místo chyby „neznámá volba“ (kód 3)
+  if (cmd && rest.some((a) => a === "--help" || a === "-h") && !rest.includes("--")) return { cmd: "help", topic: [], lang: langOpt(parseOpts(rest.includes("--lang") ? ["--lang", rest[rest.indexOf("--lang") + 1] ?? ""] : [], { lang: { kind: "value" } }, "help")) };
   if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h" || cmd === "nápověda" || cmd === "napoveda") {
     const p = parseOpts(rest, { lang: { kind: "value" } }, "help");
     return { cmd: "help", topic: p.pos, lang: langOpt(p) };
@@ -540,7 +542,7 @@ export function usageText(): string {
     "  mcad zprava [--out DIR] [--json] [--lang cs|en|de]",
     "  mcad report --input <report.json|-> [--lang cs|en|de]",
     '  mcad report "popis zádrhele" [--out DIR] · mcad report --flush|--status [--out DIR]',
-    "  mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
+    "  mcad help · mcad help guide · mcad help commands · mcad help cheat · mcad help network · mcad help search <slova>", // kolo 18 gui (NPM-04): nápověda jako samostatné příkazy
     "  mcad version · mcad selftest [--json]",
     "  mcad mcp [--out DIR] [--lang cs|en|de] [--share-store URL|off] [--wait 45] · mcad kit install [claude|codex|gemini|all] [--dir DIR] [--force] · mcad end",
     '  mcad report --bypass <pravidlo> [--tool <nástroj>] [--target <třída>] [--out DIR]',
@@ -551,6 +553,7 @@ export function usageText(): string {
     tr("Výstupy: --out (výchozí ./mcad-out); --formats auto = STEP + .mcad hlavního dokumentu a PDF listů výkresu."),
     tr("Protokol: stručný (≤ 2 048 B, přebytek v protocol-full.txt), --json = jeden JSON objekt, --full = celý protokol."),
     tr("mcad help guide = celý návod pro AI agenty · mcad help commands = seznam textových příkazů"),
+    tr("mcad help network = kam MCAD posílá data a co v nich je"),
     tr("mcad help cheat = tahák pro agenty (≤ 5 kB) · mcad help search <slova> = hledání v návodu, příkazech a příručce"),
     tr("Živě s člověkem: mcad live start = agent založí relaci a dostane odkaz + QR k nahlížení, člověk sleduje konstrukci v telefonu i na počítači; mcad live join <odkaz> = agent se připojí k relaci, kterou člověk založil v menu, a pracuje s --live. Relace drží na pozadí přes všechny běhy v této složce."),
     tr("Výkres DWG nebo DXF: --open vykres.dwg nebo řádek otevřít \"vykres.dwg\" ze složky --files = 2D výkres; otevřít \"obrys.dxf\" jako skicu = obrys do nového dílu."),

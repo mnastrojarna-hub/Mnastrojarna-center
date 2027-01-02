@@ -11,6 +11,7 @@ import { conditionCusps } from "./step-cusps";
 import { exactFilletTori } from "./step-tori";
 import { trimEdgePcurves } from "../w25step19/step-pcurve-trim";
 import { compactStep } from "../w28rychlost/step-compact";
+import { snapTouchPoints } from "../w28audit/step-snap";
 import { noteBug } from "../w28hlaseni/quiet";
 
 export const EXPORT_FORMATS: { id: ExportFormat; ext: string; mime: string; label: string; hint: string }[] = [
@@ -127,6 +128,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   let cusp: ReturnType<typeof conditionCusps> = null;
   let tori: ReturnType<typeof exactFilletTori> = null;
   let trim: ReturnType<typeof trimEdgePcurves> = null;
+  let snap: r.AnyShape | null = null;
   if (opts.refine !== false) {
     try {
       surf = exactStepSurfaces(shape);
@@ -138,7 +140,9 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     } catch {
       tori = null;
     }
-    const base = tori?.shape ?? surf?.shape ?? shape;
+    // AU28-27: dotyk dvou ploch v jednom bodě – konce průsečnic přesně do společného vrcholu
+    snap = snapTouchPoints(tori?.shape ?? surf?.shape ?? shape).shape;
+    const base = snap ?? tori?.shape ?? surf?.shape ?? shape;
     try {
       ref = refinePcurves(base, undefined, { touch: true });
     } catch {
@@ -169,7 +173,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   }
   try {
     // VE28-15: shodné body a křivky jen jednou, bez zbytečných mezer – obsah se nemění
-    const bytes = compactStep(writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? tori?.shape ?? surf?.shape ?? shape, onStage));
+    const bytes = compactStep(writeStepRaw(oc, shape, trim?.shape ?? cusp?.shape ?? again?.shape ?? seam?.shape ?? ref?.shape ?? snap ?? tori?.shape ?? surf?.shape ?? shape, onStage));
     return (again ?? ref) ? markStepRefine(bytes, (again ?? ref)!) : bytes;
   } finally {
     (trim?.shape as { delete?: () => void } | undefined)?.delete?.();
@@ -177,6 +181,7 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
     (again?.shape as { delete?: () => void } | undefined)?.delete?.();
     (seam?.shape as { delete?: () => void } | undefined)?.delete?.();
     (ref?.shape as { delete?: () => void } | undefined)?.delete?.();
+    (snap as { delete?: () => void } | null)?.delete?.();
     (tori?.shape as { delete?: () => void } | undefined)?.delete?.();
     (surf?.shape as { delete?: () => void } | undefined)?.delete?.();
   }

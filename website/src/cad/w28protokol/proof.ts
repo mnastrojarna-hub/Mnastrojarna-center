@@ -5,6 +5,7 @@
  */
 import { kv } from "../engine/kv";
 import { cadLocale, tr } from "../i18n";
+import { openItems } from "./open";
 import { NAMES, SPECS, type CalcId, type Kv, type Spec } from "./specs";
 
 export type ProofState = "verified" | "outside" | "unverified";
@@ -76,6 +77,8 @@ function prove(calc: CalcId, s: Spec, k: Kv): Proof {
   const [value, unit] = q ? [q[1], q[2]] : [raw, undefined];
   const err = s.err?.(k);
   const why = outside(s, k);
+  // únavu spočítanou týmž příkazem nese vlastní protokol
+  const open = openItems(calc).filter((a) => a[0] !== "fatigue" || !k.has("fatigue.limit"));
   // bez nezávislé reference se nic nevydává za ověřené
   const state: ProofState = !s.refs.length ? "unverified" : why ? "outside" : "verified";
   const line = kv([
@@ -90,6 +93,7 @@ function prove(calc: CalcId, s: Spec, k: Kv): Proof {
     ["covers", s.keys.filter((x) => k.has(x)).join(",")],
     ["range", s.range[0]],
     ["assume", s.assume.map((a) => a[0]).join(",")],
+    ["open", open.map((a) => a[0]).join(",") || undefined],
     ["ref", s.refs.map((r) => r.code).join(",") || "none"],
   ]);
   const head = state === "verified" ? tr("Ověřeno") : state === "outside" ? tr("Mimo ověřený rozsah") : tr("Neověřeno");
@@ -100,6 +104,7 @@ function prove(calc: CalcId, s: Spec, k: Kv): Proof {
     ...(s.refs.length ? [[tr("Porovnáno s"), s.refs.map((r) => r.text).join(", ")] as [string, string]] : []),
     [tr("Ověřený rozsah"), s.range[1]],
     [tr("Předpoklady"), s.assume.map((a) => a[1]).join("; ")],
+    ...(open.length ? [[tr("Neposuzuje"), open.map((a) => a[1]).join("; ")] as [string, string]] : []),
   ];
   return { calc, state, kv: line, title: s.title, head, rows };
 }

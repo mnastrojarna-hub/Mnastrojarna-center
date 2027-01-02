@@ -60,6 +60,7 @@ import { curveCrossing } from "./w28motor/curve-cross";
 import { loopParts } from "./w28motor/smooth-curve";
 import { curveTo } from "./w28motor/smooth-edge";
 import { flagSplinters } from "./w28motor/splinter";
+import { forgetSound, soundOf } from "./w28audit/heal";
 import { exactOnlyText, finalExact, forgetFinal } from "./w28nalezy/final-exact";
 import { noteBug } from "./w28hlaseni/quiet";
 
@@ -587,12 +588,14 @@ function holeStartInside(f: HoleF, ctx: Ctx, body: Shape): string | null {
       return false; // vzdálenost nejde změřit – bez upozornění, tvar díry se nemění
     }
   });
-  return inside.length ? startInsideText(inside[0], h.back) : null;
+  return inside.length ? startInsideText(inside[0], h.back, up) : null;
 }
 /** kousek nad zadaným bodem, kde se zkouší, jestli díra začíná ve vzduchu */
 const holeLift = (back: number) => Math.min(0.2, back / 4);
-const startInsideText = (at: Vec3, back: number) =>
-  tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", at.map(fmtDrill).join("; "), fmtDrill(back));
+const startInsideText = (at: Vec3, back: number, up: Vec3) =>
+  tr("Bod díry [{0}] leží uvnitř materiálu – díra odebrala i {1} mm nad ním. Zadejte bod na povrchu, odkud se vrtá; při vrtání zespodu obraťte směr (směr 0 0 1).", at.map(fmtDrill).join("; "), fmtDrill(back)) +
+  // AU28-28: kde úběr doopravdy začíná a čím udělat uzavřenou dutinu přesně od bodu
+  ` ${tr("Skutečný úběr začíná v bodě [{0}]. Uzavřenou dutinu přesně od zadaného bodu udělá válec s úpravou odebrat.", V.add(at, V.mul(up, back)).map((v) => fmtDrill(Math.abs(v) < 1e-9 ? 0 : v)).join("; "))}`;
 
 /**
  * Díra pro společný řez (w28rychlost/hole-batch.ts): nástroj, účinek a hlášky, jaké by dala stavba po jedné. `null` = díra závisí na
@@ -643,7 +646,7 @@ function batchHole(f: PlainF & Feature, plan: HolePlan, ctx: Ctx): BatchHole | n
     // úbytek jen v rozsahu nástupu nad bodem (nebo žádný) posuzuje stavba po jedné
     if (!(effect.removed > at.length * Math.PI * headR * headR * back * 1.001 + 1e-9)) return null;
     tool = holeTools(f, ctx);
-    if (inside && !f.bothWays) noteFeatureWarning(startInsideText(inside, back), "hole.start-inside");
+    if (inside && !f.bothWays) noteFeatureWarning(startInsideText(inside, back, V.mul(axisVec(f.axis), f.flip ? -1 : 1)), "hole.start-inside");
     const toolVolume = Math.abs(volumeOf(tool));
     if (!(effect.removed > 2e-3 * toolVolume && effect.removed <= toolVolume * (1 + 1e-6))) return null;
     ok = true;
@@ -1052,6 +1055,7 @@ function disposeCheckpoint(p: Checkpoint): void {
 /** Zahodí mezipaměť stavby (testy, uvolnění paměti). */
 export function clearBuildCache() {
   forgetFinal();
+  forgetSound();
   chains = [];
   lastDocResult = null;
 }
@@ -1779,6 +1783,13 @@ export async function buildShape(input: CadDoc, untilIndex = Infinity, opts: { p
   if (wantAll) for (let i = roll; i < doc.features.length; i++) status.push({ id: doc.features[i].id, ok: true, suppressed: true, rolled: true });
   if (opts.preferActive && input.activeBody && input.activeBody !== activeName && others.has(input.activeBody)) activate(input.activeBody);
   const bodies: NamedBody[] = [...(body ? [{ name: activeName, shape: body as Shape }] : []), ...[...others].map(([name, shape]) => ({ name, shape }))];
+  // AU28-27: těleso, které přesná kontrola přijala až po zpřesnění hran, se dál nese zpřesněné
+  for (const b of bodies) {
+    const sound = soundOf(b.shape);
+    if (!sound) continue;
+    b.shape.delete();
+    b.shape = sound;
+  }
   const all = bodies.length > 1 ? compoundOf(bodies.map((b) => b.shape)) : (bodies[0]?.shape ?? null);
   return { body: all, status, paramErrors, resolved, bodies };
 }
@@ -1846,7 +1857,7 @@ const copyDocResult = (x: DocResult): DocResult => ({ ...x, mesh: x.mesh ? copyM
  * rychlé kontroly. Vrátí stavy prvků s výsledkem závěrečné kontroly a verdikt přesné kontroly (null = neproběhla).
  */
 export async function settleFinal(doc: CadDoc, body: Shape | null, status: FeatureStatus[], m: { valid?: boolean; faces: number; approx?: boolean }): Promise<{ status: FeatureStatus[]; exact: boolean | null }> {
-  const sure = body ? finalExact(body) : null;
+  const sure = body ? await finalExact(body) : null;
   const valid = sure ? sure.valid : m.valid;
   if (valid === false) {
     let steps = cachedSteps(doc);

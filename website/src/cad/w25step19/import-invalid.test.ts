@@ -3,7 +3,7 @@
  * neplatné těleso z importovaného souboru dostane ✗ solid.invalid se zdrojem „import“ (ne radu „oprav prvek ve stromu“).
  * Neplatný STEP je syntetický: test A z kola 19 zapsaný cestou BEZ opravy N19-03 (sdílená p-křivka) – po načtení vadná plocha.
  */
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import * as r from "replicad";
 import { setLang } from "../i18n";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
@@ -19,6 +19,9 @@ import { exactStepSurfaces } from "../formats/step-surfaces";
 import { exactFilletTori } from "../formats/step-tori";
 import { importOnlySources } from "./import-invalid";
 import { emptyDoc, type Feature } from "../types";
+
+// Vadný soubor z této zkoušky by stavba sama zpřesnila (w28audit/heal.ts); tady jde o hlášení tělesa, které opravit nejde.
+vi.mock("../w28audit/heal-repair", () => ({ repair: () => null }));
 
 let host: () => EngineHost;
 beforeAll(async () => {

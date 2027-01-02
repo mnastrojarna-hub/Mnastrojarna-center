@@ -1,6 +1,6 @@
 {
   "name": "mcad-online",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCAD online – Mnástrojárna CAD bez instalace / CAD without installation",
   "contextFileName": "skills/mcad-online/SKILL.md",
   "mcpServers": {

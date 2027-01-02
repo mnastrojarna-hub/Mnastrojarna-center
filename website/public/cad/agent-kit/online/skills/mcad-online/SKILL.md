@@ -36,6 +36,15 @@ Until `stav` returns the result, never say that the model is finished, valid or 
 chat: the user saves them in MCAD. If MCAD cannot do something, say so; a hand-written CAD file is not a substitute.
 For 3D printing say STL or 3MF in `brief`.
 
+## Passing on results
+
+- Read the whole log, not only the last line. Every message names the place (coordinates, part, dimension), the likely cause and the
+  command that fixes it: quote it, apply it with a new script, do not guess.
+- A calculation states `err` (uncertainty), `range` and `open` (what it does not assess, for example fatigue or buckling). Tell the
+  user all three. `state=outside` or `unverified` is never a confirmed result.
+- A simplified library or belt shape carries a note. It is for layout, not for manufacture.
+- If the log says a wheel was rotated to fit a belt or chain, tell the user; `držet fáze` / `keep phase` leaves the wheels as they are.
+
 Do not use this server when the user only asks a general question about CAD, wants changes in another CAD program, or wants a
 picture instead of a technical model.
 

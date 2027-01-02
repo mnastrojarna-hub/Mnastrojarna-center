@@ -1,11 +1,12 @@
 /** KT28-18: `sestava řetěz …` – rozbor a provedení (řetěz i ozubený řemen; druh určují kola). */
 import type { AsmCursor } from "../agent-asm";
+import { fmt, nf } from "../gears/common";
 import { tr } from "../i18n";
 import type { AsmResult } from "../asm-agent";
 import type { CadDoc, ChainDrive, Mate } from "../types";
 import { chainCodes, chainKv, chainLabel, chainProblems, chainReport, chainText, makeChain, removeChain, type ChainReport } from "./chain-drive";
 
-export type ChainCmd = { k: "chain"; op: "list" | "make" | "remove"; no?: number; mate?: string; comps?: string[]; idlers?: { comp: string; out: boolean }[]; count?: number };
+export type ChainCmd = { k: "chain"; op: "list" | "make" | "remove"; no?: number; mate?: string; comps?: string[]; idlers?: { comp: string; out: boolean }[]; count?: number; keep?: boolean };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 const W = (...a: string[]) => new Set([...a, ...a.map(fold)]);
@@ -15,9 +16,12 @@ const IDLE = W("napínák", "napinak", "kladka", "tensioner", "idler", "spanner"
 const OUT = W("zvenku", "zvenčí", "outside", "außen", "aussen");
 const IN = W("zevnitř", "zevnitr", "inside", "innen");
 const COUNT = W("článků", "článek", "články", "clanku", "zubů", "počet", "links", "count", "glieder", "anzahl");
+// AU28-14: kola nenatáčet (peru, časování) – „držet fáze“, „keep phase“, „phase halten“
+const KEEP = W("držet", "nechat", "keep", "hold", "halten", "behalten");
+const PHASE = W("fáze", "fázi", "natočení", "phase", "phases", "phasen", "rotation", "drehung");
 const LIST = W("stav", "seznam", "status", "list", "zustand", "liste");
 export const CHAIN_WORDS = ["řetěz", "řetězy", "chain", "chains", "kette", "ketten", "řemen", "řemeny", "belt", "belts", "riemen"];
-const USE = () => tr("sestava řetěz vazba N [článků X] [napínák \"kolo\" [zvenku]] · sestava řetěz \"kolo 1\" \"kolo 2\" · sestava řetěz (stav) · sestava řetěz smazat [N]");
+const USE = () => tr("sestava řetěz vazba N [článků X] [napínák \"kolo\" [zvenku]] [držet fáze] · sestava řetěz \"kolo 1\" \"kolo 2\" · sestava řetěz (stav) · sestava řetěz smazat [N]");
 
 export function parseChain(c: AsmCursor): ChainCmd {
   if (c.done || c.is(LIST)) return { k: "chain", op: "list" };
@@ -34,6 +38,11 @@ export function parseChain(c: AsmCursor): ChainCmd {
     } else if (c.is(COUNT)) {
       c.i++;
       out.count = Math.round(c.num(tr("počet článků")));
+    } else if (c.is(KEEP) || c.is(PHASE)) {
+      // „phase halten“ i „držet fáze“
+      c.i++;
+      if (c.is(KEEP) || c.is(PHASE)) c.i++;
+      out.keep = true;
     } else if (c.is(IDLE)) {
       c.i++;
       const comp = c.next()?.t.trim();
@@ -81,9 +90,10 @@ export async function applyChain(d: CadDoc, cmd: ChainCmd, h: ChainHost): Promis
   const same = d.chains?.find((ch) => (mate && ch.mate === mate.id) || comps.every((id) => ch.wheels.some((w) => w.comp === id && !ch.idlers?.includes(id))));
   // znovu zadaný řetěz téže dvojice kol = úprava; napínáky, které příkaz neuvádí, zůstanou
   const idlers = cmd.idlers!.length || !same ? cmd.idlers!.map((x) => ({ comp: h.findComp(d, x.comp).id, out: x.out })) : (same.idlers ?? []).map((id) => ({ comp: id, out: !!same.wheels.find((w) => w.comp === id)?.out }));
-  const r = makeChain(d, { ...(mate ? { mate } : {}), comps, idlers, ...(cmd.count !== undefined ? { count: cmd.count } : {}), ...(same ? { replace: same } : {}) });
+  const r = makeChain(d, { ...(mate ? { mate } : {}), comps, idlers, ...(cmd.count !== undefined ? { count: cmd.count } : {}), ...(same ? { replace: same } : {}), ...(cmd.keep ? { keep: true } : {}) });
   const doc = await h.solve(r.doc);
   const ch = doc.chains!.find((c) => c.id === r.ch.id)!;
   const rep = chainReport(doc, ch);
-  return signal(doc, [tr("✓ {0} po dráze: {1}", chainLabel(ch), rep ? chainText(rep) : "")], true);
+  const out = signal(doc, [tr("✓ {0} po dráze: {1}", chainLabel(ch), rep ? chainText(rep) : ""), ...r.turned.map((t) => tr("  natočení změněno: „{0}“ o {1}° – zuby sedí do článků; má-li kolo zůstat, jak je (pero, časování), přidej „držet fáze“", t.name, nf(t.deg, 3)))], true);
+  return r.turned.length ? { ...out, kv: `${out.kv ?? ""} turned="${r.turned.map((t) => `${t.name}:${fmt(t.deg, 4)}deg`).join(";").replace(/"/g, "'")}"` } : out;
 }

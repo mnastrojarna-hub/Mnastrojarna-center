@@ -1,4 +1,5 @@
 /** Ocelové profily a trubky (hutní materiál) – vysunuté 2D profily podél osy Z. */
+import { isBelt } from "./belt-parse";
 import { tr } from "../i18n";
 import type { Vec2 } from "../types";
 import { dims, has, length, nums, score } from "./parse-util";
@@ -69,7 +70,7 @@ const iFamily = (id: string, name: string, table: Record<string, IProfile>, kw: 
   sizes: { key: "size", columns: [{ key: "h", label: "h" }, { key: "b", label: "b" }, { key: "tw", label: "tw" }, { key: "tf", label: "tf" }, { key: "r", label: "r" }], rows: Object.entries(table).map(([k, v]) => ({ size: k, ...v })) },
   parse: (q) => {
     const k = has(q, ...kw);
-    if (!k) return null;
+    if (!k || isBelt(q)) return null; // plochý řemen není plochá tyč
     const n = nums(q);
     const size = n.find((x) => table[String(x)]);
     const l = length(q) ?? n.find((x) => x !== size && x >= 50);

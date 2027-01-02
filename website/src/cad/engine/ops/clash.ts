@@ -16,7 +16,7 @@ import { ensureLeaves } from "../asm-status";
 import type { Code, CodeEntryInit } from "../codes";
 import type { PairStore } from "../host";
 import type { KernelApi } from "../kernel";
-import { clashCsv, coverage, coverageText, motionRows, openOf, SLICE_MS, staticRows } from "../../w26pohyb/clash-run";
+import { clashCsv, coverage, coverageText, incompleteText, motionRows, openItems, openLines, SLICE_MS, staticRows } from "../../w26pohyb/clash-run";
 import { docKeyOf, runOf } from "../run-doc";
 import type { Workspace } from "../workspace";
 import type { Interference, InterferenceStats } from "../../asm-kernel";
@@ -74,7 +74,7 @@ export function clashFindings(out: ClashOut, d: CadDoc, list: readonly ClashDeta
     else out.quiet(g.cls === "thread" ? "clash.thread" : g.cls === "underhead" ? "clash.underhead" : "clash.touch", { doc: d.name, args: [a, b], text, data });
   }
   const st = (res as { stats?: InterferenceStats }).stats;
-  if (st && openOf(st) - (st.undetermined ?? 0) > 0 && st.openCount) out.coded("clash.incomplete", { doc: d.name, args: [coverageText(st), st.openCount], data: { coverage: coverage(st), pairs: st.pairs, open: st.openCount } });
+  if (st?.openCount) out.coded("clash.incomplete", { doc: d.name, args: [coverageText(st), st.openCount], text: incompleteText(d, st), data: { coverage: coverage(st), pairs: st.pairs, resolved: st.pairs - st.openCount - st.undetermined, open: st.openCount, items: openItems(d, st) } });
   const und = st?.undetermined ?? 0;
   if (und > 0) out.coded("clash.undetermined", { doc: d.name, text: tr("{0} dvojic komponent nelze vyhodnotit – booleovská operace jádra selhala (dvojice se nehlásí jako kolize)", und) });
 }
@@ -120,19 +120,26 @@ function clashSummaryText(n: number, comps: number, c: ClashCounts): string {
   return c.underhead || c.undetermined ? tr("kolize: {0} – šroub v závitu {1}, pod hlavou {2}, skutečné {3}, nevyhodnotitelné {4}", n, c.thread, c.underhead, c.real, c.undetermined) : tr("kolize: {0} – šroub v závitu {1}, skutečné {2}", n, c.thread, c.real);
 }
 
+const coverageKv = (st: InterferenceStats | undefined): string => coverageText(st).replace(/\s?%$/, "%").replace(",", ".");
+
 /** `kolize seznam [třída]`: poslední kontrola po skupinách (pravidla dokumentu živě), filtr třídy */
 function listCmd(ctx: OpCtx, d: CadDoc, filter: Extract<ClashCmd, { op: "list" }>["filter"]): void {
   const entry = ctx.ws.asm.clash.get(docKeyOf(ctx));
   if (!entry) throw new Error(tr("kolize seznam: sestava ještě nebyla zkontrolována – nejdřív „kolize“"));
   if (entry.sig && entry.sig !== clashSig(d)) coded(ctx, "clash.stale", { args: [entry.at] });
   const fin = entryClashes(entry, d);
+  const st = (entry.res as { stats?: InterferenceStats }).stats;
+  const missing = openLines(d, st);
+  const openKv = st?.openCount ? ` coverage=${coverageKv(st)} pairs=${st.pairs} open=${st.openCount}` : "";
+  if (filter === "open") return sayKv(ctx, `${clashKv(countClasses(fin))} shown=${missing.length ? (st?.open?.length ?? 0) : 0} filter=open${openKv}`, ...(missing.length ? missing : [tr("Kolize (zkontrolováno {0}): výsledek má všech {1} dvojic", entry.at, st?.pairs ?? 0)]));
   const keep = (c: ClashDetail["cls"]) => filter === "all" || (filter === "faults" ? isFault(c) : c === filter);
   const groups = groupClashes(fin, d).filter((g) => keep(g.cls));
   const c = countClasses(fin);
   const lines = [tr("Kolize (zkontrolováno {0}): {1} · zobrazeno {2} skupin ({3})", entry.at, countsText(c), groups.length, filter === "all" ? tr("vše") : filter === "faults" ? tr("závady") : className(filter))];
   // výpis, ne nové nálezy: řádky bez ⚠ / ℹ na začátku (protokol by z nich udělal další varování) – třída slovem
   for (const cls of CLASS_ORDER) for (const g of groups.filter((x) => x.cls === cls)) lines.push(` ${isFault(g.cls) ? "!" : "·"} ${className(g.cls)}: ${groupText(g, d)}`);
-  sayKv(ctx, `${clashKv(c)} shown=${groups.length} filter=${filter}`, ...lines);
+  if (filter === "all" || filter === "faults") lines.push(...missing); // AU28-16: výpis neúplné kontroly nesmí vypadat úplně
+  sayKv(ctx, `${clashKv(c)} shown=${groups.length} filter=${filter}${openKv}`, ...lines);
 }
 
 /** platný výsledek pohybové studie dokumentu (bez výpočtu) */
@@ -193,7 +200,7 @@ export const clashOp: OpHandler<"clash"> = async (op, ctx) => {
   const { res, list, counts } = await checkClashes(ctx.ws, ctx.host.kernel, d, docKeyOf(ctx), ctx.line, { ...(cmd.limit ? { limit: cmd.limit * 1000 } : {}), pairs: ctx.host.pairs });
   const comps = (d.components ?? []).length;
   const part = !!res.stats?.openCount;
-  const more = part || cmd.limit || cmd.resume ? ` coverage=${coverageText(res.stats).replace(/[  ]?%$/, "%").replace(",", ".")} pairs=${res.stats?.pairs ?? 0} open=${res.stats?.openCount ?? 0}` : "";
+  const more = part || cmd.limit || cmd.resume ? ` coverage=${coverageKv(res.stats)} pairs=${res.stats?.pairs ?? 0} open=${res.stats?.openCount ?? 0}` : "";
   // neúplná kontrola nikdy neřekne „žádný průnik“ bez pokrytí
   sayKv(ctx, clashKv(counts) + more, clashSummaryText(res.length, comps, counts) + (more ? tr(" · pokrytí {0} ({1} dvojic, bez výsledku {2})", coverageText(res.stats), res.stats?.pairs ?? 0, res.stats?.openCount ?? 0) : ""));
   await breathe();

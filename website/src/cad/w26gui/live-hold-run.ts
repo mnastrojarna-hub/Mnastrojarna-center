@@ -59,7 +59,7 @@ export async function holdLoop(o: HoldOpts): Promise<number> {
           o.log?.(`spojení ${n + 1}: ${reason} ${h.error}`);
           beat();
           // pozvánka neplatí / relace skončila = konec; jinak zkoušet dál (výpadek, zakladatel ještě není připojen)
-          if (reason === "revoked" || reason === "expired" || reason === "ended" || reason === "version") return false;
+          if (reason === "revoked" || reason === "expired" || reason === "ended" || reason === "version" || reason === "restricted") return false;
           if (n >= 1 && reason === "notfound") return false;
           for (let k = 0; k < Math.min(30, 2 + n * 3) * 10; k++) {
             if (o.stop?.() || fs.existsSync(cmdFile)) return false;

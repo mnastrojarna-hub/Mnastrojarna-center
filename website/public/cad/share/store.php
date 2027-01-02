@@ -7,7 +7,8 @@
  * prohlížeč z kódu pomalým výpočtem (PBKDF2, 1 200 000 iterací) odvodí i id, pod kterým blob uloží – server zná jen
  * id, z něhož kód ani klíč rychle zjistit nejde.
  *
- *   GET    ?ping                                  → {"ok":true,"v":3,"max_bytes":…,"chunk_bytes":…,"max_days":90,"perm":true}
+ *   GET    ?ping                                  → {"ok":true,"v":4,"max_bytes":…,"chunk_bytes":…,"max_days":90,"perm":true,
+ *                                                 "rights":true}
  *   POST   ?days=0..90&total=<bajtů>[&id=<id>]  (tělo = blob nebo jeho 1. část, Content-Type: application/octet-stream)
  *                                                 days=0 = trvalé uložení (bez vypršení; v = 3, "perm":true) – meta
  *                                                 exp = 0, perm = true; úklid ho nemaže, zneplatnit jde tokenem smazání
@@ -26,6 +27,12 @@
  *                                                 POST nového sdílení s hlavičkou X-MNCAD-Origin (strojový štítek) se
  *                                                 po dokončení podepíše HMAC-SHA256 (štítek + SHA-256 uložených bajtů);
  *                                                 klíč .origin-key vznikne v datové složce při prvním použití
+ *   GET    ?rights=<id>                           → {"ok":true,"r":"<záznam>"} – co smí příjemce omezeného odkazu (SO28;
+ *                                                 "" = nic nepovoleno) | 404 | 410 jako u stažení
+ *   POST   ?rights=<id>                (hlavička X-Delete-Token, tělo = záznam „<pořadí>.<práva>.<podpis>“, octet-stream)
+ *                                                 → {"ok":true} | 409 stale (starší pořadí, než je uložené). Záznam
+ *                                                 podepisuje prohlížeč majitele; veřejný klíč je v zašifrovaném obsahu
+ *                                                 odkazu, takže ho server ani příjemce nemůže napsat sám
  *
  * Data: přednostně MIMO webový kořen (o úroveň výš: <rodič DOCUMENT_ROOT>/cad-share-data), jinak složka „data“ vedle
  * tohoto skriptu chráněná .htaccess (Require all denied / Deny from all) + index.html. Soubory nikdy nejsou spustitelné
@@ -567,6 +574,47 @@ function mn_miss_reply($status, $error)
     if (($retry = mn_miss(true)) !== null) mn_miss_fail($retry);
     mn_fail($status, $error);
 }
+/** ?rights=<id>: přečte nebo (s tokenem smazání) přepíše podepsaný záznam práv; obsahu záznamu server nerozumí */
+function mn_rights($method, $id)
+{
+    if (!mn_valid_id($id)) mn_fail(400, 'invalid_id');
+    if (!mn_same_origin()) mn_fail(403, 'cross_origin');
+    $p = mn_paths($id);
+    $m = mn_read_meta($p['meta']);
+    $tok = $method === 'POST' ? mn_token() : '';
+    $own = $m && $tok !== '' && hash_equals((string)(isset($m['del']) ? $m['del'] : ''), hash('sha256', $tok));
+    if (!$own && ($retry = mn_miss(false)) !== null) mn_miss_fail($retry);
+    if (!$m || empty($m['done']) || !is_file($p['bin'])) {
+        $dead = $m ? null : mn_dead($id);
+        if ($dead) mn_fail(410, $dead['k'] === 'r' ? 'revoked' : 'expired');
+        mn_miss_reply(404, 'not_found');
+    }
+    if (mn_expired($m, time())) mn_fail(410, 'expired');
+    if ($method === 'GET') mn_json(200, ['ok' => true, 'r' => (string)(isset($m['rights']) ? $m['rights'] : '')]);
+    if (!$own) mn_miss_reply(403, 'bad_token');
+    $r = (string)@file_get_contents('php://input', false, null, 0, 200);
+    if (!preg_match('/^(\d{13})\.\d{1,3}\.[A-Za-z0-9_-]{86}$/D', $r, $new)) mn_fail(400, 'invalid_rights');
+    // dvě okna majitele: čtení, porovnání pořadí a zápis pod zámkem – pozdě doručená starší změna novější nepřepíše
+    $lock = @fopen(mn_data_dir() . '/.rights-lock', 'c');
+    if ($lock) flock($lock, LOCK_EX);
+    $m = mn_read_meta($p['meta']);
+    if (!$m) mn_fail(410, 'revoked');
+    $old = explode('.', (string)(isset($m['rights']) ? $m['rights'] : '0'));
+    if (strcmp(str_pad($old[0], 13, '0', STR_PAD_LEFT), $new[1]) > 0) mn_fail(409, 'stale');
+    $m['rights'] = $r;
+    $ok = mn_write_meta($p['meta'], $m);
+    if ($lock) {
+        flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+    if (!$ok) mn_fail(503, 'storage_unavailable');
+    clearstatcache(true, $p['bin']);
+    if (!is_file($p['bin'])) {
+        @unlink($p['meta']); // odkaz mezitím někdo zneplatnil – záznam se neoživí
+        mn_fail(410, 'revoked');
+    }
+    mn_json(200, ['ok' => true]);
+}
 function mn_same_origin()
 {
     $site = (isset($_SERVER['HTTP_SEC_FETCH_SITE']) ? $_SERVER['HTTP_SEC_FETCH_SITE'] : '');
@@ -1043,7 +1091,7 @@ if ($method === 'GET' && isset($_GET['diag'])) {
     @\unlink($probe);
     mn_json(200, [
         'ok' => $writable && $rnd[0] !== 'weak',
-        'v' => 3,
+        'v' => 4,
         'php' => \PHP_VERSION,
         'sapi' => \PHP_SAPI,
         'storage' => $where,
@@ -1060,7 +1108,8 @@ if ($method === 'GET' && isset($_GET['ping'])) {
     mn_gc();
     // v = 2: POST přijme id odvozené prohlížečem z kódu odkazu (?id=, 11 znaků base58)
     // v = 3: days=0 = trvalé uložení bez vypršení (perm)
-    mn_json(200, ['ok' => true, 'v' => 3, 'max_bytes' => mn_max_bytes(), 'chunk_bytes' => mn_chunk_bytes(), 'max_days' => MN_MAX_DAYS, 'perm' => true]);
+    // v = 4: práva příjemce omezeného odkazu (?rights=)
+    mn_json(200, ['ok' => true, 'v' => 4, 'max_bytes' => mn_max_bytes(), 'chunk_bytes' => mn_chunk_bytes(), 'max_days' => MN_MAX_DAYS, 'perm' => true, 'rights' => true]);
 }
 
 // ověření podpisu štítku původu (vlna 25, A10): platí jen s nezměněnými uloženými bajty a nezměněným štítkem
@@ -1082,6 +1131,9 @@ if ($method === 'GET' && isset($_GET['origin'])) {
     if ($why !== '') $out['why'] = $why;
     mn_json(200, $out);
 }
+
+// práva příjemce omezeného odkazu (SO28): čte kdokoli s odkazem, mění jen majitel tokenu smazání
+if (($method === 'GET' || $method === 'POST') && isset($_GET['rights'])) mn_rights($method, mn_str_param('rights'));
 
 if ($method === 'GET') {
     $id = mn_str_param('id');
@@ -1144,6 +1196,10 @@ if ($method === 'POST') {
         $offset = mn_int_param('offset');
         $p = mn_paths($id);
         $m = mn_read_meta($p['meta']);
+        // poslední část už dorazila, jen se cestou ztratila odpověď: vlastníkovi se řekne, že je hotovo (opakovaný pokus není chyba)
+        if ($m && !empty($m['done']) && $tok !== '' && hash_equals((string)(isset($m['del']) ? $m['del'] : ''), hash('sha256', $tok)) && is_file($p['bin']) && $offset !== null && $offset < (int)filesize($p['bin'])) {
+            mn_json(200, ['id' => $id, 'size' => (int)filesize($p['bin']), 'done' => true]);
+        }
         // správný token = vlastník nahrávání: pokračuje i tehdy, když je z jeho IP vyčerpaný limit neúspěšných dotazů
         if (!$m || !empty($m['done']) || $tok === '' || !hash_equals((string)(isset($m['del']) ? $m['del'] : ''), hash('sha256', $tok))) {
             if (($retry = mn_miss(false)) !== null) mn_miss_fail($retry);

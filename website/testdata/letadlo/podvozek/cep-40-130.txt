@@ -1,0 +1,10 @@
+nový díl "Čep 40x130"
+číslo "LP-062"
+materiál 34CrNiMo6
+válec 55 10 v 0 0 -10
+válec 40 150 přidat
+válec 8 60 v -30 0 140 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

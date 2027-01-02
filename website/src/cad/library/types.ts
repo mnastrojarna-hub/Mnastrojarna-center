@@ -1,5 +1,5 @@
 /** Typy knihovny normálií. */
-import type { CadDoc } from "../types";
+import type { CadDoc, SupplyKind } from "../types";
 
 export type ParamSchema =
   | { key: string; label: string; kind: "enum"; options: { v: string; l: string }[]; default: string; hint?: string }
@@ -14,7 +14,7 @@ export type Group =
   | "Pojistné kroužky"
   | "Ložiska"
   | "Ozubení a řetězy"
-  | "Řemenice"
+  | "Řemeny a řemenice"
   | "Ocelové profily a trubky"
   | "Pružiny a těsnění"
   | "Normálie forem"
@@ -23,7 +23,7 @@ export type Group =
   | "Hliníkové profily"
   | "Potrubí a příruby";
 
-export const GROUPS: Group[] = ["Spojovací materiál", "Kolíky a pera", "Pojistné kroužky", "Ložiska", "Ozubení a řetězy", "Řemenice", "Ocelové profily a trubky", "Pružiny a těsnění", "Normálie forem", "Lineární technika", "Pneumatika a hydraulika", "Hliníkové profily", "Potrubí a příruby"];
+export const GROUPS: Group[] = ["Spojovací materiál", "Kolíky a pera", "Pojistné kroužky", "Ložiska", "Ozubení a řetězy", "Řemeny a řemenice", "Ocelové profily a trubky", "Pružiny a těsnění", "Normálie forem", "Lineární technika", "Pneumatika a hydraulika", "Hliníkové profily", "Potrubí a příruby"];
 
 /** Výsledek rozpoznání textového dotazu rodinou: hodnoty parametrů + skóre (0–1). */
 /** `missing` = zadané označení nebo rozměr, který tabulka rodiny nemá: hodnoty jsou jen výchozí, nesmí se vložit potichu místo něj */
@@ -47,6 +47,8 @@ export type Family = {
   make: (v: Values) => CadDoc;
   /** co je na tvaru zjednodušené – ukáže okno Normálie a nese ho poznámka dílu */
   simple?: string;
+  /** druh do kusovníku, když se liší od své skupiny (řemen se kupuje, řemenice vyrábí) */
+  supply?: SupplyKind;
   /** díl s pohyblivou částí: v sestavě se vloží těleso a posuvná část s mezemi zdvihu (přečnívání konce v mm) */
   slide?: (v: Values) => { fixed: CadDoc; moving: CadDoc; radius: number; min: number; max: number; /** vysunutí při vložení */ out: number } | null;
 };

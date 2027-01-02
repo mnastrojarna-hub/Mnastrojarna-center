@@ -7,11 +7,13 @@ import { freshenRunDoc } from "../spring-fresh";
 import { acceptLine, loadsModel } from "../accept";
 import { recordOwn } from "../../w25replay/replay-record";
 import { modelRev } from "../result-key";
+import { rememberFile } from "../../w28audit/file-names";
 import { coded, say, type OpHandler } from "./util";
 
 export const openOp: OpHandler<"open"> = async (op, ctx) => {
   const res = await readDocument(ctx.host, op.name, op.as);
   if (/\.(mn?cad|json)$/i.test(res.file)) recordOwn(ctx.report.entries, ctx.line, { name: res.doc.name, rev: modelRev(res.doc) });
+  rememberFile(ctx.ws, res.file, res.doc.name);
   await flush(ctx);
   runOf(ctx).currentBody = null;
   // opakovaný běh: záložka téhož dokumentu otevřeného dřívějším během (ne `nový díl` téhož názvu – engine/runs.ts)

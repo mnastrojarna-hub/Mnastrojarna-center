@@ -18,6 +18,8 @@ export function ChainRow({ m, doc, belt, onRun }: { m: Mate; doc: CadDoc; belt: 
   const idle0 = ch?.wheels.find((w) => ch.idlers?.includes(w.comp));
   const [idler, setIdler] = useState<string | null>(null);
   const [side, setSide] = useState<string | null>(null);
+  const [keep, setKeep] = useState<boolean | null>(null);
+  const hold = keep ?? !!ch?.keep;
   useEffect(() => {
     if (!ch) return setLines([]);
     let dead = false;
@@ -37,7 +39,7 @@ export function ChainRow({ m, doc, belt, onRun }: { m: Mate; doc: CadDoc; belt: 
     setErr(n && !n.ok ? n.error : "");
     if (n && !n.ok) return;
     const k = free.find(({ c }) => c.id === idl);
-    onRun(`${ch && !k && idle0 ? `sestava řetěz smazat ${doc.chains!.indexOf(ch) + 1}\n` : ""}sestava řetěz vazba ${no}${k ? ` napínák #${k.i + 1} ${out ? "zvenku" : "zevnitř"}` : ""}${n?.ok ? ` článků ${n.value}` : ""}`);
+    onRun(`${ch && !k && idle0 ? `sestava řetěz smazat ${doc.chains!.indexOf(ch) + 1}\n` : ""}sestava řetěz vazba ${no}${k ? ` napínák #${k.i + 1} ${out ? "zvenku" : "zevnitř"}` : ""}${n?.ok ? ` článků ${n.value}` : ""}${hold ? " držet fáze" : ""}`);
   };
   const btn = "rounded border border-[#cfd6de] bg-white px-1.5 py-[1px] hover:bg-[#f3f6f9]";
   const field = "min-w-0 rounded border border-[#cfd6de] bg-white px-1 py-0.5";
@@ -71,6 +73,10 @@ export function ChainRow({ m, doc, belt, onRun }: { m: Mate; doc: CadDoc; belt: 
             )}
           </label>
         )}
+        <label className="flex items-center gap-1" title={tr("Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.")}>
+          <input type="checkbox" data-chain-keep checked={hold} onChange={(e) => setKeep(e.target.checked)} />
+          <span className="text-[#6b7785]">{tr("Kola neotáčet")}</span>
+        </label>
         <button type="button" data-chain-make={m.id} onClick={run} className={btn} title={tr("Rozmístí články po dráze kolem kol; při otáčení kol jdou s nimi i v pohybové studii.")}>
           {ch ? tr("Přepočítat články") : belt ? tr("Řemen po dráze") : tr("Řetěz po dráze")}
         </button>

@@ -8,16 +8,18 @@
  *  - nástroj `run` má volbu `full` (= CLI --full): odpověď nese plný protokol (výpisy s id aN celé);
  *  - za značkou přebytku řádek ℹ s absolutní cestou souboru a radou `full=true`.
  */
-import { formatFull, OVERFLOW_FILE } from "../engine/protocol";
+import { OVERFLOW_FILE } from "../engine/protocol";
+import { recordRun } from "../w28behy/run-archive";
 import type { RunReport } from "../engine/protocol-types";
 import { tr } from "../i18n";
 import { CliFileSink } from "../cli/file-sink";
 
 /** zapíše přebytek do protocol-full.txt výstupní složky; vrací řádky ℹ do odpovědi nástroje (prázdné = nic navíc) */
 export function mcpOverflowLines(fin: RunReport, outDir: string, full: boolean): string[] {
-  if (!fin.overflow && !fin.entries.some((e) => e.detail)) return [];
   try {
-    const p = CliFileSink.create(outDir).writeFixed(OVERFLOW_FILE, (fin.full ?? formatFull(fin)) + "\n");
+    // AU28-01: každý běh má svůj záznam; bez plného protokolu se starší soubor pod týmž názvem nenechá
+    const { full: p } = recordRun(CliFileSink.create(outDir), fin, !!fin.overflow || fin.entries.some((e) => e.detail));
+    if (!p) return [];
     if (fin.overflow) fin.overflow = { ...fin.overflow, file: p };
     return full ? [] : [tr("ℹ úplný protokol (výpisy s id kót aN – kóty zdroje, výkres stav vše, nápověda): {0} – nebo nástroj run s full=true", p)];
   } catch (e) {

@@ -1,0 +1,10 @@
+nový díl "Čep 30x90"
+číslo "LP-063"
+materiál 34CrNiMo6
+válec 45 10 v 0 0 -10
+válec 30 110 přidat
+válec 8 50 v -25 0 100 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

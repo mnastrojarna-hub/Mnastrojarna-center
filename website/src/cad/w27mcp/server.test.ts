@@ -1,6 +1,8 @@
 /** Vzdálený MCP server (vlna 27): nástroje, obě éry protokolu, odmítnutí, limity, hlášení – bez sítě. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MemoryStore } from "../live/php";
+import { MemoryStore, PhpStore } from "../live/php";
 import { decodePng } from "../w26gui/image-file";
 import { BODY_MAX, MODERN } from "./http";
 import { checkScript } from "./check";
@@ -320,6 +322,52 @@ describe("hlášení", () => {
     const r = await s.call("stav", { code: newJobCode() });
     expect(r.isError).toBe(true);
     expect(JSON.stringify(r)).not.toContain("bum");
+  });
+});
+
+describe("dohled nad živým serverem", () => {
+  it("čeká tolik nástrojů, kolik jich server má (jednou zůstal na starém počtu a hlásil falešnou poruchu)", () => {
+    const src = readFileSync(join(__dirname, "../../../scripts/mcp-dohled.mjs"), "utf8");
+    expect(Number(/const TOOLS = (\d+);/.exec(src)?.[1])).toBe(REMOTE_TOOLS.length);
+  });
+});
+
+describe("výpadek úložiště odkazů", () => {
+  it("krátký výpadek se překlene opakováním, delší se hlásí jako výpadek – ne jako neznámý kód", async () => {
+    const store = new MemoryStore() as MemoryStore & { lookup: (t: string) => Promise<Uint8Array | null> };
+    let bad = 0;
+    store.lookup = async (t) => {
+      if (bad-- > 0) throw new Error("store 503");
+      return MemoryStore.prototype.get.call(store, t);
+    };
+    const s = setup({ store });
+    const code = newJobCode();
+    await putJob(store, code, { v: 1, script: "koule 10", title: "", lang: "cs", at: 0 });
+    bad = 2;
+    expect((await s.call("stav", { code })).structuredContent.state).toBe("waiting");
+    bad = 99;
+    const r = await s.call("stav", { code });
+    expect(r.structuredContent.state).toBe("unavailable");
+    expect(r.content[0].text).toMatch(/nevydávej nový odkaz/);
+    bad = 0;
+    expect((await s.call("stav", { code: newJobCode() })).structuredContent.state).toBe("unknown");
+  });
+  it("výsledek z prohlížeče se po neúspěšném zápisu pošle znovu", async () => {
+    const store = new MemoryStore();
+    const code = newJobCode();
+    await putJob(store, code, { v: 1, script: "koule 10", title: "", lang: "cs", at: 0 });
+    const put = store.put.bind(store);
+    let bad = 2;
+    store.put = async (...a) => (bad-- > 0 ? false : put(...a));
+    expect(await putResult(store, code, { v: 1, state: "done", at: 1, ok: true })).toBe(true);
+    expect((await getResult(store, code))?.state).toBe("done");
+  });
+  it("PhpStore.lookup: 404 = není, jiná chyba = výpadek", async () => {
+    const at = (status: number) => new PhpStore("http://x/", async () => new Response(status === 200 ? "ab" : "", { status }));
+    expect(await at(404).lookup("m-abcdef")).toBeNull();
+    expect((await at(200).lookup("m-abcdef"))?.length).toBe(2);
+    await expect(at(503).lookup("m-abcdef")).rejects.toThrow("store 503");
+    await expect(at(429).lookup("m-abcdef")).rejects.toThrow("store 429");
   });
 });
 

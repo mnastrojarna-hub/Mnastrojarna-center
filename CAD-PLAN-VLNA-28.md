@@ -26,9 +26,9 @@ Ceny a obchodní úvahy sem nepatří, repozitář je veřejný. Ceny zadá maji
 ## Body
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| TA28-01 | Databáze: firmy, lidé, tarify, výzvy k platbě, párování plateb, limity, blokování, záznam změn | `test_cad_billing.sql` projde | **hotovo**, nenasazeno |
-| TA28-02 | Účet s heslem, firemní klíč zadaný jednou, odhlášení (i všude), obnova hesla, zrušení účtu | klik PC + telefon proti místní databázi | **hotovo**, nenasazeno; skutečné Supabase Auth a pošta nevyzkoušené |
-| TA28-03 | Karta „Můj účet“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem jen pro kontakt | všech 6 stavů vyfocených PC + telefon | **hotovo**, nenasazeno (`e2e/cad-w28-tarify`) |
+| TA28-01 | Databáze: firmy, lidé, tarify, výzvy k platbě, párování plateb, limity, blokování, záznam změn | `test_cad_billing.sql` projde | **hotovo**, na webu od vydání 25 |
+| TA28-02 | Účet s heslem, firemní klíč zadaný jednou, odhlášení (i všude), obnova hesla, zrušení účtu | klik PC + telefon proti místní databázi | **hotovo**, na webu od vydání 25; skutečné Supabase Auth a pošta nevyzkoušené |
+| TA28-03 | Karta „Můj účet“ v aplikaci: stav, do kdy, spotřeba, platba s QR kódem jen pro kontakt | všech 6 stavů vyfocených PC + telefon | **hotovo**, na webu od vydání 25 (`e2e/cad-w28-tarify`) |
 | TA28-04 | Správa pro majitele | celý oběh klikáním | **hotovo** v CRM, viz AD28 |
 | TA28-05 | Nahrání výpisu z banky (CSV, GPC), párování podle symbolu a částky, nespárované k ručnímu přiřazení | výpisy několika bank (umělá data) | **hotovo** v CRM; skutečný výpis z banky majitele nevyzkoušený |
 | TA28-06 | Upozornění e-mailem: výzva, 3 dny před koncem, odklad, vypnuto | nic se nepošle dvakrát; potřebuje poštovní účet od majitele | |
@@ -63,7 +63,7 @@ Nativní OpenCascade 8.0.1, jeden proces, vývojový stroj se 4 jádry a soubě�
 - Kdyby ani to na slabých počítačích nestačilo, zbývá kreslit na serveru s grafickou kartou a posílat obraz.
 
 ## Změna zadání 27. 12. 2026 (platí místo přihlášení kódem a pozvánek e-mailem)
-Hotovo na větvi `claude/w27-tarify` kromě TA28-07 a TA28-10, nenasazeno.
+Hotovo na větvi `claude/w27-tarify` kromě TA28-07 a TA28-10, na webu od vydání 25.
 
 **Účet a firemní klíč**
 - Účet = e-mail a heslo (registrace, přihlášení, změna a obnova hesla). Obnova hesla odkazem potřebuje vlastní SMTP.
@@ -301,14 +301,14 @@ Mnástrojárny v nové záložce **MNCAD**. Z kancelářské části se mění j
 
 | Bod | Co | Hotovo, když | Stav |
 | --- | --- | --- | --- |
-| AD28-01 | Záložka **MNCAD** v CRM, jen pro super admina | obchodník a zaměstnanec ji nevidí a přímá adresa i požadavek na server je odmítne | **hotovo**, nenasazeno; odmítnutí ověřeno i přímo poslaným požadavkem (i pro „plný přístup“) |
-| AD28-02 | Nová licence: firma, tarif, počet lidí, platnost; vydání, výměna a zrušení klíče (klíč se ukáže jednou) | zákazník klíč zadá v MNCADu a licence platí | **hotovo**, nenasazeno |
-| AD28-03 | Přehled firem a lidí, spotřeba, platby, kontakt pro platby, blokace s důvodem, ceník tarifů | vše, co mělo umět rozepsané `admin.tsx` | **hotovo**, nenasazeno |
+| AD28-01 | Záložka **MNCAD** v CRM, jen pro super admina | obchodník a zaměstnanec ji nevidí a přímá adresa i požadavek na server je odmítne | **hotovo**, na webu od vydání 25; odmítnutí ověřeno i přímo poslaným požadavkem (i pro „plný přístup“) |
+| AD28-02 | Nová licence: firma, tarif, počet lidí, platnost; vydání, výměna a zrušení klíče (klíč se ukáže jednou) | zákazník klíč zadá v MNCADu a licence platí | **hotovo**, na webu od vydání 25 |
+| AD28-03 | Přehled firem a lidí, spotřeba, platby, kontakt pro platby, blokace s důvodem, ceník tarifů | vše, co mělo umět rozepsané `admin.tsx` | **hotovo**, na webu od vydání 25 |
 | AD28-04 | Zatížení serveru (VE28-07) a počty hlášení chyb | čísla sedí s databází MNCADu | počty hlášení a minuty výpočtu **hotové**; zatížení čeká na server (VE28-07) |
 | AD28-05 | Oddělené databáze: záložka volá databázi MNCADu jen ze serveru CRM, úzkými funkcemi pro správu a vlastním tajným klíčem jen pro ně; zákaznická data CRM do MNCADu nejdou a obráceně, každý zásah má zápis kdo a kdy | klíč není v prohlížeči ani v repozitáři; únik klíče neotevře modely zákazníků | **hotovo**: `cad_billing_admin_*`, klíč `MNCAD_ADMIN_KEY` jen na serveru CRM, záznam změn |
 | AD28-06 | Z MNCADu odstranit obrazovku správy a řádek správce v `admins` jako podmínku správy | na webu MNCADu není cesta ke správě ani pro přihlášeného | **hotovo** |
-| AD28-07 | **Hlavní vypínač placené verze v záložce MNCAD v CRM** (majitel 28. 12.). Vypnuto = dnešní stav: nikdo se nepřihlašuje, web, plugin i MCP se chovají beze změny a o placení nikde není zmínka, i když server, účty a tarify jsou už nasazené. Zapnuto = platí hned, bez nového sestavení a nasazení: větší sestavy a další placené věci chtějí přihlášení. Stav se čte za běhu z jednoho místa a stejně ho vynucuje server; konstanta v kódu (`BILLING_READY`) být podmínkou nesmí | e2e vypnuto = žádný rozdíl proti dnešku (PC, mobil, MCP); zapnutí a vypnutí se projeví do 1 minuty i na otevřené stránce; rozdělaná práce se nikdy neztratí ani nezamkne; nedostupný vypínač = chová se jako vypnuto, placený výkon serveru se bez licence nevydá | **hotovo** pro web, nenasazeno: v místní zkoušce se zapnutí promítlo do 36 s a vypnutí do 43 s. MCP a plugin o licencích nevědí, chovají se beze změny; větší sestavy se naváží se serverem (`cad_billing_take_compute`) |
-| AD28-08 | Vrátit chybně přiřazenou platbu zpět (nález z přejímky 28. 12.) | období firmy se vrátí přesně, zásah je v záznamu | **hotovo**, nenasazeno |
+| AD28-07 | **Hlavní vypínač placené verze v záložce MNCAD v CRM** (majitel 28. 12.). Vypnuto = dnešní stav: nikdo se nepřihlašuje, web, plugin i MCP se chovají beze změny a o placení nikde není zmínka, i když server, účty a tarify jsou už nasazené. Zapnuto = platí hned, bez nového sestavení a nasazení: větší sestavy a další placené věci chtějí přihlášení. Stav se čte za běhu z jednoho místa a stejně ho vynucuje server; konstanta v kódu (`BILLING_READY`) být podmínkou nesmí | e2e vypnuto = žádný rozdíl proti dnešku (PC, mobil, MCP); zapnutí a vypnutí se projeví do 1 minuty i na otevřené stránce; rozdělaná práce se nikdy neztratí ani nezamkne; nedostupný vypínač = chová se jako vypnuto, placený výkon serveru se bez licence nevydá | **hotovo** pro web, na webu od vydání 25: v místní zkoušce se zapnutí promítlo do 36 s a vypnutí do 43 s. MCP a plugin o licencích nevědí, chovají se beze změny; větší sestavy se naváží se serverem (`cad_billing_take_compute`) |
+| AD28-08 | Vrátit chybně přiřazenou platbu zpět (nález z přejímky 28. 12.) | období firmy se vrátí přesně, zásah je v záznamu | **hotovo**, na webu od vydání 25 |
 
 Neomezené použití MNCADu pro majitele zůstává: běžný účet s vlastní neomezenou licencí vydanou v CRM.
 
@@ -725,7 +725,7 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 | LT28-16 | Nýty a šrouby jako pravidlo spoje (rozteč, průměr, délka podle tloušťky): každý kus je v kusovníku, hmotnosti a pevnosti spoje, tvar se ukáže až při přiblížení, otvory na výkrese a v STEPu dílu | nad 1 000 000 kusů v kusovníku, soubor ani paměť nerostou s počtem kusů | otevřeno |
 | LT28-17 | Soustavy a vybavení po dílech: kabelové svazky, potrubí, ventily, držáky, sedadla, obložení, klimatizace, palivo | kusovník po soustavách, vedení bez průniku s konstrukcí | otevřeno |
 | LT28-18 | Otevření a práce s milionem výskytů: rozklad po oblastech, načítá se jen to, co je vidět, kolize a hmotnosti po podsestavách z uložených výsledků, zbytek počítá server (navazuje na VE28-01 až 03, SV28-03) | 1 000 000 výskytů: první pohled do 15 s, otáčení aspoň 20 snímků/s na běžném počítači | otevřeno |
-| LT28-19 | **Podsestava (majitel 1. 1. 2027).** Podvozek hlavní a příďový: noha s tlumičem, vzpěry, závěsy, kola, brzdy, pneumatiky, zasouvací a řídicí válce, zámky, dveře | zasunutí a vysunutí bez kolize, síla v tlumiči a napětí nohy při přistání; dál podle závazného postupu níže | rozpracováno |
+| LT28-19 | **Podsestava (majitel 1. 1. 2027).** Podvozek hlavní a příďový: noha s tlumičem, vzpěry, závěsy, kola, brzdy, pneumatiky, zasouvací a řídicí válce, zámky, dveře | zasunutí a vysunutí bez kolize, síla v tlumiči a napětí nohy při přistání; dál podle závazného postupu níže | hlavní podvozek **složený**: 519 kusů, 3 317 kg, 0 kolizí (`testdata/letadlo/podvozek/sestavit.sh`); chybí těsnění, konzoly, dveře, zámek, pohyb zatažení, klikání zbylých dílů, příďový podvozek |
 | LT28-20 | **Podsestava (majitel 1. 1. 2027).** Trup: přepážky, podélníky, panely, podlaha, tlaková přepážka, dveře, okna (kusy z LT28-15) | přetlak kabiny, hmotnost celku; dál podle závazného postupu níže | rozpracováno |
 | LT28-21 | **Podsestava (majitel 1. 1. 2027).** Křídla: nosníky, žebra, podélníky, panely, klapky s drahami, sloty, křidélka, rušiče vztlaku | vysunutí klapek bez kolize, průhyb z letu; dál podle závazného postupu níže | otevřeno |
 | LT28-22 | **Podsestava (majitel 1. 1. 2027).** Ocasní plochy a kormidla: skříně, závěsy, pohony | výchylky v mezích, závěsy v pevnosti; dál podle závazného postupu níže | otevřeno |
@@ -752,6 +752,15 @@ systémová simulace a let → materiály, kompozity, chemie, fyzika, prvky, ato
 Letadlo je vlastní návrh ve velikosti velkého dvoumotorového dopravního stroje, bez značky a bez převzatých podkladů výrobce.
 Je to vývojová a výuková simulace, ne podklad k provozu nebo schválení letadla; program to u výsledku uvede.
 
+## Řemeny a řemenice (RE28, zadání majitele 1. 1. 2027: „všechny druhy, přidej je do normálií“)
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| RE28-01 | Klínové řemeny: klasické, úzké, vroubkované, oboustranné šestihranné, násobné, článkové, variátorové | délka z normy, osová vzdálenost spočtená, v řemenici bez kolize | sloučeno ve vydání 26 |
+| RE28-02 | Ozubené řemeny metrické, palcové a s oblým zubem, i oboustranné a otevřené; Poly-V, ploché, kruhové | totéž, zub zapadá do řemenice | tamtéž |
+| RE28-03 | Řemenice ke všem druhům | drážky podle normy, náboj, pero, upínací pouzdro | tamtéž, pouzdra zbývají |
+| RE28-04 | Výpočet převodu: výkon, otáčky, počet řemenů nebo šířka, předpětí, síla na hřídel (příkaz, okno, MCP) | proti příkladu z normy nebo učebnice | otevřeno |
+
 ## Materiálová knihovna, normy a převodníky (NM28, zadání majitele 1. 1. 2027)
 
 Každá hodnota má zdroj a údaj, zda jde o nejmenší zaručenou, typickou nebo přepočtenou hodnotu. Převod mezi normami je vždy „nejbližší odpovídající“, ne totožný
@@ -760,12 +769,12 @@ materiál; program řekne, čím se liší. Vše textem (příkaz, MCP), oknem i
 | Bod | Obsah | Hotovo, když | Stav |
 | --- | --- | --- | --- |
 | NM28-01 | Převodník tvrdosti: Vickers, Brinell, Rockwell (HRC, HRB, HRA), Shore u plastů a pryže, pevnost v MPa; oddělené tabulky podle druhu materiálu | sedí s ISO 18265; mimo rozsah tabulky program hodnotu odmítne, neodhaduje | **hotovo pro nelegované a nízkolegované oceli** (EN ISO 18265, ověřeno druhým zdrojem do 2,5 %); tabulky pro nerez, hliník, měď a nástrojové oceli chybí, program převod odmítne; Shore D u plastů ano, Shore A u pryže ne |
-| NM28-02 | Převodník drsnosti: Ra, Rz, staré značky ∇ až ∇∇∇∇, třídy N1 až N12, RMS a µin; co které obrábění dosáhne | Ra ↔ N přesně podle ISO 1302; Ra ↔ Rz vždy jako rozsah, ne jedno číslo | **hotovo**, nenasazeno; značky ∇ jen podle JIS (řady ČSN a DIN 3141 nedoložené), dosažitelná drsnost podle obrábění z jednoho zdroje |
-| NM28-03 | Převodník označení: W.Nr., EN, DIN, ČSN a ČSSR (11 523, 12 050, 17 240, 42 4201), JIS (S45C, SUS304, SCM440), AISI / SAE / ASTM / UNS, GOST, BS, AFNOR | nejdřív 150 nejběžnějších ocelí, nerezů, litin, hliníků a mědí; každý řádek ze dvou zdrojů | **hotovo**, nenasazeno: 229 kovů, z toho 170 ze dvou a víc zdrojů; zbylých 59 program označí „jen jeden zdroj“; prázdné pole = údaj nemá |
-| NM28-04 | Plasty: POM-C a POM-H, PA6, PA66, PA6 G, PE-HD, PE 500, PE 1000 a jeho zelené kluzné druhy (S green), PP, PVC, PTFE, PEEK, PET, PC, PMMA, ABS, PVDF, PSU, PEI, plněné sklem a uhlíkem | hustota, pevnost, tažnost, modul, teplota použití, nasákavost, tření, tvrdost; rozdíl POM-C a POM-H výslovně | **hotovo**, nenasazeno: 33 plastů včetně plněných a zeleného PE-UHMW; typické hodnoty, rozdíl POM-C a POM-H výslovně |
+| NM28-02 | Převodník drsnosti: Ra, Rz, staré značky ∇ až ∇∇∇∇, třídy N1 až N12, RMS a µin; co které obrábění dosáhne | Ra ↔ N přesně podle ISO 1302; Ra ↔ Rz vždy jako rozsah, ne jedno číslo | **hotovo**, na webu od vydání 25; značky ∇ jen podle JIS (řady ČSN a DIN 3141 nedoložené), dosažitelná drsnost podle obrábění z jednoho zdroje |
+| NM28-03 | Převodník označení: W.Nr., EN, DIN, ČSN a ČSSR (11 523, 12 050, 17 240, 42 4201), JIS (S45C, SUS304, SCM440), AISI / SAE / ASTM / UNS, GOST, BS, AFNOR | nejdřív 150 nejběžnějších ocelí, nerezů, litin, hliníků a mědí; každý řádek ze dvou zdrojů | **hotovo**, na webu od vydání 25: 229 kovů, z toho 170 ze dvou a víc zdrojů; zbylých 59 program označí „jen jeden zdroj“; prázdné pole = údaj nemá |
+| NM28-04 | Plasty: POM-C a POM-H, PA6, PA66, PA6 G, PE-HD, PE 500, PE 1000 a jeho zelené kluzné druhy (S green), PP, PVC, PTFE, PEEK, PET, PC, PMMA, ABS, PVDF, PSU, PEI, plněné sklem a uhlíkem | hustota, pevnost, tažnost, modul, teplota použití, nasákavost, tření, tvrdost; rozdíl POM-C a POM-H výslovně | **hotovo**, na webu od vydání 25: 33 plastů včetně plněných a zeleného PE-UHMW; typické hodnoty, rozdíl POM-C a POM-H výslovně |
 | NM28-05 | Spékané materiály: železo, ocel, nerez, bronz, slinuté karbidy, keramika; pórovitost a napuštění olejem | třídy podle ISO 5755 a DIN 30910, hustota z pórovitosti, pevnost, použití (pouzdra, filtry, ozubená kola) | částečně: ložiska a díly podle ISO 5755, hustota z pórovitosti, karbidy, keramika; chybí DIN 30910, spékaný nerez a filtry (bez zdroje) |
 | NM28-06 | Kovy: pevnost, mez kluzu, tažnost, modul, tepelné zpracování, svařitelnost, obrobitelnost; letecké oceli a slitiny | hodnoty podle tloušťky a stavu z normy; pevnostní výpočet je bere odtud | částečně: pevnost podle stavu a tloušťky u 82 kovů, tepelné zpracování u 55, výpočet pevnosti je bere odtud; u zbytku a u leteckých ocelí údaj chybí (bez zdroje) |
-| NM28-07 | Okno „Materiály a převody“: hledání podle kteréhokoli označení, porovnání vedle sebe, filtr podle vlastností, vložení do dílu, razítka a kusovníku | průchod na počítači i na mobilu | **hotovo**, nenasazeno (`e2e/cad-w28-material`, počítač i mobil) |
+| NM28-07 | Okno „Materiály a převody“: hledání podle kteréhokoli označení, porovnání vedle sebe, filtr podle vlastností, vložení do dílu, razítka a kusovníku | průchod na počítači i na mobilu | **hotovo**, na webu od vydání 25 (`e2e/cad-w28-material`, počítač i mobil) |
 | NM28-08 | Text a MCP: `materiál hledat`, `materiál převod 11 523 na JIS`, `převod tvrdost 45 HRC`, `převod drsnost Ra 1,6` | agent dostane hodnotu, zdroj a omezení; zkouška naslepo | **hotovo** přes příkazovou řádku i MCP; zkouška naslepo cizím agentem chybí |
 
 Pořadí: 01 a 02, pak 03, 04, 05, 06; okno a text průběžně s každým bodem.
@@ -781,3 +790,77 @@ Pořadí: 01 a 02, pak 03, 04, 05, 06; okno a text průběžně s každým bodem
 | MF28-05 | Molekulová dynamika jednoduchých látek (teplota, tlak, tuhost krystalu) | argon a měď sedí s veřejnými hodnotami; mimo ně „neověřeno“ | otevřeno |
 | MF28-06 | Chemie: vyčíslení rovnic, látkové bilance, rovnováhy, reakční teplo, spalování paliv, koroze | učebnicové příklady; bez návodů k výrobě nebezpečných látek | otevřeno |
 | MF28-07 | Fyzika a matematika: vzorce s kontrolou jednotek, rovnice, soustavy, diferenciální rovnice, matice, statistika, grafy | příkaz i okno; jednotky, které nesedí, program odmítne | otevřeno |
+
+## Audit z kreslení motoru s převodovkou (AU28, majitel 1. 1. 2027: „oprav vše co nejdřív“)
+
+Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív ověří na dnešní verzi a **na všech třech cestách: okno a myš, text / `mcad` / místní MCP, vzdálený plugin**. Hotovo = zkouška, která na staré verzi padá a na nové prochází.
+
+| Bod | Co opravit | Zkouška | Řeší |
+| --- | --- | --- | --- |
+| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B |
+| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B |
+| AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní – HOTOVO (vydání 26) |
+| AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní – HOTOVO (vydání 26) |
+| AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A |
+| AU28-06 | Závit v pomocném pohledu a plný vnější závit ztrácejí označení | šikmý M14×1,25, šroub se závitem po celé délce | A |
+| AU28-07 | Doporučená oprava nález neodstraní | oprava se sama přepočte, jinak program přizná, že to neumí | A |
+| AU28-08 | Malá kulička s poznámkou se odmítne jako „jen text“; dva listy jednoho dílu | kulička Ø5, dva listy, prázdná maketa | A |
+| AU28-09 | Po změně modelu nabídnout nové navázání kóty | změna průměru, kóta se znovu odvodí | A |
+| AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s – **HOTOVO (`w28behy/replay-slice.test.ts`): koule v zakázce s těžkými díly STEP + PDF 138–207 s → 4,2 s; přehrává se jen historie dílu, při neshodě celý deník** | B |
+| AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor – **HOTOVO (`w28behy/early.test.ts`): hotové soubory a odkazy po 3 s na stderr a ve stavu úlohy MCP, zásah hlídače nese uložený soubor, revizi, otisk a odkaz** | B |
+| AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty – **HOTOVO (`w28behy/script-dims.test.ts`): skript nese ruční kóty, zbytek vypíše po jedné (co, kde, proč); .mcad v jiné relaci původ prokáže** | B |
+| AU28-13 | Věrnost modelu a materiál u řemene a ozubení | kusovník a hmotnost řeknou „zjednodušeno, materiál neurčen“ | hlavní (RE28) – HOTOVO (vydání 26) |
+| AU28-14 | Napínací kladka potichu pootočí řemenice | volba držet polohu, vypsaná stará a nová poloha | hlavní (RE28) – HOTOVO (vydání 26): `držet fáze`, zaškrtávátko „Kola neotáčet“, v hlášce které kolo o kolik |
+| AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní – ZČÁSTI (vydání 26): každý výpočet vypíše „Neposuzuje“; zbývá uložit úlohu pevnosti a proudění s modelem |
+| AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich – **HOTOVO (`w28behy/clash-open.test.ts`): hláška, výpis, řádek D, `stav`, otevřené body výkresu i titulek okna uvádějí nevyřešené páry; pokračování dojde ke stejnému výsledku** | B |
+| AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba – **HOTOVO (`w28behy/repeat.test.ts`): doložené opakované smazání = poznámka, ne ✗; u pořadových čísel řekne, že zmizela další položka** | B |
+| AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní – HOTOVO (vydání 26) |
+| AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
+| AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |
+| AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
+| AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A |
+| AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A |
+| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku – **HOTOVO (`w28behy/incident.test.ts`): otevřený bod patří dokumentu, kde vznikl (i v zakázce a v dalším běhu), oprava ho zavře, ✗ v historii běhu zůstává** | B |
+| AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A |
+| AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní – HOTOVO (vydání 26) |
+| AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní – HOTOVO (vydání 26) |
+| AU28-28 | Díra začínající uvnitř materiálu bere i zpět | hláška uvede skutečný rozsah úběru | hlavní – HOTOVO (vydání 26) |
+| AU28-29 | Kontrolní náhled i pro díl | PDF „neúplné – jen pro kontrolu“ se seznamem | hlavní – HOTOVO (vydání 26) |
+| AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní – HOTOVO (vydání 26) |
+| AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
+| AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
+| AU28-33 | Po nezdařeném sdílení „odkaz“ a „odkaz ověřit“ potvrdily starší odkaz | zkouška v `w22/a4-share.test.ts` | **hotovo**, vydání 26 |
+
+**Po vydání 26 (přání majitele 1. 1. 2027):** připravit aktualizovaný balíček pluginu pro GPT (texty, seznam nástrojů, oddíl o datech), zkusit ho proti živému serveru a poslat majiteli s postupem nasazení.
+
+## Zpětná vazba pro agenty i lidi (ZV28, zadání majitele 1. 1. 2027)
+
+Pravidlo pro celý program: kdo čeká nebo narazí, dostane odpověď od MCADu a nemusí ji zkoumat. Platí stejně v okně, v textu, v CLI i v pluginu.
+
+**Dlouhá práce** řekne, co dělá, kolik procent je hotovo, kolik času nejspíš zbývá a jestli má smysl čekat. Odhad se opírá o změřený průběh, jinak se napíše „neznámo“.
+**Chyba** řekne co, kde (díl, plocha nebo kóta, souřadnice), o kolik, nejspíš proč a co s tím; totéž místo jde v modelu nebo na výkrese označit. Nejistá příčina se napíše jako „nejspíš“.
+
+| Bod | Co | Hotovo, když | Stav |
+| --- | --- | --- | --- |
+| ZV28-01 | Soupis všech prací nad 2 s a všech kódů chyb: co z pravidla dnes chybí | tabulka kód × kde, o kolik, proč, co s tím; hlídá ji zkouška, nový kód bez místa neprojde | |
+| ZV28-02 | Vadný STEP: místo vadné plochy, dotykový bod a rada | hláška obsahuje souřadnice, zkouška | **hotovo**, vydání 26 |
+| ZV28-03 | Jeden průběh pro všechny práce: krok, procenta, uplynulo, zbývá, čekat ano/ne | stejná data v okně, CLI, `mcad mcp` i vzdáleném pluginu | |
+| ZV28-04 | Plugin: průběh během volání (oznámení MCP), u práce delší než limit číslo úlohy a dotaz na stav | agent se dozví „62 %, zbývá 40 s“, práce se neztratí | |
+| ZV28-05 | Kolize a přesahy: dvojice dílů, plochy, souřadnice, hloubka, objem, nejspíš příčina, o kolik a kam posunout | zkouška na deseti typických chybách sestavy; po provedení rady kolize zmizí | |
+| ZV28-06 | Vazby a pohyb: která vazba brání, při jaké poloze se zasekne, které díly drhnou | zkouška na zaseklém mechanismu | |
+| ZV28-07 | Výkres: překryté kóty a texty s názvem listu, pohledu a polohou; obrázek s vyznačením | agent dostane souřadnice i obrázek | |
+| ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | |
+| ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | |
+| ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | |
+
+## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
+
+Ten, kdo odkaz nebo QR kód vytváří, vybere, co smí příjemce. Výchozí je vše. Platí pro živý i obyčejný odkaz.
+
+| Bod | Co | Hotovo, když |
+| --- | --- | --- |
+| SO28-01 | „Jen prohlížení“: otočit, řez, měřit, skrýt i smazat a kreslit si na zkoušku; nejde uložit, exportovat, kopírovat, tisknout výkres ani sdílet dál | zkouška v prohlížeči i přes text a agenta: každá cesta ven je zavřená – **hotovo**, vydání 26 |
+| SO28-02 | Jednotlivá práva: uložit kopii, export, tisk, úpravy, sdílet dál | totéž po jednom – **hotovo**, vydání 26 |
+| SO28-03 | Majitel odkazu práva kdykoli přidá nebo odebere, příjemci se to projeví bez nového odkazu | změna za běhu do 1 minuty, po obnovení stránky hned – **hotovo**, vydání 26 |
+| SO28-04 | Omezený odkaz nese jen to, co je k prohlížení potřeba (ne historii tvorby), a program pravdivě řekne, že snímku obrazovky zabránit nejde | obsah odkazu rozebraný zkouškou – **hotovo**, vydání 26 |
+| SO28-05 | Totéž textem: `sdílet jen prohlížení`, `odkaz práva …`; plugin | agent odkaz s omezením vytvoří i otevře – **hotovo**, vydání 26 |

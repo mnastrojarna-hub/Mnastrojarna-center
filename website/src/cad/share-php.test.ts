@@ -122,7 +122,7 @@ describe.skipIf(!PHP_OK)("PHP úložiště /cad/share/ (php -S)", () => {
     expect(res.headers.get("access-control-allow-origin")).toBeNull();
     expect(res.headers.get("x-powered-by")).toBeNull();
     // v = 2: server přijme id odvozené prohlížečem z kódu odkazu (POST …&id=)
-    expect(await res.json()).toEqual({ ok: true, v: 3, max_bytes: 600000, chunk_bytes: 200000, max_days: 90, perm: true });
+    expect(await res.json()).toEqual({ ok: true, v: 4, max_bytes: 600000, chunk_bytes: 200000, max_days: 90, perm: true, rights: true });
   });
 
   it("?diag: verze zkoušeného PHP (i 5.6 – hosting), silný zdroj náhody, data mimo web, nic nezakázáno", async () => {

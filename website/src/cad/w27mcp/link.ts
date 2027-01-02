@@ -77,6 +77,29 @@ async function openObj<T>(k: JobKeys, b: Uint8Array | null, aad: string): Promis
   }
 }
 
+/** úložiště odkazů neodpovídá (výpadek, omezení) – neříká nic o platnosti kódu */
+export class StoreDown extends Error {}
+const TRIES = 3;
+/** další pokus jen do této doby od začátku [ms] – odpověď serveru má vlastní časový limit */
+const RETRY_MS = 6_000;
+const pause = (i: number) => new Promise<void>((r) => setTimeout(r, 250 * 3 ** i));
+/** obsah slotu; null = slot není nebo nejde rozšifrovat, výpadek úložiště ani po opakování = StoreDown (jednou se hlásil jako neznámý kód) */
+async function readSlot<T>(store: LiveStore, k: JobKeys, topic: string, aad: string): Promise<T | null> {
+  const t0 = Date.now();
+  let bad: unknown = null;
+  for (let i = 0; i < TRIES && (!i || Date.now() - t0 < RETRY_MS); i++) {
+    if (i) await pause(i - 1);
+    try {
+      const b = store.lookup ? await store.lookup(topic) : await store.get(topic);
+      return b ? await openObj<T>(k, b, aad) : null;
+    } catch (e) {
+      bad = e;
+    }
+  }
+  noteBug(bad, "link.readSlot");
+  throw new StoreDown("store down");
+}
+
 /** rozbalení se stropem: obsah slotu i odkazu může být cizí a malý balík by jinak zaplnil paměť serveru */
 const UNPACK_MAX = 1_000_000;
 async function unpackMax(b: Uint8Array): Promise<Uint8Array> {
@@ -134,16 +157,22 @@ export async function putJob(store: LiveStore, code: string, job: ScriptJob): Pr
 }
 export async function getJob(store: LiveStore, code: string): Promise<ScriptJob | null> {
   const k = await jobKeys(code);
-  return checkJob(await openObj(k, await store.get(k.script), "script"));
+  return checkJob(await readSlot(store, k, k.script, "script"));
 }
 /** výsledek platí nejdéle do konce platnosti odkazu – zápis ji neprodlužuje */
 export async function putResult(store: LiveStore, code: string, r: JobResult): Promise<boolean> {
   const k = await jobKeys(code);
-  return store.put(k.result, await sealObj(k, r, "result"), k.resultToken, JOB_DAYS, { only: true });
+  const data = await sealObj(k, r, "result");
+  // bez doručeného výsledku by asistent čekal na `stav` marně
+  for (let i = 0; i < TRIES; i++) {
+    if (i) await pause(i - 1);
+    if (await store.put(k.result, data, k.resultToken, JOB_DAYS, { only: true })) return true;
+  }
+  return false;
 }
 export async function getResult(store: LiveStore, code: string): Promise<JobResult | null> {
   const k = await jobKeys(code);
-  return checkResult(await openObj(k, await store.get(k.result), "result"));
+  return checkResult(await readSlot(store, k, k.result, "result"));
 }
 
 /* ───────── vložený odkaz (úložiště neběží) ───────── */

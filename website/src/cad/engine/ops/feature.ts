@@ -95,6 +95,13 @@ export const featureOp: OpHandler<"feature"> = async (op, ctx) => {
       f.plane.offset = h ?? res.metrics.bbox[1][f.plane.name === "XY" ? 2 : f.plane.name === "XZ" ? 1 : 0];
     }
   }
+  if (f.type === "hole" && !op.fillTop && r.doc.features.length) {
+    const { drillsOutward } = await import("../../w28hlaseni/hole-side");
+    if (await drillsOutward(r.doc, f, async (d) => (await ctx.host.kernel.build(d).catch((bug0) => quiet(bug0, "feature.side", null)))?.metrics?.bbox ?? null)) {
+      f.flip = true;
+      say(ctx, tr("ℹ {0}: bod leží na spodní straně tělesa, vrtá se dovnitř (+{1}) – opačný směr by nic neodebral", f.name, f.axis));
+    }
+  }
   if (f.type === "ext" && f.ext === "body.place") await (await import("../../w27tvary/engine")).anchorPlaceRefs(f, r.doc, ctx.host.kernel);
   // vlna 25 kolo 17 (S17-09): ohyb z hrany / lem bez hran = výchozí rovné hrany obrysu horní plochy (zapsané čísly)
   if (f.type === "ext" && (f.ext === "sheet.flange" || f.ext === "sheet.hem") && !(f.data?.edges as unknown[] | undefined)?.length) {

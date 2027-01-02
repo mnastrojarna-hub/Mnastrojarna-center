@@ -141,6 +141,9 @@ export function tappedFeatures(doc: CadDoc | null | undefined): TapFeature[] {
   const feats = doc.features ?? [];
   const repeated = (f: Feature) =>
     feats.some((g) => !g.suppressed && ((g.type === "pattern" && (g.featureIds?.length ? g.featureIds : [g.featureId]).includes(f.id)) || (g.type === "mirror" && feats.indexOf(g) > feats.indexOf(f))));
+  // LT28-19: pole do kruhu kolem jiné osy (radiální závity náboje) a zrcadlení směr děr mění – pak rozhodne poloměr vrtáku
+  const turned = (f: Feature, dir: Vec3 | null) =>
+    !!dir && feats.some((g) => !g.suppressed && ((g.type === "pattern" && g.kind === "circular" && (g.featureIds?.length ? g.featureIds : [g.featureId]).includes(f.id) && Math.abs(dot(dir, AXV[g.axis] ?? AXV.Z)) < 1 - 1e-9) || (g.type === "mirror" && feats.indexOf(g) > feats.indexOf(f))));
   const out: TapFeature[] = [];
   for (const f of feats) {
     if (f.suppressed) continue;
@@ -148,7 +151,7 @@ export function tappedFeatures(doc: CadDoc | null | undefined): TapFeature[] {
       const h = f as HoleF;
       const dir = h.dirDef ? (h.dirDef.kind === "vector" ? unit(h.dirDef.v) : h.dirDef.kind === "axis" ? AXV[h.dirDef.axis] : null) : AXV[h.axis] ?? AXV.Z;
       const pts = h.points?.length ? (h.points.every((p) => p.kind === "xyz") ? h.points.map((p) => (p as { p: Vec3 }).p) : null) : [h.position];
-      out.push({ id: f.id, name: f.name, designation: h.thread!, D: nominalDiameter(h.thread), drillR: holeDrillD(h) / 2, dir, points: pts && !repeated(f) ? pts : null });
+      out.push({ id: f.id, name: f.name, designation: h.thread!, D: nominalDiameter(h.thread), drillR: holeDrillD(h) / 2, dir: turned(f, dir) ? null : dir, points: pts && !repeated(f) ? pts : null });
     } else if (f.type === "thread" && (f as ThreadF).internal) {
       const t = f as ThreadF;
       out.push({ id: f.id, name: f.name, designation: t.designation, D: nominalDiameter(t.designation), drillR: null, dir: t.dirDef?.kind === "vector" ? unit(t.dirDef.v) : AXV[t.axis] ?? AXV.Z, len: t.length, points: repeated(f) ? null : [t.position] });

@@ -1,13 +1,13 @@
 /**
- * Ozubená řemenice (`gear.pulley`): HTD 3M / 5M / 8M / 14M (ISO 13050) a T5 / T10 (DIN 7721). Roztečný průměr d_0 = z·p/π,
- * hlavový d_a = d_0 − 2·PLD (HTD) / d_0 − 2u (T). Drážka je přiblížená: HTD jeden oblouk se zaoblením hran, T lichoběžník
- * bez zaoblení – rozteč a průměry jsou přesné, tvar drážky ne.
+ * Ozubená řemenice (`gear.pulley`): HTD (ISO 13050), T (DIN 7721), AT, palcové MXL–XXH (ISO 5294), S, R a 2 mm. Roztečný průměr
+ * d_0 = z·p/π, hlavový d_a = d_0 − 2·PLD (HTD) / d_0 − 2u (T). Drážka je přiblížená: HTD a 2M jeden oblouk se zaoblením hran, S a R
+ * oblouky boků, ostatní lichoběžník bez zaoblení – rozteč a průměry jsou přesné, tvar drážky ne.
  */
 import { tr } from "../i18n";
 import { bodyIssues, bodyPhrases, bodyRows, bool, defaultsOf, discSection, fix, fmt, int, loc, nf, num, placeRows, rangeIssues, readBody, readPlace, row, validation, W, type Place } from "./common";
 import { bodySummary, teethRow } from "./cylindrical";
 import { ang, circleX, DEG, polar, segMirrorRev, tiledArea } from "./num";
-import { BELT_NAMES, HTD, TBELTS } from "./tables";
+import { ARC_BELTS, beltInfo, beltTitle, BELT_NAMES, HTD, STD_BELTS, TBELTS } from "./tables";
 import type { BodyOpts, GearData, GearDataRow, GearRow, Issue, KindDef, Profile2D, Seg2, Vec2 } from "./types";
 
 export type PulleyIn = { profile: string; z: number; w: number; flanges: boolean; body: BodyOpts; place: Place; raw: GearData };
@@ -24,24 +24,20 @@ export type PulleyC = {
   fd: number;
   /** celková šířka včetně bočnic */
   B: number;
-  htd: boolean;
 };
 
 const norm = (s: unknown) => {
-  const t = String(s ?? "5M").toUpperCase().replace(/^HTD\s*/, "").replace(/\s+/g, "");
+  const t = String(s ?? "5M").toUpperCase().replace(/^HTD\s*/, "").replace(/\s+/g, "").replace(",", ".");
   return BELT_NAMES.includes(t) ? t : "5M";
 };
 
 function compute(i: PulleyIn): PulleyC {
-  const h = HTD[i.profile];
-  const t = TBELTS[i.profile];
-  const p = h ? h.p : t.p;
+  const { p, hg, u2 } = beltInfo(i.profile)!;
   const d0 = (i.z * p) / Math.PI;
-  const da = h ? d0 - 2 * h.pld : d0 - t.u2;
-  const hg = h ? h.h : t.hg;
+  const da = d0 - u2;
   const wt = i.w + (p >= 8 ? 3 : 2);
   const ft = i.flanges ? (p >= 8 ? 1.5 : 1.2) : 0;
-  return { p, d0, da, df: da - 2 * hg, hg, wt, ft, fd: da + 2 * hg + 2, B: wt + 2 * ft, htd: !!h };
+  return { p, d0, da, df: da - 2 * hg, hg, wt, ft, fd: da + 2 * hg + 2, B: wt + 2 * ft };
 }
 
 function profile(i: PulleyIn, c: PulleyC): Profile2D {
@@ -49,8 +45,16 @@ function profile(i: PulleyIn, c: PulleyC): Profile2D {
   const ag = -Math.PI / i.z; // střed drážky pod zubem 0
   const tooth: Seg2[] = [];
   let tipA: number;
-  if (c.htd) {
-    const h = HTD[i.profile];
+  const h = HTD[i.profile] ?? ARC_BELTS[i.profile];
+  const q = STD_BELTS[i.profile];
+  if (q) {
+    // bok drážky: oblouk se středem v protější hraně zubu, od patní k hlavové kružnici
+    const O: Vec2 = [ra * Math.cos(ag) + (q.w / 2) * Math.sin(ag), ra * Math.sin(ag) - (q.w / 2) * Math.cos(ag)];
+    const up = (r: number) => circleX(O, q.r, [0, 0], r).filter((x) => ang(x) > ag).sort((a, b) => ang(a) - ang(b))[0];
+    const [A, E] = [up(ra - q.h), up(ra)];
+    tooth.push({ t: "arc", c: [0, 0], r: ra - q.h, a0: ag, a1: ang(A), ccw: true }, { t: "arc", c: O, r: q.r, a0: ang(A, O), a1: ang(E, O), ccw: false });
+    tipA = ang(E);
+  } else if (h) {
     const G = polar(ra - h.h + h.r, ag);
     const rc = 0.08 * c.p; // zaoblení hrany drážky
     const F = circleX(G, h.r + rc, [0, 0], ra - rc).filter((q) => ang(q) > ag)[0];
@@ -82,7 +86,7 @@ function profile(i: PulleyIn, c: PulleyC): Profile2D {
 }
 
 const rows = (): GearRow[] => [
-  row("profile", tr("Profil řemene"), "enum", "5M", tr("HTD 3M–14M (ISO 13050, obloukový zub) nebo T5 / T10 (DIN 7721, lichoběžníkový zub); AT a GT2 zde nejsou – tvar drážky je firemní"), "basic", W(["profil", "řemen"], ["profile", "belt"], ["profil", "riemen"]), { required: true, options: BELT_NAMES.map((k) => ({ v: k, l: HTD[k] ? `HTD ${k}` : k })) }),
+  row("profile", tr("Profil řemene"), "enum", "5M", tr("HTD (ISO 13050), T (DIN 7721), AT, palcové MXL–XXH (ISO 5294), S, R a 2M (2 mm pro 3D tiskárny); tvar drážky je přiblížený"), "basic", W(["profil", "řemen"], ["profile", "belt"], ["profil", "riemen"]), { required: true, options: BELT_NAMES.map((k) => ({ v: k, l: beltTitle(k) })) }),
   teethRow(32, 10, tr("počet zubů řemenice; roztečný průměr d_0 = z·p / π"), 216),
   row("w", tr("Šířka řemene"), "number", 15, tr("ozubená část je o 2 mm (od rozteče 8 mm o 3 mm) širší než řemen"), "basic", W(["w", "šířka"], ["w", "width"], ["w", "breite"]), { unit: "mm", min: 2 }),
   row("flanges", tr("Bočnice"), "bool", true, tr("vodicí bočnice po obou stranách (aspoň jedna řemenice v převodu je má mít)"), "basic", W("bočnice", "flanges", "bordscheiben")),
@@ -101,14 +105,14 @@ export const PULLEY: KindDef<PulleyIn, PulleyC> = {
   phrases: bodyPhrases(),
   words: W(["řemenice"], ["pulley", "timingpulley"], ["zahnriemenscheibe", "riemenscheibe"]),
   positional: ["profile"],
-  accuracy: tr("Přesně: rozteč, roztečný a hlavový průměr. Přibližně: tvar drážky (HTD jeden oblouk se zaoblenou hranou, T lichoběžník bez zaoblení) – pro výrobu ozubení použijte profil nástroje podle normy."),
+  accuracy: tr("Přesně: rozteč, roztečný a hlavový průměr. Přibližně: tvar drážky (HTD a 2M jeden oblouk se zaoblenou hranou, S a R oblouky boků, ostatní lichoběžník bez zaoblení) – pro výrobu ozubení použijte profil nástroje podle normy."),
   defaults: () => defaultsOf(rws),
   read: (d): PulleyIn => {
     const profile_ = norm(d.profile);
     const z = int(d.z, 32);
     const w = num(d.w, 15);
     const flanges = d.flanges === undefined ? true : bool(d.flanges);
-    const p = HTD[profile_]?.p ?? TBELTS[profile_].p;
+    const { p } = beltInfo(profile_)!;
     return { profile: profile_, z, w, flanges, body: readBody(d, w + (p >= 8 ? 3 : 2) + (flanges ? 2 * (p >= 8 ? 1.5 : 1.2) : 0)), place: readPlace(d), raw: d };
   },
   validate: (i) => {
@@ -133,7 +137,7 @@ export const PULLEY: KindDef<PulleyIn, PulleyC> = {
   dataRows: (i, c): GearDataRow[] => {
     const R = (key: string, label: string, symbol: string, value: string, unit: string, group: GearDataRow["group"]): GearDataRow => ({ key, label, ...(symbol ? { symbol } : {}), value, ...(unit ? { unit } : {}), group });
     return [
-      R("profile", tr("Profil řemene"), "", c.htd ? `HTD ${i.profile}` : i.profile, "", "basic"),
+      R("profile", tr("Profil řemene"), "", beltTitle(i.profile), "", "basic"),
       R("p", tr("Rozteč"), "p", loc(fmt(c.p, 3)), "mm", "basic"),
       R("z", tr("Počet zubů"), "z", String(i.z), "", "basic"),
       R("d0", tr("Roztečný průměr"), "d₀", fix(c.d0), "mm", "geometry"),
@@ -143,6 +147,6 @@ export const PULLEY: KindDef<PulleyIn, PulleyC> = {
       ...(i.flanges ? [R("fd", tr("Průměr bočnic"), "d_B", fix(c.fd, 1), "mm", "geometry")] : []),
     ];
   },
-  summary: (i, c) => [`${tr("řemenice")} ${c.htd ? "HTD " : ""}${i.profile} z${i.z} ${tr("řemen")} ${nf(i.w)}`, `d₀ ${nf(c.d0, 3)}`, `dₐ ${nf(c.da, 3)}`, bodySummary(i.body, i.place)].join(" · "),
-  name: (i) => tr("Řemenice {0} z{1}", HTD[i.profile] ? `HTD ${i.profile}` : i.profile, i.z),
+  summary: (i, c) => [`${tr("řemenice")} ${beltTitle(i.profile)} z${i.z} ${tr("řemen")} ${nf(i.w)}`, `d₀ ${nf(c.d0, 3)}`, `dₐ ${nf(c.da, 3)}`, bodySummary(i.body, i.place)].join(" · "),
+  name: (i) => tr("Řemenice {0} z{1}", beltTitle(i.profile), i.z),
 };

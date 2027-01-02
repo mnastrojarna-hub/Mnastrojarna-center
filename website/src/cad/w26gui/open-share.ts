@@ -5,8 +5,10 @@
  * z úložiště svého webu, dešifruje a vrátí plnohodnotný dokument (model, sestava, výkresy, zakázka).
  */
 import { tr } from "../i18n";
+import { gateOf, setGate } from "../w28omezeni/gate";
+import { rightsText } from "../w28omezeni/rights";
 import { isLiveUrl, stripQuotes as strip } from "./live-url";
-import { openErrorText, openShareLink, parseShareInput, shareCodeProblem } from "../share";
+import { openErrorText, openShareLink, parseShareInput, shareCodeProblem, type OpenLimit } from "../share";
 import { isFileLink } from "../share-file-verify";
 import { storeForLink } from "../share-verify";
 import type { CadDoc } from "../types";
@@ -36,7 +38,7 @@ export async function linkFromImage(bytes: Uint8Array, name: string): Promise<st
 }
 export const isImage = (bytes: Uint8Array) => imageKind(bytes) !== null;
 
-export type OpenedShare = { doc: CadDoc; url: string; exp: number | null; view: "model" | "drawing"; from?: string };
+export type OpenedShare = { doc: CadDoc; url: string; exp: number | null; view: "model" | "drawing"; from?: string; /** omezený odkaz (SO28): co smí příjemce */ limit?: OpenLimit };
 
 /** otevře odkaz / kód (volitelně `… heslo X`); chyba = text pro uživatele */
 export async function openSharedDoc(text: string, o: { password?: string; store?: string | null } = {}): Promise<OpenedShare> {
@@ -48,11 +50,13 @@ export async function openSharedDoc(text: string, o: { password?: string; store?
   const parsed = parseShareInput(url);
   if (!parsed) throw new Error(shareCodeProblem(url) ?? tr("„{0}“ není sdílený odkaz Mnástrojárna CAD ani kód odkazu.", url));
   const store = o.store !== undefined ? o.store : storeForLink(url);
-  const r = await openShareLink(parsed, password, store !== undefined ? { store } : {});
+  // omezený odkaz: v prohlížeči jen ve vlastním okně prohlížení (w28omezeni/viewer.ts), v běhu CLI a agenta zavře bránu
+  const r = await openShareLink(parsed, password, { ...(store !== undefined ? { store } : {}), ...(typeof window === "undefined" ? { limited: true } : {}) });
   if (!r.ok) throw new Error(r.reason === "password" && !password ? tr("Odkaz je chráněný heslem – otevřete ho s heslem: otevřít \"<odkaz>\" heslo <heslo>") : openErrorText(r.reason, r.exp, parsed.kind, r));
+  if (r.limit) setGate(gateOf(r.limit));
   if (r.payload.shapes) (await import("../w28rychlost/file-shapes")).noteShapes(r.payload); // hotové tvary dílů (VE28-17)
-  return { doc: r.payload.doc, url, exp: r.payload.exp, view: r.payload.view ?? "model", ...(r.payload.from ? { from: r.payload.from } : {}) };
+  return { doc: r.payload.doc, url, exp: r.payload.exp, view: r.payload.view ?? "model", ...(r.payload.from ? { from: r.payload.from } : {}), ...(r.limit ? { limit: r.limit } : {}) };
 }
 /** poznámka k otevření: odkud a do kdy (výpis protokolu) */
 export const sharedNote = (s: OpenedShare): string =>
-  tr("ze sdíleného odkazu {0}{1}{2} – snímek: další úpravy odesílatele se sem samy nepřenesou", s.url, s.from ? tr(", odesílatel {0}", s.from) : "", s.exp ? tr(", platí do {0}", new Date(s.exp).toISOString().slice(0, 10)) : "");
+  tr("ze sdíleného odkazu {0}{1}{2} – snímek: další úpravy odesílatele se sem samy nepřenesou", s.url, s.from ? tr(", odesílatel {0}", s.from) : "", s.exp ? tr(", platí do {0}", new Date(s.exp).toISOString().slice(0, 10)) : "") + (s.limit ? ` – ${tr("omezený odkaz, příjemce smí: {0}", rightsText(s.limit.rights))}` : "");

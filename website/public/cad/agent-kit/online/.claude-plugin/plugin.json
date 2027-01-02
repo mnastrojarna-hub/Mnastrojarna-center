@@ -1,7 +1,7 @@
 {
   "name": "mcad-online",
   "displayName": "MCAD online – Mnástrojárna CAD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "MCAD bez instalace: asistent napíše a zkontroluje skript, model přepočítá prohlížeč po otevření odkazu. CAD without installing anything: the assistant writes and checks the script, your browser computes the model from a link.",
   "author": { "name": "Mnástrojárna s.r.o.", "url": "https://www.mnastrojarna.cz" },
   "homepage": "https://www.mnastrojarna.cz/cad/asistenti",

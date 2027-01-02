@@ -1,0 +1,12 @@
+nový díl "Vzpěra dolní"
+číslo "LP-043"
+materiál 300M
+válec 100 48 v 0 -24 0 osa Y
+kvádr 50 48 600 v -25 -24 0 přidat
+válec 90 48 v 0 -24 600 osa Y přidat
+válec 50 120 v 0 -60 0 osa Y odebrat
+válec 50 120 v 0 -60 600 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

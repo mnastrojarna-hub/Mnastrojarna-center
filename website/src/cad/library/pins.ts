@@ -1,4 +1,5 @@
 /** Kolíky, pera, pojistné kroužky, O-kroužky, pružiny. */
+import { isBelt } from "./belt-parse";
 import { tr } from "../i18n";
 import { uid, type Feature, type Vec2 } from "../types";
 import { dims, has, length, nums, score, tagged } from "./parse-util";
@@ -84,7 +85,7 @@ export const key6885: Family = {
   sizes: { key: "b", columns: [{ key: "h", label: "h" }, { key: "t1", label: tr("t1 hřídel") }, { key: "t2", label: tr("t2 náboj") }, { key: "shaft", label: tr("hřídel d") }], rows: KEYS.map((k) => ({ b: String(k.b), h: k.h, t1: k.t1, t2: k.t2, shaft: `${k.from}–${k.to}` })) },
   parse: (q) => {
     const kw = has(q, "pero", "tesne", "key", "6885", "klin");
-    if (!kw || has(q, "pruzin", "kolik", "woodruff", "6888", "usecov", "kulickov", "sfu", "remenic", "t-matice", "kamen")) return null;
+    if (!kw || isBelt(q) || has(q, "pruzin", "kolik", "woodruff", "6888", "usecov", "kulickov", "sfu", "remenic", "t-matice", "kamen")) return null;
     const dm = dims(q);
     const values: Record<string, string | number> = {};
     if (dm.length >= 2 && keyByWidth(dm[0])) {

@@ -20,7 +20,7 @@ import { noteBug } from "./w28hlaseni/quiet";
 /** řádky skriptu dokumentu bez komentářů a prázdných řádků (stejné volby PŘED i PO akci) */
 function scriptLines(doc: CadDoc): string[] | null {
   try {
-    return docToScript(doc, { names: "all", comments: false })
+    return docToScript(doc, { names: "all", comments: false, manualDims: false })
       .text.split("\n")
       .map((l) => l.trim())
       .filter((l) => l && !l.startsWith("#"));

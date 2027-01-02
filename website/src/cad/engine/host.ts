@@ -99,6 +99,8 @@ export type EngineHost = {
   motionStep?: (k: number, n: number, clash: boolean) => void;
   /** průběh kontroly mezi polohami */
   motionRefine?: (p: RefineProgress) => void;
+  /** průběh dlouhého výpočtu (proudění, tunel, souběh), `part` 0…1 – bez něj hlídač CLI postupující výpočet po 300 s ukončí */
+  calc?: (op: string, part: number) => void;
   limits?: { maxMemMB: number };
   now?: () => number;
   /** vlna 25 kolo 4 (hook2): soubory CADu / výkresu ve výstupní složce bez záznamu MCADu (CLI / MCP – w25hook2/out-ledger.ts) */

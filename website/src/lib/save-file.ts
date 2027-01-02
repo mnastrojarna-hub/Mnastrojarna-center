@@ -9,6 +9,7 @@
  * Vrací true při uložení, false při zrušení uživatelem.
  */
 import { askFileName } from "@/components/cad/ask-dialog";
+import { demand, permit, rightForFile } from "@/cad/w28omezeni/gate";
 import { isAutomation } from "./automation";
 
 
@@ -51,6 +52,7 @@ export const isDirectDownload = () => direct || isAutomation();
 
 /** Otevře dialog (nebo dotaz na název) a vrátí cíl; `null` = zrušeno. */
 export async function pickSaveTarget(suggested: string, mime: string): Promise<SavedFile | null> {
+  if (!permit(rightForFile(suggested))) return null; // omezený odkaz (SO28)
   if (isDirectDownload()) return { name: suggested, handle: null };
   const w = window as PickerWindow;
   const ext = extOf(suggested);
@@ -89,6 +91,7 @@ export const setSaveListener = (f: () => void) => void (onSaved = f);
 
 /** Zapíše data do cíle z `pickSaveTarget` (handle) nebo spustí stažení. */
 export async function writeSaved(target: SavedFile, data: BlobPart, mime: string): Promise<void> {
+  demand(rightForFile(target.name));
   await writeTo(target, data, mime);
   onSaved();
 }

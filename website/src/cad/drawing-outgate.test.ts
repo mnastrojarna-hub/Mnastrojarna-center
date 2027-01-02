@@ -60,7 +60,7 @@ describe("R18a / R18b – závorka jen u pomocné kóty, uzavřené a rozporné 
     const agent = dimRuleIssues([], anns, { agent: true });
     expect(agent).toHaveLength(1);
     expect(agent[0]).toMatchObject({ code: "drawing.dim-chain-conflict", level: "error" });
-    expect(agent[0].text).toMatch(/rozporný řetězec kót \(R18b\): .* součet dílčích 105 ≠ a3 100; opravte přepsaný text kóty \(výkres upravit a1 text=…\)/);
+    expect(agent[0].text).toMatch(/rozporný řetězec kót \(R18b\): .* součet dílčích 105 ≠ a3 100; opravte přepsaný text kóty \(měřená hodnota: výkres upravit a1 text=""\)/);
     expect(dimRuleIssues([], anns, { agent: false })[0].level).toBe("warn");
     expect(() => dimRulesGate("List 1", agent)).toThrow(CodedError);
     try {

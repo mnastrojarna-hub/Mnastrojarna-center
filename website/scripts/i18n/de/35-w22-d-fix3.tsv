@@ -7,7 +7,6 @@
 {0} sestavy se zapisuje z kopie dílu: {1}	{0} der Baugruppe wird aus einer Teilkopie geschrieben: {1}
 Kóta se po změně modelu přichytila ke změněné geometrii: zadáno {0}, na listu {1}. Kliknutím ji potvrdíte (uloží se nynější geometrie).	Nach der Modelländerung hängt das Maß an der geänderten Geometrie: eingegeben {0}, auf dem Blatt {1}. Klicken bestätigt es (die jetzige Geometrie wird gespeichert).
 kótu bez geometrie vložte znovu nebo smažte (výkres smazat {0})	Maß ohne Geometrie neu einfügen oder löschen (zeichnung löschen {0})
-přichycenou kótu zkontrolujte a potvrďte (výkres upravit {0} odsazení=…)	angehängtes Maß prüfen und bestätigen (zeichnung bearbeiten {0} versatz=…)
 ruční kóty po změně modelu neodpovídají geometrii ({0}): {1} – {2}	manuelle Maße passen nach der Modelländerung nicht mehr zur Geometrie ({0}): {1} – {2}
 tabulka × rám	Tabelle × Rahmen
 tabulka přes čáru nebo centrovací značku rámu: kusovník nad razítkem / na samostatném listu (výkres kusovník nad | list) nebo jiný formát	Tabelle über einer Rahmenlinie oder Zentriermarke: Stückliste über dem Schriftfeld / auf eigenem Blatt (zeichnung stückliste oben | blatt) oder anderes Format
