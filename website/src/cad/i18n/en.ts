@@ -17526,6 +17526,7 @@ export const EN: Record<string, string> = {
  "řádek {0} se od minulého běhu změnil – pokračovat jde jen beze změny řádků 1–{1}; spusťte celý skript znovu": "line {0} has changed since the previous run – continuing needs lines 1–{1} unchanged; run the whole script again",
  "řádek {0} v razítku není": "there is no row {0} in the title block",
  "řádek {0} z {1}": "line {0} of {1}",
+ "řádek {0} z {1}: {2}": "line {0} of {1}: {2}",
  "Řádek {0}, sloupec {1}": "Row {0}, column {1}",
  "řádek {0}: {1}": "line {0}: {1}",
  "řádek {0}: překlep „{1}“ → „{2}“": "line {0}: typo “{1}” → “{2}”",

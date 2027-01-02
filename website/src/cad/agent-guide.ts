@@ -72,7 +72,7 @@ do 3D okna (výběr hran a ploch pravidlem).
    \`await window.mcad.measure("F3", "F7")\` změří jako příkaz \`měřit\` a vrátí řádky + čísla (viz „Měření“);
    \`window.mcad.progress()\` vrátí průběh běžícího výpočtu (\`{ label, index, total, name, seconds }\` nebo \`null\`) a
    \`window.mcad.cancel()\` ho zruší (dokument zůstane ve stavu před výpočtem). **Běhy:** \`run\` se řadí do fronty (nikdy
-   dva běhy najednou), \`window.mcad.runs()\` vrátí běhy a úlohy exportu (\`{ id: "r12", kind, state, inputRev, phase,
+   dva běhy najednou), \`window.mcad.runs()\` vrátí běhy a úlohy exportu (\`{ id: "r12", kind, state, inputRev, phase, ready (hotové soubory a odkazy běžícího běhu),
    phases, ms, result }\`, stav \`queued | running | done | cancelled | error\`), \`window.mcad.cancelRun(id?)\` běh zruší,
    \`run(text, { signal })\` přijme \`AbortSignal\`, \`await window.mcad.idle()\` počká na dokončený stav;
    \`window.mcad.computes(kind?)\` vrátí výpočty aplikace (stavba modelu, vazby, kolize, měření: \`{ id: "v7", what, state,

@@ -26,6 +26,10 @@ const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile:
 const WEB = path.join(__dirname, '..', 'public');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const HEAVY = (k) => `nový díl "Těžký ${k}"\nkvádr ${300 + k} 200 80\ndíra 20 skrz v 30 30\npole 7 rozteč 40 směr X 4 rozteč 35 směr Y\nzaoblit 3 hrany horní\nvýkres auto\nvýkres dokótovat`;
+const BALL = 'nový díl "Kulička"\nkoule 5\nmateriál 1.3505\nčíslo "K-04"\nvýkres auto\nvýkres dokótovat';
+const NEST = `nový díl "Pouzdro"\nválec 20 25\ndíra 12 skrz v 0 0\nmateriál 1.2842\nnový díl "Kroužek"\nválec 30 5\ndíra 20 skrz v 0 0\nmateriál 1.2842\nnová sestava "Vložka"\nvložit "Pouzdro" ukotvit\nvložit "Kroužek" v 0 0 25\nnová sestava "Blok"\nvložit "Vložka" ukotvit\nnová sestava "Celek"\nvložit "Blok" ukotvit\nvložit "Blok" v 120 0 0\nzáložka "Pouzdro"\nvýkres auto\nzáložka "Vložka"\nvýkres připojit díly\nzavřít záložku "Pouzdro"\nzavřít záložku "Kroužek"\nzáložka "Celek"\nvýkres připojit díly`;
+
 (async () => {
   const hasPhp = spawnSync('php', ['-r', "echo extension_loaded('curl')?1:0;"], { encoding: 'utf8' }).stdout === '1';
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mn-w27-mcp-'));
@@ -166,7 +170,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   }
   if (on('E')) {
     console.log('— E dlouhá dávka (AU28): opakované smazání, soubory zvlášť, ztráty převodu, neúplné kolize');
-    const go = async (title, script) => {
+    const go = async (title, script, look) => {
       const op = await tool('otevrit', { script, title, lang: 'cs' });
       const p = await open();
       await p.goto(toBase(op.structuredContent.url), { waitUntil: 'load' });
@@ -174,6 +178,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       await p.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
       const r = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
       fs.writeFileSync(S + `E-${title}.txt`, r.text);
+      if (look) { await p.keyboard.press('Escape'); r.seen = await look(p); }
       await p.context().close();
       return r;
     };
@@ -187,6 +192,36 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(/NENÍ úplná kopie/.test(x.text) && /drsnost/.test(x.text), 'AU28-12 plugin: asistent dostane nepřenesené položky');
     const f = await go('davka', `${part('A')}\nvýkres export pdf "a.pdf"\n${part('B')}\nvýkres tolerance a999 H7`);
     ok(/F pdf "a\.pdf".*own=ok/.test(f.text), 'AU28-02 plugin: platný soubor A zůstává platný i po chybě B');
+    const g = await go('incident', `zakázka začít model "Z"\n${part('A')}\nvýkres export pdf "a.pdf"\nvýkres tolerance a999 H7\n${part('B')}\nvýkres export pdf "b.pdf"`);
+    ok(!g.text.split('\n').some((l) => /drawing\.output-working/.test(l) && l.includes('"B"') && /není na listu/.test(l)), 'AU28-24 plugin: chyba dílu A není otevřeným bodem dílu B');
+    const n = await go('podsestava', NEST, (p) => p.waitForFunction(() => window.mcad?.getDocument?.().name === 'Celek', null, { timeout: 20000 }).then(() => p.evaluate(() => {
+      const parts = (l) => l.flatMap((c) => (c.source.kind === 'asm' ? parts(c.source.doc.components ?? []) : c.source.kind === 'part' ? [c.source.doc] : []));
+      return parts(window.mcad.getDocument().components).filter((d) => d.name === 'Pouzdro').map((d) => (d.drawings ?? []).length);
+    })));
+    ok(JSON.stringify(n.seen) === '[1,1]', `AU28-31 plugin: list dílu v podsestavě je v obou výskytech celku ${JSON.stringify(n.seen)}`);
+    // AU28-10: týž skript bez exportu a s exportem – rozdíl je cena exportu malého dílu
+    const head = `zakázka začít model "Velká"\n${[0, 1, 2, 3, 4, 5].map(HEAVY).join('\n')}\n${BALL}`;
+    const sec = (r) => +(/^.*MCAD\/1 .* t=([\d.]+)/m.exec(r.text) || [])[1];
+    const b0 = await go('velka-bez', head);
+    const b1 = await go('velka-export', `${head}\nexport step "kulicka.step"\nvýkres export pdf "kulicka.pdf"`);
+    ok(/F step "kulicka\.step".*check=ok/.test(b1.text) && sec(b1) - sec(b0) < 15, `AU28-10 plugin: celý běh ${sec(b0)} s, s exportem malého dílu ${sec(b1)} s`);
+    // AU28-11: asistent i člověk vědí o hotovém souboru dřív, než běh skončí
+    const o = await tool('otevrit', { script: `nový díl "R"\nkvádr 20 20 20\nexport step "r.step"\n${[10, 11, 12, 13].map(HEAVY).join('\n')}`, title: 'hned', lang: 'cs' });
+    const q = await open();
+    await q.goto(toBase(o.structuredContent.url), { waitUntil: 'load' });
+    await q.waitForSelector('[data-script-ready]', { timeout: 120000 });
+    await q.screenshot({ path: S + 'E-hotovo-hned.png' });
+    ok(await q.locator(dlg).getAttribute('data-script-link') === 'run' && /r\.step/.test(await q.locator('[data-script-ready]').innerText()), 'AU28-11 plugin: dialog ukáže hotový soubor za běhu');
+    const [dl] = await Promise.all([q.waitForEvent('download', { timeout: 20000 }), q.locator('[data-script-ready] button').first().click()]);
+    ok(dl.suggestedFilename() === 'r.step' && await q.locator(dlg).getAttribute('data-script-link') === 'run', 'AU28-11 plugin: soubor jde uložit, než běh skončí');
+    let mid;
+    for (let i = 0; i < 40 && !/r\.step/.test(mid?.text ?? ''); i++) { mid = await tool('stav', { code: o.structuredContent.code, lang: 'cs' }); await wait(250); }
+    fs.writeFileSync(S + 'E-hned.txt', mid.text);
+    ok(mid.structuredContent.state === 'running' && mid.structuredContent.ok === false && /r\.step/.test(mid.text), 'AU28-11 plugin: asistent se o souboru dozví ve stavu „počítá“');
+    await done(q);
+    await q.waitForSelector(`${dlg}[data-script-sent="true"]`, { timeout: 20000 });
+    ok((await tool('stav', { code: o.structuredContent.code, lang: 'cs' })).structuredContent.state === 'done', 'průběžná zpráva nepřepsala konečný výsledek');
+    await q.context().close();
   }
   if (on('C')) {
     console.log('— C okraje');
