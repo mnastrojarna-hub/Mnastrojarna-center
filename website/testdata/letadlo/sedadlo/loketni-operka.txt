@@ -8,7 +8,6 @@ válec 10 42 v -21 185 618 osa X odebrat
 válec 8 42 v -21 150 610 osa X odebrat
 válec 4.5 10 v 0 -120 625 osa Z odebrat
 válec 4.5 10 v 0 60 625 osa Z odebrat
-zaoblit 8 hrany svislé
 stav
 výkres auto
 výkres tolerance Ø10 H7

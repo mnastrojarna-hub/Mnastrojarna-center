@@ -1,6 +1,7 @@
 // LT28-29: výkres auto musí okótovat poloměr i tam, kde ho projekce vrací jako lomenou náhradu nebo kde je v listu šířka 2 × R;
 // dřív byl list ✗ „kóty neúplné“ a výkres sedáku, třmenu i nohy nešel vydat.
 import { beforeAll, expect, it } from "vitest";
+import { kgNum } from "../engine/protocol";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
 
 beforeAll(async () => void (await realKernel()), 60_000);
@@ -23,3 +24,13 @@ it("řada děr prořízlých drážkou má jednu kótu rozteče, ne kótu u kaž
   expect(all).toContain("11× 25 (=275)");
   expect(all).not.toMatch(/a\d+ 62,5 /);
 }, 120_000);
+it("příčné díry v trubce mají na listu i polohu podél osy", async () => {
+  const r = await runReal('nový díl "Nosník"\ntrubka 50 44 1500 v -750 0 0 osa X\nválec 5.2 10 v -700 0 -28 osa Z odebrat\nválec 5.2 10 v 245 0 -28 osa Z odebrat\nvýkres auto\nvýkres stav');
+  const all = JSON.stringify(r.entries);
+  expect(all).toMatch(/a\d+ 50 \(/);
+  expect(all).toMatch(/a\d+ (995|945) \(/);
+  expect(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => e.text)).toEqual([]);
+}, 120_000);
+it("hmotnost dílu pod půl gramu není v protokolu nula", () => {
+  expect([0.000458, 0.0031, 0.155].map(kgNum)).toEqual(["0.000458", "0.003", "0.155"]);
+});

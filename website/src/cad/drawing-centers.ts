@@ -568,7 +568,11 @@ export function centerFixed(r: CenterCheck, views: readonly PlacedView[], p: rea
     if (!v.cam || v.brk?.length || v.key.startsWith("m:")) return false;
     const c: Vec2 = [dot(p, v.cam.x), dot(p, upOf(v.cam))]; // y nahoru jako CenterItem.c
     const at = (e: ViewEnt) => e.t === "arc" && !e.hidden && !e.fit && Math.abs(e.c[0] - c[0]) < 0.01 && Math.abs(-e.c[1] - c[1]) < 0.01;
-    return (v.ents ?? []).some(at) && !r.items.some((q) => q.view === v.key && Math.abs(q.c[0] - c[0]) < 0.01 && Math.abs(q.c[1] - c[1]) < 0.01);
+    // LT28-29: celá kružnice (i složená z více oblouků) v kontrole středů není – její poloha je položka díry. Dřív stačila
+    // kružnice příčné díry v řezu a list bez jediné kóty polohy děr prošel jako úplný.
+    const arcs = (v.ents ?? []).filter((e): e is ArcEnt => e.t === "arc" && at(e));
+    const open = arcs.some((e) => arcs.reduce((sum, x) => sum + (Math.abs(x.r - e.r) < 0.01 ? Math.abs(x.da) : 0), 0) < TWO_PI - 1e-3);
+    return open && !r.items.some((q) => q.view === v.key && Math.abs(q.c[0] - c[0]) < 0.01 && Math.abs(q.c[1] - c[1]) < 0.01);
   });
 }
 

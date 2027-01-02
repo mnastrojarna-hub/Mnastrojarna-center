@@ -22,9 +22,9 @@ válec 8.4 14 v -7 80 405 osa X odebrat
 válec 12 14 v -7 185 415 osa X odebrat
 válec 10 14 v -7 185 618 osa X odebrat
 válec 9 8 v 0 -170 287 osa Z odebrat
-díra závit M5 skrz v 0 -170 295 osa Z
+díra závit M5 skrz v 0 -170 295 osa Z obráceně
 válec 9 8 v 0 130 287 osa Z odebrat
-díra závit M5 skrz v 0 130 295 osa Z
+díra závit M5 skrz v 0 130 295 osa Z obráceně
 válec 5.5 7 v 18 -100 364 osa Z odebrat
 válec 5.5 7 v 18 60 364 osa Z odebrat
 válec 5.5 7 v -18 -100 364 osa Z odebrat

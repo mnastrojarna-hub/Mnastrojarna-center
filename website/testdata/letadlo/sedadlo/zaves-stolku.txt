@@ -11,6 +11,6 @@ válec 4.1 4 v 10 -0.5 -19 osa Y odebrat
 válec 4.1 4 v 10 -0.5 19 osa Y odebrat
 stav
 výkres auto
-výkres tolerance Ø6.4 H9
+výkres tolerance Ø6.4 F8
 výkres stav
 export step

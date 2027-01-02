@@ -9,6 +9,6 @@ válec 9 15 v 0 40 0 osa Z odebrat
 válec 9 15 v 0 -40 0 osa Z odebrat
 stav
 výkres auto
-výkres tolerance Ø50 H8
+výkres tolerance R25 H8
 výkres stav
 export step

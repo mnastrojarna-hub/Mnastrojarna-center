@@ -1344,6 +1344,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       const text = want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer);
       c.skipped.push(text);
       if (!want.length) (c.angSkipped ??= []).push({ kind: "hole", dir: grp.dir, text });
+      else (c.featSkipped ??= []).push(text); // okótuje-li ji řez a kontrola nic nepostrádá, poznámka odpadne (LT28-29)
       continue;
     }
     // kruhové pole: středy na kružnici kolem společného středu
