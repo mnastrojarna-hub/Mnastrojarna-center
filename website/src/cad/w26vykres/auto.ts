@@ -285,7 +285,8 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
   });
   // výtah tělesa pro úvahu o pohledech
   const asm = c.doc.kind === "assembly";
-  const first = await evalSheet(c, s0, { ...base, views: viewsOf(asm ? ["front", "top"] : ["front"], false) }, [], false);
+  // u dílu stačí výtah tělesa – celý nárys bez řezu se pro něj promítat nemusí (MO28-105)
+  const first = asm ? await evalSheet(c, s0, { ...base, views: viewsOf(["front", "top"], false) }, [], false) : { res: await c.compute(c.doc, sheetMeta(c.doc, s0, c.idx, c.extras), sheetOptions({ ...s0, options: { ...base, techOnly: true, dimensions: "none" } })) };
   const brep = first.res.brep;
   if (!brep && !(asm && first.res.views.length)) throw new Error(tr("výkres auto: model je prázdný – nejdřív vymodelujte díl"));
   // RZ28-08: deska se stovkami děr – popisy ani souřadnicové kóty se k dírám nevejdou, polohy rovnou do tabulky děr a jen

@@ -2164,8 +2164,17 @@ function makeSectionRaw(shape: r.Shape3D, plane: PlaneName, offset: number, cam:
   const whole = uncut?.outlines(planes).map((o) => ({ name: o.name, polys: o.polys.map((l) => l.map((q) => proj(cam, q))) }));
   return { view, split, ...faces, ...(whole?.length ? { whole } : {}) };
 }
-/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts) */
+const faceCache = new WeakMap<object, Map<string, FaceLoops | null>>();
+/** řezné plochy tvaru bez promítání obrazu (žebra dílu – w26vykres/ribs.ts, rameno sestavy – w28vykresy2/strut-bodies.ts); tytéž plochy žeber potřebuje každé zkušební rozvržení listu, drží se proto podle řezu (MO28-105) */
 function sectionFaces(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[] = []): FaceLoops | null {
+  let m = faceCache.get(shape);
+  if (!m) faceCache.set(shape, (m = new Map()));
+  const k = sectionKey(sec, cam, springs);
+  let out = m.get(k);
+  if (out === undefined) m.set(k, (out = sectionFacesNow(shape, sec, cam, circles, springs)));
+  return out;
+}
+function sectionFacesNow(shape: r.Shape3D, sec: SectionOpt, cam: Cam, circles: () => Circle[], springs: SpringMark[]): FaceLoops | null {
   const c0 = sectionCut(shape, sec.plane, sec.offset, cam, sec.kind === "half" ? circles() : null);
   return (c0 && cutFacesOf(c0, PLANE_N[sec.plane], sec.offset, cam, springs)?.loops) ?? null;
 }
@@ -3700,6 +3709,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     issues.push({ level: "warn", code: "drawing.warning", kind: "qr", text: t, data: {} });
   }
 
+  let svg: string | undefined, dxf: string | undefined;
   return {
     sheet: { name: sheet, w: SW, h: SH },
     views: [...placed.values()].map((p) => ({ key: p.key, ...(p.key === secKey && section && secKey !== "section" ? { sec: true as const } : {}), px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}), ...(meta.springPart ? { spring: true as const } : {}) })),
@@ -3708,8 +3718,13 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
     scaleValue: scale,
     polys,
     texts,
-    svg: toSvg(SW, SH, polys, texts),
-    dxf: polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : "", // velký list: dopočítá klient jádra (big-sheet.ts)
+    // soubory až při čtení: zkušební rozvržení (drawing-dims.ts) se na ně nezeptá a kopie listu i odpověď jádra hodnotu přečtou
+    get svg() {
+      return (svg ??= toSvg(SW, SH, polys, texts));
+    },
+    get dxf() {
+      return (dxf ??= polys.length < LAZY_DXF ? toDxf(SH, polys, texts, opts.dimLook ?? null) : ""); // velký list: dopočítá klient jádra (big-sheet.ts)
+    },
     warnings,
     ...(issues.length ? { issues } : {}),
     holes: holeRows.length ? holeRows : undefined,
@@ -7049,6 +7064,9 @@ export function placeDevs(sheetTexts: DText[], ag: AnnGeometry): DText[] {
   return ag.texts.flatMap((t, i) => chosen.get(i) ?? (idx.has(i) ? [] : [t]));
 }
 
+/** list bez čtení souborů SVG a DXF (počítají se při prvním čtení – MO28-105) */
+const withoutFiles = (d: DrawingResult) => Object.fromEntries(Object.keys(d).flatMap((k) => (k === "svg" || k === "dxf" ? [] : [[k, d[k as keyof DrawingResult]]]))) as unknown as Omit<DrawingResult, "svg" | "dxf">;
+
 /** Výkres + uživatelské poznámky → nový výsledek (polys/texts/svg/dxf přepočítané). */
 export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation[]): DrawingResult {
   if (!annotations.length && !d.revZoneAt?.length) return d;
@@ -7080,7 +7098,7 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
   // SVG a DXF až při prvním čtení (vlna 27): rozmístění kót kreslí list i stokrát a soubor z něj nepotřebuje
   let svg: string | undefined, dxf: string | undefined;
   return {
-    ...d,
+    ...withoutFiles(d),
     polys,
     texts,
     warnings,
