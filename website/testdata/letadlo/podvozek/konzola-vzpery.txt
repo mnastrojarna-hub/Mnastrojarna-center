@@ -1,6 +1,6 @@
 nový díl "Konzola boční vzpěry"
 číslo "LP-073"
-materiál 42CrMo4
+materiál 300M
 válec 100 30 v 0 25 0 osa Y
 válec 100 30 v 0 -55 0 osa Y přidat
 kvádr 135 30 100 v 0 25 -50 přidat

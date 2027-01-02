@@ -1,7 +1,9 @@
 nový díl "Objímka řízení"
 číslo "PP-030"
 materiál 300M
-trubka 230 180.4 98
+kolo čelní m 6 z 48 b 62 x -0,2 díra 212 v 0 0 149
+trubka 242 180.4 98
+trubka 242 212 113 v 0 0 98 přidat
 kvádr 60 28 56 v -150 17 21 přidat
 kvádr 60 28 56 v -150 -45 21 přidat
 válec 56 28 v -150 17 49 osa Y přidat

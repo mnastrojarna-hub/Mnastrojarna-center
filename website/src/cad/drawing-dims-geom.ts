@@ -119,6 +119,44 @@ function aroundU(f: r.Face): boolean {
   }
 }
 
+type SurfAt = { Value(u: number, v: number): { X(): number; Y(): number; Z(): number; delete?(): void } };
+
+/**
+ * Vrcholy oblouku (krajní body ve směru os) části válcové plochy. Jen u plochy, která vyplňuje celý svůj rozsah parametrů
+ * (obsah = r · úhel · délka) – u oříznuté plochy by vrchol mohl ležet v odebraném místě.
+ */
+function arcTips(f: r.Face, ad: SurfAt, area: number, rad: number): Vec3[] {
+  try {
+    const b = f.UVBounds;
+    const du = b.uMax - b.uMin;
+    const dv = b.vMax - b.vMin;
+    if (!(du > 0) || !(dv > 0) || Math.abs(rad * du * dv - area) > 1e-3 * area) return [];
+    const at = (u: number, v: number): Vec3 => {
+      const q = ad.Value(u, v);
+      const out = pnt(q as never);
+      q.delete?.();
+      return out;
+    };
+    const o = mul(at(0, b.vMin), 0.5);
+    const c: Vec3 = [0, 1, 2].map((k) => o[k] + at(Math.PI, b.vMin)[k] / 2) as Vec3;
+    const x = sub(at(0, b.vMin), c);
+    const y = sub(at(Math.PI / 2, b.vMin), c);
+    const out: Vec3[] = [];
+    for (let k = 0; k < 3; k++) {
+      if (Math.hypot(x[k], y[k]) < 1e-9) continue;
+      const top = Math.atan2(y[k], x[k]);
+      for (const t of [top, top + Math.PI]) {
+        const u = b.uMin + ((((t - b.uMin) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+        if (u <= b.uMax) out.push(at(u, b.vMin), at(u, b.vMax));
+      }
+    }
+    return out;
+  } catch (bug0) {
+    noteBug(bug0, "drawing-dims-geom.arcTips");
+    return [];
+  }
+}
+
 function circumcenter(a: Vec3, b: Vec3, c: Vec3): Vec3 | null {
   const ab = sub(b, a);
   const ac = sub(c, a);
@@ -287,6 +325,10 @@ function partGeomRaw(shape: r.Shape3D): PartGeom {
             const h = [0, 1, 2].map((k) => cyl.Radius() * Math.sqrt(Math.max(0, 1 - ax.dir[k] ** 2)));
             const e = [t0, t1].map((t) => [0, 1, 2].map((k) => ax.p[k] + ax.dir[k] * t));
             box = [[0, 1, 2].map((k) => Math.min(e[0][k], e[1][k]) - h[k]), [0, 1, 2].map((k) => Math.max(e[0][k], e[1][k]) + h[k])] as GBox;
+          } else {
+            // oko vzpěry širší než její tělo: oblouk přes víc než půl kruhu má vrchol mimo své hrany – obálka z hran byla 80, oko je Ø100
+            const tips = arcTips(f, ad as unknown as SurfAt, area, cyl.Radius());
+            if (tips.length) box = boxOf([...pts, ...tips]);
           }
           out.cyls.push({ ...ax, r: cyl.Radius(), t0, t1, ext, area, face: index, sweep, ...(box ? { box } : {}) });
         } finally {

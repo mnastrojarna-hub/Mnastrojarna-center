@@ -1,6 +1,6 @@
 nový díl "Čep 50x110"
 číslo "LP-060"
-materiál 34CrNiMo6
+materiál 300M
 válec 65 10 v 0 0 -10
 válec 50 130 přidat
 válec 8 70 v -35 0 120 osa X odebrat
