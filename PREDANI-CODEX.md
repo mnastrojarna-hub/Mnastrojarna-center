@@ -123,6 +123,7 @@ ti dochází limit, řádek doplň na „předáno“ a pushni. Nikdy nepřepisu
 | 2026-12-29 16:45 | Claude Code | pracuje | c8af4562 (na webu) | (tento commit) | Větev `claude/w28-dalsi`: rychlost a velikost (VE28-08 až 13). Další krok: nasadit po zelené velké kontrole, pak zbytek rychlosti, motor textem, bezvýkresová dokumentace (BD28). Podrobnosti v `PREDANI-CAD.md`. |
 | 2026-12-30 01:40 | Claude Code | pracuje | 9633b952 | c2e075f3 | Vydání 9633b952 je na webu. Na `claude/w28-dalsi` je navíc BD28-05/06/08; tři souběžné větve viz začátek PREDANI-CAD.md. |
 | 2027-01-02 07:30 | Claude Code | pracuje | cd79723a (na webu, vydání 27) | (tento commit) | Vydání 28 na `claude/w28-vydani-28`, stav a další krok na začátku PREDANI-CAD.md. |
+| 2027-01-02 11:20 | Claude Code | pracuje | 40ede4f0 (na webu, vydání 28) | (tento commit) | Vydání 29 na `claude/w28-vydani-29`, stav a další krok na začátku PREDANI-CAD.md. |
 
 ---
 
