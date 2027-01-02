@@ -222,6 +222,8 @@ paměti 70,2 / 10,6 a 66,7 / 22,8 %. U tohoto studenta tedy váhy opakovaná fak
 - **G17** (původní myšlenka majitele: váha s více hodnotami podle dotazu, koeficient směru, sadu může určit
   paměť; kap. 18): meze S1 až S7; díry E-18 a E-19. První zkouška na kartě spadla na naší chybě v kódu (tenzor
   vytvořený mimo kartu), opraveno (commit `4a4bc6ea`); losování 0 běží na kartě od 01:28 UTC.
+- **G12, druhý stupeň** (návrh bez mezí; kap. 20, konec): jazykový model s 10 až 100 miliony vah učený od
+  začátku na skutečném textu, přesný a hrubý, s pamětí a bez ní. Most z umělého světa k první metě.
 - **G14** (pyramida po oborech, která roste podle zaplnění; kap. 16): meze R0 až R10, zkouška skriptu v malém
   prošla celá (23 běhů). Čeká na kredit.
 
@@ -264,3 +266,5 @@ paměti 70,2 / 10,6 a 66,7 / 22,8 %. U tohoto studenta tedy váhy opakovaná fak
    byste chtěl pro další měření?
 6. G14: jdou meze R1 až R10 nesplnit? Co chybí, aby výsledek z malého světa říkal něco o velkém modelu?
 7. G17: existuje koeficient směru vybíraný dotazem u sítě učené od začátku pod jiným jménem?
+8. G12, druhý stupeň: který veřejný text a které úlohy byste chtěl, aby výsledek nešel vysvětlit překryvem mezi
+   pamětí a zkoušeným textem? Stačí velikosti 10 až 100 milionů vah, aby to něco řeklo o větších modelech?

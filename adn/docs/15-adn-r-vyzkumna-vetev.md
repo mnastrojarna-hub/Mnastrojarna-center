@@ -3565,3 +3565,31 @@ prošla, běhy prvního losování jedou. První čtyři běhy jsou sítě, kter
 do sítě vejdou i s hrubými vahami): 5 000 věcí, fakta umí na 100 % při 1 bitu na váhu (0,032 MB), při 2 bitech
 (0,055 MB), při 4 bitech (0,100 MB) i přesná síť (0,369 MB). Hrubé váhy tedy samy o sobě uložení faktů nebrání;
 o odvozování to zatím nic neříká. Druhé losování je zařazené za prvním.
+
+### Druhý stupeň: jazykový model na skutečném textu (návrh, 2. 1. 2027 01:48 UTC; meze až před prvním během)
+
+Most z umělého světa k první metě („náš Qwen 2× až 3× lepší“). Půjde na kartu po verdiktu první vlny a po dobití
+kreditu; když Q1 v umělém světě nevyjde, zavírá se jen tamní konfigurace a tento stupeň se měří stejně.
+
+- **Otázka:** snese jazykový model, který má při učení i při zkoušce po ruce paměť textu, méně bitů na váhu než
+  stejně velký model bez paměti? Počítá se celý soubor (síť a paměť) při stejné kvalitě.
+- **Převzaté:** model učený od začátku s pamětí textu (A18: až 25× méně vah při stejné předpovědi textu); paměť
+  nejbližších sousedů (A19: 18,65 → 16,12; paměť může nahradit část učení); tři hodnoty váhy učené od začátku
+  (B11). Převzatá omezení: zisk paměti je hlavně z překryvu mezi pamětí a zkoušeným textem (A12) a psaný text
+  se přimícháním sousedů nezlepší (A1). Proto se bude měřit zvlášť na úsecích s překryvem a bez něj a hlavní číslo
+  nebude jen chyba předpovědi.
+- **Nové (díra B-1):** součin obou. Hlavní číslo je **rozdíl mezi přesnou a hrubou sítí s pamětí proti stejnému
+  rozdílu bez paměti**, při stejné stavbě a stejném učení.
+- **Stavba (k doladění před prvním během):** sítě s 10, 30 a 100 miliony vah; váhy přesné, se třemi hodnotami a
+  s 1 bitem; bez paměti a s pamětí (dohledané úseky vložené do vstupu při učení i při zkoušce); veřejný
+  encyklopedický text s oddělenou zkušební částí; paměť nejdřív z učicího textu, potom i z textu, který síť při
+  učení neviděla (zápis bez učení, požadavek samozdokonalování).
+- **Co se měří:** znalostní otázky (s pamětí a bez ní; zvlášť to, co v paměti je a co ne), úlohy na čtení
+  s porozuměním, kde fakta stojí v zadání (uvažování bez pomoci paměti), chyba předpovědi textu po úsecích
+  s překryvem a bez něj, megabajty souboru, výpočet na odpověď.
+- **Cena:** odhad desítky USD (učení sítě se 100 miliony vah je několik hodin karty na jednu podobu); proto až po
+  dobití a s mezemi zapsanými předem.
+- **Co říct může a co ne:** řekne, jestli se jev z umělého světa přenáší na skutečný text a jak je velký při
+  10 až 100 milionech vah. O modelu s miliardami vah neřekne nic jistého; tam rozhodne až doučení veřejných vah
+  (kapitola 5c plánu).
+
