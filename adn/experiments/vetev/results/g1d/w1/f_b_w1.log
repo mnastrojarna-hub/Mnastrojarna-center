@@ -46,3 +46,32 @@ step 8400 of 39062 loss 0.1144 right 0.957 seconds 249
 step 8600 of 39062 loss 0.1083 right 0.967 seconds 255
 step 8800 of 39062 loss 0.1529 right 0.957 seconds 261
 step 9000 of 39062 loss 0.1315 right 0.963 seconds 267
+step 9200 of 39062 loss 0.1655 right 0.947 seconds 273
+step 9400 of 39062 loss 0.0752 right 0.973 seconds 279
+step 9600 of 39062 loss 0.1346 right 0.971 seconds 285
+{"share": 0.25, "questions_million": 5.0, "fact": 0.9653, "one_seen": 0.0673, "one_apart": 0.0653, "two_seen": 0.0603, "two_apart": 0.0633, "fact_bare": 0.9653, "fact_wrong": 0.9653, "one_apart_bare": 0.0653, "one_apart_wrong": 0.0653, "given_one_seen": 0.063, "given_one_apart": 0.0717, "given_two_seen": 0.0583, "step2_two_seen": 0.0683, "given_two_apart": 0.06, "step2_two_apart": 0.054, "given_one_apart_bare": 0.0717, "given_one_apart_wrong": 0.0717, "facts_one_apart": 0.0267}
+step 9800 of 39062 loss 0.0874 right 0.973 seconds 292
+step 10000 of 39062 loss 0.1494 right 0.953 seconds 298
+step 10200 of 39062 loss 0.1135 right 0.965 seconds 304
+step 10400 of 39062 loss 0.0743 right 0.975 seconds 310
+step 10600 of 39062 loss 0.0829 right 0.971 seconds 316
+step 10800 of 39062 loss 0.0807 right 0.977 seconds 321
+step 11000 of 39062 loss 0.1162 right 0.963 seconds 327
+step 11200 of 39062 loss 0.1106 right 0.969 seconds 333
+step 11400 of 39062 loss 0.0681 right 0.977 seconds 338
+step 11600 of 39062 loss 0.1106 right 0.969 seconds 344
+step 11800 of 39062 loss 0.0495 right 0.984 seconds 350
+step 12000 of 39062 loss 0.0490 right 0.986 seconds 356
+step 12200 of 39062 loss 0.0826 right 0.977 seconds 361
+step 12400 of 39062 loss 0.0414 right 0.986 seconds 367
+step 12600 of 39062 loss 0.0459 right 0.982 seconds 373
+step 12800 of 39062 loss 0.0501 right 0.986 seconds 379
+step 13000 of 39062 loss 0.0669 right 0.982 seconds 385
+step 13200 of 39062 loss 0.0500 right 0.988 seconds 391
+step 13400 of 39062 loss 0.0535 right 0.984 seconds 397
+step 13600 of 39062 loss 0.0342 right 0.992 seconds 403
+step 13800 of 39062 loss 0.0643 right 0.979 seconds 409
+step 14000 of 39062 loss 0.0319 right 0.988 seconds 415
+step 14200 of 39062 loss 0.0332 right 0.990 seconds 421
+step 14400 of 39062 loss 0.0394 right 0.986 seconds 426
+{"share": 0.3712, "questions_million": 7.424, "fact": 0.99, "one_seen": 0.0627, "one_apart": 0.0643, "two_seen": 0.0587, "two_apart": 0.064, "fact_bare": 0.99, "fact_wrong": 0.99, "one_apart_bare": 0.0643, "one_apart_wrong": 0.0643, "given_one_seen": 0.065, "given_one_apart": 0.058, "given_two_seen": 0.062, "step2_two_seen": 0.062, "given_two_apart": 0.068, "step2_two_apart": 0.0643, "given_one_apart_bare": 0.058, "given_one_apart_wrong": 0.058, "facts_one_apart": 0.0323}
