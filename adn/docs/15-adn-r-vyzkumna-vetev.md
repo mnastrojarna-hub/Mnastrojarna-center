@@ -3769,7 +3769,7 @@ kreditu; když Q1 v umělém světě nevyjde, zavírá se jen tamní konfigurace
   10 až 100 milionech vah. O modelu s miliardami vah neřekne nic jistého; tam rozhodne až doučení veřejných vah
   (kapitola 5c plánu).
 
-#### Druhý stupeň: program, stavba a meze (zapsáno 2. 1. 2027 ve 02:35 UTC, před prvním během na kartě)
+#### Druhý stupeň: program, stavba a meze (zapsáno 2. 1. 2027 ve 02:24 UTC, před prvním během na kartě)
 
 Program: `experiments/vetev/memtext.py` (síť a hrubé váhy bere z `net.py`, text z `prep.py`). Zkouška v malém na
 procesoru doběhla celá (hledání sousedů, učení přesné i hrubé sítě s pamětí i bez ní, tabulka mezí); její čísla

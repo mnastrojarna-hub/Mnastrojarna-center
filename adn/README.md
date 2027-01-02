@@ -475,12 +475,15 @@ každém výsledku):
 
 **G. Kam jdeme hlouběji** (stav 2. 1. 2027, 02:30 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
 
-*Kontrola směru při hodinovém čtení zadání (2. 1. 2027, 01:40 UTC):* všech sedm běžících sérií míří na hlavní cíl.
-Řád může přijít ze součinu dvou věcí: malé jádro s pamětí (G1c, G1d; cizí doklad 25× méně vah) krát méně bitů na
-váhu (G12, G3b, G17). Pyramida po oborech (G14, G16) je třetí činitel a čeká na kredit. Most z umělého světa k první
-metě („náš Qwen 2× až 3× lepší“) je jazykový model učený od nuly s pamětí a hrubými vahami (druhý stupeň G12).
-Odloženo, protože k řádu nevede: další měření naučeného čtení paměti podobných otázek (G4t, zavřeno pro oba
-studenty); z G4t se bere jen měřidlo pokrytí a pořadí „hned do paměti, mimo provoz do matic“.
+*Kontrola směru při hodinovém čtení zadání (2. 1. 2027, 02:25 UTC; předtím 01:40):* čtyři běžící série míří na
+hlavní cíl. Řád může přijít ze součinu dvou věcí: malé jádro s pamětí (G1c hotová, G1d běží; cizí doklad 25× méně
+vah) krát méně bitů na váhu (G12, G3b, G17). Pyramida po oborech (G14, G16) je třetí činitel a čeká na kredit.
+**Nejkratší cesta k první metě („náš Qwen 2× až 3× lepší“)** vede přes druhý stupeň G12: jazykový model učený od
+nuly na skutečném textu, s pamětí a hrubými vahami; program a meze jsou hotové, po dobití jde na kartu jako první.
+Odloženo, protože k řádu nevede: pyramida podle velikosti složená z hotových modelů s dodatečně doučeným znamením
+(G13, zavřeno v měřené podobě: 1,40× proti 1,35×) a další měření naučeného čtení paměti podobných otázek (G4t,
+zavřeno pro oba studenty); z G4t se bere měřidlo pokrytí a pořadí „hned do paměti, mimo provoz do matic“, z G13
+strop (malá patra by stačila na 69 % otázek) jako podklad pro pyramidu po oborech.
 
 1. **Malé jádro s pamětí místo velké sítě.** Tři měření ukazují stejným směrem (svět pravidel, G1c,
    dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Cizí doklad pro předpověď textu: model učený
