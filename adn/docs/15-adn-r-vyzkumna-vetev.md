@@ -4457,7 +4457,7 @@ takže by jí čtení slábnout nemělo. Kdyby to platilo, je to vlastnost naš�
 
 Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
 
-## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:40 UTC)
+## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
 
@@ -4496,7 +4496,7 @@ doučený číst paměť postupů; hrubý čtenář učený s pamětí od začá
 - Vedle hlavního čísla se hlásí: kolik kousků zadání model čte (cena paměti), jak často opíše číslo z paměti a je
   to špatně, jak často stojí správné číslo přímo mezi ukázanými odpověďmi.
 
-### Meze (zapsané 2. 1. 2027 ve 04:40 UTC, před prvním během; malá zkouška chodu na procesoru běží až po zápisu a jen na modelu s 0,6 mld. vah, který se v sérii neměří)
+### Meze (zapsané 2. 1. 2027 ve 04:36 UTC, před prvním během; malá zkouška chodu na procesoru běží až po zápisu a jen na modelu s 0,6 mld. vah, který se v sérii neměří)
 
 Hlavní číslo: podíl správně vyřešených úloh z 500. Rozdíly se počítají na stejných úlohách, s 95% pásmem
 z opakovaného losování úloh.

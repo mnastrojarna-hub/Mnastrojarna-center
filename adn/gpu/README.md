@@ -27,6 +27,7 @@ stačí pustit stejný příkaz znovu. Výsledky jsou ve složce `/workspace/g1`
 | `run.sh` | celá série jedním příkazem |
 | `deploy.py` | ovládá pronajatý stroj u poskytovatele Runpod přes jeho veřejné rozhraní: vytvoří stroj, spustí v něm sérii, průběžně kopíruje výsledky, stroj smaže |
 | `test_deploy.py` | zkouška `deploy.py` nanečisto proti náhradě rozhraní (bez klíče, bez stroje, bez peněz) |
+| `g19.py`, `run19.sh`, `g19.sh` | série G19: paměť řešených postupů pro hrubý veřejný model a jeho přesné dvojče (nic se neučí); meze V0 až V3 v deníku 15, kap. 22 |
 
 Vyzkoušeno na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty): všechny kroky
 proběhly. Na kartě samotné to vyzkoušené není.
