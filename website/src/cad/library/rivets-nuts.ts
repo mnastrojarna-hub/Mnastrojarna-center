@@ -59,6 +59,8 @@ export const rivet: Family = {
 
 /** ISO 15977:2002, tabulka 1: dk a k hlavy (největší), dm = Ø trnu (největší) – díra těla je jen zobrazení */
 export const BLIND: Record<string, { dk: number; k: number; dm: number }> = { "2.4": { dk: 5, k: 1, dm: 1.55 }, "3": { dk: 6.3, k: 1.3, dm: 2 }, "3.2": { dk: 6.7, k: 1.3, dm: 2 }, "4": { dk: 8.4, k: 1.7, dm: 2.45 }, "4.8": { dk: 10.1, k: 2, dm: 2.95 }, "5": { dk: 10.5, k: 2.1, dm: 2.95 }, "6": { dk: 12.6, k: 2.5, dm: 3.4 }, "6.4": { dk: 13.4, k: 2.7, dm: 3.9 } };
+/** průměry od nejmenšího (celá čísla jako klíče objektu řadí JavaScript napřed) */
+const BLIND_D = Object.keys(BLIND).sort((a, b) => Number(a) - Number(b));
 export const blindRivet: Family = {
   id: "iso15977",
   name: "Trhací nýt s plochou hlavou",
@@ -66,12 +68,12 @@ export const blindRivet: Family = {
   icon: "cylinder",
   standards: ["ISO 15977", "DIN 7337"],
   keywords: ["trhaci nyt", "slepy nyt", "blind rivet", "pop rivet", "iso 15977"],
-  params: [pick("d", "Průměr d", Object.keys(BLIND), "4", (v) => `Ø${v}`), lenParam(8)],
-  sizes: { key: "d", columns: [{ key: "dk", label: "dk" }, { key: "k", label: "k" }], rows: Object.entries(BLIND).map(([d, r]) => ({ d, ...r })) },
+  params: [pick("d", "Průměr d", BLIND_D, "4", (v) => `Ø${v}`), lenParam(8)],
+  sizes: { key: "d", columns: [{ key: "dk", label: "dk" }, { key: "k", label: "k" }], rows: BLIND_D.map((d) => ({ d, ...BLIND[d] })) },
   parse: (q) => {
     const kw = has(q, "nyt", "rivet", "15977") && has(q, ...BLIND_WORDS, "7337");
     if (!kw) return null;
-    const values = sized(q, Object.keys(BLIND).map(Number), /\b(?:din|iso)\s*\d+/g);
+    const values = sized(q, BLIND_D.map(Number), /\b(?:din|iso)\s*\d+/g);
     return { values, score: score(kw, (values.d ? 0.2 : 0) + (values.l ? 0.2 : 0)) };
   },
   describe: (v) => `ISO 15977 – ${fmt(num(v.d))}×${fmt(num(v.l))} – AlA/St`,

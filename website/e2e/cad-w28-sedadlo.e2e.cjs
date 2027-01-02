@@ -11,7 +11,7 @@ const kg = (t) => { const m = /Hmotnost\s+([\d\s  ]+(?:,\d+)?) kg/.exec(t); retu
 const typed = async (p, t) => { await p.keyboard.type(t); await p.keyboard.press('Enter'); await p.waitForTimeout(150); };
 
 /** řádky textu dílu → kroky člověka: [tvar, čísla, poloha, osa, operace] – zkouška kliká přesně to, co stojí v textu */
-const shapes = (file) => fs.readFileSync(path.join(SRC, file), 'utf8').split('\n').map((l) => /^(válec|kvádr|trubka) ([\d. ]+?)(?: v ([-\d.]+) ([-\d.]+) ([-\d.]+))?(?: osa ([XYZ]))?(?: (přidat|odebrat))?$/.exec(l.trim())).filter(Boolean).map((m) => ({ kind: m[1], n: m[2].split(' ').map(Number), at: [m[3] || 0, m[4] || 0, m[5] || 0].map(Number), axis: m[6] || 'Z', op: m[7] }));
+const shapes = (file) => fs.readFileSync(path.join(SRC, file), 'utf8').split('\n').map((l) => l.replace(/( osa [XYZ])( v [-\d. ]+\d)/, '$2$1')).map((l) => /^(válec|kvádr|trubka) ([\d. ]+?)(?: v ([-\d.]+) ([-\d.]+) ([-\d.]+))?(?: osa ([XYZ]))?(?: (přidat|odebrat))?$/.exec(l.trim())).filter(Boolean).map((m) => ({ kind: m[1], n: m[2].split(' ').map(Number), at: [m[3] || 0, m[4] || 0, m[5] || 0].map(Number), axis: m[6] || 'Z', op: m[7] }));
 const head = (file) => { const t = fs.readFileSync(path.join(SRC, file), 'utf8'); return { name: /nový díl "(.+)"/.exec(t)[1], mat: /materiál (.+)/.exec(t)[1] }; };
 const fillVec = async (p, label, v) => {
   const det = p.locator('details[data-exact-xyz]', { has: p.locator(`p[data-vec-label]:text-is("${label}")`) }).first();
@@ -113,7 +113,9 @@ async function assembly(p, rows) {
     await p.screenshot({ path: S + 'pc-podsestava.png' });
   });
   await step('pc-normalie', p, async () => {
-    await std(p, 'trhací nýt 4x8', /Trhací nýt Ø4×8/);
+    await p.getByRole('button', { name: 'Nový díl', exact: true }).first().click();
+    await L.idle(p);
+    await std(p, 'trhací nýt 4x8', /ISO 15977 – 4×8/);
     ok(near(await L.volume(p), 0.13) && (await L.noErrors(p)), 'pc: trhací nýt Ø4×8 z okna Normálie – objem 0,13 cm³ jako textem');
     await std(p, 'ISO 4762 M6x40', /M6×40/);
     await std(p, 'DIN 985 M6', /DIN 985/);
