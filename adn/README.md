@@ -443,7 +443,7 @@ na sítích do 5 milionů vah učených minuty (kola R01 až R09); podobu učeno
 
 | Otázka | Proč na ní záleží | Kdo rozhodne |
 |---|---|---|
-| Uvolní paměť síti místo na uvažování? | hlavní sázka: malé jádro s pamětí místo velké sítě | série G1c (běží) a G1d (připravená, meze D0 až D5). Při stejném rozpočtu učení ano (viz B). Čtyřikrát větší síť bez paměti: při 10 000 věcech odvodí v jednom losování 99,8 %, v druhém 22,6 % (menší síť 19 %); při 20 000 věcech padá v obou (18,3 a 10,4 %), i když fakta zná. Směr tedy drží i u větší sítě, jen později; učení není ustálené, závěr až z G1d. Jestli je to trvalé, rozhodne G1d: stejná pravidla, učení do ustálení, fakta podle pravidla proti náhodným, obrácené pořadí |
+| Uvolní paměť síti místo na uvažování? | hlavní sázka: malé jádro s pamětí místo velké sítě | série G1c (běží) a G1d (připravená, meze D0 až D5). Při stejném rozpočtu učení ano (viz B). Čtyřikrát větší síť bez paměti: při 10 000 věcech odvodí v jednom losování 99,8 %, v druhém 22,6 % (menší síť 19 %); od 20 000 věcí výš padá ve všech hotových bězích (18,3; 10,4; 8,9 %), i když fakta zná. Síť s pamětí stejné šířky odvodí při 60 000 věcech 100 % (i dva kroky). Směr tedy drží i u větší sítě, jen později; učení není ustálené, závěr až z G1d. Jestli je to trvalé, rozhodne G1d: stejná pravidla, učení do ustálení, fakta podle pravidla proti náhodným, obrácené pořadí |
 | Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti; podle oponenta hlavní osa | série G12: první vlna připravená (váhy na 16, 4, 2, 1 bit učené od začátku, s pamětí a bez ní; meze Q0 až Q4), čeká na kredit |
 | Váha s více hodnotami podle dotazu: koeficient směru; nastavení vah podle rozsvícené oblasti paměti | majitel: stejný počet uložených vah, víc účinných hodnot; u velkého modelu stojí sada pod setinu procenta souboru | série G17: první vlna připravená (meze S1 až S7), první losování hned po uvolnění karty |
 | Šachovnice učená se sítí | majitelova podoba hrubých vah | série G3a, losování 0 (dobíhá). Podoba s jednou položkou: meze K1, K2 a K3 při 32 milionech otázek nevyšly (šířka 128 odvodí 62,5 %, mez 95 %; viz kap. 7), ale síť se na konci ještě učila. Dobíhá: šířka 192, vlastní tabulka, součet dvou položek, tři hodnoty váhy šířky 128. Malý svět (K7) se nepouští, otázku přebírá G12. O majitelově podobě (součet více políček) rozhoduje G3b |
@@ -479,8 +479,8 @@ každém výsledku):
    dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Cizí doklad pro předpověď textu: model učený
    od začátku s pamětí má stejný výsledek s 25× méně vahami (dokument 16, A18), zisk je ale hlavně z překryvu
    s pamětí (A12); jestli paměť uvolní místo na odvozování, neměřil nikdo (díra A-2) a to je naše otázka. G1c, čtyřikrát
-   větší síť bez paměti: při 20 000 věcech fakta zná, ale odvodí jen 18 a 10 % (dvě losování); při 10 000 věcech se
-   losování rozcházejí (99,8 a 22,6 %), takže ustálené to není. Další krok: série G1d (stejná pravidla,
+   větší síť bez paměti: od 20 000 věcí fakta zná, ale odvodí jen 9 až 18 %; pod tím se losování rozcházejí
+   (27 až 99,8 %), takže ustálené to není. Síť s pamětí stejné šířky odvodí při 60 000 věcech 100 %, i dva kroky. Další krok: série G1d (stejná pravidla,
    učení do ustálení, fakta podle pravidla proti náhodným; 30 % rozpočtu), potom osa „přesnost vah × paměť“
    (G12; 25 %; první vlna připravená) a vlastní jazykový model učený od nuly s pamětí.
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených

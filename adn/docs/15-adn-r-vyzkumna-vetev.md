@@ -1691,6 +1691,21 @@ průběžné, intervaly a meze až z úplné tabulky; student „do vah“ se u�
   (správný záznam: 17,9 a 32,1 %). Větší díl zisku proti neupravenému studentovi ale pořád dává samo doučení
   (10,3 → 13,2 % a 21,0 → 27,3 % bez paměti): doučení na provozu ukládá znalosti i do přídavných vah.
 
+Druhý student, veřejný model se třemi hodnotami váhy a 4 mld. vah, doučený číst paměť (00:33 UTC; průběžné):
+
+| | otázky | kvíz |
+|---|---|---|
+| neupravený, bez paměti | 13,6 % | 24,9 % |
+| neupravený, s pamětí 10 000 záznamů | 15,4 % | 28,9 % |
+| doučený číst paměť, s pamětí | 16,4 % | 31,5 % |
+| doučený číst paměť, bez paměti | 14,3 % | 28,0 % |
+| doučený číst paměť, s náhodnými záznamy | 14,3 % | 28,3 % |
+| doučený číst paměť, se správným záznamem podstrčeným | 18,5 % | 32,2 % |
+
+- Stejný obraz jako u menšího studenta: paměť přidá naučenému čtenáři 2,1 a 3,5 bodu, naučený čtenář je proti
+  nenaučenému se stejnou pamětí výš o 1,0 a 2,6 bodu (mez T1 se u tohoto studenta jen měří). Křivka učení po
+  průchodech: 17,2 → 16,8 % u otázek, 33,5 → 34,1 % u kvízu (rovná).
+
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** co přesně je u jednopoložkové šachovnice zavřené a co ne, a dodatky
@@ -2226,6 +2241,21 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
     20 000 věcech tedy odvozování padá v obou losováních (18,3 a 10,4 %), i když síť fakta zná a je čtyřikrát
     větší. Při 10 000 věcech se losování rozcházejí (99,8 a 22,6 %). Ve směru „čím víc faktů ve vahách, tím hůř
     síť odvozuje“ to tedy ukazuje i u větší sítě, jen se hranice posunula výš; ustálené to není (G1d).
+  - **Doplněno 00:40 UTC: šířka 128, tři losování, průběžná tabulka** (podíl správně odvozených u dvojic stranou;
+    síť bez paměti fakta zná na 99,9 až 100 %):
+
+    | počet věcí | 2 000 | 5 000 | 10 000 | 20 000 | 40 000 |
+    |---|---|---|---|---|---|
+    | losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | běží |
+    | losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % |
+    | losování 2 | 86,3 % | 26,8 % | 42,4 % | běží | běží |
+
+    **Síť s pamětí** stejné šířky při 60 000 věcech (losování 0): fakta 100 %, odvodí 100 %, dva kroky 100 %.
+    Čtení: bez paměti od 20 000 věcí výš odvozování padá ve všech hotových bězích (nejvýš 18 %), i když síť
+    fakta zná; pod tím číslo skáče mezi losováními (27 až 99,8 %). S pamětí síť stejné velikosti odvodí všechno
+    i při 60 000 věcech. Síť šířky 128 bez paměti se 60 000 faktů naučí až po 109 milionech otázek (losování 0),
+    v losování 1 jich po 120 milionech zná 87,5 %. Meze C1 až C6 se čtou z úplné tabulky. Průběžně: C6 v losování 0
+    vychází (síť s pamětí zvládne druhý krok ve 100 %, mez 80 %).
 - Při 40 000 věcech šířka 64, losování 2: fakta 59,4 %, odvozování 10,5 %. Při 60 000 věcech, losování 2: fakta
   46,2 % na stropu 120 milionů otázek.
 
@@ -2546,8 +2576,9 @@ předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s 
 jistota třídí správné od špatných na 0,64. Doučené: 40,0 a 41,1 % správně, naučené znamení 0,67 (na neupravených
 odpovědích 0,67 a 0,69). Obraz je stejný jako u patra se 14 mld. vah: doučení odpovědi nezhorší a znamení přidá
 jen kolem 0,03. Patro 1,8 mld. vah (00:20 UTC, první polovina): neupravené 45,1 % správně, jistota třídí na 0,68;
-doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědích 0,73). Zbývají patra 4 a 7 mld. vah
-(konec kolem 02:00 UTC).
+doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědích 0,73); druhá polovina: 47,1 % (neupravené
+44,9 %), znamení 0,72. Patro 4 mld. vah, neupravené: 54,2 % správně, jistota třídí na 0,74. Zbývá doučení patra
+4 mld. a patro 7 mld. vah (konec kolem 01:55 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 
