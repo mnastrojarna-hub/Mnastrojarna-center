@@ -4524,6 +4524,36 @@ K hodnot s měřítkem řádku, učeno od prvního kroku, jedno celé losování
 Nedoběhlo a nečte se jako výsledek: sítě bez paměti při 2 bitech a 1 bitu (čtvrtý blok), druhé losování od
 třetího bloku. Pokračování druhého losování jen po dobití kreditu.
 
+### G12b v malém na procesoru: paměť textu skoro nepomáhá (varování před kartou; 2. 1. 2027, 08:55 UTC)
+
+Dva běhy přesné sítě na skutečném textu (WikiText-103), jeden bez paměti a jeden s pamětí, doběhly na procesoru
+(`experiments/vetev/results/g12b/cpu_small/s_x_m0.json`, `s_x_m1.json`). Síť je malá (šířka 96, 3 vrstvy,
+764 640 vah, 1,529 MB), četla 18 milionů kousků textu, paměť má 27,4 MB. Není to velikost pro kartu (ta má šířku
+384 a 6 vrstev, 134 milionů kousků); je to zkouška programu v malém. Čísla jsou bity na kousek textu (méně je líp).
+
+| Text | Bez paměti | S pamětí | Rozdíl | S pamětí, ale s náhodnými sousedy |
+|---|---:|---:|---:|---:|
+| držené bloky známých článků (hlavní zkouška, meze L0 až L4) | 6,1276 | 6,1128 | −0,24 % | 6,1187 |
+| zkušební text (články nikdy neviděné) | 6,1402 | 6,1243 | −0,26 % | 6,1300 |
+| okna, kde se soused s cílem kryje na 8 kousků (6,5 % oken) | 5,8895 | 5,8570 | −0,55 % | |
+| vzácné kousky / běžné kousky | 7,8002 / 4,4582 | 7,7899 / 4,4389 | −0,13 % / −0,43 % | |
+| čerstvý text: před zápisem do paměti / po zápisu (bez učení) | | 6,1758 / 6,1749 | −0,015 % | |
+
+**Co to říká rovně:**
+- Mez platnosti **L0 žádá, aby paměť ušetřila aspoň 2 % bitů. V malém ušetřila 0,24 %**, tedy osmkrát méně.
+- Z těch 0,24 % dělá obsah paměti jen asi 0,10 %: když síť s pamětí dostane náhodné sousedy místo správných,
+  zhorší se jen o 0,0059 bitu. Zbytek rozdílu není z toho, co v paměti je.
+- Vzácným kouskům (jména, čísla) pomáhá paměť méně než běžným. Mez L4 čeká opak.
+- Zápis čerstvého textu do paměti bez učení nepomohl (mez L5).
+
+**Co z toho plyne před kartou (bez mezí, z jedné malé velikosti):** v této podobě (text ze sousedů vložený před
+okno, hledání podle shody slov, malá síť učená od nuly) síť paměť textu skoro nečte. U větší sítě na kartě to může
+být jiné, ale běh za 1,5 až 9 USD by teď s velkou pravděpodobností skončil na mezi platnosti. Před kartou je proto
+potřeba paměť textu zprovoznit v malém tak, aby L0 vyšla. Převzatá ověřená cesta je čtení sousedů přímo do výstupu
+podle vnitřního stavu sítě (kNN-LM; bez učení čtení, u slabších sítí pomáhá nejvíc). Série G12b se proto na kartu
+nepouští, dokud L0 nevyjde v malém. Stav: **odloženo, návrh paměti se opravuje** (ne zavřeno: hypotéza „paměť zlevní
+hrubé váhy na skutečném textu“ změřená není).
+
 ## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:24 UTC)
 
 ### Proč
