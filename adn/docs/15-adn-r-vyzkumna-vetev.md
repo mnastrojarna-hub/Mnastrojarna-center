@@ -2266,6 +2266,8 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
 - **Měřidlo zaplnění se chová, jak má:** při 2 políčkách síť používá 96,9 % všech kombinací (plno), při 4
   políčkách 27,6 % (volno). Hrubá podoba tedy hlásí „plno“ a jemnější „mám místo“. To je první doklad, že se
   měřidlo dá použít jako signál růstu podle majitelova pravidla; potvrdí nebo vyvrátí to zbylé podoby.
+  Co je tu známé a co naše (rešerše 2. 1. 2027, plán stavby E28 a díra E-21): měřit využití tabulky je běžné;
+  použít ho jako spouštěč růstu tabulky vah u sítě učené od začátku hledání nenašlo.
 
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
@@ -2545,6 +2547,10 @@ bez verdiktu); vykřičník = síť zná méně než 90 % faktů.
   o pomalé učení, rozhodne série G1d (běží od 01:15 UTC), která délku učení a množství faktů oddělí.
 - **Pro stavbu je závěr stejný v obou případech:** s fakty v paměti stačí síti stejný rozpočet učení na 100 %,
   bez paměti nestačí ani čtyřnásobná síť. Paměť tedy šetří buď velikost sítě, nebo délku učení, nebo obojí.
+- **Síti s pamětí počet faktů učení nezpomaluje.** Při šířce 128 dosáhne 95 % odvození ve třetím až čtvrtém
+  ze šesti bodů křivky (zhruba v polovině učení), ať je věcí 2 000, 20 000, nebo 60 000. Síť bez paměti se na
+  95 % dostane jen při 2 000 věcech, a to až na samém konci (při šířce 128 v jednom losování ze tří); od 5 000
+  věcí výš už ne.
 - **Skládání dvou kroků chce větší síť:** druhý krok se správným mezivýsledkem zvládne síť s pamětí šířky 128
   na 99,7 až 100 %, síť šířky 64 jen na 12 až 99 % (podle losování a počtu věcí nespolehlivě).
 - **Fakta napřed, nebo vše naráz:** při 2 000 věcech a šířce 128 odvodí síť učená vše naráz 99,5 a 95,7 %,
