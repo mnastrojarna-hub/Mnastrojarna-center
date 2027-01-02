@@ -192,6 +192,15 @@ async function latency(src, dst, id, k, v) {
     // ── L10: telefon offline ~12 s, oba upravují různé prvky ──
     const states = [];
     const watchC = setInterval(async () => { try { const s = await C.evaluate(() => window.mcadLive.conn()); if (states[states.length - 1] !== s) states.push(s); } catch { /* */ } }, 150);
+    // Stroj příkazů se stahuje po startu na pozadí; výpadek pár vteřin po otevření stránka přečká jen čekáním na síť (řekne to).
+    // Tady se zkouší práce bez sítě, proto se počká, až se přestanou stahovat části programu.
+    let parts = -1;
+    for (let i = 0, still = 0; i < 60 && still < 4; i++) {
+      await sleep(1000);
+      const n = await C.evaluate(() => performance.getEntriesByType('resource').filter((x) => /_next\/static/.test(x.name)).length);
+      still = n === parts ? still + 1 : 0;
+      parts = n;
+    }
     await ctxC.setOffline(true);
     const offOk = await C.waitForFunction(() => window.mcadLive.conn() === 'offline', null, { timeout: 15000 }).then(() => true).catch(() => false);
     ok(offOk && (await C.locator('[data-live-conn="offline"]').first().isVisible().catch(() => false)), 'L10: telefon bez sítě → šedá „offline“, pracuje se dál');

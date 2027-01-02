@@ -3,10 +3,12 @@
 //  A  počítač: 3D deska, model v záložce, protokol, výsledek zpět, F5 skript znovu nespustí, soubory jen tlačítkem
 //  B  telefon: 2D výkres, tlačítka ≥ 44 px, nic nepřetéká
 //  C  odkaz s celým skriptem v sobě (úložiště neběží), chybný skript, vypršelý odkaz, zakázané příkazy z podvrženého odkazu
+//  E  chybný skript s `ukázat chybu`: asistent dostane příčinu, souřadnice a obrázek s kroužkem (ZV28-08)
 //  D  stránka pro asistenty cs / en / de: stav serveru (běží i neběží), adresa, podmínky, telefon
 // Bez příkazu php se místo PHP použije úložiště v paměti a předání se vynechá.
 // Spuštění: E2E_BASE=http://127.0.0.1:4044 [ONLY=A,B] node e2e/cad-w27-mcp.e2e.cjs <složka>
 const { chromium } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -75,7 +77,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     if (!j.result) throw new Error(JSON.stringify(j).slice(0, 500));
     return { ...j.result, text: j.result.content.filter((x) => x.type === 'text').map((x) => x.text).join('\n') };
   };
-  const br = await chromium.launch();
+  const br = mistniSit(await chromium.launch());
   let serverUp = true;
   let storeUp = true;
   const open = async (opt = {}) => {
@@ -102,6 +104,22 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const toBase = (url) => BASE + new URL(url).pathname + new URL(url).hash;
   const dlg = '[data-script-link]';
   const done = (p, ms = 180000) => p.waitForSelector(`${dlg}[data-script-link="done"], ${dlg}[data-script-link="lost"]`, { timeout: ms });
+
+  if (on('E')) {
+    console.log('— E místo chyby');
+    const op = await tool('otevrit', { script: 'nový díl "Zkusebni deska"\nkvádr 40 30 10\nzkosit 7\nukázat chybu', title: 'Zkusebni deska', lang: 'cs' });
+    const p = await open();
+    await p.goto(toBase(op.structuredContent.url), { waitUntil: 'load' });
+    await done(p);
+    await p.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
+    ok(/obrázek místa chyby/.test(await p.locator(dlg).innerText()), 'stránka řekne, že asistent dostal i obrázek');
+    const r = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
+    const img = r.content.find((x) => x.type === 'image');
+    ok(/featurefix .*max=4\.9/.test(r.text) && /no=1 code=feature\.failed .*at=/.test(r.text), 'stav: největší hodnota a souřadnice ' + r.text.slice(0, 700));
+    ok(!!img && img.mimeType === 'image/png' && Buffer.from(img.data, 'base64').length > 5000, 'stav: obrázek s kroužkem');
+    if (img) fs.writeFileSync(S + 'E-misto.png', Buffer.from(img.data, 'base64'));
+    await p.context().close();
+  }
 
   if (on('A')) {
     console.log('— A počítač');
