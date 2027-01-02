@@ -26,6 +26,8 @@ export function dynQualityNotes(res: MotionResult | null | undefined): MotorNote
   const e = d.energy;
   if (e.drift !== null && e.drift > DRIFT_MAX && (e.ref ?? e.kinMax) > REF_MIN) {
     const args = [motorNum(e.drift * 100, 1), next];
+    // mechanismus vazby nedrží: menší krok nepomůže, příčina je v sestavě
+    if (res?.conflictSteps) return [{ code: "motion.energy-drift", args, text: tr("energie dynamiky nesedí o {0} %, protože mechanismus nedrží vazby ({1} kroků) – výsledek nepoužívejte; menší krok nepomůže, nejdřív opravte vazby (sestava vazby)", args[0], res.conflictSteps) }];
     return [{ code: "motion.energy-drift", args, text: tr("energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok (pohyb dynamika krok {1})", ...args) }];
   }
   return [];

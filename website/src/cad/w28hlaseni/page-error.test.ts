@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCadIssue } from "../issue-report";
-import { deadBeats, ownFrames, pageError, pageIssue, sanePageErrors } from "./page-error";
+import { deadBeats, isMissingChunk, ownFrames, pageError, pageIssue, sanePageErrors } from "./page-error";
 
 const V = "0.1.0-test";
 const err = (name: string, message: string, stack: string) => Object.assign(new Error(message), { name, stack });
@@ -66,4 +66,11 @@ it("odmítnutí událostí (skript nebo vlákno se nenačetlo) řekne, co to byl
   const ev = (src: string) => ({ isTrusted: true, type: "error", target: new HTMLScriptElement(src) });
   expect(pageError("promise", ev("https://www.mnastrojarna.cz/_next/static/chunks/12-ab.js?v=1"), "1")!.name).toBe("event error HTMLScriptElement 12-ab.js");
   expect(pageError("promise", ev("https://example.com/tajny-dil.png"), "1")!.name).toBe("event error HTMLScriptElement");
+});
+
+it("nestažený kus programu se pozná od chyby programu", () => {
+  expect(isMissingChunk(Object.assign(new Error("Loading chunk 123 failed."), { name: "ChunkLoadError" }))).toBe(true);
+  expect(isMissingChunk(new TypeError("Failed to fetch dynamically imported module: x"))).toBe(true);
+  expect(isMissingChunk(new TypeError("Cannot read properties of undefined"))).toBe(false);
+  expect(isMissingChunk(undefined)).toBe(false);
 });

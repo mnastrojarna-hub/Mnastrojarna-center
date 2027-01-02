@@ -6,7 +6,6 @@ energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmen�
 výpočet dynamiky je od t = {1} s nespolehlivý (kroků {0}) – výsledek nepoužívejte; zmenšete krok na {2} s	die Dynamikrechnung ist ab t = {1} s unzuverlässig (Schritte: {0}) – Ergebnis nicht verwenden; Schritt auf {2} s verringern
 energie dynamiky nesedí o {0} % – rychlosti a síly nejsou spolehlivé; zmenšete krok na {1} s	die Energie der Dynamik weicht um {0} % ab – Geschwindigkeiten und Kräfte sind unzuverlässig; Schritt auf {1} s verringern
 výsledek dynamiky neplatí: zmenši krok, sílu nebo dobu studie a spusť ji znovu	das Dynamikergebnis ist ungültig: Schritt, Kraft oder Studiendauer verringern und neu starten
-síly a rychlosti nejsou spolehlivé: zmenši krok dynamiky a studii spusť znovu	Kräfte und Geschwindigkeiten sind unzuverlässig: Dynamikschritt verringern und Studie neu starten
 volný posuv, který neřídí motor ani neomezuje mez: {0} – výpočet díl nechá na místě, ve skutečnosti ujede	freie Verschiebung ohne Antrieb und ohne Begrenzung: {0} – die Berechnung lässt das Teil an seinem Platz, in Wirklichkeit würde es wegrutschen
 doplň vazbu nebo mez (sestava vazba mez vzdálenosti … min … max …), případně motor; všechny volnosti vypíše sestava volnosti	ergänze eine Verknüpfung oder Grenze (min … max …) oder einen Antrieb; alle Freiheitsgrade listet baugruppe freiheitsgrade
 Ohýbaná trubka	Gebogenes Rohr
