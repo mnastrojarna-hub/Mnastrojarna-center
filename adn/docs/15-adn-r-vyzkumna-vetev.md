@@ -3618,6 +3618,9 @@ Doplněno 05:41 UTC (přehled pomocníka 05:34): výběr ze 4 sad po vrstvách (
 běží čtvrtý blok; sledování oborů 31,3 %). Výběr ze 64 sad z první vrstvy (`f_d32_k64`) po prvním bloku 73,2 %
 při 0,1763 MB (křivka 96,4 %; 24 sad v užívání, sledování oborů 42,7 %).
 
+Doplněno 05:54 UTC (přehledy pomocníka 05:45 a 05:52): výběr ze 16 sad z první vrstvy (`f_d32_k16`) po druhém
+bloku 76,6 % (73,4 → 76,6; 0,1271 MB; křivka běžných sítí 80,6 %, tedy −4,0 bodu; 13 sad v užívání).
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3899,6 +3902,61 @@ bloky jsou její strop daný předem. Losování 0 mělo po čtyřech blocích 9
 znamená, že dvě losování nestačí na pevný závěr o velikosti rozdílu; směr (s pamětí 99,8 až 99,9 % v obou
 losováních, bez paměti 27 až 90 %) je v obou stejný.
 
+### G1d je celá ve dvou losováních: verdikty mezí D0 až D5 (2. 1. 2027, 05:53 UTC; před oponentem)
+
+Obě losování doběhla sama (30 běhů z 30, žádný nespadl), stroje jsou smazané. Čteno přímo ze souborů výsledků
+(`results/g1d/w0`, `w1` na větvi pomocníka). Třetí losování neběželo (cena 3 až 4 USD), meze psané „ve třech
+losováních“ se proto čtou takto: co už dvě losování rozhodla, je rozhodnuto; zbytek je řečeno rovně.
+
+Hlavní číslo: odvozování na dvojicích, na které se v učení nikdo neptal (hádání 6,25 %). Síť šířky 64, 0,3689 MB,
+blok = 48 mil. otázek, strop 4 bloky.
+
+| Běh | Co si síť musí pamatovat ve vahách | losování 0 | losování 1 |
+|---|---|---|---|
+| d | nic, fakta jsou v paměti | **99,9** (ustáleno po 2 blocích) | **99,8** (ustáleno po 2 blocích) |
+| a | nic, fakta plynou z jména | 99,7 (ustáleno po 2) | 99,8 (ustáleno po 2) |
+| n 2 000 | 2 000 náhodných faktů | 98,9 (ustáleno po 3) | 98,5 (ustáleno po 3) |
+| b | 5 000 náhodných, 5 000 podle pravidla | 98,5 (ustáleno po 4) | 93,6 (ustáleno po 4) |
+| n 5 000 | 5 000 náhodných faktů | 93,9 (neustáleno, roste) | 94,9 (neustáleno, roste) |
+| c | 10 000 náhodných faktů | **90,4** (neustáleno; 24,4 → 72,1 → 85,2 → 90,4) | **27,3** (neustáleno; 5,9 → 7,0 → 13,1 → 27,3) |
+| x | síť, která už odvozuje (99,4 / 99,9), si fakta uloží do vah | 6,0 | 5,8 |
+| y | potom se učí obojí dohromady | 94,0 (neustáleno; 61,9 → 81,9 → 89,7 → 94,0) | 87,4 (neustáleno; 66,9 → 78,8 → 84,0 → 87,4) |
+
+| Mez | Co chtěla | Vyšlo | Verdikt |
+|---|---|---|---|
+| D0 platnost | sítě bez paměti znají na konci aspoň 99 % faktů; ustálení zapsáno | fakta 99,9 až 100 % u všech; ustálení zapsáno u každého běhu | **splněna** |
+| D1 (hlavní) | „a“ aspoň 30 bodů nad „c“ ve všech losováních | losování 0: 9,3 bodu; losování 1: 72,5 bodu | **nesplněna** (jedno losování pod 10 body stačí) |
+| D2 dávka | „a“−„b“ aspoň 10 a „b“−„c“ aspoň 10, ve dvou losováních ze tří | 1,2 a 8,1; 6,2 a 66,3 | **nesplněna** (nevyšla ani v jednom, třetí losování to nezmění) |
+| D3 trvalost | „c“ na stropu aspoň 30 bodů pod sítí s pamětí | 9,5 bodu; 72,5 bodu | **nesplněna jako obecné tvrzení** (jedno ano, jedno ne; oba běhy ještě rostou) |
+| D4 obrácené pořadí | pokles aspoň 20 bodů; po společném učení se nevrátí blíž než 5 bodů | pokles 93 a 94 bodů; návrat na 5,4 až 5,9 a 12,4 bodu od původní hodnoty, neustáleno, v posledním bloku +4,3 a +3,4 bodu | první půlka **splněna**, druhá **formálně splněna na stropu, ale neustálená a roste**: nečtu ji jako důkaz |
+| D5 stejná pravidla | mezi 2 000 a 10 000 věcmi pokles aspoň 30 bodů | 8,5 bodu; 71,2 bodu | **nesplněna jako obecné tvrzení** |
+
+**Co to znamená, rovně.**
+
+1. **Trvalé vytlačení odvozování fakty ve vahách se při této velikosti nepotvrdilo.** Síť bez paměti s 10 000
+   náhodnými fakty ve vahách se odvozovat naučí taky, jen mnohem pomaleji a nespolehlivě: po 192 mil. otázek
+   má 90 % v jednom losování a 27 % ve druhém a v obou ještě roste. Naše dřívější věta „čím víc faktů síť drží
+   ve vahách, tím hůř odvozuje“ platí jen **při stejném rozpočtu učení**. Jako tvrzení o místě ve vahách neplatí
+   (hlavní mez D1 nesplněna). Oponent měl v tomto bodě pravdu.
+2. **Co paměť v tomto světě opravdu dává: rychlost a spolehlivost.** Síť s pamětí je na 99,8 až 99,9 % po 96 mil.
+   otázek v obou losováních. Síť bez paměti potřebuje aspoň dvakrát víc a výsledek se mezi losováními liší
+   o 63 bodů. V druhém losování si navíc síť bez paměti za daný strop (2 000 otázek na věc) fakta ani neuložila
+   (67,4 %, doučila je až při učení pravidel). Méně učení za stejnou dovednost je úspora výpočtu při učení,
+   ne megabajtů na kartě.
+3. **Běh „x“ není důkaz vytlačení.** Síť, která odvozovala na 99 %, po učení samých faktů odvozuje na 6 %. To je
+   známé zapomínání při učení jedné věci bez opakování druhé (převzato jako známý jev); společné učení dovednost
+   vrací (94 a 87 % a roste). Pro stavbu z toho plyne jen to, co už platí: fakta se do vah nevtloukají, a když se
+   něco doučuje, staré se opakuje.
+4. **Kde tedy megabajty jsou.** Ne v rozdílu „s pamětí proti bez paměti“ při stejné síti, ale v tom, co s pamětí
+   jde a bez ní ne: hrubé váhy (G12: síť na 4 bity s pamětí odvozuje, bez paměti o desítky bodů méně) a zákony
+   v paměti (G18: čtenář 5,6× až 32× pod spodní hranicí sítě, která by zákony držela ve vahách). Sázka „malé
+   jádro s pamětí“ tím nepadá, ale opírá se o G12 a G18, ne o G1c.
+5. Skládání dvou kroků je mezi losováními nevyzpytatelné (síť s pamětí 86,3 a 15,9 %; bez čehokoli
+   k zapamatování 59,3 a 93,9 %) a u sítí s fakty ve vahách zůstává na hádání (6 až 10 %): převzatý jev (díl A22).
+
+**Vlastní slabá místa.** Dvě losování, ne tři; běhy „c“, „y“ a „n 5 000“ neustálené na stropu; jedna šířka sítě
+(při menší síti nebo hrubších vahách může místo začít vázat, to měří G12); umělý svět.
+
 **Pohled bez meze (04:54 UTC; dodatečné čtení, žádná mez předem): skládání dvou kroků.** Všechny běhy obou sérií
 zapisují i odvození ve dvou krocích za sebou (hádání je 6,25 %):
 
@@ -4092,6 +4150,14 @@ fakta 92,3 %, odvodí 8,7 %.
 **Doplněno 05:25 UTC (přehled pomocníka 05:17):** síť na 1 bit s pamětí při 2 000 věcech je **ustálená na 21,8 %**
 (21,5 → 21,8; 0,0322 MB): méně věcí v paměti jí nepomohlo (5 000 věcí: 22,5 %), brzdí ji tedy pravidla ve vahách,
 ne fakta. Síť na 1 bit bez paměti, druhé losování: fakta 59,4 %, odvodí 8,1 %.
+
+**Doplněno 05:54 UTC (přehledy pomocníka 05:45 a 05:52), losování 0.** S pamětí: síť na 4 bity po třetím bloku
+**86,7 %** (62,8 → 72,2 → 86,7; dva kroky 65,8 %; 0,1004 MB; ještě roste); síť na 1 bit je **ustálená na 23,0 %**
+(22,5 → 23,0; 0,0322 MB); síť na 2 bity při 2 000 věcech po prvním bloku 35,0 %. Bez paměti: síť na 4 bity po
+třetím bloku 51,4 % (16,4 → 44,3 → 51,4; fakta 98,3 %; dva kroky 7,0 %); síť na 1 bit při 2 000 věcech po druhém
+bloku fakta 93,1 %, odvozování 6,4 % (hádání). Při 4 bitech a stejných megabajtech je tedy síť s pamětí o 35 bodů
+výš než bez paměti (86,7 proti 51,4 %) a jako jediná skládá dva kroky; obě ještě rostou, verdikty Q0 až Q4 až po
+ustálení.
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
@@ -4889,3 +4955,27 @@ Přesnému modelu paměť řešených úloh nepomáhá (−1,2 bodu, 6 úloh; š
 Pod tím je velký pohyb: 48 úloh, které sám vyřešil, s pamětí pokazil, a 42, které sám nevyřešil, s pamětí
 vyřešil. Paměť tedy u přesného modelu mění, které úlohy vyjdou, ne kolik. Stojí to 7,6× delší zadání.
 **Druhý model, hrubý (`t17`, tři hodnoty váhy): úloha sama 73,0 %** (G2: 73,0 %, V0 sedí i pro něj); s pamětí běží.
+
+**Druhý model hotov (05:54 UTC; `results/g19/w0/g19_t17.json`, čteno přímo ze souboru).** Hrubý model se třemi
+hodnotami váhy (Ternary-Bonsai s 1,7 mld. vah, neupravený veřejný model, **456,9 MB**, tedy 7,5× menší soubor):
+
+| Co má model v zadání | přesný (3 441 MB) | hrubý (457 MB) | ztráta hrubého |
+|---|---:|---:|---:|
+| úloha sama | 79,6 % | **73,0 %** (365 z 500) | 6,6 bodu |
+| čtyři náhodné řešené úlohy | 79,6 % | 72,4 % (362 z 500) | 7,2 bodu |
+| čtyři nejpodobnější řešené úlohy z paměti | 78,4 % | **68,2 %** (341 z 500) | 10,2 bodu |
+
+**Paměť řešených úloh hrubému modelu bez doučení nepomohla, uškodila mu:** −4,8 bodu proti úloze samotné
+(67 úloh pokazil, 43 přidal; při takovém poměru je náhoda málo pravděpodobná, asi 1 ku 45). Náhodné řešené úlohy
+neškodí (−0,6 bodu), nejpodobnější ano: podobná, ale jiná úloha hrubý model svádí. Opisováním to není (ze 159
+špatných odpovědí je opsaných 7). Přesný model stejné ukázky unese (−1,2 bodu, v šumu).
+Pro velikost 1,7 mld. vah tím **V1, V2 i V3 nevycházejí** (chtěly: hrubý s pamětí nejvýš 1 bod pod 79,6 %; ztráta
+proti přesnému na polovinu; podobné aspoň 2 body nad náhodnými; vyšlo 68,2 %, ztráta z 6,6 na 10,2 bodu,
+podobné 4,2 bodu **pod** náhodnými). Protože meze chtějí obě velikosti, série jako celek už vyjít nemůže;
+větší dvojice (4 mld. vah) se doměří kvůli úplnému zápisu slepé cesty s konfigurací (přesný model s 4 mld. vah
+sám: 91,2 %, sedí s G2).
+
+Co z toho plyne (předběžně, po jedné velikosti): **podoba „paměť postupů jen přiložená k hotovému hrubému modelu“
+nefunguje.** To je přesně předzkouška podle pravidla 12: nápad sám zavřený není, jeho učená podoba (hrubý model
+doučený číst paměť postupů) je další krok. Sedí to s G18: tam se síť na 1 bit číst postupy z paměti naučila na
+100 %, ale musela se to učit, a to čtyřikrát déle než přesná síť.

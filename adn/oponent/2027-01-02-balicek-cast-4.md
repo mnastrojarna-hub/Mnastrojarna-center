@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:45 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 05:56 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -14,7 +14,7 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole.
 |---|---|---|---|
 | 1 | Návrh G12b: jazykový model na skutečném textu, paměť × hrubé váhy | **návrh k posouzení před prvním během** | kap. 20, druhý stupeň |
 | 2 | G12: paměť × hrubé váhy ve světě pravidel | průběžné | kap. 20 |
-| 3 | G1d: proč síť bez paměti hůř odvozuje | průběžné | kap. 19 |
+| 3 | G1d: proč síť bez paměti hůř odvozuje | **celá, dvě losování, verdikty D0 až D5** (na konci balíčku) | kap. 19 |
 | 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
 | 5 | G3b: šachovnice jako součet políček | **skončeno** (jedno losování, neustáleno) | kap. 11 |
 | 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
@@ -336,11 +336,21 @@ polovinu; V3 podobné aspoň o 2 body nad náhodnými.
 | Model | MB | úloha sama | čtyři náhodné | čtyři nejpodobnější |
 |---|---:|---:|---:|---:|
 | přesný, 1,7 mld. vah (`q17`) | 3 441 | 79,6 (G2: 79,6) | 79,6 | 78,4 |
-| hrubý, 1,7 mld. vah (`t17`) | | 73,0 (G2: 73,0) | běží | běží |
+| hrubý, tři hodnoty váhy, 1,7 mld. vah (`t17`) | 457 | 73,0 (G2: 73,0) | 72,4 | **68,2** |
+| přesný, 4 mld. vah (`q4`) | | 91,2 (G2: 91,2) | běží | běží |
 
 Přesnému modelu paměť postupů nepomáhá (−1,2 bodu; šum asi ±1,8): 48 úloh, které sám vyřešil, s pamětí pokazil,
 42 přidal. Opsaná ukázaná odpověď: 14 a 27 odpovědí z 500 (správné číslo je mezi ukázanými u 2,2 a 6,0 % úloh).
-Verdikty až po všech čtyřech modelech.
+**Hrubý model (05:56): paměť řešených úloh mu uškodila** (73,0 → 68,2 %; 67 úloh pokazil, 43 přidal; náhodné
+ukázky neškodí: 72,4 %; opsaných odpovědí mezi 159 špatnými je 7). Pro velikost 1,7 mld. vah V1, V2 i V3
+nevycházejí (ztráta hrubého proti přesnému se s pamětí zvětšila z 6,6 na 10,2 bodu; podobné ukázky jsou 4,2 bodu
+pod náhodnými). Série jako celek už vyjít nemůže; větší dvojice se doměřuje kvůli zápisu s konfigurací.
+Náš výklad: podoba „jen přiložit paměť postupů k hotovému hrubému modelu“ nefunguje; čtení postupů se hrubý
+model musí učit (v G18 se to síť na 1 bit naučila, ale za 4× delší učení).
+**Otázky pro oponenta:** (1) Je pokles 4,8 bodu (67 proti 43 úlohám) dost na tvrzení „škodí“, nebo jen „nepomáhá“?
+(2) Může za pokles délka zadání (738 kousků místo 97), ne obsah? Náhodné ukázky jsou stejně dlouhé a neškodí.
+(3) Jaká nejmenší učená podoba by otázku rozhodla poctivě (stejné doučení pro přesný i hrubý model, s pamětí
+i bez ní)?
 
 ## Doplněk k částem 3 a 4 (05:45 UTC; průběžné)
 
@@ -353,4 +363,34 @@ Verdikty až po všech čtyřech modelech.
   0,176 až 0,184 MB (běžná síť té velikosti 96 až 97 %).
 - **G12:** síť na 1 bit s pamětí při 2 000 věcech ustálena na 21,8 % (méně věcí nepomohlo; brzdou jsou pravidla
   ve vahách, ne fakta).
+
+## 9. G1d celá: verdikty D0 až D5 (05:56 UTC; dvě losování, 30 běhů z 30; třetí losování neběželo)
+
+Hlavní číslo: odvozování na neviděných dvojicích (hádání 6,25 %); síť šířky 64 (0,3689 MB); blok 48 mil. otázek,
+strop 4 bloky.
+
+| Běh | Co drží síť ve vahách | losování 0 | losování 1 |
+|---|---|---|---|
+| d | nic (fakta v paměti) | 99,9 (ustáleno po 2 blocích) | 99,8 (ustáleno po 2) |
+| a | nic (fakta plynou z jména) | 99,7 (ustáleno po 2) | 99,8 (ustáleno po 2) |
+| n 2 000 | 2 000 náhodných faktů | 98,9 (ustáleno po 3) | 98,5 (ustáleno po 3) |
+| b | polovina z 10 000 náhodně | 98,5 (ustáleno po 4) | 93,6 (ustáleno po 4) |
+| n 5 000 | 5 000 náhodných faktů | 93,9 (neustáleno) | 94,9 (neustáleno) |
+| c | 10 000 náhodných faktů | 90,4 (neustáleno; 24,4 → 72,1 → 85,2 → 90,4) | 27,3 (neustáleno; 5,9 → 7,0 → 13,1 → 27,3) |
+| x | síť, která odvozuje, si uloží fakta do vah | 6,0 | 5,8 |
+| y | potom společné učení | 94,0 (neustáleno) | 87,4 (neustáleno) |
+
+Verdikty: **D0 splněna** (fakta 99,9 až 100 %). **D1 (hlavní) nesplněna** („a“ − „c“: 9,3 a 72,5 bodu; chtělo
+se aspoň 30 ve všech losováních). **D2 nesplněna** (1,2 a 8,1; 6,2 a 66,3). **D3 a D5 nesplněny jako obecné
+tvrzení** (9,5 a 72,5; 8,5 a 71,2 bodu). **D4:** pokles po uložení faktů 93 až 94 bodů (čteme jako známé
+zapomínání, ne jako důkaz vytlačení); návrat při společném učení 94,0 a 87,4 %, neustáleno a roste.
+
+**Náš závěr:** trvalé vytlačení odvozování fakty ve vahách se při této velikosti nepotvrdilo; jde o pomalejší
+a mezi losováními nespolehlivé učení. Větu z části 3 „čím víc faktů síť drží ve vahách, tím hůř odvozuje“
+opravujeme na „při stejném rozpočtu učení“. Megabajty sázky „malé jádro s pamětí“ se dál opírají o G12 (hrubé
+váhy jdou jen s pamětí) a G18 (zákony v paměti), ne o G1c.
+**Otázky pro oponenta:** (1) Souhlasíte, že po G1d už G1c megabajtovou sázku nepodpírá? (2) Rozptyl 63 bodů mezi
+losováními u běhu „c“: stojí třetí losování za 3 až 4 USD, nebo je závěr „ne trvalá mez“ dost pevný i tak?
+(3) V losování 1 si síť bez paměti za daný strop fakta neuložila (67,4 %) a doučila je až při učení pravidel:
+kazí to srovnání losování?
 
