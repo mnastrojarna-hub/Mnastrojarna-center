@@ -1,0 +1,141 @@
+questions: ours 14042, paired with the records 14042 (word for word the same as another question: 50); records 14042
+==== TABLE ====
+                 kind level           arm  right  sorts_right_from_wrong  top  right_test_half accounting  saving  share_below_top  allowed chosen  lost_points    shares  right_top
+                level   14B         plain  65.98                  0.7966  NaN              NaN        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                level   14B          head  65.98                  0.7910  NaN              NaN        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                level   14B sign_on_plain  65.98                  0.8205  NaN              NaN        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                level   14B  tuned_margin  67.63                  0.7833  NaN              NaN        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                level   14B    tuned_sign  67.63                  0.8022  NaN              NaN        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                  top   NaN           NaN  67.89                     NaN  14B            68.18        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+                  top   NaN           NaN  73.61                     NaN  32B            73.05        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+     ceiling_as_right   NaN         plain    NaN                     NaN  32B              NaN   separate   1.697             84.8      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN         plain  72.75                     NaN  32B              NaN   separate   0.971             40.8      1.0    14B         0.30 40.8 59.2      73.05
+            best_pair   NaN         plain  72.75                     NaN  32B              NaN   separate   0.971             40.8      1.0    14B         0.30 40.8 59.2      73.05
+           all_levels   NaN         plain  72.75                     NaN  32B              NaN   separate   0.971             40.8      1.0    14B         0.30 40.8 59.2      73.05
+             pair_14B   NaN         plain  72.75                     NaN  32B              NaN   separate   0.971             40.8      1.0    14B         0.30 40.8 59.2      73.05
+               chosen   NaN         plain  72.75                     NaN  32B              NaN     nested   1.298             40.8      1.0    14B         0.30 40.8 59.2      73.05
+               chosen   NaN         plain  72.82                     NaN  32B              NaN   separate   0.954             38.9      0.5    14B         0.23 38.9 61.1      73.05
+     ceiling_as_right   NaN          head    NaN                     NaN  32B              NaN   separate   1.697             84.8      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN          head  72.43                     NaN  32B              NaN   separate   0.952             38.7      1.0    14B         0.63 38.7 61.3      73.05
+            best_pair   NaN          head  72.43                     NaN  32B              NaN   separate   0.952             38.7      1.0    14B         0.63 38.7 61.3      73.05
+           all_levels   NaN          head  72.43                     NaN  32B              NaN   separate   0.952             38.7      1.0    14B         0.63 38.7 61.3      73.05
+             pair_14B   NaN          head  72.43                     NaN  32B              NaN   separate   0.952             38.7      1.0    14B         0.63 38.7 61.3      73.05
+               chosen   NaN          head  72.43                     NaN  32B              NaN     nested   1.279             38.7      1.0    14B         0.63 38.7 61.3      73.05
+               chosen   NaN          head  72.95                     NaN  32B              NaN   separate   0.868             28.5      0.5    14B         0.10 28.5 71.5      73.05
+     ceiling_as_right   NaN sign_on_plain    NaN                     NaN  32B              NaN   separate   1.697             84.8      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN sign_on_plain  72.55                     NaN  32B              NaN   separate   1.112             53.8      1.0    14B         0.50 53.8 46.2      73.05
+            best_pair   NaN sign_on_plain  72.55                     NaN  32B              NaN   separate   1.112             53.8      1.0    14B         0.50 53.8 46.2      73.05
+           all_levels   NaN sign_on_plain  72.55                     NaN  32B              NaN   separate   1.112             53.8      1.0    14B         0.50 53.8 46.2      73.05
+             pair_14B   NaN sign_on_plain  72.55                     NaN  32B              NaN   separate   1.112             53.8      1.0    14B         0.50 53.8 46.2      73.05
+               chosen   NaN sign_on_plain  72.55                     NaN  32B              NaN     nested   1.434             53.8      1.0    14B         0.50 53.8 46.2      73.05
+               chosen   NaN sign_on_plain  72.82                     NaN  32B              NaN   separate   0.949             38.4      0.5    14B         0.23 38.4 61.6      73.05
+     ceiling_as_right   NaN  tuned_margin    NaN                     NaN  32B              NaN   separate   1.738             86.2      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN  tuned_margin  72.78                     NaN  32B              NaN   separate   1.177             58.8      1.0    14B         0.27 58.8 41.2      73.05
+            best_pair   NaN  tuned_margin  72.78                     NaN  32B              NaN   separate   1.177             58.8      1.0    14B         0.27 58.8 41.2      73.05
+           all_levels   NaN  tuned_margin  72.78                     NaN  32B              NaN   separate   1.177             58.8      1.0    14B         0.27 58.8 41.2      73.05
+             pair_14B   NaN  tuned_margin  72.78                     NaN  32B              NaN   separate   1.177             58.8      1.0    14B         0.27 58.8 41.2      73.05
+               chosen   NaN  tuned_margin  72.78                     NaN  32B              NaN     nested   1.494             58.8      1.0    14B         0.27 58.8 41.2      73.05
+               chosen   NaN  tuned_margin  72.87                     NaN  32B              NaN   separate   1.151             56.9      0.5    14B         0.19 56.9 43.1      73.05
+     ceiling_as_right   NaN    tuned_sign    NaN                     NaN  32B              NaN   separate   1.738             86.2      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN    tuned_sign  72.43                     NaN  32B              NaN   separate   1.108             53.5      1.0    14B         0.63 53.5 46.5      73.05
+            best_pair   NaN    tuned_sign  72.43                     NaN  32B              NaN   separate   1.108             53.5      1.0    14B         0.63 53.5 46.5      73.05
+           all_levels   NaN    tuned_sign  72.43                     NaN  32B              NaN   separate   1.108             53.5      1.0    14B         0.63 53.5 46.5      73.05
+             pair_14B   NaN    tuned_sign  72.43                     NaN  32B              NaN   separate   1.108             53.5      1.0    14B         0.63 53.5 46.5      73.05
+               chosen   NaN    tuned_sign  72.43                     NaN  32B              NaN     nested   1.430             53.5      1.0    14B         0.63 53.5 46.5      73.05
+               chosen   NaN    tuned_sign  72.81                     NaN  32B              NaN   separate   0.949             38.4      0.5    14B         0.24 38.4 61.6      73.05
+                  top   NaN           NaN  77.13                     NaN  72B            76.98        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+     ceiling_as_right   NaN         plain    NaN                     NaN  72B              NaN   separate   2.682             82.2      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN         plain  76.29                     NaN  72B              NaN   separate   1.271             40.8      1.0    14B         0.70 40.8 59.2      76.98
+            best_pair   NaN         plain  76.29                     NaN  72B              NaN   separate   1.271             40.8      1.0    14B         0.70 40.8 59.2      76.98
+           all_levels   NaN         plain  76.29                     NaN  72B              NaN   separate   1.271             40.8      1.0    14B         0.70 40.8 59.2      76.98
+             pair_14B   NaN         plain  76.29                     NaN  72B              NaN   separate   1.271             40.8      1.0    14B         0.70 40.8 59.2      76.98
+               chosen   NaN         plain  76.29                     NaN  72B              NaN     nested   1.489             40.8      1.0    14B         0.70 40.8 59.2      76.98
+               chosen   NaN         plain  76.57                     NaN  72B              NaN   separate   1.211             36.9      0.5    14B         0.41 36.9 63.1      76.98
+     ceiling_as_right   NaN          head    NaN                     NaN  72B              NaN   separate   2.682             82.2      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN          head  75.93                     NaN  72B              NaN   separate   1.206             36.5      1.0    14B         1.05 36.5 63.5      76.98
+            best_pair   NaN          head  75.93                     NaN  72B              NaN   separate   1.206             36.5      1.0    14B         1.05 36.5 63.5      76.98
+           all_levels   NaN          head  75.93                     NaN  72B              NaN   separate   1.206             36.5      1.0    14B         1.05 36.5 63.5      76.98
+             pair_14B   NaN          head  75.93                     NaN  72B              NaN   separate   1.206             36.5      1.0    14B         1.05 36.5 63.5      76.98
+               chosen   NaN          head  75.93                     NaN  72B              NaN     nested   1.417             36.5      1.0    14B         1.05 36.5 63.5      76.98
+               chosen   NaN          head  76.70                     NaN  72B              NaN   separate   1.077             26.6      0.5    14B         0.28 26.6 73.4      76.98
+     ceiling_as_right   NaN sign_on_plain    NaN                     NaN  72B              NaN   separate   2.682             82.2      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN sign_on_plain  76.14                     NaN  72B              NaN   separate   1.326             44.0      1.0    14B         0.84 44.0 56.0      76.98
+            best_pair   NaN sign_on_plain  76.14                     NaN  72B              NaN   separate   1.326             44.0      1.0    14B         0.84 44.0 56.0      76.98
+           all_levels   NaN sign_on_plain  76.14                     NaN  72B              NaN   separate   1.326             44.0      1.0    14B         0.84 44.0 56.0      76.98
+             pair_14B   NaN sign_on_plain  76.14                     NaN  72B              NaN   separate   1.326             44.0      1.0    14B         0.84 44.0 56.0      76.98
+               chosen   NaN sign_on_plain  76.14                     NaN  72B              NaN     nested   1.550             44.0      1.0    14B         0.84 44.0 56.0      76.98
+               chosen   NaN sign_on_plain  76.41                     NaN  72B              NaN   separate   1.234             38.4      0.5    14B         0.57 38.4 61.6      76.98
+     ceiling_as_right   NaN  tuned_margin    NaN                     NaN  72B              NaN   separate   2.793             83.6      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN  tuned_margin  75.86                     NaN  72B              NaN   separate   1.484             52.1      1.0    14B         1.13 52.1 47.9      76.98
+            best_pair   NaN  tuned_margin  75.86                     NaN  72B              NaN   separate   1.484             52.1      1.0    14B         1.13 52.1 47.9      76.98
+           all_levels   NaN  tuned_margin  75.86                     NaN  72B              NaN   separate   1.484             52.1      1.0    14B         1.13 52.1 47.9      76.98
+             pair_14B   NaN  tuned_margin  75.86                     NaN  72B              NaN   separate   1.484             52.1      1.0    14B         1.13 52.1 47.9      76.98
+               chosen   NaN  tuned_margin  75.86                     NaN  72B              NaN     nested   1.723             52.1      1.0    14B         1.13 52.1 47.9      76.98
+               chosen   NaN  tuned_margin  76.11                     NaN  72B              NaN   separate   1.374             46.6      0.5    14B         0.87 46.6 53.4      76.98
+     ceiling_as_right   NaN    tuned_sign    NaN                     NaN  72B              NaN   separate   2.793             83.6      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN    tuned_sign  76.30                     NaN  72B              NaN   separate   1.278             41.2      1.0    14B         0.68 41.2 58.8      76.98
+            best_pair   NaN    tuned_sign  76.30                     NaN  72B              NaN   separate   1.278             41.2      1.0    14B         0.68 41.2 58.8      76.98
+           all_levels   NaN    tuned_sign  76.30                     NaN  72B              NaN   separate   1.278             41.2      1.0    14B         0.68 41.2 58.8      76.98
+             pair_14B   NaN    tuned_sign  76.30                     NaN  72B              NaN   separate   1.278             41.2      1.0    14B         0.68 41.2 58.8      76.98
+               chosen   NaN    tuned_sign  76.30                     NaN  72B              NaN     nested   1.496             41.2      1.0    14B         0.68 41.2 58.8      76.98
+               chosen   NaN    tuned_sign  76.39                     NaN  72B              NaN   separate   1.233             38.4      0.5    14B         0.60 38.4 61.6      76.98
+                  top   NaN           NaN  81.00                     NaN 110B            80.39        NaN     NaN              NaN      NaN    NaN          NaN       NaN        NaN
+     ceiling_as_right   NaN         plain    NaN                     NaN 110B              NaN   separate   3.069             80.1      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN         plain  79.49                     NaN 110B              NaN   separate   1.354             38.9      1.0    14B         0.90 38.9 61.1      80.39
+            best_pair   NaN         plain  79.49                     NaN 110B              NaN   separate   1.354             38.9      1.0    14B         0.90 38.9 61.1      80.39
+           all_levels   NaN         plain  79.49                     NaN 110B              NaN   separate   1.354             38.9      1.0    14B         0.90 38.9 61.1      80.39
+             pair_14B   NaN         plain  79.49                     NaN 110B              NaN   separate   1.354             38.9      1.0    14B         0.90 38.9 61.1      80.39
+               chosen   NaN         plain  79.49                     NaN 110B              NaN     nested   1.514             38.9      1.0    14B         0.90 38.9 61.1      80.39
+               chosen   NaN         plain  80.02                     NaN 110B              NaN   separate   1.239             32.0      0.5    14B         0.37 32.0 68.0      80.39
+     ceiling_as_right   NaN          head    NaN                     NaN 110B              NaN   separate   3.069             80.1      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN          head  79.43                     NaN 110B              NaN   separate   1.265             33.7      1.0    14B         0.95 33.7 66.3      80.39
+            best_pair   NaN          head  79.43                     NaN 110B              NaN   separate   1.265             33.7      1.0    14B         0.95 33.7 66.3      80.39
+           all_levels   NaN          head  79.43                     NaN 110B              NaN   separate   1.265             33.7      1.0    14B         0.95 33.7 66.3      80.39
+             pair_14B   NaN          head  79.43                     NaN 110B              NaN   separate   1.265             33.7      1.0    14B         0.95 33.7 66.3      80.39
+               chosen   NaN          head  79.43                     NaN 110B              NaN     nested   1.416             33.7      1.0    14B         0.95 33.7 66.3      80.39
+               chosen   NaN          head  79.95                     NaN 110B              NaN   separate   1.161             26.6      0.5    14B         0.44 26.6 73.4      80.39
+     ceiling_as_right   NaN sign_on_plain    NaN                     NaN 110B              NaN   separate   3.069             80.1      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN sign_on_plain  79.48                     NaN 110B              NaN   separate   1.345             38.4      1.0    14B         0.91 38.4 61.6      80.39
+            best_pair   NaN sign_on_plain  79.48                     NaN 110B              NaN   separate   1.345             38.4      1.0    14B         0.91 38.4 61.6      80.39
+           all_levels   NaN sign_on_plain  79.48                     NaN 110B              NaN   separate   1.345             38.4      1.0    14B         0.91 38.4 61.6      80.39
+             pair_14B   NaN sign_on_plain  79.48                     NaN 110B              NaN   separate   1.345             38.4      1.0    14B         0.91 38.4 61.6      80.39
+               chosen   NaN sign_on_plain  79.48                     NaN 110B              NaN     nested   1.504             38.4      1.0    14B         0.91 38.4 61.6      80.39
+               chosen   NaN sign_on_plain  79.66                     NaN 110B              NaN   separate   1.299             35.7      0.5    14B         0.73 35.7 64.3      80.39
+     ceiling_as_right   NaN  tuned_margin    NaN                     NaN 110B              NaN   separate   3.209             81.6      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN  tuned_margin  79.52                     NaN 110B              NaN   separate   1.348             38.6      1.0    14B         0.87 38.6 61.4      80.39
+            best_pair   NaN  tuned_margin  79.52                     NaN 110B              NaN   separate   1.348             38.6      1.0    14B         0.87 38.6 61.4      80.39
+           all_levels   NaN  tuned_margin  79.52                     NaN 110B              NaN   separate   1.348             38.6      1.0    14B         0.87 38.6 61.4      80.39
+             pair_14B   NaN  tuned_margin  79.52                     NaN 110B              NaN   separate   1.348             38.6      1.0    14B         0.87 38.6 61.4      80.39
+               chosen   NaN  tuned_margin  79.52                     NaN 110B              NaN     nested   1.507             38.6      1.0    14B         0.87 38.6 61.4      80.39
+               chosen   NaN  tuned_margin  80.02                     NaN 110B              NaN   separate   1.148             25.6      0.5    14B         0.37 25.6 74.4      80.39
+     ceiling_as_right   NaN    tuned_sign    NaN                     NaN 110B              NaN   separate   3.209             81.6      NaN    NaN          NaN       NaN        NaN
+               chosen   NaN    tuned_sign  79.32                     NaN 110B              NaN   separate   1.398             41.2      1.0    14B         1.07 41.2 58.8      80.39
+            best_pair   NaN    tuned_sign  79.32                     NaN 110B              NaN   separate   1.398             41.2      1.0    14B         1.07 41.2 58.8      80.39
+           all_levels   NaN    tuned_sign  79.32                     NaN 110B              NaN   separate   1.398             41.2      1.0    14B         1.07 41.2 58.8      80.39
+             pair_14B   NaN    tuned_sign  79.32                     NaN 110B              NaN   separate   1.398             41.2      1.0    14B         1.07 41.2 58.8      80.39
+               chosen   NaN    tuned_sign  79.32                     NaN 110B              NaN     nested   1.561             41.2      1.0    14B         1.07 41.2 58.8      80.39
+               chosen   NaN    tuned_sign  79.60                     NaN 110B              NaN   separate   1.300             35.8      0.5    14B         0.78 35.8 64.2      80.39
+same_levels_as_taught   NaN         plain  72.75                     NaN  32B              NaN   separate   0.971             40.8      1.0    14B         0.30 40.8 59.2      73.05
+same_levels_as_taught   NaN         plain  76.29                     NaN  72B              NaN   separate   1.271             40.8      1.0    14B         0.70 40.8 59.2      76.98
+same_levels_as_taught   NaN         plain  79.49                     NaN 110B              NaN   separate   1.354             38.9      1.0    14B         0.90 38.9 61.1      80.39
+==== LEARNING ====
+14B {"megabytes": 28334.6, "right_plain": 65.98, "right_tuned": 67.63, "drop": 1.6450648055832504, "drop_95": 0.4648870818164324, "curve": [[{"step": 0, "seconds": 0, "right": 66.5, "auroc_sign": 0.5196, "auroc_margin": 0.8283}, {"step": 347, "seconds": 318, "right": 66.8, "auroc_sign": 0.7361, "auroc_margin": 0.7836}, {"step": 694, "seconds": 637, "right": 67.7, "auroc_sign": 0.7983, "auroc_margin": 0.8044}, {"step": 1041, "seconds": 961, "right": 65.8, "auroc_sign": 0.8438, "auroc_margin": 0.8276}, {"step": 1388, "seconds": 1284, "right": 66.7, "auroc_sign": 0.8312, "auroc_margin": 0.8201}, {"step": 1735, "seconds": 1605, "right": 67.8, "auroc_sign": 0.8131, "auroc_margin": 0.795}, {"step": 2083, "seconds": 1928, "right": 67.5, "auroc_sign": 0.8105, "auroc_margin": 0.7993}], [{"step": 0, "seconds": 0, "right": 66.5, "auroc_sign": 0.5196, "auroc_margin": 0.8283}, {"step": 342, "seconds": 315, "right": 66.5, "auroc_sign": 0.7928, "auroc_margin": 0.8006}, {"step": 685, "seconds": 631, "right": 67.5, "auroc_sign": 0.7963, "auroc_margin": 0.7978}, {"step": 1027, "seconds": 952, "right": 68.2, "auroc_sign": 0.7986, "auroc_margin": 0.7836}, {"step": 1370, "seconds": 1272, "right": 68.5, "auroc_sign": 0.788, "auroc_margin": 0.7753}, {"step": 1712, "seconds": 1591, "right": 67.7, "auroc_sign": 0.8035, "auroc_margin": 0.7881}, {"step": 2055, "seconds": 1911, "right": 67.8, "auroc_sign": 0.8065, "auroc_margin": 0.7993}]], "train_minutes": [33.2, 32.9]}
+==== LIMITS ====
+V1 (the adopted part works in this family): NOT met. pair 14B -> 110B, allowed 1 point: the 14B level keeps 41.2 % of the questions with the taught sign (measured loss 1.07), 38.9 % unmodified with the plain margin (measured loss 0.9)
+V2 (the taught pyramid gets much more of the ceiling): NOT met. top 110B, separate models: taught 1.398x (levels 14B; measured loss 1.07), unmodified with its own best levels 1.354x (levels 14B; measured loss 0.9)
+V3 (the bigger the top, the more the taught pyramid saves): no result yet. 
+V4 (more levels pay when each has its own taught sign): no result yet. 
+V5 (a saving of three times is reached): NOT met. top 110B, taught levels, separate models: 1.398x at a measured loss of 1.07 points
+V6 (in a part of the subjects the small levels are enough): NOT met. share settled by the levels up to 7 billion weights: the easiest fifth of subjects 0.0 %, the hardest fifth 0.0 % (world_religions 0 %, abstract_algebra 0 %)
+V7 (teaching the sign does not spoil the answers): met. tuned minus unmodified, points of right answers (with the 95 % range of the difference on the same questions): 14B +1.65 (+-0.46)
+==== ADDED CHECKS (opponent's review, part 2; written before any result was read; the limits above are unchanged) ====
+V1+ (both arms lose at most 1.5 points on the test half): met. measured losses 1.07 and 0.90
+V2+ (the same levels in both arms): NOT met. levels 14B: taught 1.398x (loss 1.07), unmodified 1.354x (loss 0.90)
+V6+ (the subjects put in order on the other half of the questions, measured on the test half): NOT met. the fifth of subjects that was easiest on the threshold half 0.0 %, the hardest fifth 0.0 %
+V7+ (also the lower end of the 95 % range stays above -1 point): met. 
+What this series cannot show: one net trained with all levels inside it (the levels here are separate models); the tops got five examples in the question and the levels none; the thresholds and the test use the halves of one set of questions, so a chosen pyramid still needs a fresh set of questions before it is called confirmed.
+==== WHAT DOES WHAT (no limit) ====
+top 14B, chosen levels, separate models, allowed 1 point: 
+top 32B, chosen levels, separate models, allowed 1 point: plain 0.971x (loss 0.3); head 0.952x (loss 0.63); sign_on_plain 1.112x (loss 0.5); tuned_margin 1.177x (loss 0.27); tuned_sign 1.108x (loss 0.63)
+top 72B, chosen levels, separate models, allowed 1 point: plain 1.271x (loss 0.7); head 1.206x (loss 1.05); sign_on_plain 1.326x (loss 0.84); tuned_margin 1.484x (loss 1.13); tuned_sign 1.278x (loss 0.68)
+top 110B, chosen levels, separate models, allowed 1 point: plain 1.354x (loss 0.9); head 1.265x (loss 0.95); sign_on_plain 1.345x (loss 0.91); tuned_margin 1.348x (loss 0.87); tuned_sign 1.398x (loss 1.07)

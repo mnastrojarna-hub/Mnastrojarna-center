@@ -2356,6 +2356,76 @@ neupraveného modelu 0,816. Co to zatím říká: doučení kvalitu nezhoršilo 
 o 0,02 lépe než prostý rozdíl pravděpodobností (0,816 proti 0,797). O mezích rozhodne až tabulka z obou polovin
 a všech pater.
 
+**Výsledek první části (patro se 14 mld. vah), 2. 1. 2027 00:05 UTC.** Obě poloviny otázek jsou doučené
+a změřené (14 042 otázek, každá polovina se měří modelem, který ji při doučení neviděl). Vyhodnoceno opraveným
+skriptem `pyramid_trained.py`; prahy se volí na jedné polovině, čte se z druhé. Menší patra (0,5 až 7 mld. vah)
+teprve poběží, takže V3, V4 a V6 zatím nemají výsledek.
+
+*Samotné patro (všechny otázky):*
+
+| podoba patra se 14 mld. vah | správných odpovědí | jak dobře jistota třídí správné od špatných (0,5 = náhoda, 1 = dokonale) |
+|---|---|---|
+| neupravený model, rozdíl pravděpodobností písmen | 65,98 % | 0,797 |
+| neupravený model, hlavička nad zmrazeným stavem | 65,98 % | 0,791 |
+| neupravené odpovědi, znamení z doučeného modelu | 65,98 % | 0,821 |
+| doučený model, rozdíl pravděpodobností písmen | 67,63 % | 0,783 |
+| doučený model, naučené znamení | 67,63 % | 0,802 |
+
+*Pyramida o dvou patrech (patro se 14 mld. vah → vrchol), modely zvlášť, povolená ztráta 1 bod.* „Úspora“ je,
+kolikrát méně výpočtu stojí průměrná otázka proti tomu, kdyby všechno počítal vrchol; „strop“ je úspora, kdyby
+patro přesně vědělo, kdy má pravdu.
+
+| vrchol | neupravené patro, prostá jistota | doučené patro, naučené znamení | doučené patro, rozdíl písmen | strop |
+|---|---|---|---|---|
+| 32 mld. vah | 0,97× (ztráta 0,30 bodu) | 1,11× (0,63) | 1,18× (0,27) | 1,7× |
+| 72 mld. vah | 1,27× (0,70) | 1,28× (0,68) | 1,48× (1,13) | 2,7× až 2,8× |
+| 110 mld. vah | 1,35× (0,90) | 1,40× (1,07) | 1,35× (0,87) | 3,1× až 3,2× |
+
+*Meze:*
+
+| mez | výsledek | vyšla |
+|---|---|---|
+| V1: doučené patro s naučeným znamením si nechá aspoň o 10 bodů víc otázek | 41,2 % proti 38,9 % otázek, rozdíl 2,3 bodu | **ne** |
+| V2: úspora aspoň 1,5× větší než s týmiž patry neupravenými | 1,40× proti 1,35× (poměr 1,03) | **ne** (s jedním patrem; konečně až s menšími patry) |
+| V3: vrchol 110 mld. šetří aspoň 2× víc než vrchol 14 mld. | čeká na menší patra | – |
+| V4: víc pater s vlastním znamením přidá aspoň 10 % | čeká na menší patra | – |
+| V5: aspoň 3× při ztrátě nejvýš 1 bod | 1,40× při ztrátě 1,07 bodu | **ne** (s jedním patrem) |
+| V6: v části oborů stačí malá patra | čeká na menší patra | – |
+| V7: doučení nezhorší odpovědi | +1,65 bodu (±0,46) | **ano** |
+| V1+ (oponent): obě větve ztratí nejvýš 1,5 bodu | 1,07 a 0,90 | ano |
+| V2+ (oponent): stejná patra v obou větvích | 1,40× proti 1,35× | **ne** |
+| V7+ (oponent): i dolní konec rozpětí nad −1 bod | +1,19 | ano |
+
+*Křivka učení:* třídění naučeným znamením vyrostlo z 0,52 (náhoda) na 0,80 během první třetiny učení a dál se
+nezlepšuje (0,80 až 0,84 v pěti dalších měřeních, na konci 0,81 v obou polovinách). Závěr je tedy z ustáleného
+stavu, ne z krátkého běhu.
+
+*Co to říká prostě:*
+
+- **Naučené „vím / nevím“ doučené do hotového modelu malými přídavnými váhami skoro nic nepřidalo.** Patro si
+  při stejné povolené ztrátě nechá 41 % otázek místo 39 %; úspora je 1,40× místo 1,35×. Kdyby patro přesně
+  vědělo, kdy má pravdu, bylo by to 3,1×. Mezi skutečností a stropem tedy zůstává víc než dvojnásobek a tahle
+  podoba učení ho nezavírá.
+- **Stejný obraz jako v sérii G7** (hlavička přidaná k hotové rodině): hotový model o své chybě ví jen tolik,
+  kolik prozradí prostý odstup dvou nejlepších odpovědí. Tentokrát to platí i pro doučení celého modelu, ne jen
+  pro hlavičku nad zmrazeným stavem.
+- **Doučení odpovědi nezhoršilo,** naopak o 1,65 bodu zlepšilo (model viděl otázky stejného druhu).
+- **Úspora roste s velikostí vrcholu** (0,97× → 1,27× → 1,35× se stejným patrem), strop také (1,7× → 2,7× →
+  3,1×). To je ve směru majitelovy hypotézy, ale zatím je to hlavně poměr velikostí; mez V3 se čte až s malými
+  patry.
+
+*Co se zavírá a co ne (konfigurace):* mez V1 nevyšla pro **hotové modely učené zvlášť, doučené malými přídavnými
+váhami (7 300 otázek, jedno patro se 14 mld. vah), otázky s výběrem ze čtyř možností, znamení učené na vlastní
+správnosti odpovědi**. Zavřené není: patra učená jako pyramida od začátku; znamení opřené o paměť (síť ví, že
+k otázce nemá záznam; série G1 a G4t ukazují, že tohle se naučit dá); znamení učené na shodě s vrcholem místo
+na vlastní správnosti; ověření odpovědi jinou cestou (žebřík, série G7b). O V2 a V5 se rozhodne až s menšími
+patry.
+
+*Další krok:* druhá část série (patra 0,5 až 7 mld. vah) doběhne kvůli mezím V3, V4 a V6; šíře oborů (V6) je
+hlavní majitelova hypotéza o pyramidě. Zároveň se do plánu zapisuje nová otázka: **„vím / nevím“ z paměti místo
+z vlastního pocitu sítě** (kapitola 6 H v plánu: pyramida × paměť). V malém světě to umíme změřit hned: patro
+předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou.
+
 ## 16. Série G14: pyramida po oborech, která roste podle zaplnění (návrh)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** měřidla zaplnění, navržené meze a první zjištění ze zkoušky kódu

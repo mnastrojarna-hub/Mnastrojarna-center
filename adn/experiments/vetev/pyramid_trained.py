@@ -238,10 +238,11 @@ def table(folder, records, csv):
     if per:
         fifth = max(1, len(per) // 5)
         lo, hi = np.mean([p[0] for p in per[:fifth]]), np.mean([p[0] for p in per[-fifth:]])
-        say("V6 (in a part of the subjects the small levels are enough)", hi - lo >= 30,
-            f"share settled by the levels up to 7 billion weights: the easiest fifth of subjects {hi:.1f} %, the hardest fifth {lo:.1f} % ({per[-1][1]} {per[-1][0]:.0f} %, {per[0][1]} {per[0][0]:.0f} %)")
-        added.append(("V6+ (the subjects put in order on the other half of the questions, measured on the test half)", apart[0] - apart[1] >= 30,
-                      f"the fifth of subjects that was easiest on the threshold half {apart[0]:.1f} %, the hardest fifth {apart[1]:.1f} %"))
+        waits = not any(OURS[m] <= SMALL for m in ctx[big, "tuned_sign"][0])  # no level of that size is measured yet: no verdict
+        say("V6 (in a part of the subjects the small levels are enough)", None if waits else hi - lo >= 30,
+            "no level up to 7 billion weights is measured yet" if waits else f"share settled by the levels up to 7 billion weights: the easiest fifth of subjects {hi:.1f} %, the hardest fifth {lo:.1f} % ({per[-1][1]} {per[-1][0]:.0f} %, {per[0][1]} {per[0][0]:.0f} %)")
+        added.append(("V6+ (the subjects put in order on the other half of the questions, measured on the test half)", None if waits else apart[0] - apart[1] >= 30,
+                      "no level up to 7 billion weights is measured yet" if waits else f"the fifth of subjects that was easiest on the threshold half {apart[0]:.1f} %, the hardest fifth {apart[1]:.1f} %"))
     else:
         say("V6 (in a part of the subjects the small levels are enough)", None, "")
     drop = {m: note["drop"] for m, note in notes.items()}
