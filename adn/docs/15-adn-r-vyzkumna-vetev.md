@@ -4300,7 +4300,57 @@ Křivka sítě na 1 bit šířky 16 (odvodí po 0,25 / 0,5 / 1 / 2 / 3 / 4 milio
   pro předpis učení z toho plyne: zkoušku na zákonech, které v učení nebyly, měřit průběžně a učení podle ní
   zastavit, a vyzkoušet učení, při kterém síť jméno pravidla nevidí vůbec (adresu stejně dodává paměť).
 
-Meze Z0 až Z4 se vyhodnotí, až doběhnou sítě šířky 64 a kontrola bez zákonů v paměti.
+**04:24 UTC, doběhly sítě šířky 64 a síť na 1 bit šířky 32 (4 miliony otázek, jedno losování, procesor).** Kontrola
+bez zákonů v paměti ještě počítá (po 2,5 milionu otázek je na úrovni hádání, jak má být).
+
+| síť | megabajty | výpočet na otázku se dvěma kroky | odvodí | nový zákon | přepsaný zákon | bez řádků | dva kroky | dva kroky, nové |
+|---|---|---|---|---|---|---|---|---|
+| **1 bit, šířka 16** (`b1_16`) | **0,0064** | 0,97 mil. násobení | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,3 % | 99,7 % | 100,0 % |
+| **1 bit, šířka 32** (`b1_32`) | **0,0141** | 2,75 mil. | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,2 % | 100,0 % | 100,0 % |
+| **1 bit, šířka 64** (`b1_64`) | 0,0363 | 8,75 mil. | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,5 % | 100,0 % | 100,0 % |
+| přesná, šířka 16 (`x16`) | 0,038 | 0,97 mil. | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,5 % | 100,0 % | **60,2 %** |
+| přesná, šířka 64 (`x64`) | 0,373 | 8,75 mil. | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 6,3 % | 100,0 % | **84,4 %** |
+| pro srovnání: přesná šířky 64, zákony ve vahách (G12) | 0,369 | 2,24 mil. | 99,5 % | nejde | nejde bez učení | | 48,7 % | nejde |
+
+Dva kroky na nových zákonech během učení (po 0,25 / 0,5 / 1 / 2 / 3 / 4 milionech otázek):
+
+| síť | křivka |
+|---|---|
+| přesná, šířka 64 | 99,8 → 95,9 → 100,0 → 88,0 → 93,5 → **84,4 %** |
+| přesná, šířka 16 | 6,9 → 99,9 → 99,2 → 100,0 → 99,8 → **60,2 %** |
+| 1 bit, šířka 64 | 88,6 → 99,9 → 99,9 → 100,0 → 100,0 → 100,0 % |
+| 1 bit, šířka 32 | 7,3 → 96,7 → 99,4 → 100,0 → 100,0 → 100,0 % |
+| 1 bit, šířka 16 | 6,1 → 7,3 → 28,0 → 90,5 → 99,9 → 100,0 % |
+
+**Verdikty mezí první vlny (jedno losování, procesor; platí až po oponentovi):**
+
+- **Z0 (platnost): vychází.** Přesná síť šířky 64 odvodí 100,0 % (mez 95 %).
+- **Z1 (hrubé váhy): vychází.** Síť na 1 bit šířky 64 odvodí 100,0 % (mez 95 %; stejně široká síť na 1 bit se
+  zákony ve vahách měla v G12 20,0 %).
+- **Z2 (megabajty): vychází dvakrát.** Síť na 1 bit šířky 16 (0,0064 MB) odvodí 100,0 % a dva kroky 99,7 %; šířka
+  32 (0,0141 MB) 100,0 a 100,0 % (mez: nejvýš 0,02 MB, aspoň 95 % a 90 %).
+- **Z3 (zákon zapsaný a přepsaný po učení): vychází** u všech tří sítí na 1 bit: nové zákony 100,0 %, přepsaný
+  zákon podle paměti 100,0 %, podle starého 0,0 % (meze 90 / 90 / nejvýš 10 %).
+- **Z4 (skládání dvou kroků): vychází u sítě na 1 bit, u přesné sítě těsně ne.** Nevyptané dvojice pravidel:
+  100,0 % u obou (mez 90 %). Nová pravidla: 1 bit 100,0 %, **přesná 84,4 % (mez 85 %)**. Křivka přesné sítě
+  v poslední čtvrtině klesala, proto se běh podle pravidla neopakuje.
+- Kontrola bez zákonů v paměti se doplní, až doběhne.
+
+**Co z toho čteme.**
+
+1. V tomto světě stačí na fakta i zákony v paměti síť s jedním bitem na váhu o 0,0064 MB. Proti přesné síti se
+   zákony ve vahách (0,369 MB) je to 57,6× menší soubor a 0,43× výpočtu; s pamětí na disku (0,031 MB) je celek 10×
+   menší. Zákon jde zapsat a přepsat bez učení.
+2. **Hrubá síť čte nové zákony spolehlivěji než přesná.** Sítě na 1 bit držely od chvíle, kdy se naučily číst,
+   100 % v každém měření. Obě přesné sítě na nových zákonech ve dvou krocích kolísají (84 až 100 %, úzká na konci
+   60 %), i když na naučených zákonech mají stále 100 %. Jev, že čtení ze zadání při delším učení slábne, je známý
+   ([2311.08360](https://arxiv.org/abs/2311.08360)); nové je, že u hrubých vah jsme ho neviděli. Zkouší to mez Z12
+   (4× delší učení).
+3. Pořád platí slabé místo 1: zákon je tu tabulka a síť z ní jen čte buňku. Jestli síť umí zákon jako postup
+   **provést**, zkouší třetí vlna (běží).
+
+Pokyn do stavby a předpisu (U38): čtenář zákonů dostane hrubé váhy už při učení; zkouška na zákonech, které
+v učení nebyly, se měří průběžně a učení se podle ní zastaví.
 
 ### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:36 UTC, před prvním během druhé vlny; první vlna ještě počítá)
 

@@ -221,6 +221,20 @@ učení zapisujeme jako slabé místo (síť se začala opírat o jména naučen
 zapsanými před během: 2 000 zákonů se stejnou sítí; čtyři podobné řádky s klíčem, z nichž si síť správný najde
 sama; nejmenší čtenář (deník 15, kap. 21).
 
+**První vlna celá (04:24 UTC; 5 sítí, 4 miliony otázek, jedno losování, procesor; kontrola bez zákonů v paměti
+dobíhá).** Sloupce: megabajty / odvodí / nový zákon / přepsaný zákon (podle starého) / dva kroky / dva kroky na
+nových zákonech.
+
+| síť | MB | odvodí | nový | přepsaný | dva kroky | dva kroky, nové |
+|---|---|---|---|---|---|---|
+| 1 bit, šířka 16 | 0,0064 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 99,7 % | 100,0 % |
+| 1 bit, šířka 32 | 0,0141 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 100,0 % | 100,0 % |
+| 1 bit, šířka 64 | 0,0363 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 100,0 % | 100,0 % |
+| přesná, šířka 16 | 0,038 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 100,0 % | 60,2 % |
+| přesná, šířka 64 | 0,373 | 100,0 % | 100,0 % | 100,0 % (0,0 %) | 100,0 % | 84,4 % |
+
+Verdikty: Z0, Z1, Z2, Z3 vychází. Z4 vychází u sítě na 1 bit; u přesné sítě těsně ne (84,4 %, mez 85 %).
+
 **Pozorování (bez meze) a nová mez Z12.** Přesným sítím čtení zákonů, které v učení nebyly, ke konci učení
 slábne (šířka 64 po 2 milionech otázek: nový zákon 100 → 91,9 %, dva kroky 100 → 88,0 %; na naučených zákonech
 stále 100 %). Je to známý jev (výše). U sítí na 1 bit jsme ho neviděli. Domněnka: síť na 1 bit nemá kam zákony
