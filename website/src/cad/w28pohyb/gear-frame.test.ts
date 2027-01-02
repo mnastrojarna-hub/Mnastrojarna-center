@@ -1,0 +1,59 @@
+/** Ozubení se měří od uložení kol: otočená převodovka není rozpor, převod na unášeči se řídí otáčením vůči unášeči. */
+import { describe, expect, it } from "vitest";
+import { solveMates, type FaceGeo, type GeoProvider } from "../mates";
+import { runMotion } from "../motion";
+import { emptyDoc, type AsmComponent, type CadDoc, type Mate, type MotionStudy, type Placement, type Vec3 } from "../types";
+
+const cyl = (origin: Vec3, normal: Vec3 = [0, 0, 1]): FaceGeo => ({ kind: "cylinder", origin, normal, radius: 10 });
+const at = (position: Vec3, rotation: Vec3 = [0, 0, 0]): Placement => ({ position, rotation });
+const comp = (id: string, placement: Placement, fixed = false): AsmComponent => ({ id, name: id, source: { kind: "part", doc: emptyDoc(id) }, placement, ...(fixed ? { fixed: true } : {}) });
+const I = 4.4;
+/** rám s osami A (0, 0) a B (162, 0); kolo A a B na nich */
+const G: Record<string, FaceGeo[]> = { base: [cyl([0, 0, 0])], frame: [cyl([0, 0, 0]), cyl([162, 0, 0])], A: [cyl([0, 0, 0])], B: [cyl([0, 0, 0])] };
+const geo: GeoProvider = (r) => G[r.compId]?.[r.face] ?? null;
+const m = (id: string, type: Mate["type"], a: string, fa: number, b: string, fb: number, more: Partial<Mate> = {}): Mate => ({ id, type, a: { compId: a, face: fa }, b: { compId: b, face: fb }, ...more });
+const gear = m("gear", "gear", "A", 0, "B", 0, { value: I });
+const doc = (components: AsmComponent[], mates: Mate[]): CadDoc => ({ ...emptyDoc("P"), kind: "assembly", components, mates });
+const rotZ = (v: Vec3, deg: number): Vec3 => {
+  const a = (deg * Math.PI) / 180;
+  return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a), v[2]];
+};
+
+describe("ozubení měřené od spojnice os", () => {
+  const bearings = [m("ha", "hinge", "A", 0, "frame", 0), m("hb", "hinge", "B", 0, "frame", 1)];
+  it("převodovka otočená jako celek o 90° (kola drží rám) není konflikt a nic se nepohne", () => {
+    const d0 = doc([comp("frame", at([0, 0, 0]), true), comp("A", at([0, 0, 0])), comp("B", at([162, 0, 0]))], [...bearings, gear]);
+    const r0 = solveMates(d0, geo);
+    expect(r0.status.gear).toBe("ok");
+    const turned = doc([comp("frame", at([0, 0, 0], [0, 0, 90]), true), comp("A", at([0, 0, 0], [0, 0, 90]), true), comp("B", at(rotZ([162, 0, 0], 90), [0, 0, 90]), true)], r0.mates!);
+    const r1 = solveMates(turned, geo);
+    expect(r1.status.gear).toBe("ok");
+    expect(r1.moved).toEqual([]);
+    // naklopení celé převodovky (osy z Z do X)
+    const tip = doc([comp("frame", at([0, 0, 0], [0, 90, 0]), true), comp("A", at([0, 0, 0], [0, 90, 0]), true), comp("B", at([0, 0, -162], [0, 90, 0]), true)], r0.mates!);
+    expect(solveMates(tip, geo).status.gear).toBe("ok");
+  });
+  it("kolo B drženo jinak, než žádá převod, zůstane konflikt", () => {
+    const r0 = solveMates(doc([comp("frame", at([0, 0, 0]), true), comp("A", at([0, 0, 0])), comp("B", at([162, 0, 0]))], [...bearings, gear]), geo);
+    const d = doc([comp("frame", at([0, 0, 0]), true), comp("A", at([0, 0, 0], [0, 0, 90]), true), comp("B", at([162, 0, 0], [0, 0, 90]), true)], r0.mates!);
+    expect(solveMates(d, geo).status.gear).toBe("conflict");
+  });
+  it("nový převod na rozházených kolech: zachytí se až v poloze na osách, kola se zbytečně nepootočí", () => {
+    const r = solveMates(doc([comp("frame", at([0, 0, 0]), true), comp("A", at([10, 40, 60])), comp("B", at([200, -90, 60]))], [gear, ...bearings]), geo);
+    expect(Object.values(r.status)).toEqual(["ok", "ok", "ok"]);
+    for (const c of r.components) expect(c.placement.rotation.map((v) => Math.abs(v) < 1e-6)).toEqual([true, true, true]);
+  });
+  it("planeta na unášeči: pevné kolo A (převod 4,4 = zB/zA), otočení unášeče o 90° natočí B o 90·(1 + 1/4,4)", async () => {
+    const d = doc(
+      [comp("base", at([0, 0, 0]), true), comp("A", at([0, 0, 0]), true), comp("frame", at([0, 0, 0])), comp("B", at([162, 0, 0]))],
+      [m("carrier", "hinge", "frame", 0, "base", 0), m("hb", "hinge", "B", 0, "frame", 1), gear],
+    );
+    const r = await runMotion(d, geo, { steps: 30, duration: 1, motors: [{ id: "q", kind: "rotary", mate: "carrier", from: 0, to: 90 }] } as unknown as MotionStudy);
+    const p = r.steps.at(-1)!.place;
+    expect(r.conflictSteps).toBe(0);
+    expect(Math.abs(p.frame.rotation[2])).toBeCloseTo(90, 4);
+    const turned = ((p.B.rotation[2] % 360) + 360) % 360;
+    const want = 90 * (1 + 1 / I);
+    expect(Math.min(Math.abs(turned - want), Math.abs(turned - (360 - want)))).toBeLessThan(1e-3);
+  });
+});

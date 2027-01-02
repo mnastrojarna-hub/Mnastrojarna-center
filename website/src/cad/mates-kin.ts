@@ -122,6 +122,29 @@ function spinAngle(P: Pose, g: FaceGeo): number {
   const ax = unit(apply3(P.R, nl));
   return angleAbout(apply3(P.R, perpOf(nl)), ax, perpOf(ax));
 }
+/**
+ * Natočení kol Ozubení kolem jejich os, měřené od směru, který nese uložení kol: spojnice os (1), u různoběžných os směr druhé
+ * osy (2); souosé nebo bez údaje (starší dokumenty) pevný směr ve světě (0). Od pevného směru se totiž natočení mění, i když se
+ * převodovka jen přesune nebo otočí jako celek (obě kola „90°“), a vazba pak hlásila rozpor, který není; u kol na unášeči by
+ * neplatil ani převod (záběr se řídí otáčením vůči unášeči).
+ */
+function gearSpins(PA: Pose, gA: FaceGeo, PB: Pose, gB: FaceGeo, ref: number): [number, number] {
+  if (!ref) return [spinAngle(PA, gA), spinAngle(PB, gB)];
+  const axA = unit(apply3(PA.R, gA.normal));
+  const axB = unit(apply3(PB.R, gB.normal));
+  const line = sub(toWorld(PB, gB.origin), toWorld(PA, gA.origin));
+  const spin = (P: Pose, g: FaceGeo, ax: Vec3, to: Vec3) => {
+    const e = perpPart(to, ax);
+    return angleAbout(apply3(P.R, perpOf(unit(g.normal))), ax, len(e) < 1e-9 ? perpOf(ax) : unit(e));
+  };
+  return [spin(PA, gA, axA, ref === 2 ? axB : line), spin(PB, gB, axB, ref === 2 ? axA : line)];
+}
+/** čím se natočení kol měří (viz `gearSpins`): rovnoběžné osy s odstupem 1, různoběžné 2, souosé 0 */
+function gearRef(PA: Pose, gA: FaceGeo, PB: Pose, gB: FaceGeo): number {
+  const axA = unit(apply3(PA.R, gA.normal));
+  if (len(cross(axA, unit(apply3(PB.R, gB.normal)))) > 1e-3) return 2;
+  return len(perpPart(sub(toWorld(PB, gB.origin), toWorld(PA, gA.origin)), axA)) > 1e-3 ? 1 : 0;
+}
 /** natočení A vůči B kolem osy B (Šroub, rotační motor na Souososti / Závěsu) a posuv A podél osy B */
 export function relState(PA: Pose, gA: FaceGeo, PB: Pose, gB: FaceGeo): { phi: number; d: number } {
   const ax = unit(apply3(PB.R, gB.normal));
@@ -153,7 +176,7 @@ function ujState(PA: Pose, gA: FaceGeo, PB: Pose, gB: FaceGeo): { t1: number; t2
 }
 
 /**
- * Výchozí stav vazby (zachytí se při prvním řešení z aktuálních poloh): Ozubení [θA°, θB°], Hřeben [θ°, s], Šroub [φ°, d],
+ * Výchozí stav vazby (zachytí se při prvním řešení z aktuálních poloh): Ozubení [θA°, θB°, čím se měří], Hřeben [θ°, s], Šroub [φ°, d],
  * Kardan [θ1°, θ2°], Závěs bez dosedacích rovin [axiální odsazení], Zámek `rel`. Vrací stejnou vazbu, když nic nepotřebuje.
  */
 export function initMate(m: Mate, ctx: KinCtx): Mate {
@@ -173,8 +196,11 @@ export function initMate(m: Mate, ctx: KinCtx): Mate {
   if (!PA || !PB || !gA || !gB) return m;
   const r6 = (v: number) => Math.round(v * 1e6) / 1e6 || 0;
   switch (m.type) {
-    case "gear":
-      return { ...m, phase: [r6(spinAngle(PA, gA) * DEG), r6(spinAngle(PB, gB) * DEG)] };
+    case "gear": {
+      const ref = gearRef(PA, gA, PB, gB);
+      const [a, b] = gearSpins(PA, gA, PB, gB, ref);
+      return { ...m, phase: [r6(a * DEG), r6(b * DEG), ...(ref ? [ref] : [])] };
+    }
     case "rack": {
       const s = rackState(PA, gA, PB, gB);
       return s ? { ...m, phase: [r6(s.th * DEG), r6(s.s)] } : m;
@@ -523,8 +549,9 @@ export function kinResidual(m: Mate, ctx: KinCtx): number[] | null {
       if (!m.phase) return [0];
       const PA = ctx.pose(m.a.compId)!;
       const PB = ctx.pose(m.b.compId)!;
-      const dA = ctx.ang(`${m.id}:a`, spinAngle(PA, ctx.geo(m.a)!) - m.phase[0] / DEG);
-      const dB = ctx.ang(`${m.id}:b`, spinAngle(PB, ctx.geo(m.b)!) - m.phase[1] / DEG);
+      const spin = gearSpins(PA, ctx.geo(m.a)!, PB, ctx.geo(m.b)!, m.phase[2] ?? 0);
+      const dA = ctx.ang(`${m.id}:a`, spin[0] - m.phase[0] / DEG);
+      const dB = ctx.ang(`${m.id}:b`, spin[1] - m.phase[1] / DEG);
       const i = Math.abs(m.value ?? 1) || 1;
       return [(dA + (m.flip ? -1 : 1) * i * dB) * L];
     }
@@ -763,7 +790,7 @@ export function syncGroups(poses: Map<string, Pose>, groups: RigidGroups, roots?
  * u nesplnitelné vazby řešič nehledá kompromis „v nekonečnu“ (sloupek ujetý o stovky metrů a nepatrně nakloněný – nález P7).
  * Je-li výsledek splnitelný, doladí se bez μ (přesné řešení); jinak zůstane omezený kompromis.
  */
-export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: () => number[], opts: { maxIter?: number; tol?: number; groups?: RigidGroups; reg?: number } = {}): { cost: number; iter: number } {
+export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: () => number[], opts: { maxIter?: number; tol?: number; groups?: RigidGroups; reg?: number; /** čas [ms], po kterém řešič vrátí dosavadní polohu */ until?: number } = {}): { cost: number; iter: number } {
   const n = vars.length * 6;
   const base = vars.map((v) => poses.get(v.id)!);
   const cost = (r: number[]) => r.reduce((s, v) => s + v * v, 0);
@@ -800,7 +827,7 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
     // šum numerické derivace: zaokrouhlení zbytků a souřadnic (řád S·ε) dělené krokem h. Sloupce Jacobiho matice pod touto mezí
     // jsou nulové směry (posuv sloupku podél osy, natočení kolem vlastní osy) – Marquardtův krok λ·(1 + 0) by šum zesílil
     const scaleOf = () => Math.max(1e3, ...base.map((P) => Math.max(Math.abs(P.p[0]), Math.abs(P.p[1]), Math.abs(P.p[2]))), ...r.map(Math.abs));
-    for (let k = 0; k < budget && cost(r) > tol; k++, iter++) {
+    for (let k = 0; k < budget && cost(r) > tol && !(opts.until && Date.now() > opts.until); k++, iter++) {
       const m = r.length;
       const J = new Float64Array(m * n);
       for (let j = 0; j < n; j++) {
