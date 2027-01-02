@@ -54,6 +54,15 @@ describe("vlna 22 A4: sdílení textem a id záznamů (skutečné jádro)", asyn
     if (dir) fs.writeFileSync(path.join(dir, name), text);
   };
 
+  it("AU28: po nezdařeném sdílení „odkaz“ a „odkaz ověřit“ nepotvrdí starší odkaz; nové zdařené sdílení to zruší", async () => {
+    const r = await run(`${PART}sdílet\nkvádr 10 10 30\nsdílet úložiště\nodkaz ověřit\nodkaz\nsdílet\nodkaz ověřit\n`);
+    const errors = r.entries.filter((e) => e.level === "error");
+    expect(errors.map((e) => [e.line, e.code])).toEqual([[6, "share.store-unavailable"], [7, "op.failed"]]); // řádek 8 má týž text – protokol ho počítá k řádku 7
+    expect(r.protocol).toMatch(/op\.failed.*×2|err=3/);
+    for (const e of errors.slice(1)) expect(e.text).toMatch(/„Deska A“ odkaz nevytvořilo.*starší odkaz https:\S+ ukazuje dřívější stav/);
+    expect(r.entries.some((e) => e.line === 10 && e.level === "error")).toBe(false);
+  }, 180_000);
+
   it("tři sdílet v jednom běhu → tři adresy (výpisy =, shares[], řádky O plného protokolu); obsah a režim u každého", async () => {
     const r3 = await run(`${PART}sdílet\nsdílet odkazem dní 30\nsdílet model dní 5\n`);
     dump("three-shares.short.txt", r3.protocol);
