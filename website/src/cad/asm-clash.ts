@@ -11,6 +11,7 @@ import { missedOverlap } from "./pair-overlap";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { splineMass } from "./w28motor/spline-mass";
 import { phantomOverlap } from "./w28pohyb/phantom";
+import { ownChain } from "./w28pohyb/chain-follow";
 import { innerRel } from "./w28pohyb/inner-rel";
 import { noteBug } from "./w28hlaseni/quiet";
 import { solidArgs } from "./w28jadro/solid-args";
@@ -337,12 +338,14 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     cand.sort((a, b) => a - b);
     const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map(), twins: new Map(), tried: new Set() };
     const inner = kept ? null : innerRel(doc);
+    const own = opts.chainsOut ? ownChain(doc) : null;
     if (!kept) for (const c0 of cand) {
       const i = Math.floor(c0 / n);
       const j = c0 - i * n;
+      if (own?.(items[i].path[0], items[j].path[0])) continue;
       // díly téže podsestavy: poloha z ní, ne přes svět – v pohybu se nemění ani o zaokrouhlení (w28pohyb/inner-rel.ts)
-      const own = inner!(items[i].path, items[j].path);
-      const rel = own ? relOf(rtOf(own[0]), rtOf(own[1])) : relOf(items[i].m, items[j].m);
+      const inside = inner!(items[i].path, items[j].path);
+      const rel = inside ? relOf(rtOf(inside[0]), rtOf(inside[1])) : relOf(items[i].m, items[j].m);
       plan.cands.push({ i, j, key: `${items[i].key}|${items[j].key}|${rel.key}`, m: rel.m });
     }
     if (opts.job !== undefined) clashPlan = plan;

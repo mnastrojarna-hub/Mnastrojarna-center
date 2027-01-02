@@ -1,6 +1,7 @@
 // Vlna 28 (KT28) – pohyb a sestavy klikáním: PC i telefon, syntetická geometrie.
 //  pruzina  změna hodnoty vazby ve stromu posune předepjatou pružinu: hláška, zápis u pružiny a co ji drží (KT28-07)
 //  soukoli  obrácený smysl otáčení soukolí: varování ve stromu, oprava tlačítkem, druh soukolí a šipky ve 3D (KT28-15)
+//  remen    plochý a klínový řemen na vlastních kolech: druh, průměry, délka, kolize v pohybu (KT28-18)
 //  retez    řetěz po dráze tlačítkem u vazby: počet článků, přebytek, napínání počtem, pohyb, smazání (KT28-18)
 //  overeni  pohyb bez kritéria je neověřený; kritérium zdvihu, ověření, změna motoru a špatný zdvih v panelu studie (KT28-13)
 //  klika    klikový mechanismus jen ze souosostí: zapnutím poslední vazby se složí, otáčka se spojitou kontrolou a pád pístu bez úletu energie
@@ -184,8 +185,40 @@ async function retez(p, w) {
   ok(true, `${w}: Smazat řetěz`);
 }
 
+// vlastní kola (ne z tabulky) a hladký řemen: druh, rozměr, průměr z tvaru, zadaná délka, kolize v pohybu se zarážkou
+async function remen(p, w) {
+  await K.run(p, `nový díl "Buben A ${w}"\ntrubka 120 20 60\nnový díl "Buben B ${w}"\ntrubka 240 20 60\nnový díl "Rám ${w}"\nválec 20 70 v 0 0 -10\nválec 20 70 v 500 0 -10\nkvádr 540 40 10 v -20 -20 -20\nnový díl "Zarážka ${w}"\nkvádr 10 10 80\nnová sestava "Řemenový převod ${w}"\nvložit "Rám ${w}" v 0 0 0 ukotvit\nvložit "Buben A ${w}" v 0 0 0\nvložit "Buben B ${w}" v 500 0 0\nvložit "Zarážka ${w}" v 250 85 -10\nsestava vazba závěs #2 Ø20 #1 F7\nsestava vazba závěs #3 Ø20 #1 F10\nsestava vazba ozubení #2 Ø20 #3 Ø20 poměr 1,9756 druh řemen`);
+  await tree(p);
+  const txt = () => p.locator('[data-chain-text]').allInnerTexts().then((a) => a.join(' '));
+  await p.locator('[data-chain-row="off"]').first().waitFor({ timeout: 60000 });
+  ok((await p.locator('[data-chain-kind]').first().inputValue()) === 'flat', `${w}: vlastní kola – nabídne se plochý řemen`);
+  await p.locator('[data-chain-profile]').first().fill('50x3');
+  ok(await fits(p, '[data-chain-row]'), `${w}: řádek řemene se vejde na šířku`);
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-row="on"] [data-chain-text]').first().waitFor({ timeout: 90000 });
+  // 2·500·cos β + π·180 + 2β·60, β = asin(60/500) → 1572,7 mm
+  ok(/vnitřní délka 1[  ]?572,7\d? mm/.test(await txt()), `${w}: délka řemene podle dráhy (${await txt()})`);
+  ok(!/⚠/.test(await txt()), `${w}: převod sedí s průměry`);
+  await shot(p, `12-${w}-remen`);
+  await p.locator('[data-chain-length]').first().fill('1600');
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-text]').getByText(/posuň/).first().waitFor({ timeout: 90000 });
+  ok(/27,2\d? mm větší/.test(await txt()), `${w}: zadaná délka řekne přebytek a posun osy (${await txt()})`);
+  const o = await K.run(p, 'pohyb motor rotační #2 0..90 kroky 4\npohyb kolize');
+  ok(/„Plochý řemen[^“]*“ × „Zarážka|„Zarážka[^“]*“ × „Plochý řemen/.test(o), `${w}: kolize řemene se zarážkou v pohybu (${(o.match(/.*Zarážka.*mm³.*/) || [''])[0].slice(0, 200)})`);
+  await K.run(p, 'pohyb smazat\npohyb zavřít');
+  await tree(p);
+  await p.locator('[data-chain-kind]').first().selectOption('v');
+  await p.locator('[data-chain-wheel="a"]').first().fill('115');
+  await p.locator('[data-chain-wheel="b"]').first().fill('2*115');
+  await hit(p, '[data-chain-make]');
+  await p.locator('[data-chain-text]').getByText(/klínový řemen SPA/).first().waitFor({ timeout: 90000 });
+  ok(/výpočtová délka/.test(await txt()), `${w}: klínový řemen místo plochého (${await txt()})`);
+  await shot(p, `13-${w}-klinovy`);
+}
+
 (async () => {
-  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli], ['retez', retez], ['overeni', overeni], ['klika', klika]]) {
+  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli], ['retez', retez], ['remen', remen], ['overeni', overeni], ['klika', klika]]) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(`${w}-${n}`)) continue;
     const b = await K.chromium.launch({ args: K.GL });
     const p = await K.openCad(b, w);

@@ -98,7 +98,7 @@ export function makeAsmEnv(ws: Workspace, kernel: KernelApi, o: AsmEnvOptions = 
     },
     mateFace: (key, i) => retrying(key, i, () => kernel.mateFace(key, i)),
     mateEnt: (key, i, e) => retrying(key, i, () => kernel.mateEnt(key, i, e)),
-    interference: (d) => kernel.interference(d),
+    interference: (d, o) => kernel.interference(d, o),
     clashDetail: (d, pairs) => kernel.clashDetail(d, pairs),
     // vůle a spojitá kontrola pohybu (vlna 22, bod 6); jádro bez operace (zkušební náhrada) = bez kontroly mezi kroky
     ...(typeof kernel.clearance === "function" ? { clearance: (req: Parameters<KernelApi["clearance"]>[0]) => kernel.clearance(req) } : {}),

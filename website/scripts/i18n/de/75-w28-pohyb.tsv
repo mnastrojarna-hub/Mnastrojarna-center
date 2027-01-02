@@ -47,7 +47,6 @@ Sestava nemá žádnou vazbu Ozubení – smysl otáčení není u čeho určit.
 Smysl otáčení soukolí ({0}):	Drehsinn der Radpaare ({0}):
 smysl otáčení soukolí: kterým směrem se kola u vazeb Ozubení skutečně točí a jestli to odpovídá druhu (vnější proti sobě, vnitřní, řetěz a řemen souhlasně, kuželové a šnekové podle záběru); druh zároveň nastaví orientaci vazby podle skutečných os; jiný = nekontrolovat; = výběr Druh soukolí, Šipky otáčení a Opravit smysl u vazby	Drehsinn der Radpaare: in welche Richtung sich die Räder der Zahnrad-Verknüpfungen wirklich drehen und ob das zur Art passt (außen gegenläufig, innen, Kette und Riemen gleichsinnig, Kegelrad und Schnecke nach dem Eingriff); die Art stellt auch die Orientierung der Verknüpfung nach den wirklichen Achsen ein; andere = nicht prüfen; = Auswahl Art der Radpaarung, Drehpfeile und Drehsinn korrigieren an der Verknüpfung
  – posuň „{0}“ o {1} mm {2}	 – „{0}“ um {1} mm verschieben {2}
- · kolize článků se v pohybu nekontrolují	 · Kollisionen der Glieder werden in der Bewegung nicht geprüft
 „{0}“ není řetězové kolo ani řemenice z tabulky ozubení – kolo založ příkazem kolo řetězové / kolo řemenice	„{0}“ ist weder Kettenrad noch Riemenscheibe aus der Verzahnungstabelle – Rad mit rad kettenrad / rad riemenscheibe anlegen
 {0} – oblouk	{0} – Rundung
 {0} – oblouk 2	{0} – Rundung 2

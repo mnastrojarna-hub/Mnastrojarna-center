@@ -408,8 +408,10 @@ export type ComponentSource = { kind: "part"; doc: CadDoc } | { kind: "file"; fi
  * KT28-18: řetěz / ozubený řemen po dráze. Kola v pořadí oběhu (první určuje posuv), `c` střed ozubení a `x` směr do mezery zubů
  * v souřadnicích komponenty; `out` = napínák tlačí zvenku. Články jsou komponenty `links`, polohu jim dává dráha, ne vazby.
  */
-export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; z: number; out?: true };
-export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number; /** AU28-14: kola drží své natočení, zuby se do článků nesrovnávají */ keep?: true };
+export type ChainWheel = { comp: string; c: Vec3; n: Vec3; x: Vec3; r: number; /** 0 = hladké kolo */ z: number; out?: true; /** vlastní kolo: zadaný průměr, počet zubů, natočení mezery [°] */ own?: { d?: number; z?: number; gap?: number } };
+/** klínový (`v` = profil) nebo plochý řemen: celý řemen je jeden díl; `made` = středy kol v rovině dráhy, pro které byl tvar postaven */
+export type SmoothBelt = { v?: string; b: number; t: number; made: Vec2[] };
+export type ChainDrive = { id: string; kind: "chain" | "belt"; label: string; pitch: number; mate?: string; wheels: ChainWheel[]; /** napínáky (komponenty z `wheels`) */ idlers?: string[]; links: string[]; /** natočení prvního kola při vytvoření (rad) */ a0: number; /** AU28-14: kola drží své natočení, zuby se do článků nesrovnávají */ keep?: true; /** druh řetězu / řemenu zadaný příkazem (vlastní kola) */ typed?: true; /** hladký řemen: `pitch` je jeho délka, `links` kusy vedle sebe */ smooth?: SmoothBelt };
 
 /** Pole komponenty; osa kruhového pole je globální X / Y / Z nebo libovolný směr zadaný vektorem. */
 export type CompPattern = { kind: "linear"; count: number; spacing: number; direction: Vec3 } | { kind: "circular"; count: number; angle: number; axis: "X" | "Y" | "Z" | Vec3; center: Vec3 };

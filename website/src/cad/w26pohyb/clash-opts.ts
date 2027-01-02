@@ -13,6 +13,8 @@ export type ClashOpts = {
   share?: { i: number; of: number };
   /** kontrola po částech: stejné `job` = tatáž sestava, příprava dvojic (0,8 s u 3 558 dílů) se udělá jen poprvé */
   job?: string;
+  /** KT28-18: v pohybu se články řetězu a řemen kontrolují jen proti okolí – ne mezi sebou a ne s vlastními koly (leží v zubech) */
+  chainsOut?: boolean;
 };
 export type StatsLike = { pairs: number; undetermined: number; open?: OpenPair[]; openCount?: number };
 

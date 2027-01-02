@@ -1,0 +1,53 @@
+ – kolo má průměr {0} mm, pro {1} zubů {2} má být {3} mm	 – das Rad hat Durchmesser {0} mm, für {1} Zähne {2} müssen es {3} mm sein
+ – natočení mezery zubů NEOVĚŘENO, zadej ho: mezera 0	 – Winkel der Zahnlücke NICHT GEPRÜFT, angeben: lücke 0
+ · články se na kolize kontrolují proti okolí, ne mezi sebou a s vlastními koly	 · Glieder werden auf Kollision mit der Umgebung geprüft, nicht untereinander und nicht mit den eigenen Rädern
+ (válec F{0})	 (Zylinder F{0})
+„{0}“ není řetězové kolo ani řemenice z tabulky ozubení – vlastní kolo potřebuje druh: sestava řetěz 08B „{0}“ … · sestava řemen klínový SPA „{0}“ d 125 … · sestava řemen plochý 50x3 „{0}“ …	„{0}“ ist kein Kettenrad und keine Riemenscheibe aus der Tabelle – ein eigenes Rad braucht die Art: baugruppe kette 08B „{0}“ … · baugruppe riemen keil SPA „{0}“ d 125 … · baugruppe riemen flach 50x3 „{0}“ …
+{0} řemeny vedle sebe po {1} mm	{0} Riemen nebeneinander, Abstand {1} mm
+{0}: na konci posunuto po dráze o {1} mm (bez prokluzu) · přebytek délky {2} mm	{0}: am Ende um {1} mm entlang der Bahn bewegt (ohne Schlupf) · Überlänge {2} mm
+⚠ {0}: kola se v pohybu vzájemně posunou o {1} mm, tvar řemene zůstává z výchozí polohy	⚠ {0}: die Räder verschieben sich in der Bewegung um {1} mm zueinander, der Riemen behält die Form der Ausgangslage
+délka a počet řemenů patří ke klínovému nebo plochému řemenu; u řetězu a ozubeného řemene zadej článků N	Länge und Anzahl der Riemen gehören zum Keil- oder Flachriemen; bei Kette und Zahnriemen Glieder N angeben
+Dráha řemene	Riemenbahn
+klínový a plochý řemen nemá články – zadej délka 1250 nebo řemenů 2	Keil- und Flachriemen haben keine Glieder – länge 1250 oder riemen 2 angeben
+klínový řemen	Keilriemen
+klínový řemen {0}	Keilriemen {0}
+plochý řemen {0}	Flachriemen {0}
+výpočtová délka {0} mm, dráha {1} mm	Richtlänge {0} mm, Bahn {1} mm
+vnitřní délka {0} mm, dráha {1} mm	Innenlänge {0} mm, Bahn {1} mm
+převod vazby {0} neodpovídá průměrům kol ({1}, bez prokluzu)	die Übersetzung der Verknüpfung {0} passt nicht zu den Raddurchmessern ({1}, ohne Schlupf)
+převod vazby {0} neodpovídá zubům kol ({1})	die Übersetzung der Verknüpfung {0} passt nicht zu den Zähnezahlen ({1})
+kola se od založení řemene posunula o {0} mm – zadej řemen znovu, ať leží na dráze	die Räder haben sich seit dem Anlegen des Riemens um {0} mm verschoben – den Riemen neu eingeben, damit er auf der Bahn liegt
+Kolik řemenů běží vedle sebe v drážkách řemenice	Wie viele Riemen nebeneinander in den Rillen der Scheibe laufen
+kolo „{0}“ nemá válcovou plochu – není z čeho poznat osu kola; přidej věnec nebo díru	Rad „{0}“ hat keine Zylinderfläche – die Achse ist nicht erkennbar; Kranz oder Bohrung ergänzen
+kolo „{0}“: {1} zubů (zadaných){2}	Rad „{0}“: {1} Zähne (angegeben){2}
+kolo „{0}“: {1} zubů přečteno z tvaru	Rad „{0}“: {1} Zähne aus der Form gelesen
+kolo „{0}“: počet zubů pro řetěz {1} se z tvaru nepoznal (lůžka válečků na roztečné kružnici nejsou) – zadej ho za kolem: z 17	Rad „{0}“: die Zähnezahl für Kette {1} ist aus der Form nicht erkennbar (keine Rollenbetten auf dem Teilkreis) – nach dem Rad angeben: z 17
+kolo „{0}“: průměr {1} mm{2}	Rad „{0}“: Durchmesser {1} mm{2}
+kolo „{0}“: u ozubeného řemene {1} zadej počet zubů za kolem: z 24	Rad „{0}“: beim Zahnriemen {1} die Zähnezahl nach dem Rad angeben: z 24
+kolo „{0}“: u profilu {1} zadej výpočtový průměr – „{0}“ d 125	Rad „{0}“: beim Profil {1} den Richtdurchmesser angeben – „{0}“ d 125
+kolo „{0}“: výpočtový průměr {1} mm (zadaný)	Rad „{0}“: Richtdurchmesser {1} mm (angegeben)
+kolo „{0}“: výpočtový průměr {1} mm je větší než celé kolo ({2} mm)	Rad „{0}“: der Richtdurchmesser {1} mm ist größer als das ganze Rad ({2} mm)
+kolo „{0}“: výpočtový průměr {1} mm odvozen z vnějšího {2} mm a výšky okraje {3} mm – NEOVĚŘENO, přesný zadej za kolem: d {1}	Rad „{0}“: Richtdurchmesser {1} mm aus Außendurchmesser {2} mm und Randhöhe {3} mm abgeleitet – NICHT GEPRÜFT, den genauen nach dem Rad angeben: d {1}
+napínák „{0}“ je hladký, průměr {1} mm	Spanner „{0}“ ist glatt, Durchmesser {1} mm
+napínák „{0}“ tlačí na hřbet, průměr {1} mm	Spanner „{0}“ drückt auf den Rücken, Durchmesser {1} mm
+natočení mezery	Winkel der Lücke
+nejbližší délka řady {0} mm	nächste Länge der Reihe {0} mm
+Označení řetězu nebo profil řemene	Kettenbezeichnung oder Riemenprofil
+ozubený řemen	Zahnriemen
+plochý řemen	Flachriemen
+plochý řemen: zadej šířku × tloušťku, např. plochý 50x3	Flachriemen: Breite × Dicke angeben, z. B. flach 50x3
+počet řemenů {0} – zadej 1 až 50	Anzahl der Riemen {0} – 1 bis 50 angeben
+počet zubů	Zähnezahl
+Počet zubů kola. Prázdné pole = přečte se z tvaru kola.	Zähnezahl des Rads. Leeres Feld = wird aus der Form gelesen.
+Podle kol = kola z tabulky ozubení. Ostatní druhy vezmou i vlastní kolo: osu a průměr čtou z jeho válcových ploch.	Nach Rädern = Räder aus der Tabelle. Die anderen Arten nehmen auch ein eigenes Rad: Achse und Durchmesser werden aus den Zylinderflächen gelesen.
+Prázdné pole = délka přesně podle dráhy. Zadaná délka řekne, o kolik posunout kolo.	Leeres Feld = Länge genau nach der Bahn. Eine angegebene Länge sagt, wie weit das Rad zu verschieben ist.
+profil klínového řemene „{0}“ neznám – {1}	unbekanntes Keilriemenprofil „{0}“ – {1}
+Průměr kola v mm (u klínového výpočtový). Prázdné pole = přečte se z tvaru kola.	Raddurchmesser in mm (beim Keilriemen Richtdurchmesser). Leeres Feld = wird aus der Form gelesen.
+Přepočítat řemen	Riemen neu berechnen
+rozteč drážek pro {0} není v tabulce – řemeny vedle sebe založ po jednom	der Rillenabstand für {0} steht nicht in der Tabelle – die Riemen einzeln anlegen
+Řemenů	Riemen
+sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz 08B "kolo" z 17 [mezera °] "kolo 2" z 34 · sestava řemen klínový SPA "kolo 1" d 125 "kolo 2" d 250 [řemenů 2] [délka 1250] · sestava řemen plochý 50x3 "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	baugruppe kette verknüpfung N [glieder X] [spanner "rad" [außen]] [phase halten] · baugruppe kette "rad 1" "rad 2" · baugruppe kette 08B "rad" z 17 [lücke °] "rad 2" z 34 · baugruppe riemen keil SPA "rad 1" d 125 "rad 2" d 250 [riemen 2] [länge 1250] · baugruppe riemen flach 50x3 "rad 1" "rad 2" · baugruppe kette (zustand) · baugruppe kette löschen [N]
+Šířka × tloušťka	Breite × Dicke
+Šířka × tloušťka řemene v mm	Breite × Dicke des Riemens in mm
+vazba „{0}“ spojuje jiná kola, než jsou zadaná	Verknüpfung „{0}“ verbindet andere Räder als angegeben
+z tvaru	aus Form

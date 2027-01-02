@@ -36,7 +36,7 @@ export async function classifyStepClashes(env: Pick<AsmEnv, "clashDetail"> | und
 export function collideClassified(env: Pick<AsmEnv, "interference" | "clashDetail">): ((x: CadDoc) => Promise<MotionClashes>) | undefined {
   if (!env.interference) return undefined;
   return async (x: CadDoc) => {
-    const res = (await env.interference!(x)) as Awaited<ReturnType<NonNullable<AsmEnv["interference"]>>> & { stats?: MotionClashes["stats"] };
+    const res = (await env.interference!(x, x.chains?.length ? { chainsOut: true } : undefined)) as Awaited<ReturnType<NonNullable<AsmEnv["interference"]>>> & { stats?: MotionClashes["stats"] };
     const pairs: ClashPair[] = res.map((c) => ({ ...c }));
     const list = env.clashDetail && pairs.length ? await classifyStepClashes(env, x, pairs) : [];
     const out: MotionClashes = list.length === pairs.length ? list.map((c) => ({ ...c })) : pairs;

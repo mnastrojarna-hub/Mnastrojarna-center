@@ -47,7 +47,6 @@ Sestava nemá žádnou vazbu Ozubení – smysl otáčení není u čeho určit.
 Smysl otáčení soukolí ({0}):	Gear directions of rotation ({0}):
 smysl otáčení soukolí: kterým směrem se kola u vazeb Ozubení skutečně točí a jestli to odpovídá druhu (vnější proti sobě, vnitřní, řetěz a řemen souhlasně, kuželové a šnekové podle záběru); druh zároveň nastaví orientaci vazby podle skutečných os; jiný = nekontrolovat; = výběr Druh soukolí, Šipky otáčení a Opravit smysl u vazby	gear directions of rotation: which way the gears of Gear mates really turn and whether it fits the type (external opposite, internal, chain and belt the same way, bevel and worm by the mesh); the type also sets the mate orientation from the real axes; other = do not check; = the Kind of gear pair choice, Rotation arrows and Fix direction at the mate
  – posuň „{0}“ o {1} mm {2}	 – move “{0}” by {1} mm {2}
- · kolize článků se v pohybu nekontrolují	 · link collisions are not checked in motion
 „{0}“ není řetězové kolo ani řemenice z tabulky ozubení – kolo založ příkazem kolo řetězové / kolo řemenice	“{0}” is neither a sprocket nor a pulley from the gear table – create the wheel with gear sprocket / gear pulley
 {0} – oblouk	{0} – round end
 {0} – oblouk 2	{0} – round end 2

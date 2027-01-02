@@ -5,6 +5,7 @@
 import { apply3 } from "../assembly";
 import { cross, dot, placementOf, poseOf, sub, unit } from "../mates-kin";
 import type { CadDoc, ChainDrive, Placement, Vec2, Vec3 } from "../types";
+import { beltTypeOf, grooveStep } from "./smooth-belt";
 import { chainPath, pathAt, type ChainPath } from "./chain-path";
 
 const TAU = 2 * Math.PI;
@@ -31,7 +32,9 @@ export function chainFrame(ch: ChainDrive, place: (id: string) => Placement | un
   if (w.length < 2 || w.some((x) => !x)) return null;
   const O = w[0]!.c;
   const N = unit(w[0]!.n);
-  const d = sub(w[1]!.c, O);
+  // osa U míří na další hnané kolo, ne na napínák – jeho posuv by jinak natočil celou rovinu (posuv řetězu, tvar řemene)
+  const j = ch.wheels.findIndex((x, i) => i > 0 && !ch.idlers?.includes(x.comp));
+  const d = sub(w[j > 0 ? j : 1]!.c, O);
   const U0 = add(d, N, -dot(d, N));
   if (Math.hypot(...U0) < 1e-9) return null;
   const U = unit(U0);
@@ -48,7 +51,15 @@ export function chainPins(ch: ChainDrive, F: ChainFrame, a: number): { p: Vec2; 
   const step = F.path.total / ch.links.length;
   return ch.links.map((_, k) => pathAt(F.path, t0 + k * step));
 }
+/** délka řetězu / řemene [mm]; u hladkého řemene je to přímo `pitch` */
+export const beltLength = (ch: ChainDrive) => (ch.smooth ? 1 : ch.links.length) * ch.pitch;
 function linkPlacements(ch: ChainDrive, F: ChainFrame, a: number): Placement[] {
+  if (ch.smooth) {
+    // hladký řemen: těleso v rovině dráhy s počátkem ve středu prvního kola, kusy vedle sebe po rozteči drážek
+    const { O, U, V, N } = F;
+    const e = grooveStep(beltTypeOf(ch.smooth));
+    return ch.links.map((_, k) => placementOf({ R: [U[0], V[0], N[0], U[1], V[1], N[1], U[2], V[2], N[2]], p: add(O, N, (k - (ch.links.length - 1) / 2) * e) }));
+  }
   const pins = chainPins(ch, F, a);
   return pins.map((q, k) => {
     // článek řetězu míří na další čep, zub řemenu leží na tečně dráhy
@@ -88,5 +99,11 @@ export function followChains<C extends { id: string; placement: Placement }>(doc
   const moved = comps.filter((c) => JSON.stringify(place[c.id]) !== JSON.stringify(c.placement));
   for (const c of moved) c.placement = place[c.id];
   return moved.map((c) => c.id);
+}
+/** dvojice uvnitř jednoho řetězu: dva články, nebo článek a kolo, kolem kterého běží */
+export function ownChain(doc: Pick<CadDoc, "chains">): ((a: string, b: string) => boolean) | null {
+  if (!doc.chains?.length) return null;
+  const list = doc.chains.map((c) => ({ links: new Set(c.links), wheels: new Set(c.wheels.map((w) => w.comp)) }));
+  return (a, b) => list.some((c) => (c.links.has(a) && (c.links.has(b) || c.wheels.has(b))) || (c.links.has(b) && c.wheels.has(a)));
 }
 export const chainLinks = (doc: Pick<CadDoc, "chains">): Set<string> => new Set((doc.chains ?? []).flatMap((c) => c.links));

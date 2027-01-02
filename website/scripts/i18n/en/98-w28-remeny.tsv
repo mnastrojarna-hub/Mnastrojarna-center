@@ -1,0 +1,53 @@
+ – kolo má průměr {0} mm, pro {1} zubů {2} má být {3} mm	 – the wheel diameter is {0} mm, for {1} teeth {2} it should be {3} mm
+ – natočení mezery zubů NEOVĚŘENO, zadej ho: mezera 0	 – tooth gap angle NOT VERIFIED, enter it: gap 0
+ · články se na kolize kontrolují proti okolí, ne mezi sebou a s vlastními koly	 · links are checked for interference against the surroundings, not against each other or their own wheels
+ (válec F{0})	 (cylinder F{0})
+„{0}“ není řetězové kolo ani řemenice z tabulky ozubení – vlastní kolo potřebuje druh: sestava řetěz 08B „{0}“ … · sestava řemen klínový SPA „{0}“ d 125 … · sestava řemen plochý 50x3 „{0}“ …	"{0}" is not a sprocket or pulley from the gear tables – your own wheel needs a type: assembly chain 08B "{0}" … · assembly belt v SPA "{0}" d 125 … · assembly belt flat 50x3 "{0}" …
+{0} řemeny vedle sebe po {1} mm	{0} belts side by side, pitch {1} mm
+{0}: na konci posunuto po dráze o {1} mm (bez prokluzu) · přebytek délky {2} mm	{0}: moved {1} mm along the path at the end (no slip) · excess length {2} mm
+⚠ {0}: kola se v pohybu vzájemně posunou o {1} mm, tvar řemene zůstává z výchozí polohy	⚠ {0}: the wheels move by {1} mm relative to each other, the belt keeps its initial shape
+délka a počet řemenů patří ke klínovému nebo plochému řemenu; u řetězu a ozubeného řemene zadej článků N	length and number of belts belong to a V-belt or flat belt; for a chain or timing belt enter links N
+Dráha řemene	Belt path
+klínový a plochý řemen nemá články – zadej délka 1250 nebo řemenů 2	a V-belt or flat belt has no links – enter length 1250 or belts 2
+klínový řemen	V-belt
+klínový řemen {0}	V-belt {0}
+plochý řemen {0}	flat belt {0}
+výpočtová délka {0} mm, dráha {1} mm	datum length {0} mm, path {1} mm
+vnitřní délka {0} mm, dráha {1} mm	inside length {0} mm, path {1} mm
+převod vazby {0} neodpovídá průměrům kol ({1}, bez prokluzu)	the mate ratio {0} does not match the wheel diameters ({1}, no slip)
+převod vazby {0} neodpovídá zubům kol ({1})	the mate ratio {0} does not match the wheel teeth ({1})
+kola se od založení řemene posunula o {0} mm – zadej řemen znovu, ať leží na dráze	the wheels have moved by {0} mm since the belt was created – enter the belt again so it lies on the path
+Kolik řemenů běží vedle sebe v drážkách řemenice	How many belts run side by side in the pulley grooves
+kolo „{0}“ nemá válcovou plochu – není z čeho poznat osu kola; přidej věnec nebo díru	wheel "{0}" has no cylindrical face – its axis cannot be read; add a rim or a bore
+kolo „{0}“: {1} zubů (zadaných){2}	wheel "{0}": {1} teeth (entered){2}
+kolo „{0}“: {1} zubů přečteno z tvaru	wheel "{0}": {1} teeth read from the shape
+kolo „{0}“: počet zubů pro řetěz {1} se z tvaru nepoznal (lůžka válečků na roztečné kružnici nejsou) – zadej ho za kolem: z 17	wheel "{0}": the number of teeth for chain {1} could not be read from the shape (no roller seats on the pitch circle) – enter it after the wheel: z 17
+kolo „{0}“: průměr {1} mm{2}	wheel "{0}": diameter {1} mm{2}
+kolo „{0}“: u ozubeného řemene {1} zadej počet zubů za kolem: z 24	wheel "{0}": for timing belt {1} enter the number of teeth after the wheel: z 24
+kolo „{0}“: u profilu {1} zadej výpočtový průměr – „{0}“ d 125	wheel "{0}": for profile {1} enter the datum diameter – "{0}" d 125
+kolo „{0}“: výpočtový průměr {1} mm (zadaný)	wheel "{0}": datum diameter {1} mm (entered)
+kolo „{0}“: výpočtový průměr {1} mm je větší než celé kolo ({2} mm)	wheel "{0}": the datum diameter {1} mm is larger than the whole wheel ({2} mm)
+kolo „{0}“: výpočtový průměr {1} mm odvozen z vnějšího {2} mm a výšky okraje {3} mm – NEOVĚŘENO, přesný zadej za kolem: d {1}	wheel "{0}": datum diameter {1} mm derived from the outside diameter {2} mm and the rim height {3} mm – NOT VERIFIED, enter the exact one after the wheel: d {1}
+napínák „{0}“ je hladký, průměr {1} mm	tensioner "{0}" is plain, diameter {1} mm
+napínák „{0}“ tlačí na hřbet, průměr {1} mm	tensioner "{0}" presses on the back, diameter {1} mm
+natočení mezery	gap angle
+nejbližší délka řady {0} mm	nearest standard length {0} mm
+Označení řetězu nebo profil řemene	Chain designation or belt profile
+ozubený řemen	timing belt
+plochý řemen	flat belt
+plochý řemen: zadej šířku × tloušťku, např. plochý 50x3	flat belt: enter width × thickness, e.g. flat 50x3
+počet řemenů {0} – zadej 1 až 50	number of belts {0} – enter 1 to 50
+počet zubů	number of teeth
+Počet zubů kola. Prázdné pole = přečte se z tvaru kola.	Number of wheel teeth. Empty field = read from the wheel shape.
+Podle kol = kola z tabulky ozubení. Ostatní druhy vezmou i vlastní kolo: osu a průměr čtou z jeho válcových ploch.	By wheels = wheels from the gear tables. The other types also take your own wheel: axis and diameter are read from its cylindrical faces.
+Prázdné pole = délka přesně podle dráhy. Zadaná délka řekne, o kolik posunout kolo.	Empty field = length exactly by the path. An entered length tells how far to move the wheel.
+profil klínového řemene „{0}“ neznám – {1}	unknown V-belt profile "{0}" – {1}
+Průměr kola v mm (u klínového výpočtový). Prázdné pole = přečte se z tvaru kola.	Wheel diameter in mm (datum diameter for a V-belt). Empty field = read from the wheel shape.
+Přepočítat řemen	Recalculate belt
+rozteč drážek pro {0} není v tabulce – řemeny vedle sebe založ po jednom	the groove pitch for {0} is not in the table – create the belts one by one
+Řemenů	Belts
+sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz 08B "kolo" z 17 [mezera °] "kolo 2" z 34 · sestava řemen klínový SPA "kolo 1" d 125 "kolo 2" d 250 [řemenů 2] [délka 1250] · sestava řemen plochý 50x3 "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	assembly chain mate N [links X] [tensioner "wheel" [outside]] [keep phase] · assembly chain "wheel 1" "wheel 2" · assembly chain 08B "wheel" z 17 [gap °] "wheel 2" z 34 · assembly belt v SPA "wheel 1" d 125 "wheel 2" d 250 [belts 2] [length 1250] · assembly belt flat 50x3 "wheel 1" "wheel 2" · assembly chain (status) · assembly chain delete [N]
+Šířka × tloušťka	Width × thickness
+Šířka × tloušťka řemene v mm	Belt width × thickness in mm
+vazba „{0}“ spojuje jiná kola, než jsou zadaná	mate "{0}" connects other wheels than the ones entered
+z tvaru	from shape

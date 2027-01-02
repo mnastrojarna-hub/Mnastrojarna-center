@@ -340,6 +340,9 @@ const VBELT: Record<string, { bw: number; h: number; e: number; f: number; c?: n
   E: { bw: 32, h: 33, e: 44.5, f: 29, c: 12, lim: 630, a: [36, 38] },
 };
 
+/** drážka klínové řemenice: rozteč drážek a výška okraje nad výpočtovým průměrem (tatáž pravidla jako řemenice z normálií) */
+export const vGroove = (k: string): { e: number; c: number } | undefined => (VBELT[k] ? { e: VBELT[k].e, c: VBELT[k].c ?? VBELT[k].h * 0.2 } : undefined);
+
 export const vPulley: Family = {
   id: "vpulley",
   name: "Klínová řemenice",

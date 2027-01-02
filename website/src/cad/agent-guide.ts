@@ -1050,7 +1050,14 @@ Sestava se dá postavit a ověřit celá textem, bez klikání do 3D (anglicky \
    skutečný profil mají řemeny v normáliích.
    Výpis \`sestava řetěz\`: \`chain no=1 kind=chain type=08B p=12.7 links=84 path=…mm slack=…mm pitch.err=…mm wrap=…,… phase=…,…
    plane=…mm tension=…mm\`; \`slack\` = přebytek délky, \`tension\` = o kolik posunout napínané kolo. Nesoulad = ⚠ \`chain.check\`. Články jsou
-   zjednodušené (destičky, válečky, čepy podle ISO 606), kolize článků se kontrolují příkazem \`kolize\`, v pohybu ne.
+   zjednodušené (destičky, válečky, čepy podle ISO 606), kolize článků kontroluje příkaz \`kolize\` a studie \`pohyb kolize\` v každém
+   kroku proti okolí (ne mezi sebou a ne s vlastními koly).
+   **Vlastní kola** (model, STEP – ne z tabulky): zadej druh a za kolem jen to, co se z tvaru nepozná. \`sestava řetěz 08B "Kolo A" "Kolo B"\`
+   (zuby z lůžek válečků, jinak \`"Kolo A" z 17 mezera 0\`), \`sestava řemen 5M "A" z 20 "B" z 40\` (zuby vždy zadané).
+   **Klínový a plochý řemen**: \`sestava řemen klínový SPA "A" d 125 "B" d 250 řemenů 2 délka 1250 napínák "Kladka" zvenku\`,
+   \`sestava řemen plochý 50x3 "A" "B"\` (EN \`assembly belt flat 50x3 …\`, DE \`baugruppe riemen flach 50x3 …\`); \`d\` = výpočtový průměr,
+   u plochého průměr kola (bez \`d\` se přečte z válce). Řemen je jeden díl po dráze, bez \`délka\` přesně podle dráhy; se zadanou délkou
+   výpis řekne posun osy. Převod vazby, který neodpovídá průměrům nebo zubům, = ⚠ \`chain.check\`.
    \`sestava volnosti\` (EN \`assembly freedom\`, DE \`baugruppe freiheitsgrade\`) = tlačítko Stupně volnosti u seznamu vazeb: kolik
    a jakých pohybů každé komponentě zbývá (posuv / natočení po osách), co jen omezuje mez a co pohání motor; dokument nemění.
    \`sestava vazby přepočítat\` zapíše polohy podle vazeb do dokumentu – po ⚠ „polohy v dokumentu vazbám neodpovídají“ (ručně psaný JSON, starší soubor).

@@ -153,7 +153,7 @@ export type AsmEnv = {
   /** záložky dokumentů (jen v aplikaci) */
   tabs?: { list: () => TabInfo[]; activate: (id: string) => Promise<CadDoc>; close: (id: string) => Promise<CadDoc> };
   /** kontrola kolizí sestavy v jádře (pohybová studie s kolizemi) */
-  interference?: (doc: CadDoc) => Promise<{ a: string; b: string; volume: number; aPath?: string[]; bPath?: string[] }[]>;
+  interference?: (doc: CadDoc, opts?: { chainsOut?: boolean }) => Promise<{ a: string; b: string; volume: number; aPath?: string[]; bPath?: string[] }[]>;
   /** geometrické zařazení dvojic kolize v jádře (šroub × závit, kap. 6.3 – clash-class.ts) – v pohybu stejné jako `kolize` */
   clashDetail?: (doc: CadDoc, pairs: ClashPair[]) => Promise<ClashDetail[]>;
   /** vůle mezi komponentami a spojitá kontrola úseku pohybu v jádře (vlna 22, bod 6 – cad/clearance-kernel.ts) */
@@ -865,7 +865,7 @@ export async function applyAsmCmd(d: CadDoc, cmd0: AsmCmd, env: AsmEnv): Promise
     case "chain":
       asmOnly();
       // KT28-18: řetěz / řemen po dráze (w28pohyb/chain-cmd.ts); po založení se vyřeší vazby (zachytí se nový převod kol)
-      return applyChain(d, cmd, { findComp, findMate, solve: async (x) => (x.mates?.length ? (await resolve(x)).doc : x) });
+      return applyChain(d, cmd, { findComp, findMate, faces: async (x, id) => (await compFaces(x, id, env)).rows, solve: async (x) => (x.mates?.length ? (await resolve(x)).doc : x) });
     case "gearSense": {
       asmOnly();
       const list = await gearSenses(d, env);

@@ -301,15 +301,17 @@ export async function motionRun(d: CadDoc, env: AsmEnv, opts: { onStep?: (k: num
       // kolize v kroku: jádro kontroluje přírůstkově (dvojice se stejnou vzájemnou polohou se nepočítají znovu); počty jdou do časů studie;
       // dvojice se hned zařadí (šroub v závitu / skutečná… – clash-motion.ts), s cestami listů a místem průniku
       const collideAll = collideClassified(env);
-      const links = chainLinks(doc); // KT28-18: články řetězu se v pohybu na kolize nekontrolují (leží v zubech kol)
-      const collide0: typeof collideAll = collideAll && links.size ? (x) => collideAll({ ...x, components: x.components!.filter((c) => !links.has(c.id)) }) : collideAll;
+      // KT28-18: články řetězu a řemen se v každém kroku kontrolují proti okolí (ne mezi sebou a s vlastními koly); mezi kroky ne –
+      // celý řetěz vyplňuje dráhu v každé poloze, takže díl v dráze najde už krok
+      const links = chainLinks(doc);
       // N22-04: skupina omezuje jen kontrolu kolizí – polohy řeší celá sestava, takže dráhy jsou shodné s celou studií
       const group = groupOf(doc, study);
-      const collide = collide0 && group ? (x: CadDoc) => collide0(onlyGroup(x, group)) : collide0;
+      const collide = collideAll && group ? (x: CadDoc) => collideAll(onlyGroup(x, group)) : collideAll;
+      const swept = links.size ? new Set((doc.components ?? []).map((c) => c.id).filter((id) => !links.has(id) && (!group || group.has(id)))) : group;
       const total = (doc.components ?? []).filter((c) => !c.hidden).length;
       const mark = <R extends MotionResult>(r: R): R => (group && r.collisionsChecked ? { ...r, group: { n: group.size, out: total - (doc.components ?? []).filter((c) => !c.hidden && group.has(c.id)).length } } : r);
       // vůle sledovaných dvojic a kontrola kolizí i mezi kroky (motion-clearance.ts): kinematika mezipolohami řešiče, dynamika snímky
-      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps, group, ...(env.onMotionRefine ? { onProgress: env.onMotionRefine } : {}), ...(resume ? { resume, timeMs: opts.resume! * 1000 } : {}) });
+      const tracker = clearanceTracker(doc, study!, { ...(env.clearance ? { clearance: env.clearance } : {}), ...(collide ? { collide } : {}) }, { collisions: !!(study!.collisions && collide), cancel, steps: study!.steps, group: swept, ...(env.onMotionRefine ? { onProgress: env.onMotionRefine } : {}), ...(resume ? { resume, timeMs: opts.resume! * 1000 } : {}) });
       if (resume && old && tracker) {
         // N22-03: polohy řešiče znovu (bez kolizí v krocích), zjemní se jen neurčené úseky; kroky a kolize v nich zůstávají
         await runMotion(doc, geoProvider(doc, env), study!, { onStep, cancel, between: async (row, prev, poseAt) => tracker.step({ ...row, clashes: old.steps[row.i]?.clashes }, prev ? { ...prev, clashes: old.steps[prev.i]?.clashes } : null, poseAt) });
