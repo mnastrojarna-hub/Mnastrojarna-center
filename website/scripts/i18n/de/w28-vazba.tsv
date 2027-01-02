@@ -88,3 +88,9 @@ Použít {0} mm	{0} mm verwenden
 Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.	Der Assistent hat das Protokoll und das vom Skript angeforderte Bild der Fehlerstelle zurückbekommen.
 „{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne	„{0}“: {1} {2} mm kreuzt sich an den Kanten {3} – jede geht einzeln, zusammen nicht
 Otevřít „{0}“ – proč a jak opravit	„{0}“ öffnen – warum und wie beheben
+díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový	das Teil erfüllt die Berechnung nicht – das ist ein Ergebnis, kein Programmfehler: Entwurf nach dem Rat bei der Meldung ändern und neu berechnen; nicht als Fehler melden und das Teil nicht als fertig ausgeben
+výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas	die Berechnung ist nur ein Richtwert – das ist ein Ergebnis, kein Programmfehler: Angabe ergänzen oder Berechnung nach dem Rat bei der Meldung verfeinern; nicht als Fehler melden
+ · přísný běh se u závěru zastavil, řádky za ním se neprovedly	 · der strenge Lauf hielt bei diesem Ergebnis an, die Zeilen danach wurden nicht ausgeführt
+Návrh výpočtu nevyhovuje – je to výsledek, ne chyba programu. Co změnit, je v protokolu.	Der Entwurf erfüllt die Berechnung nicht – das ist ein Ergebnis, kein Programmfehler. Was zu ändern ist, steht im Protokoll.
+Skript doběhl, ale zůstaly otevřené body (⚠) – jsou v protokolu.	Das Skript ist durchgelaufen, aber offene Punkte (⚠) bleiben – sie stehen im Protokoll.
+„{0}“ se tělesa jen dotýká ve směru {1}, nemá co ubrat	„{0}“ berührt den Körper in Richtung {1} nur, es gibt nichts abzutragen

@@ -355,6 +355,7 @@ export async function startServer(a: ServeArgs, io: Io): Promise<ServerHandle> {
         out: outDir ? { kind: "dir", dir: outDir } : { kind: "memory" },
         resume: fresh && session ? session.saved : null,
         saveSession: !!session,
+        lives: !!session,
         allowEmpty: !!session,
         runId: job.id,
       };

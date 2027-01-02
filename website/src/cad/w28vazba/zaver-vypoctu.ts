@@ -4,7 +4,7 @@
  */
 import { tr } from "../i18n";
 
-const AREA = "(?:strength|flow|heat|couple|tunnel|hydro|pneu|flight|system|wingload|airframe|print|turbo|circuit)";
+const AREA = "(?:strength|aero|flow|heat|couple|tunnel|hydro|pneu|flight|system|wingload|airframe|print|turbo|circuit)";
 const BAD = new RegExp(`^(?:${AREA}\\.(?:channel-)?fail|strength\\.(?:overload|fatigue)|motion\\.proof-fail)$`);
 const ROUGH = new RegExp(`^(?:${AREA}\\.(?:channel-)?warn|strength\\.(?:mesh|no-limit))$`);
 
@@ -24,4 +24,15 @@ export function calcRule(v: "bad" | "rough", stopped: boolean): string {
       ? tr("díl výpočtu nevyhovuje – to je výsledek, ne chyba programu: změň návrh podle rady u hlášky a výpočet zopakuj; jako chybu to nehlas a díl nevydávej za hotový")
       : tr("výpočet je jen orientační – to je výsledek, ne chyba programu: doplň údaj nebo zpřesni výpočet podle rady u hlášky; jako chybu to nehlas");
   return what + (stopped ? tr(" · přísný běh se u závěru zastavil, řádky za ním se neprovedly") : "");
+}
+
+export type Verdict = "passed" | "open" | "failed";
+/**
+ * Jak běh dopadl: neprošel (✗, zrušení, nebo přísný běh zastavený dřív, než provedl všechny řádky), prošel s otevřenými body (⚠),
+ * prošel. Zastavení až na posledním příkazu nic nevynechalo – proto je to jen otevřený bod.
+ */
+export function runVerdict(r: { ok: boolean; stopped?: { line: number | null }; counts: { errors: number; warnings: number } }, script: string): Verdict {
+  const last = script.split(/\r?\n/).reduce((n, l, i) => (l.trim() && !/^\s*(#|\/\/)/.test(l) ? i + 1 : n), 0);
+  if (r.counts.errors > 0 || (r.stopped && (r.stopped.line ?? 0) < last)) return "failed";
+  return r.counts.warnings > 0 || r.stopped || !r.ok ? "open" : "passed";
 }

@@ -45,7 +45,7 @@ Kontrola: `stav` · `skica stav` · `měřit těleso` · `měřit díry` · `kon
 Šroub do díry až po dynamice (volný díl spadne): `sestava šroub "D1" Ø9`. Jinde: `pohyb motor rotační "K48" 0..360 krok 5`
 
 ### Výkres (záložka dílu)
-`záložka "Deska"` · `výkres auto` (celý list) · `výkres hodnocení` · `výkres řez XZ odsazení -30` (Y=30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
+`záložka "Deska"` · `výkres auto` · `výkres hodnocení` · `výkres A3` · `výkres řez XZ odsazení -30` (Y=30) · `kótovat chytře funkční 100` · `výkres tolerance 100 ±0,05` · `výkres tolerance Ø21 H7`
 `výkres dokótovat` (jinak export ✗) · `výkres razítko šablona=iso7200` · `výkres nepředepsané ISO 2768-mK` (+ Ra 3,2, hrany ISO 13715 = výchozí z Nastavení, potvrď) · `výkres razítko tvrdost="58 HRC" drsnost="Ra 3,2"` (do razítka; nad ním ≤ 5 řádků, plochy odkazem) · `výkres list nový "Detail"` · `kótovat nic` · `výkres detail přední v 25 8 poloměr 6` · `výkres kóta svisle pohled detail A 25 4 25 12` · `výkres stav vše` · `výkres přepočítat` (po změně modelu) · `výkres export pdf vše` · `výkres ověřit výstup` (HOTOVO/PRACOVNÍ + otevřené body). Jinde (výkres sestavy): `výkres kusovník ano`
 
 ### Výstupy a odkazy
@@ -120,7 +120,7 @@ do 3D okna (výběr hran a ploch pravidlem).
    `await window.mcad.measure("F3", "F7")` změří jako příkaz `měřit` a vrátí řádky + čísla (viz „Měření“);
    `window.mcad.progress()` vrátí průběh běžícího výpočtu (`{ label, index, total, name, seconds, percent, remaining_s, wait, ask_again_s }` nebo `null`; `remaining_s: null` = neznámo) a
    `window.mcad.cancel()` ho zruší (dokument zůstane ve stavu před výpočtem). **Běhy:** `run` se řadí do fronty (nikdy
-   dva běhy najednou), `window.mcad.runs()` vrátí běhy a úlohy exportu (`{ id: "r12", kind, state, inputRev, phase,
+   dva běhy najednou), `window.mcad.runs()` vrátí běhy a úlohy exportu (`{ id: "r12", kind, state, inputRev, phase, ready (hotové soubory a odkazy běžícího běhu),
    phases, ms, result }`, stav `queued | running | done | cancelled | error`), `window.mcad.cancelRun(id?)` běh zruší,
    `run(text, { signal })` přijme `AbortSignal`, `await window.mcad.idle()` počká na dokončený stav;
    `window.mcad.computes(kind?)` vrátí výpočty aplikace (stavba modelu, vazby, kolize, měření: `{ id: "v7", what, state,
@@ -248,6 +248,8 @@ předat pdf step
 ### Velká sestava – kolize po částech, pohyb jedné skupiny, diagram kanálů
 
 - `kolize limit 120` skončí nejpozději po zadaných sekundách a napíše pokrytí (`Pokrytí 62 % …`) s ⚠ `clash.incomplete`.
+  Hláška jmenuje první chybějící dvojice, všechny vypíše `kolize seznam bez výsledku` (JSON `data.pairs`, `resolved`, `open`, `items`);
+  řádky D a Σ nesou `open=N`. Dokud je `open` větší než 0, kontrola není hotová – `kolize pokračovat` počítá jen chybějící dvojice.
   Neúplná kontrola **není** „bez kolizí“. `kolize pokračovat 120` dopočítá jen zbylé dvojice; `kolize export "kolize.csv"`
   zapíše celou tabulku (dvojice, objem průniku, místo, důvod u nevyhodnocených).
 - `pohyb skupina "Šnek" "Kolo"` omezí kontrolu kolizí studie na jmenované díly a díly s nimi spojené vazbami; protokol
@@ -1783,6 +1785,10 @@ si odporují (`jam-mates`), díly, které drhnou (`jam-rub`), a příkaz, který
 přiloží k odpovědi. Řádek dej na konec skriptu: platí i po přísném běhu zastaveném chybou. Vzdálený plugin vrátí první obrázek nástrojem
 `stav`. V okně jsou pod konzolí tlačítka s místy: klik najede na místo v modelu nebo na listu.
 
+**Výpočet nevyhovuje:** `strength.overload`, `flow.fail`, `heat.fail`, `tunnel.fail`, `print.fail` a podobné jsou výsledek, ne chyba programu.
+Je-li otevřené jen to, řádek `P` řekne „změň návrh podle rady“ – nehlas to, uprav díl a počítej znovu. Vzdálený `stav` rozlišuje `verdict`:
+`passed` prošel, `open` doběhl a zbývají ⚠, `failed` ✗ nebo běh zastavený dřív, než provedl všechny řádky.
+
 **Čekat, nebo ne:** každá dlouhá práce hlásí totéž v okně, v CLI i v pluginu: větu („Kontroluji kolize – dvojice 620 z 1000: 62 % ·
 běží 34 s · zbývá asi 40 s – počkej“) a strojový řádek `= progress state=running op=clash pct=62 elapsed=34 left=40 since=1 wait=yes ask=40`.
 Procenta a zbývající čas patří běžícímu příkazu, ne celému skriptu (`line=3/5`). Čas je jen naměřený; `?` = neznámo. `wait=yes` počkej,
@@ -2711,7 +2717,9 @@ Data ▸ Export ▸ Textový skript (.txt).
   vazba s plochou v podsestavě; pohled, řez, detail, částečný řez a přerušení, jejichž základní pohled na listu není
   (vypnutý pohled – aplikace je drží, ale nekreslí); vygenerované kóty výkresu vznikají znovu příkazem `kótovat chytře`
   (nová id; kóty, které jste smazali, smaže skript znovu – `výkres smazat a3 a8`), jejich ruční úpravy (tolerance)
-  a ruční kóty / značky je třeba doplnit (`výkres tolerance …`); komponenty z importovaných souborů a podsestavy; barvy
+  je třeba doplnit (`výkres tolerance …`). Ruční kóty pravoúhlých pohledů se zapíší příkazem `výkres kóta …`; co zapsat nejde
+  (drsnost, základna, popis, tolerance ruční kóty), vypíše ⚠ „skript NENÍ úplná kopie“ po jedné a JSON `data.lost` (co, list, pohled,
+  proč). Zakázka a doklad původu se do textu nepřenáší – díl s původem předej souborem .mcad, `zakázka ověřit` ho u příjemce prokáže; komponenty z importovaných souborů a podsestavy; barvy
   těles a ploch, podklady skic; 2D výkres se zapíše jako jeden řádek JSON.
 
 ### Vygenerované kóty celkových rozměrů a pozice textem
@@ -4156,7 +4164,8 @@ konci skriptu – konzole prohlížeče i CLI dají pro týž skript stejný vý
 - chyba nebo varování **rozboru** (✗/⚠ na přísném řádku): neprovede se nic, vypíšou se všechny;
 - za běhu **první ⚠ nebo ✗ zastaví** (konzole: „■ přísný režim: zastaveno na řádku N (kód)“, CLI hlavička `STOP`, JSON
   `stopped`, kód ukončení 2); výstupy `--formats` se nezapíšou a **relace se nezmění** (atomicky): s `--resume` zůstane
-  `session.mcad-ws` ve stavu před během (ℹ `session.kept`), bez něj se nezapíše (ℹ `session.not-saved`) – oprav řádek
+  `session.mcad-ws` ve stavu před během (ℹ `session.kept`), bez něj se nezapíše (ℹ `session.not-saved`; v `mcad mcp` a `mcad serve`
+  řádky před STOP v otevřené relaci zůstávají provedené, ℹ `session.in-memory` řekne po který) – oprav řádek
   a spusť znovu; `--formats none` relaci zapíše vždy (další běh `--resume`);
 - model se staví **po každé operaci**, která ho změnila (bez sítě, přírůstkově) – zastaví se na řádku prvku;
 - list výkresu se spočítá **po bloku** po sobě jdoucích příkazů `výkres …` (a při `výkres list …`), varování listu jdou na
@@ -5041,6 +5050,9 @@ O https://www.mnastrojarna.cz/cad#s=1d.RY9BTsQwEAS_gvo8SE5WIWG-wBOiHIZ4FhkltmUb7
   = prošel svou kontrolou a jeho dokument nemá žádné ✗, `own=open` = soubor je zapsaný, ale ✗ je v jeho dokumentu, `own=fail` =
   neprošel kontrolou. Bez `own` nejde ✗ přiřadit dokumentu. Vyžádaný soubor, který nevznikl, zůstává v soupisu:
   `F pdf "vyber.pdf" 0B written=no at=L10 why=drawing.dims-incomplete` – oprav řádek L10 a export zopakuj; JSON `unwritten`.
+- **Opakovaný skript po přerušení.** Smazání, které na tomto dokumentu už prokazatelně proběhlo (tento běh, předchozí běh okna, deník zakázky),
+  není podruhé chyba: `ℹ … už proběhlo …, nic se nezměnilo`. Překlep a jiný název zůstávají ✗. Položky s pořadovým číslem
+  (`výkres přerušení smazat 1`, `sestava vazba 1 smazat`) se po smazání přečíslují – opakovaný řádek smaže další a řekne to; vrátí ji `zpět`.
 - **Záznam každého běhu** (CLI, `mcad mcp`, `mcad serve`): `<out>/.mcad-behy/posledni.json` = poslední dokončený běh (číslo, stav, soubory
   s otiskem a revizí, soubory, které nevznikly, odkazy, `full_protocol` = název plného protokolu, nebo `null`); starší běhy jsou vedle pod
   svým číslem. `protocol-full.txt` je vždy jen z posledního běhu, a když ho běh nemá, ve složce není.
@@ -5194,6 +5206,9 @@ kvádr 100 20 10
 pevnost podpora -X síla +X 0 0 -400 obrázek
 pevnost podpora -X síla +X 0 0 -400 cykly 1e6 střídavě
 pevnost kmity 3 podpora -X
+výpočty
+výpočty přepočítat vše
+výpočty smazat u1
 ```
 
 - **Rotující díl (disk, kolo, hřídel)**: stačí `pevnost otáčky 3500 osa X`. Díl drží sám sebe, podporu nezadávejte – vetknutá díra
@@ -5203,6 +5218,9 @@ pevnost kmity 3 podpora -X
 - **Disk s lopatkami**: `pevnost otáčky 3500 osa X lopatky F3;F4;F5 118 0,252 kg poloměr 424`. Stačí plochy jedné drážky, ostatní se najdou
   samy; tah se opře jen o boky, které lopatku drží proti vytržení. Hmotnost a těžiště lopatky dá `měřit těleso` (`m`, `com`).
   Když počet nesedí s počtem drážek, příkaz se neprovede.
+- **Uložené úlohy**: povedený výpočet (pevnost, teplo, proudění i ostatní) se uloží s modelem. `výpočty` ukáže výsledky a co po
+  změně modelu neplatí, `výpočty přepočítat vše` je spočítá znovu. Zadání pravidlem (`-X`, `válcové`) změnu modelu přežije;
+  číslo plochy (`F3`) se po přečíslování odmítne a je třeba ho zadat znovu.
 - `u.radial` je zvětšení poloměru za otáčení (vůle nad lopatkami); `u.max` počítá i naklopení a posun podél osy.
 
 - Počítá se dvěma sítěmi. Když se napětí po zjemnění ještě mění, výpis to řekne (`strength.mesh`) – ostrý vnitřní roh zaoblete podle
@@ -6392,6 +6410,8 @@ export type CadDoc = {
   drawings?: DrawingDoc[];
   /** záznamy exportů dokumentu (formát, soubor, revize modelu, čas) – po změně modelu zastaralé (cad/doc-outputs.ts, bod 20) */
   outputs?: ExportRecord[];
+  /** zadání a výsledky výpočtů spočítaných na tomto modelu (vlna 28, AU28-15 – w28ulohy/tasks.ts) */
+  calcs?: import("./w28ulohy/tasks").CalcTask[];
   /**
    * neúspěšné a zrušené exporty dokumentu (vlna 22 kolo 7, bod 22h – cad/export-failures.ts): formát, soubor, fáze, ve které
    * úloha skončila, chyba, revize modelu, čas. Soubor nevznikl – záznam není výstup (nikdy „odpovídá modelu“), jen trvalá stopa.

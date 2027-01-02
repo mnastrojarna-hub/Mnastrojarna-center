@@ -4,7 +4,7 @@
  * - `kolize` – kontrola kolizí sestavy (průniky v jádře, třídy, místo, seskupení opakovaných nálezů);
  * - `kolize limit 120` – kontrola nejvýš 120 s; dvojice bez výsledku ⚠ `clash.incomplete` s pokrytím v %; `kolize pokračovat [120]`
  *   dopočítá jen je (hotové dvojice jsou uložené i mezi běhy); `kolize export ["kolize.csv"]` – tabulka dvojic;
- * - `kolize seznam [skutečné|nevyhodnotitelné|závit|pod hlavou|dotyk|pracovní|vše]` – výpis poslední kontroly po skupinách
+ * - `kolize seznam [skutečné|nevyhodnotitelné|závit|pod hlavou|dotyk|pracovní|bez výsledku|vše]` – výpis poslední kontroly po skupinách
  *   (filtr třídy; bez filtru vše); EN `clash list [real|undetermined|thread|underhead|touch|work|all]`, DE `kollision liste …`;
  * - `kolize pravidlo pracovní "A" ["B"] [kroky K0..K1 | pohyb "VAZBA" V0..V1] [pozn "…"]` – pracovní kontakt operace
  *   (nástroj × plech): v okně ℹ `clash.work`, mimo okno ⚠ skutečná kolize; EN `clash rule work … [steps … | motion …] [note …]`,
@@ -23,7 +23,7 @@ import { tr } from "./i18n";
 import { windowSteps } from "./w27hlaseni31/rule-window";
 import type { CadDoc, ClashRule } from "./types";
 
-export type ClashListFilter = ClashClass | "faults" | "all";
+export type ClashListFilter = ClashClass | "faults" | "open" | "all";
 export type ClashCmd =
   | { op: "check"; /** vlna 26 (N22-03): nejvýš tolik sekund, zbytek dvojic zůstane nevyhodnocený */ limit?: number; /** `kolize pokračovat` */ resume?: true }
   | { op: "export"; file?: string }
@@ -49,6 +49,7 @@ const NOTE = W("pozn", "poznámka", "poznamka", "note", "notiz");
 const ALL = W("vše", "vse", "všechny", "vsechny", "all", "alle", "alles");
 const CLASS_WORDS: [ClashListFilter, Set<string>][] = [
   ["faults", W("závady", "zavady", "faults", "fehler", "chyby")],
+  ["open", W("bez výsledku", "bez vysledku", "nevyřešené", "nevyresene", "zbývající", "zbyvajici", "open", "unresolved", "offen", "ohne ergebnis")],
   ["real", W("skutečné", "skutecne", "skutečná", "real", "echte", "echt")],
   ["undetermined", W("nevyhodnotitelné", "nevyhodnotitelne", "undetermined", "unbestimmt", "unbestimmte")],
   ["thread", W("závit", "zavit", "závity", "thread", "threads", "gewinde")],
@@ -78,7 +79,7 @@ export function parseClashText(rest: string): ClashCmd {
     const t = tk.slice(1).map((x) => fold(x.t)).join(" ");
     if (!t) return { op: "list", filter: "all" };
     const hit = CLASS_WORDS.find(([, set]) => set.has(t));
-    if (!hit) throw new Error(tr("kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, vše", t));
+    if (!hit) throw new Error(tr("kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, bez výsledku, vše", t));
     return { op: "list", filter: hit[0] };
   }
   if (LIMIT.has(w0) || RESUME.has(w0)) {

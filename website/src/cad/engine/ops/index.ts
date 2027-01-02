@@ -9,6 +9,7 @@ import { bodyOp } from "./body";
 import { checkOp } from "../check";
 import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
+import { calcsOp } from "./calcs";
 import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
 import { flowOp } from "./flow";
@@ -103,6 +104,7 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   handover: handoverOp,
   dfm: dfmOp,
   strength: strengthOp,
+  calcs: calcsOp,
   flow: flowOp,
   material: materialOp,
   heat: heatOp,

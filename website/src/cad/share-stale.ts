@@ -40,8 +40,9 @@ function metaOf(doc: CadDoc): unknown {
 function content(doc: CadDoc): CadDoc {
   // jako embedBlobs bez dat: podklad smazané skici odkaz nenese, data importů jsou v odkazu zvlášť (`blobs`)
   const d = pruneUnderlays(doc) as CadDoc & { blobs?: unknown };
-  const { blobs: _b, outputs: _o, exportFailures: _f, ...rest } = d;
+  const { blobs: _b, outputs: _o, exportFailures: _f, calcs: _c, ...rest } = d;
   void _b;
+  void _c; // úloha výpočtu spočítaná po sdílení model nemění (AU28-15)
   void _o;
   void _f;
   // vlna 25 a15b: QR kód odkazu na listu (`výkres qr`, meta.qr) nese adresu TOHOTO odkazu – odkaz ho mít nemůže, změnou obsahu není

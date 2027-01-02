@@ -17,6 +17,7 @@
  *
  * Pět verdiktů (A13) je zvlášť: výsledek příkazu, platnost tělesa, původ (doklad původu, kap. 4a.3 – cad/provenance.ts), výsledek exportu, ověření odkazu; plus číslo poslední platné revize modelu.
  */
+import { calcOnly, calcRule } from "../w28vazba/zaver-vypoctu";
 import { rollKv, rollText } from "../rollback";
 import { blockedOf, blockedRule } from "../w25replay/blocked-state";
 import { AGENT_START } from "../agent-strict-policy";
@@ -185,6 +186,9 @@ export const missingDims = (doc: CadDoc | null): number => (doc?.refList?.protoc
 
 /** pravidlo pro další krok (řádek P) */
 function nextRule(r: ReportPart, v: Verdicts, missing: number): string {
+  // ZV28: nevyhovující výpočet je výsledek návrhu, ne závada programu – jen když nic jiného otevřené není
+  const calc = r.counts.errors + r.counts.warnings > 0 && v.solid !== "invalid" && !missing ? calcOnly(r.entries) : null;
+  if (calc) return calcRule(calc, !!r.stopped);
   if (r.stopped || r.counts.errors > 0) return tr("po chybě: neobcházej – ulož poslední platnou revizi, označ BLOKOVÁNO, nahlas (mcad report) a pokračuj v MCADu");
   if (v.solid === "invalid") return tr("těleso je neplatné: oprav prvek ve stromu (upravit prvek …), jiný CAD nepoužívej; neumí-li to MCAD, označ BLOKOVÁNO a nahlas");
   if (missing > 0) return tr("R23: chybí kóty – zeptej se uživatele nebo je označ „?“; výkres je K POTVRZENÍ, nikdy HOTOVO, žádný skrytý odhad");

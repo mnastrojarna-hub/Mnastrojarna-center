@@ -91,7 +91,6 @@ Výpočet modelu, výkresy a soubory vznikají na vašem počítači. Přesné z
 Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve složce výstupu v souboru mcad-reports.json.	If the environment does not allow sending, work continues and the report waits in mcad-reports.json in the output folder.
 odešle se přesně tohle ({0}):	exactly this will be sent ({0}):
 mcad help network = kam MCAD posílá data a co v nich je	mcad help network = where MCAD sends data and what it contains
-Síť a hlášení (kam MCAD posílá data)	Network and reports (where MCAD sends data)
 bezpečnost stroje při výpadku vzduchu	machine safety when air fails
 boční zatížení pístnice	side load on the rod
 dotyk a vůle mezi díly	contact and clearance between parts
@@ -135,3 +134,26 @@ Kola neotáčet	Do not rotate wheels
 sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	assembly chain mate N [links X] [tensioner "wheel" [outside]] [keep phase] · assembly chain "wheel 1" "wheel 2" · assembly chain (status) · assembly chain delete [N]
 Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.	On: wheels keep their rotation (key, timing). Off: wheels turn so the teeth fit the links and the listing says by how much.
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	simplified tooth shape – for layout only, not for manufacture
+poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	the last sharing of document “{0}” created no link – there is nothing to hand over or verify; repeat “share”
+ (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (the older link {0} shows an earlier state; verify it by giving its address)
+model se od výpočtu změnil – přepočítej	the model has changed since the calculation – recalculate
+platí pro současný model	valid for the current model
+smazané úlohy výpočtu: {0}	deleted calculation tasks: {0}
+Uložené úlohy výpočtu: {0}	Saved calculation tasks: {0}
+V dokumentu není uložená žádná úloha výpočtu.	No calculation task is saved in the document.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	calculations: expected “calculations”, “calculations rerun u2”, “calculations rerun all” or “calculations delete u2”
+výpočty: úloha {0} v dokumentu není – {1}	calculations: task {0} is not in the document – {1}
+žádná uložená	none saved
+#!dynamic
+úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	tasks {0} were calculated on an older model – the result is no longer valid
+spočítej úlohy na současném modelu: výpočty přepočítat vše	calculate the tasks on the current model: calculations rerun all
+výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	calculations: {0} uses faces {1}, which were renumbered after the model change – enter the calculation again with today's numbers (measure face all)
+úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům	task {0} identifies the openings by number and the model has changed – check that the numbers still belong to the same openings
+porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou	compare the inlet and outlet in the result with the model; if they do not match, enter the flow again and define the openings by position
+Uložené s modelem	Saved with the model
+Platí pro současný model	Valid for the current model
+Model se od výpočtu změnil	The model has changed since the calculation
+Spočítat znovu	Calculate again
+úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám	calculation tasks saved with the model (strength, heat, flow, circuits and others): the result and whether it is valid for the current model; every successful calculation is saved automatically
+uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví	calculates the saved input again on the current model; a renumbered face stops the calculation
+smaže uloženou úlohu výpočtu, model nemění	deletes the saved calculation task, does not change the model

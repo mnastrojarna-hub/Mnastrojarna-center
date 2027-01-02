@@ -74,6 +74,7 @@ import { parseCloudLine, type CloudOp } from "./agent-cloud";
 import { parseIssueLine, type IssueOp } from "./agent-issue";
 import { CHECK_COMMANDS, parseCheckLine, type CheckOp } from "./agent-check";
 import { DFM_COMMANDS, parseDfmLine } from "./w26vyroba/dfm-parse";
+import { CALCS_COMMANDS, parseCalcsLine } from "./w28ulohy/parse";
 import { parseStrengthLine, STRENGTH_COMMANDS } from "./w28pevnost/parse";
 import { MATERIAL_COMMANDS, parseMaterialLine } from "./w28material/parse";
 import { FLOW_COMMANDS, parseFlowLine } from "./w28potrubi/parse";
@@ -222,6 +223,8 @@ export type AgentOp =
   | { k: "dfm"; cmd: import("./w26vyroba/dfm-parse").DfmCmd; line: number }
   /** vlna 28 (MO28-08): výpočet pevnosti, únavy a vlastních kmitů dílu (w28pevnost/) */
   | { k: "strength"; cmd: import("./w28pevnost/parse").StrengthCmd; line: number }
+  /** úlohy výpočtů uložené s modelem: výpočty [přepočítat | smazat] (vlna 28, AU28-15 – w28ulohy/) */
+  | { k: "calcs"; cmd: import("./w28ulohy/parse").CalcsCmd; line: number }
   /** vlna 28 (SI28-02): tlaková ztráta potrubí, čerpadlo a hydraulický válec (w28potrubi/) */
   | { k: "flow"; cmd: import("./w28potrubi/parse").FlowCmd; line: number }
   | { k: "material"; cmd: import("./w28material/parse").MaterialCmd; line: number }
@@ -879,6 +882,13 @@ export function parseAgentText(text: string, o: { /** false = bez společné kon
       if (strength) {
         endBlock();
         ops.push({ k: "strength", cmd: strength, line: no });
+        return;
+      }
+      // uložené úlohy výpočtů (vlna 28, AU28-15) – null = jiný příkaz
+      const calcs = parseCalcsLine(line);
+      if (calcs) {
+        endBlock();
+        ops.push({ k: "calcs", cmd: calcs, line: no });
         return;
       }
       // let letadla (vlna 28, LT28-09) – null = jiný příkaz
@@ -2074,7 +2084,7 @@ export type AsmStatus = {
   /** výskyty s předpokládanou hustotou – součet je odhad (MG27-16) */
   massAssumed?: number;
   /** null = kolize zatím nekontrolovány */
-  clash?: { count: number; pairs: string[]; at: string; /** sestava se od kontroly změnila – výsledek neplatí */ stale?: boolean; /** třídy po pravidlech dokumentu (vlna 22, bod 5) – `clash=5(thread=3,real=2)` */ classes?: ClashCounts } | null;
+  clash?: { count: number; pairs: string[]; at: string; /** dvojice bez výsledku – kontrola není hotová (AU28-16) */ open?: number; /** sestava se od kontroly změnila – výsledek neplatí */ stale?: boolean; /** třídy po pravidlech dokumentu (vlna 22, bod 5) – `clash=5(thread=3,real=2)` */ classes?: ClashCounts } | null;
   /** stav vazeb z posledního přepočtu (řádek „Vazby:“) */
   mates?: Record<string, MateStatus>;
   /** stav vazeb nepatří nynějšímu stavu sestavy (polohy v dokumentu jsou jiné než po přepočtu) – nesmí se číst jako „splněno“ */
@@ -2143,7 +2153,7 @@ export function docStatusText(doc: CadDoc, res: BuildResult | null, asm?: AsmSta
       lines.push(tr("Sestava: {0} komponent ({1} dílů po rozložení podsestav){2}{3}{4}", asm.components, asm.parts, a && b ? tr(" · obálka {0} × {1} × {2} mm", fmt(b[0] - a[0]), fmt(b[1] - a[1]), fmt(b[2] - a[2])) + (asm.bboxApprox ? tr(" (u {0} velkých importů ze sítě)", asm.bboxApprox) : "") : "", asm.volume != null ? tr(" · objem Σ {0} cm³", fmt(asm.volume / 1000, 2)) : "", asm.massKg != null ? tr(" · hmotnost Σ {0} kg", fmt(asm.massKg, 3)) + (asm.massUnknown ? tr(" – NEÚPLNÁ: {0} výskytů bez známé hmotnosti", asm.massUnknown) : "") + (asm.massAssumed ? tr(" – Z PŘEDPOKLADŮ: {0} výskytů má jen předpokládanou hustotu ({1})", asm.massAssumed, assumedNames(doc)) : "") : ""));
       lines.push(
         asm.clash
-          ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
+          ? `${tr("Kolize: {0} (zkontrolováno {1})", asm.clash.count ? `${asm.clash.count} – ${asm.clash.pairs.join("; ")}` : tr("žádný průnik · vůle nekontrolována"), asm.clash.at)}${asm.clash.open ? ` – ${tr("NEÚPLNÉ: {0} dvojic bez výsledku, pokračuj příkazem kolize pokračovat", asm.clash.open)}` : ""}${asm.clash.stale ? ` – ${tr("NEPLATÍ: sestava se od kontroly změnila, spusťte „kolize“ znovu")}` : ""}`
           : tr("Kolize: nezkontrolováno – příkaz „kolize“ nebo tlačítko Kolize na kartě Sestava"),
       );
       if (asm.detail) lines.push(tr("Odlehčený režim: {0} dílů jen ze sítě, {1} přesně – přesné těleso se načte samo při měření, vazbě, kolizi nebo exportu [lightweight={0} exact={1}]", asm.detail.lightweight, asm.detail.exact));
@@ -2417,6 +2427,7 @@ export const AGENT_COMMANDS: { cmd: string; en: string; de: string; desc: string
   ...CHECK_COMMANDS,
   ...DFM_COMMANDS,
   ...STRENGTH_COMMANDS,
+  ...CALCS_COMMANDS,
   ...FLOW_COMMANDS,
   ...MATERIAL_COMMANDS,
   ...HEAT_COMMANDS,

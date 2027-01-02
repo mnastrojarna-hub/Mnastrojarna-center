@@ -160,7 +160,8 @@ const WORD = { radius: "poloměr", distance: "sražení", thickness: "tloušťka
 /** věty pro člověka (první nese příčinu, další rady) */
 export function featureAdviceLines(a: FeatureAdvice): string[] {
   const out: string[] = [];
-  if (a.cause === "miss") out.push(tr("„{0}“ leží mimo těleso – chybí {1} mm ve směru {2}", a.feature, n(a.gap!.dist), "XYZ"[a.gap!.axis]));
+  if (a.cause === "miss" && a.gap!.dist < 0.005) out.push(tr("„{0}“ se tělesa jen dotýká ve směru {1}, nemá co ubrat", a.feature, "XYZ"[a.gap!.axis]));
+  else if (a.cause === "miss") out.push(tr("„{0}“ leží mimo těleso – chybí {1} mm ve směru {2}", a.feature, n(a.gap!.dist), "XYZ"[a.gap!.axis]));
   else {
     const e = a.edges?.length ? a.edges.slice(0, 6).map((x) => `E${x.no} ${pt(x.at)}`).join(", ") + (a.edges.length > 6 ? tr(" a další {0}", a.edges.length - 6) : "") : "";
     const w = tr(WORD[a.param!]);

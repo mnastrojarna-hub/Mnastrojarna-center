@@ -35,7 +35,7 @@ const GROUPS = [
   g("line", "text", ["param.clamped", "share.days-clamped", "share.long-link", "share.days-unlimited", "out.too-big", "tab.settle-timeout"]),
   g("line", "none", [
     "parse.error", "parse.unknown", "parse.unused", "parse.coord-missing", "parse.axis", "parse.conflict", "op.failed", "build.failed", "run.crash", "run.interrupted", "run.cancelled", "run.cancelled-partial", "host.app-only", "host.fonts", "history.empty", "name.renamed",
-    "tab.empty-replaced", "hole.depth-default", "hole.conflict", "hole.no-surface", "select.fallback", "select.ambiguous", "insert.name-ignored", "asm.stale-copy", "geom.volume-failed", "motion.stale", "strength.no-limit", "material.not-used", "couple.input",
+    "tab.empty-replaced", "hole.depth-default", "hole.conflict", "hole.no-surface", "select.fallback", "select.ambiguous", "insert.name-ignored", "asm.stale-copy", "geom.volume-failed", "motion.stale", "strength.no-limit", "calc.openings", "calc.stale", "material.not-used", "couple.input",
     "drawing.default-sheet", "share.fallback-link", "share.picked", "job.active", "job.end-agent", "job.script-repeated", "job.none", "cloud.failed", "msg.error", "msg.warn",
   ]),
   g("file", "none", [

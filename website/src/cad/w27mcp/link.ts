@@ -15,6 +15,7 @@ import { aesKey, b64u, concatBytes, fromUtf8, pack, randomB58, seal, unb64u, uns
 import type { LiveStore } from "../live/php";
 import { SHARE_CODE_CLASS } from "../share-code";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
+import type { Verdict } from "../w28vazba/zaver-vypoctu";
 import { checkWork, type WorkState } from "../w28vazba/prubeh";
 import { checkLimit, type PlanLimit } from "../w28tarify/limit-check";
 
@@ -36,8 +37,14 @@ export type JobResult = {
   /** ZV28-04: průběh, který stránka hlásí po dobu výpočtu; `beat` = kdy naposled */
   work?: WorkState;
   beat?: number;
+  /** AU28-11, jen state=running: soubory a odkazy, které už hotové jsou */
+  ready?: string[];
   /** jen state=done / failed */
   ok?: boolean;
+  /** neprošel / prošel s otevřenými body / prošel (starší stránka ho neposílá) */
+  verdict?: Verdict;
+  /** otevřené body běhu jsou jen závěry výpočtů: návrh nevyhovuje / číslo je orientační */
+  calc?: "bad" | "rough";
   counts?: { ok: number; warnings: number; errors: number };
   /** řádek J enginu v prohlížeči (stav zakázky) */
   j?: string;
@@ -143,7 +150,10 @@ export function checkResult(v: unknown): JobResult | null {
     state: o.state!,
     at: n(o.at),
     ...(work ? { work, beat: n(o.beat) } : {}),
+    ...(o.state === "running" && Array.isArray(o.ready) && o.ready.length ? { ready: o.ready.slice(0, 20).filter((x) => typeof x === "string").map((x) => str(x, 300).replace(/\s+/g, " ")) } : {}),
     ...(typeof o.ok === "boolean" ? { ok: o.ok } : {}),
+    ...(o.verdict === "passed" || o.verdict === "open" || o.verdict === "failed" ? { verdict: o.verdict } : {}),
+    ...(o.calc === "bad" || o.calc === "rough" ? { calc: o.calc } : {}),
     ...(o.counts && typeof o.counts === "object" ? { counts: { ok: n(o.counts.ok), warnings: n(o.counts.warnings), errors: n(o.counts.errors) } } : {}),
     ...(o.j ? { j: str(o.j, 300).replace(/\s+/g, " ") } : {}),
     ...(o.text ? { text: str(o.text, 12_000) } : {}),

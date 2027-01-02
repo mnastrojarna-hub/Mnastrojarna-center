@@ -70,6 +70,7 @@ export const GUI_ERROR_SITES = {
   "model.couple": { area: "model", file: "couple-panel.tsx", line: "souběh" },
   "model.channel": { area: "model", file: "channel-panel.tsx", line: "proudění" },
   "model.heat": { area: "model", file: "heat-panel.tsx", line: "teplo" },
+  "model.calc-tasks": { area: "model", file: "calc-tasks.tsx", line: "výpočty přepočítat vše" },
   "model.strength": { area: "model", file: "strength-panel.tsx", line: "pevnost" },
   "model.dfm": { area: "model", file: "dfm-panel.tsx", line: "vyrobitelnost" },
   "model.motion-check": { area: "model", file: "w28pohyb/motion-check-row.tsx", line: "pohyb ověřit" },
@@ -100,6 +101,7 @@ export const GUI_ERROR_SITES = {
   "import.draft-insert": { area: "import", file: "draft/ui-io.tsx", line: "2d vložit" },
   // sdílení
   "share.create": { area: "share", file: "share-dialog.tsx", line: "sdílet odkaz" },
+  "share.rights": { area: "share", file: "w28omezeni/sent-list.tsx", line: "odkaz práva" },
   "share.revoke": { area: "share", file: "share-dialog.tsx", line: "sdílet odkaz smazat" },
   "share.origin": { area: "share", file: "share-origin-badge.tsx", line: "odkaz ověřit" },
   "share.live": { area: "share", file: "live/use-live.ts", line: "sdílet stav" },

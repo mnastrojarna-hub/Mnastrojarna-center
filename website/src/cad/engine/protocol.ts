@@ -397,8 +397,8 @@ function matesStr(m: NonNullable<DocSummary["mates"]>): string {
   return `${m.ok}/${m.total}${extra.length ? `(${extra.join(",")})` : ""}`;
 }
 // dotyk a pracovní kontakt (vlna 22, bod 5) jen nenulové a na konci – dřívější řádky D beze změny
-const clashD = (c: NonNullable<DocSummary["clashes"]>) => `${c.total}(thread=${c.thread}${c.underhead ? `,underhead=${c.underhead}` : ""},real=${c.real}${c.undetermined ? `,undetermined=${c.undetermined}` : ""}${c.touch ? `,touch=${c.touch}` : ""}${c.work ? `,work=${c.work}` : ""})`;
-const clashSigma = (c: NonNullable<DocSummary["clashes"]>) => `thread:${c.thread}${c.underhead ? `,underhead:${c.underhead}` : ""},real:${c.real}${c.undetermined ? `,undetermined:${c.undetermined}` : ""}${c.touch ? `,touch:${c.touch}` : ""}${c.work ? `,work:${c.work}` : ""}`;
+const clashD = (c: NonNullable<DocSummary["clashes"]>) => `${c.total}(thread=${c.thread}${c.underhead ? `,underhead=${c.underhead}` : ""},real=${c.real}${c.undetermined ? `,undetermined=${c.undetermined}` : ""}${c.touch ? `,touch=${c.touch}` : ""}${c.work ? `,work=${c.work}` : ""}${c.open ? `,open=${c.open}` : ""})`;
+const clashSigma = (c: NonNullable<DocSummary["clashes"]>) => `thread:${c.thread}${c.underhead ? `,underhead:${c.underhead}` : ""},real:${c.real}${c.undetermined ? `,undetermined:${c.undetermined}` : ""}${c.touch ? `,touch:${c.touch}` : ""}${c.work ? `,work:${c.work}` : ""}${c.open ? `,open:${c.open}` : ""}`;
 
 /** strojová část souhrnu dokumentu: `<part|asm|draft> <klíč=hodnota …>` (řádek D, výpis `= … status`) */
 export function docKv(d: DocSummary): string {
@@ -829,6 +829,11 @@ export class ReportBuilder {
   op(line: number, op: string, ms: number): void {
     this.ops++;
     this.times.push({ line, op, ms });
+  }
+  /** poslední řádek, který běh provedl bez ✗ (null = neprovedl žádný) */
+  get doneTo(): number | null {
+    const bad = new Set(this.entries.filter((e) => e.level === "error").map((e) => e.line));
+    return this.times.reduce<number | null>((m, t) => (bad.has(t.line) ? m : Math.max(m ?? 0, t.line)), null);
   }
   /** hlášená paměť (MB) – drží se maximum */
   memory(mb: number): void {

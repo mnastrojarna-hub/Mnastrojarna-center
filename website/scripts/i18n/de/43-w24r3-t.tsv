@@ -91,7 +91,6 @@ Výpočet modelu, výkresy a soubory vznikají na vašem počítači. Přesné z
 Když prostředí odeslání nepovolí, práce pokračuje a hlášení čeká ve složce výstupu v souboru mcad-reports.json.	Wenn die Umgebung das Senden nicht erlaubt, läuft die Arbeit weiter und die Meldung wartet im Ausgabeordner in mcad-reports.json.
 odešle se přesně tohle ({0}):	genau das wird gesendet ({0}):
 mcad help network = kam MCAD posílá data a co v nich je	mcad help network = wohin MCAD Daten sendet und was sie enthalten
-Síť a hlášení (kam MCAD posílá data)	Netz und Meldungen (wohin MCAD Daten sendet)
 bezpečnost stroje při výpadku vzduchu	Maschinensicherheit bei Druckluftausfall
 boční zatížení pístnice	Querkraft auf die Kolbenstange
 dotyk a vůle mezi díly	Kontakt und Spiel zwischen Teilen
@@ -135,3 +134,26 @@ Kola neotáčet	Räder nicht drehen
 sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	baugruppe kette verknüpfung N [glieder X] [spanner "rad" [außen]] [phase halten] · baugruppe kette "rad 1" "rad 2" · baugruppe kette (zustand) · baugruppe kette löschen [N]
 Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.	Ein: Räder behalten ihre Drehung (Passfeder, Steuerzeit). Aus: sie drehen sich, bis die Zähne in die Glieder passen, und die Ausgabe nennt den Winkel.
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	vereinfachte Zahnform – nur für die Anordnung, nicht für die Fertigung
+poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	die letzte Freigabe des Dokuments „{0}“ hat keinen Link erzeugt – nichts zu übergeben oder zu prüfen; „freigeben“ wiederholen
+ (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (der ältere Link {0} zeigt einen früheren Stand; zum Prüfen die Adresse angeben)
+model se od výpočtu změnil – přepočítej	das Modell wurde seit der Berechnung geändert – neu berechnen
+platí pro současný model	gilt für das aktuelle Modell
+smazané úlohy výpočtu: {0}	gelöschte Berechnungsaufgaben: {0}
+Uložené úlohy výpočtu: {0}	Gespeicherte Berechnungsaufgaben: {0}
+V dokumentu není uložená žádná úloha výpočtu.	Im Dokument ist keine Berechnungsaufgabe gespeichert.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	berechnungen: erwartet „berechnungen“, „berechnungen neu u2“, „berechnungen neu alle“ oder „berechnungen löschen u2“
+výpočty: úloha {0} v dokumentu není – {1}	berechnungen: Aufgabe {0} ist nicht im Dokument – {1}
+žádná uložená	keine gespeichert
+#!dynamic
+úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	Aufgaben {0} wurden an einem älteren Modell berechnet – das Ergebnis gilt nicht mehr
+spočítej úlohy na současném modelu: výpočty přepočítat vše	Aufgaben am aktuellen Modell berechnen: berechnungen neu alle
+výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	berechnungen: {0} rechnet mit den Flächen {1}, die nach der Modelländerung neu nummeriert wurden – Berechnung mit den heutigen Nummern neu eingeben (messen fläche alle)
+úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům	Aufgabe {0} bestimmt die Öffnungen nach Nummer und das Modell wurde geändert – prüfen, ob die Nummern noch zu denselben Öffnungen gehören
+porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou	Einlass und Auslass im Ergebnis mit dem Modell vergleichen; stimmen sie nicht, Strömung neu eingeben und Öffnungen nach Lage bestimmen
+Uložené s modelem	Mit dem Modell gespeichert
+Platí pro současný model	Gilt für das aktuelle Modell
+Model se od výpočtu změnil	Das Modell wurde seit der Berechnung geändert
+Spočítat znovu	Neu berechnen
+úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám	mit dem Modell gespeicherte Berechnungsaufgaben (Festigkeit, Wärme, Strömung, Schaltungen und weitere): Ergebnis und ob es für das aktuelle Modell gilt; jede gelungene Berechnung wird automatisch gespeichert
+uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví	berechnet die gespeicherte Eingabe am aktuellen Modell neu; eine neu nummerierte Fläche stoppt die Berechnung
+smaže uloženou úlohu výpočtu, model nemění	löscht die gespeicherte Berechnungsaufgabe, ändert das Modell nicht

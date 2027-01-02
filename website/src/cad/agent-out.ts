@@ -758,7 +758,7 @@ export const OUT_COMMANDS: { cmd: string; en: string; de: string; desc: string }
     desc: tr("sdílený odkaz (jako tlačítko Sdílet odkazem): ADRESA SE VYPÍŠE DO PROTOKOLU (a zkopíruje do schránky, když to prohlížeč dovolí); výchozí platnost 10 dní; „odkaz“ vypíše poslední odkaz znovu"),
   },
   {
-    cmd: "sdílet jen prohlížení · sdílet smí uložit, export, tisk, sdílet, upravovat · odkaz práva [kód] [uložit, export, tisk, sdílet | vše | nic]",
+    cmd: "sdílet jen prohlížení · sdílet smí uložit|export|tisk|sdílet|upravovat · odkaz práva [kód] [uložit|export|tisk|sdílet | vše | nic]",
     en: "share view only, share allow save, link rights",
     de: "freigeben nur ansehen, freigeben erlaubt speichern, link rechte",
     desc: tr("omezí příjemce krátkého odkazu: bez práv model jen prohlíží a zkouší, neuloží, neexportuje, nevytiskne ani nesdílí; „odkaz práva“ vypíše odeslané odkazy a práva změní i po odeslání (příjemce je převezme do minuty)"),

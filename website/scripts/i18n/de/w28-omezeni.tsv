@@ -72,3 +72,4 @@ Zavřít prohlížení	Ansicht schließen
 živá relace	Live-Sitzung
 #!dynamic
 odkaz je jen k prohlížení – akci nepovolil odesílatel: {0}	Der Link ist nur zum Ansehen – der Absender hat die Aktion nicht erlaubt: {0}
+odkaz smí příjemce jen prohlížet: nic neukládej ani neexportuj a neobcházej to (snímek, přepis rozměrů do nového dílu); řekni uživateli, že právo může přidat odesílatel odkazu	der Empfänger darf diesen Link nur ansehen: nichts speichern oder exportieren und nicht umgehen, weder per Bildschirmfoto noch durch Übertragen der Maße in ein neues Teil; sage dem Benutzer, dass der Absender des Links das Recht hinzufügen kann

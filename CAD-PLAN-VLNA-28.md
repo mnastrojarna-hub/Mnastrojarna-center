@@ -797,38 +797,39 @@ Zdroj: čtyři reporty agenta z CLI `0.1.0-4bf24586`. Každý bod se nejdřív o
 
 | Bod | Co opravit | Zkouška | Řeší |
 | --- | --- | --- | --- |
-| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B |
-| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B |
+| AU28-01 | Plný protokol staršího běhu zůstává pod stejným názvem; po opětovném uložení jiný otisk v soupisu | dlouhý neúspěšný běh, pak krátký úspěšný; uložit → PDF → uložit – **HOTOVO (`w28behy/runs.test.ts`): záznam každého běhu v `.mcad-behy`, `posledni.json`, starší plný protokol se odloží; soupis má otisk posledního uložení** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
+| AU28-02 | Jeden celkový neúspěch zakryje platné soubory | dávka dvou dílů, jeden bez kóty: stav u každého souboru zvlášť – **HOTOVO (`w28behy/runs.test.ts`): `own=ok|open|fail` u každého souboru, nevzniklý soubor zůstává `written=no` s řádkem a důvodem** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
 | AU28-03 | „HOTOVO pro výrobu“ a „všechny díly mají platný výkres“ říkají víc, než bylo ověřeno | neúplný list podřízeného dílu se v přehledu sestavy přizná | hlavní – HOTOVO (vydání 26) |
 | AU28-04 | Vložení podle názvu souboru místo názvu dokumentu | `vložit` najde i podle souboru, nebo nabídne správný název | hlavní – HOTOVO (vydání 26) |
-| AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A |
-| AU28-06 | Závit v pomocném pohledu a plný vnější závit ztrácejí označení | šikmý M14×1,25, šroub se závitem po celé délce | A |
-| AU28-07 | Doporučená oprava nález neodstraní | oprava se sama přepočte, jinak program přizná, že to neumí | A |
-| AU28-08 | Malá kulička s poznámkou se odmítne jako „jen text“; dva listy jednoho dílu | kulička Ø5, dva listy, prázdná maketa | A |
-| AU28-09 | Po změně modelu nabídnout nové navázání kóty | změna průměru, kóta se znovu odvodí | A |
-| AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s – **HOTOVO (`w28behy/replay-slice.test.ts`): koule v zakázce s těžkými díly STEP + PDF 138–207 s → 4,2 s; přehrává se jen historie dílu, při neshodě celý deník** | B |
-| AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor – **HOTOVO (`w28behy/early.test.ts`): hotové soubory a odkazy po 3 s na stderr a ve stavu úlohy MCP, zásah hlídače nese uložený soubor, revizi, otisk a odkaz** | B |
-| AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty | B |
-| AU28-13 | Věrnost modelu a materiál u řemene a ozubení | kusovník a hmotnost řeknou „zjednodušeno, materiál neurčen“ | hlavní (RE28) |
-| AU28-14 | Napínací kladka potichu pootočí řemenice | volba držet polohu, vypsaná stará a nová poloha | hlavní (RE28) |
-| AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní |
-| AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich | B |
-| AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba | B |
+| AU28-05 | Polokruh: kontrola chce poloměr i výšku a pak je hlásí jako dvojí kótu | polokruh, čtvrtkruh, výseč, pánev, víko | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-06 | Závit v pomocném pohledu a plný vnější závit ztrácejí označení | šikmý M14×1,25, šroub se závitem po celé délce | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-07 | Doporučená oprava nález neodstraní | oprava se sama přepočte, jinak program přizná, že to neumí | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-08 | Malá kulička s poznámkou se odmítne jako „jen text“; dva listy jednoho dílu | kulička Ø5, dva listy, prázdná maketa | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-09 | Po změně modelu nabídnout nové navázání kóty | změna průměru, kóta se znovu odvodí | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-10 | Opakovaný export malého dílu staví celou zakázku (koule 142 s STEP, 132 s PDF) | export nezměněného dílu v zakázce do 15 s – **HOTOVO (`w28behy/replay-slice.test.ts`): koule v zakázce s těžkými díly STEP + PDF 138–207 s → 4,2 s; přehrává se jen historie dílu, při neshodě celý deník; ověřeno i v okně (2,3 s) a ve vzdáleném pluginu (`e2e/cad-w28-behy`, `e2e/cad-w27-mcp` část E)** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
+| AU28-11 | Hotový soubor a odkaz ohlásit hned; překročení paměti po uložení | odkaz v protokolu před závěrečnou kontrolou, chyba nese poslední uložený soubor – **HOTOVO (`w28behy/early.test.ts`): hotové soubory a odkazy po 3 s na stderr a ve stavu úlohy MCP, zásah hlídače nese uložený soubor, revizi, otisk a odkaz; okno: konzole a `window.mcad.runs()`, vzdálený plugin: dialog s tlačítkem Uložit a nástroj `stav` za běhu, místní MCP: `notifications/progress`** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu ; ohlášení souboru za běhu v okně a pluginu až ve vydání 27 |
+| AU28-12 | Původ dílu při předání mezi agenty, seznam ztrát u převodu do textu | převod vypíše nepřenesené kóty – **HOTOVO (`w28behy/script-dims.test.ts`): skript nese ruční kóty, zbytek vypíše po jedné (co, kde, proč); .mcad v jiné relaci původ prokáže** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
+| AU28-13 | Věrnost modelu a materiál u řemene a ozubení | kusovník a hmotnost řeknou „zjednodušeno, materiál neurčen“ | hlavní (RE28) – HOTOVO (vydání 26) |
+| AU28-14 | Napínací kladka potichu pootočí řemenice | volba držet polohu, vypsaná stará a nová poloha | hlavní (RE28) – HOTOVO (vydání 26): `držet fáze`, zaškrtávátko „Kola neotáčet“, v hlášce které kolo o kolik |
+| AU28-15 | „Vyhovuje“ bez rozsahu; úloha pevnosti a proudění se s modelem neuloží | otevřený model úlohu znovu spočítá | hlavní – HOTOVO: „Neposuzuje“ (vydání 26), úlohy uložené s modelem `výpočty …` a seznam v oknech (vydání 27) |
+| AU28-16 | Neúplná kontrola kolizí vypadá jako hotová, nejde pokračovat | vypsané nevyřešené páry a pokračování od nich – **HOTOVO (`w28behy/clash-open.test.ts`): hláška, výpis, řádek D, `stav`, otevřené body výkresu i titulek okna uvádějí nevyřešené páry; pokračování dojde ke stejnému výsledku** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
+| AU28-17 | Opakovaný příkaz po přerušení | druhé smazání téhož není chyba – **HOTOVO (`w28behy/repeat.test.ts`): doložené opakované smazání = poznámka, ne ✗; u pořadových čísel řekne, že zmizela další položka** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
 | AU28-18 | Popsat všechny síťové cíle a obsah hlášení v návodu a pluginu | seznam v `mcad help` a v popisu pluginu | hlavní – HOTOVO (vydání 26) |
 | AU28-19 | **`výkres auto` zahodí zadanou toleranci (JS9, H7)** | tolerance, drsnost i základny přežijí třikrát auto, změnu formátu, uložení a otevření | hlavní – HOTOVO (vydání 26) |
 | AU28-20 | **Kóta k díře, kterou pozdější řez odstranil** | díra celá, rozříznutá, částečná, pryč | hlavní – HOTOVO (vydání 26) |
-| AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A |
-| AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A |
-| AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A |
-| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku – **HOTOVO (`w28behy/incident.test.ts`): otevřený bod patří dokumentu, kde vznikl (i v zakázce a v dalším běhu), oprava ho zavře, ✗ v historii běhu zůstává** | B |
-| AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A |
+| AU28-21 | Počet děr ze dvou protilehlých stran | dvě čela, slepé proti sobě, průchozí ve dvou pohledech | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-22 | Věta o odhadu tolerancí odmítnutá; druhý list shodí první | viz AU28-08 | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-23 | U nálezu veřejné číslo, pohled a hotový příkaz opravy | oprava zkopírovaná z hlášky funguje | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
+| AU28-24 | Chyba jednoho dílu se ukáže u jiného | dávka A chyba, B v pořádku – **HOTOVO (`w28behy/incident.test.ts`): otevřený bod patří dokumentu, kde vznikl (i v zakázce a v dalším běhu), oprava ho zavře, ✗ v historii běhu zůstává** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
+| AU28-25 | `výkres poznámka` přepíše text bez upozornění | hláška ukáže smazaný text a `přidat` | A – textem HOTOVO (vydání 26), okno a plugin se ověřují na `claude/w28-vykres-cesty` |
 | AU28-26 | **Anuloid: falešná kóta R0** | celý a oříznutý anuloid ve třech osách | hlavní – HOTOVO (vydání 26) |
 | AU28-27 | STEP vidlice s anuloidem: 2 vadné plochy po načtení | tři velikosti vidlice i v sestavě | hlavní – HOTOVO (vydání 26) |
 | AU28-28 | Díra začínající uvnitř materiálu bere i zpět | hláška uvede skutečný rozsah úběru | hlavní – HOTOVO (vydání 26) |
 | AU28-29 | Kontrolní náhled i pro díl | PDF „neúplné – jen pro kontrolu“ se seznamem | hlavní – HOTOVO (vydání 26) |
 | AU28-30 | **Kulové kapsy v kontrole kót chybějí** | klec ložiska: poloměr, počet, rozmístění | hlavní – HOTOVO (vydání 26) |
-| AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B |
+| AU28-31 | Listy dílů podsestavy se do celku nepřenesou | tříúrovňová sestava, nový list dítěte – **HOTOVO (`w28behy/nested-sheets.test.ts`): listy dílů uvnitř otevřené podsestavy převezme výkres připojit díly, sestava obnovit vše i sdílení celého projektu** | B – HOTOVO (vydání 26), ověřeno v okně, CLI, místním MCP i pluginu |
 | AU28-32 | **Krátký odkaz nevznikl** – jediný pomalý dotaz nebo výpadek části | dotaz třikrát, část se zopakuje menší | **hotovo**, vydání 26 |
+| AU28-33 | Po nezdařeném sdílení „odkaz“ a „odkaz ověřit“ potvrdily starší odkaz | zkouška v `w22/a4-share.test.ts` | **hotovo**, vydání 26 |
 
 **Po vydání 26 (přání majitele 1. 1. 2027):** připravit aktualizovaný balíček pluginu pro GPT (texty, seznam nástrojů, oddíl o datech), zkusit ho proti živému serveru a poslat majiteli s postupem nasazení.
 
@@ -858,8 +859,8 @@ Ten, kdo odkaz nebo QR kód vytváří, vybere, co smí příjemce. Výchozí je
 
 | Bod | Co | Hotovo, když |
 | --- | --- | --- |
-| SO28-01 | „Jen prohlížení“: otočit, řez, měřit, skrýt i smazat a kreslit si na zkoušku; nejde uložit, exportovat, kopírovat, tisknout výkres ani sdílet dál | zkouška v prohlížeči i přes text a agenta: každá cesta ven je zavřená |
-| SO28-02 | Jednotlivá práva: uložit kopii, export, tisk, úpravy, sdílet dál | totéž po jednom |
-| SO28-03 | Majitel odkazu práva kdykoli přidá nebo odebere, příjemci se to projeví bez nového odkazu | změna za běhu do 1 minuty, po obnovení stránky hned |
-| SO28-04 | Omezený odkaz nese jen to, co je k prohlížení potřeba (ne historii tvorby), a program pravdivě řekne, že snímku obrazovky zabránit nejde | obsah odkazu rozebraný zkouškou |
-| SO28-05 | Totéž textem: `sdílet jen prohlížení`, `odkaz práva …`; plugin | agent odkaz s omezením vytvoří i otevře |
+| SO28-01 | „Jen prohlížení“: otočit, řez, měřit, skrýt i smazat a kreslit si na zkoušku; nejde uložit, exportovat, kopírovat, tisknout výkres ani sdílet dál | zkouška v prohlížeči i přes text a agenta: každá cesta ven je zavřená – **hotovo**, vydání 26 |
+| SO28-02 | Jednotlivá práva: uložit kopii, export, tisk, úpravy, sdílet dál | totéž po jednom – **hotovo**, vydání 26 |
+| SO28-03 | Majitel odkazu práva kdykoli přidá nebo odebere, příjemci se to projeví bez nového odkazu | změna za běhu do 1 minuty, po obnovení stránky hned – **hotovo**, vydání 26 |
+| SO28-04 | Omezený odkaz nese jen to, co je k prohlížení potřeba (ne historii tvorby), a program pravdivě řekne, že snímku obrazovky zabránit nejde | obsah odkazu rozebraný zkouškou – **hotovo**, vydání 26 |
+| SO28-05 | Totéž textem: `sdílet jen prohlížení`, `odkaz práva …`; plugin | agent odkaz s omezením vytvoří i otevře – **hotovo**, vydání 26 |

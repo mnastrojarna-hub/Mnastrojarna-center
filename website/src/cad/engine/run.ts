@@ -47,7 +47,7 @@ import { MissingInputError, OutPathError, type EngineHost } from "./host";
 import "./ops";
 import { runEngineOp, type OpCtx } from "./ops/registry";
 import { ReportBuilder } from "./protocol";
-import type { Entry, RunOptions, RunReport } from "./protocol-types";
+import type { Entry, OutFile, RunOptions, RunReport } from "./protocol-types";
 import { docKeyOf, flush, runOf, type EngineRun } from "./run-doc";
 import { withValidity } from "./validity-store";
 import { saveRefused } from "../w26menu/refused-sheet";
@@ -75,6 +75,8 @@ export type RunHooks = {
  */
 export type EngineRunOptions = RunOptions & {
   hooks?: RunHooks;
+  /** AU28-11: hotový soubor nebo odkaz hned po operaci, ne až po závěrečné kontrole (texty w28behy/early.ts, soubory operace) */
+  onReady?: (items: string[], files: readonly OutFile[]) => void;
   preloaded?: { key: string; doc: CadDoc }[];
   /**
    * zrušení běhu (vlna 22, bod 12 – RunTracker: tlačítko Zrušit konzole, `window.mcad.cancelRun`, `run(text, { signal })`):

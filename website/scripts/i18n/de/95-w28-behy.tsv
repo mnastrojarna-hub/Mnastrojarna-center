@@ -4,3 +4,33 @@ odkaz {0}	Link {0}
 odkaz je hotový: {0}	der Link ist fertig: {0}
 odkaz ověřen {0}	Link geprüft {0}
 poslední uložený soubor {0} platí a jde otevřít	die zuletzt gespeicherte Datei {0} ist gültig und lässt sich öffnen
+na řádku {0} tohoto běhu	in Zeile {0} dieses Laufs
+v předchozím běhu, řádek {0}	im vorherigen Lauf, Zeile {0}
+podle deníku zakázky {0}, řádek {1}	laut Auftragsjournal {0}, Zeile {1}
+„{0}“ už proběhlo {1}; v dokumentu „{2}“ ta položka není a nic se nezměnilo. Nejspíš jde o opakovaný skript – pokračuj dalším řádkem. ({3})	„{0}“ wurde bereits ausgeführt ({1}); das Element ist nicht im Dokument „{2}“, nichts wurde geändert. Wahrscheinlich ein wiederholtes Skript – mit der nächsten Zeile fortfahren. ({3})
+„{0}“ už jednou proběhlo {1}. Položky se po smazání přečíslovaly, takže teď zmizela další v pořadí. Pokud šlo jen o opakovaný skript, vrať ji příkazem zpět.	„{0}“ wurde schon einmal ausgeführt ({1}). Elemente werden nach dem Löschen neu nummeriert, daher wurde jetzt das nächste gelöscht. War es nur ein wiederholtes Skript, mit dem Befehl rückgängig wiederherstellen.
+ … a dalších {0}	 … und {0} weitere
+kontrola kolizí NENÍ hotová: z {0} dvojic má výsledek {1} ({2}), {3} nemá, protože došel čas. Chybí: {4}. Pokračuj příkazem kolize pokračovat (spočítá jen chybějící), celý seznam dá kolize seznam bez výsledku nebo kolize export.	die Kollisionsprüfung ist NICHT fertig: {1} von {0} Paaren haben ein Ergebnis ({2}), {3} nicht, weil die Zeit abgelaufen ist. Es fehlen: {4}. Weiter mit kollision fortsetzen (berechnet nur die fehlenden); die ganze Liste liefert kollision liste offen oder kollision export.
+Dvojice bez výsledku: {0} z {1} – dopočítá je kolize pokračovat	Paare ohne Ergebnis: {0} von {1} – kollision fortsetzen berechnet sie
+  … a dalších {0} (celý seznam v tabulce CSV)	  … und {0} weitere (ganze Liste in der CSV-Tabelle)
+Kolize (zkontrolováno {0}): výsledek má všech {1} dvojic	Kollisionen (geprüft {0}): alle {1} Paare haben ein Ergebnis
+kolize seznam: neznámá třída „{0}“ – skutečné, nevyhodnotitelné, závit, pod hlavou, dotyk, pracovní, závady, bez výsledku, vše	kollision liste: unbekannte Klasse „{0}“ – echte, unbestimmt, gewinde, unterkopf, kontakt, arbeit, fehler, offen, alle
+kontrola kolizí sestavy není hotová ({0} dvojic bez výsledku) – kolize pokračovat	die Kollisionsprüfung der Baugruppe ist nicht fertig ({0} Paare ohne Ergebnis) – kollision fortsetzen
+NEÚPLNÉ: {0} dvojic bez výsledku, pokračuj příkazem kolize pokračovat	UNVOLLSTÄNDIG: {0} Paare ohne Ergebnis, weiter mit kollision fortsetzen
+druh kóty	Maßart
+osa nebo značka středu	Mittellinie oder Mittelpunktmarke
+obláček revize	Revisionswolke
+popis	Beschriftung
+předpona	Präfix
+kótu v tomhle pohledu příkaz výkres kóta nezapíše	der Befehl zeichnung bemaßung kann in dieser Ansicht kein Maß schreiben
+převodník tenhle druh nezapisuje	der Konverter schreibt diese Art nicht
+kóta se přenese bez údajů: {0}	das Maß wird übertragen ohne: {0}
+po přečtení je doplň na kótě {0} (výkres tolerance, výkres upravit)	nach dem Einlesen am Maß {0} ergänzen (zeichnung toleranz, zeichnung bearbeiten)
+ruční kóty a značky, které ve skriptu nejsou ({0}): {1}	manuelle Maße und Zeichen, die im Skript fehlen ({0}): {1}
+zakázka, její deník a doklad původu: skript založí nový dokument a původ tohoto dílu neprokáže – na předání s původem pošli soubor .mcad (uložit)	Auftrag, sein Journal und der Herkunftsnachweis: das Skript legt ein neues Dokument an und weist die Herkunft dieses Teils nicht nach – zur Übergabe mit Herkunft die .mcad-Datei senden (speichern)
+skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. Celý dokument přenese soubor .mcad (uložit).	das Skript ist KEINE vollständige Kopie: es fehlen {0} manuelle Maße und Zeichen – {1}. Das ganze Dokument überträgt die .mcad-Datei (speichern).
+zdroj kóty	Maßquelle
+desetinná místa	Dezimalstellen
+běh skončil STOP dřív, než se provedl první řádek – relace je beze změny; oprav řádek a pošli skript znovu celý	der Lauf endete mit STOP, bevor die erste Zeile ausgeführt wurde – die Sitzung ist unverändert; Zeile korrigieren und das ganze Skript erneut senden
+Už hotovo, výpočet ještě pokračuje:	Bereits fertig, die Berechnung läuft noch:
+řádek {0} z {1}: {2}	Zeile {0} von {1}: {2}

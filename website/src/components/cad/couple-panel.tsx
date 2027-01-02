@@ -22,6 +22,7 @@ import type { Quality, V3 } from "@/cad/w28tunel/job";
 import { DESK, PHONE, TunnelInput } from "@/cad/w28tunel/request";
 import { pascal } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
+import { CalcTasks, type CalcStore } from "./calc-tasks";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { ProofOf, VerdictBox } from "./sim-verdict";
@@ -41,7 +42,7 @@ const fs = (f: readonly number[]) => f.map((i) => `F${i + 1}`).join(";");
 /** zadání z okna používá jen čísla ploch */
 const facesOf = (r: readonly string[]): number[] => r.join(";").split(";").flatMap((s) => (/^F\d+$/i.test(s) ? [Number(s.slice(1)) - 1] : []));
 
-export function CouplePanel({ doc, faces, run: say, onSelect, onView, onFit, onClose }: { doc: CadDoc; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onFit: (center: V3, radius: number) => void; onClose: () => void }) {
+export function CouplePanel({ doc, store, faces, run: say, onSelect, onView, onFit, onClose }: { doc: CadDoc; store: CalcStore; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onFit: (center: V3, radius: number) => void; onClose: () => void }) {
   const [step, setStep] = useState<Step>("flow");
   const [way, setWay] = useState<"out" | "in">("out");
   const [kind, setKind] = useState<Kind>("air");
@@ -373,6 +374,7 @@ export function CouplePanel({ doc, faces, run: say, onSelect, onView, onFit, onC
             <Btn className="mt-2 w-full" disabled={sent} title={tr("Příkaz se spočítá znovu a výsledek se zapíše do protokolu.")} onClick={() => (setSent(true), void say(coupleLine(res.cmd)))}>{sent ? tr("Zapsáno do protokolu") : tr("Zapsat do protokolu")}</Btn>
           </div>
         )}
+        <CalcTasks kind="couple" doc={doc} done={stale ? null : res} kv={res && v ? coupleKv(res.r, res.cmd, res.mech, v) : ""} store={store} />
       </div>
     </FloatPanel>
   );

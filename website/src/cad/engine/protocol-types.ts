@@ -74,7 +74,7 @@ export type DocSummary = {
   mates?: { total: number; ok: number; conflict: number; missing: number; suppressed: number; /** ztracené reference (vlna 22, bod 20) */ lost?: number };
   /** pružiny sestavy: jen když má některá ztracenou dosedací plochu (řádek D / Σ `springs.lost=N`, vlna 22, bod 20) */
   springs?: { total: number; lost: number };
-  clashes?: { total: number; thread: number; real: number; undetermined: number; /** prstenec pod hlavou šroubu (ℹ clash.underhead) */ underhead?: number; /** dotyk pod tolerancí a pracovní kontakt podle pravidla (vlna 22, bod 5) */ touch?: number; work?: number };
+  clashes?: { /** dvojice, na které nedošlo (AU28-16) – kontrola není hotová */ open?: number; total: number; thread: number; real: number; undetermined: number; /** prstenec pod hlavou šroubu (ℹ clash.underhead) */ underhead?: number; /** dotyk pod tolerancí a pracovní kontakt podle pravidla (vlna 22, bod 5) */ touch?: number; work?: number };
   sheets?: number;
   /** díl: počet objemových těles (vlna 22 – úroveň „konečné těleso“) */
   solids?: number;

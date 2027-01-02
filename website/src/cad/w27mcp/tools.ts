@@ -18,6 +18,7 @@ import { encodeQr } from "../qr";
 import { qrPng } from "../w26gui/image-file";
 import { checkScript, type CheckResult } from "./check";
 import { getResult, inlineLink, jobLink, loadScriptJob, newJobCode, parseScriptLink, putJob, isJobCode, type JobResult, type ScriptJob } from "./link";
+import type { Verdict } from "../w28vazba/zaver-vypoctu";
 import { workJson, workLine, workText } from "../w28vazba/prubeh";
 import { TX, RLANGS, type RLang } from "./texts";
 import { calcPlan, calcSchema, calcText, isRemoteCalc, REMOTE_CALC, type RemoteCalc } from "../w28agenti/calc"; // AG28-10: výpočty jako samostatné nástroje
@@ -130,7 +131,7 @@ export function remoteToolDefs(): Json[] {
       title: "zakázka stav / job status",
       description: "Use this after the user has opened an MCAD link from any of these tools. Returns the real result computed by MCAD in the browser (log, errors, files) or says that nobody has opened it yet. While it is computing: percent, remaining time and whether to wait; `wait` holds the answer until it is done. | Skutečný výsledek přepočtu z prohlížeče, nebo že odkaz ještě nikdo neotevřel.",
       inputSchema: obj({ code: str("kód nebo celý odkaz, který vrátil některý nástroj / code or link returned by any of these tools", { maxLength: 8000 }), wait: { type: "integer", minimum: 0, maximum: WAIT_MAX, description: "kolik sekund na výsledek počkat / seconds to wait for the result (default 0)" }, lang: LANG }, ["code"]),
-      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, progress: { type: "object", description: "jen running / only while running: percent, remaining_s (null = neznámo / unknown), wait, ask_again_s" }, browser_reports: { type: "object" } }, ["state"]),
+      outputSchema: out({ state: { type: "string", enum: ["waiting", "running", "done", "failed", "unknown", "unavailable"] }, verdict: { type: "string", enum: ["passed", "open", "failed"], description: "jen po doběhnutí / only when finished: prošel, prošel s otevřenými body, neprošel" }, progress: { type: "object", description: "jen running / only while running: percent, remaining_s (null = neznámo / unknown), wait, ask_again_s" }, browser_reports: { type: "object" } }, ["state"]),
       annotations: { title: "MCAD: job status", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
     {
@@ -379,29 +380,33 @@ async function outcomeCall(name: RemoteOutcome | RemoteCalc, args: Json, lang: R
 
 /** déle bez ohlášení stránky = nejspíš ji někdo zavřel nebo uspal telefon */
 const GONE_MS = 45_000;
+/** výsledek od starší stránky verdikt nenese: zastavený běh pozná podle hlavičky protokolu */
+const verdictOf = (r: JobResult): Verdict => r.verdict ?? (r.ok ? "passed" : !r.counts || r.counts.errors > 0 || /^MCAD\/1 STOP/.test(r.text ?? "") ? "failed" : "open");
 function statusOut({ shot, ...r }: JobResult, lang: RLang, now: number): ToolOut {
   const t = TX[lang];
   const gone = !!r.work && now - (r.beat ?? 0) > GONE_MS;
   const ago = Math.round((now - (r.beat ?? 0)) / 1000);
-  const bad = r.state === "failed" || (r.state === "done" && !r.ok);
-  const next = r.state === "waiting" ? t.next.waiting : r.state === "running" ? (gone ? t.next.open : t.next.running) : bad ? t.next.failed : t.next.done;
+  const end = r.state === "failed" ? "failed" : r.state !== "done" ? null : verdictOf(r);
+  const bad = end === "failed";
+  const next = r.state === "waiting" ? t.next.waiting : r.state === "running" ? (gone ? t.next.open : t.next.running) : r.calc === "bad" ? t.next.calc : bad ? t.next.failed : end === "open" ? t.next.points : t.next.done;
   const lines =
     r.state === "waiting"
       ? [t.stWaiting]
       : r.state === "running"
-        ? r.work ? [gone ? t.stGone(ago) : t.stWork, workText(r.work), workLine(r.work)] : [t.stRunning]
+        ? [...(r.work ? [gone ? t.stGone(ago) : t.stWork, workText(r.work), workLine(r.work)] : [t.stRunning]), ...(r.ready?.length ? [t.stReady, quoteLines(r.ready.join("\n"))] : [])]
         : [
-            bad ? `✗ ${t.stFailed}` : `✓ ${t.stDone}`,
+            bad ? `✗ ${t.stFailed}` : end === "open" ? `⚠ ${t.stOpen}` : `✓ ${t.stDone}`,
+            ...(r.calc === "bad" ? [t.stCalc] : []),
             ...(r.counts ? [`✓ ${r.counts.ok} · ⚠ ${r.counts.warnings} · ✗ ${r.counts.errors}`] : []),
             t.stUnverified,
             ...(r.text ? [quoteLines(r.text)] : []),
           ];
   return {
     text: lines.join("\n"),
-    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.work ? { progress: { ...workJson(r.work), reported_s_ago: ago, page_open: !gone } } : {}), ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(end ? { verdict: end } : {}), ...(r.work ? { progress: { ...workJson(r.work), reported_s_ago: ago, page_open: !gone } } : {}), ...(r.state === "done" || r.state === "failed" || r.ready?.length ? { browser_reports: r as unknown as Json } : {}) },
     ...(shot ? { png: Uint8Array.from(atob(shot), (c) => c.charCodeAt(0)) } : {}),
     ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.beat ?? r.at } } : {}),
-    head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
+    head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : end === "open" ? Math.max(1, r.counts?.warnings ?? 1) : end ? 0 : 1, link: true, next },
   };
 }
 

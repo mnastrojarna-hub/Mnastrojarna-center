@@ -11,6 +11,7 @@
  */
 import { danglingDims } from "../w27vykres/seen-dims";
 import { axisTries, ownCuts } from "../w28nalezy/axis-view";
+import { hiddenCuts, settleHidden } from "../w28hlaseni/hidden-dims";
 import { quiet } from "../w28hlaseni/quiet";
 import { bladeCut } from "../w28klikani/blade-cut";
 import { placeBladeCut } from "../w28klikani/blade-auto";
@@ -21,7 +22,7 @@ import { crowdedProfile } from "../w28vykresy2/profile-table";
 import { outline } from "../w28vykresy2/profile-points";
 import { profileSheet } from "../w28vykresy2/profile-auto";
 import { AUTO_BREAK, longBreaks } from "../w28motor/long-break";
-import type { ViewBreakOpt } from "../drawing-views";
+import type { CutSectionOpt, ViewBreakOpt } from "../drawing-views";
 import { collisions } from "./collisions";
 import { profileCrowd } from "../w28motor/profile-detail";
 import { yieldDims } from "../w28motor/yield-dims";
@@ -51,7 +52,7 @@ import { missedHoles } from "./step-cut";
 import { turnOwn } from "../w28motor/turn-own";
 import { detailLetters } from "../w28vykresy2/letters";
 import { closeChains } from "../w28hlaseni/close-chains";
-import { innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
+import { cavitySections, innerSection, planAssembly, planViews, type ViewPlan } from "./plan";
 
 export type AutoCtx = { doc: CadDoc; idx: number; compute: DrawingCompute; extras?: DrawingExtras; /** vlastní kóty uživatele v poloze starého listu – jen ty se otáčejí s hlavním pohledem */ own?: DrawingAnnotation[]; /** listy spočítané v tomto běhu (stejné volby se nepočítají znovu) */ memo?: Map<string, Promise<Eval>> };
 export type AutoSheetResult = { /** výhrady listu (0 = čistý) */ bad: number; sheet: DrawingDoc; log: string[]; /** kontrola kót hotového listu */ dc: DimCompleteResult | null; res: DrawingResult };
@@ -64,6 +65,8 @@ export type Eval = {
   anns: DrawingAnnotation[];
   dc: DimCompleteResult | null;
   missing: number;
+  /** z toho rozměry, které kontrola kót opravdu postrádá (list se s nimi nevydá); zbytek jsou kóty na hranách, které v pohledu nejsou vidět */
+  gaps: number;
   overlaps: number;
   /** Chytré kóty, které se na list nevešly (stav listu je hlásí jako otevřený bod) */
   skipped: number;
@@ -137,6 +140,14 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
         const was = (sheet.options as { smartOff?: string[] }).smartOff ?? [];
         sheet = { ...sheet, annotations: anns, options: { ...sheet.options, smartOff: [...new Set([...was, ...row.x.off])] } };
       }
+      // kóta visící na neviditelné hraně jde do pohledu nebo řezu, kde hrana vidět je
+      const h = settleHidden(doc, res, anns, sheetOptions(sheet));
+      if (h.anns !== anns) {
+        anns = h.anns;
+        const was = (sheet.options as { smartOff?: string[] }).smartOff ?? [];
+        sheet = { ...sheet, annotations: anns, options: { ...sheet.options, smartOff: [...new Set([...was, ...h.off])] } };
+        dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
+      }
     } else dc = sheetDimCheck(doc, withAnnotations(res, anns), anns, sheetOptions(sheet));
   } else if (fill) {
     anns = closeChains(doc, res, connectionDims(doc, res, sheetOptions(sheet), anns).anns, sheetOptions(sheet)).anns;
@@ -176,7 +187,7 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     }
   }
   const lost = isLost(res);
-  return { sheet, o: sheetOptions(sheet), res, anns, dc, missing: (dc ? dc.items.filter(isMissing).length : 0) + danglingDims(res.views, anns), overlaps: overlapsAll(withAnnotations(res, anns)), /* co nese tabulka bodů obrysu, Chytré kóty vynechat smějí – úplnost hlídá kontrola kót */ skipped: res.profile ? 0 : (res.smart?.report.noRoom ?? 0), lost };
+  return { sheet, o: sheetOptions(sheet), res, anns, dc, gaps: dc ? dc.items.filter(isMissing).length : 0, missing: (dc ? dc.items.filter(isMissing).length : 0) + danglingDims(res.views, anns), overlaps: overlapsAll(withAnnotations(res, anns)), /* co nese tabulka bodů obrysu, Chytré kóty vynechat smějí – úplnost hlídá kontrola kót */ skipped: res.profile ? 0 : (res.smart?.report.noRoom ?? 0), lost };
 }
 
 const toSheet2 = (v: { px: number; py: number; s: number; x0: number; y0: number }, q: Vec2): Vec2 => [v.px + (q[0] - v.x0) * v.s, v.py + (q[1] - v.y0) * v.s];
@@ -236,6 +247,8 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
 
 /** pozice dílů, které v žádném pohledu nejsou vidět */
 const buried = (e: Eval) => e.res.balloonInfo?.hidden?.length ?? 0;
+/** co sadě pohledů chybí: nejdřív chybějící kóty, pak kóty na neviditelných hranách, nakonec obrysy kapes, které žádný pohled neukazuje */
+const lack = (e: Eval): number => e.gaps * 1e4 + e.missing * 100 + (e.res.smart?.report.noView ?? 0);
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + rowsLost(e.res) * 100 + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
 export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number; /** přerušení dlouhého dílu (druhý průchod) */ breaks?: ViewBreakOpt[] } = {}): Promise<AutoSheetResult> {
@@ -294,11 +307,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
       log.push(tr("  řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys"));
     }
-    if (!top || e.missing < top.missing) {
+    // kapsa zespodu desky: rozměry list „má“, ale v pohledu, kde její obrys není vidět – přednost má sada, která ji ukáže
+    if (!top || lack(e) < lack(top)) {
       top = e;
       plan = p;
     }
-    if (!e.missing) break;
+    if (!lack(e)) break;
   }
   // tabulku si zvolily až Chytré kóty – další formáty ji mají rovnou
   if (!many && autoHoles && !asm && (top!.res.holes?.length ?? 0) >= HOLE_MANY && Object.values(top!.res.smart?.report.holeMode ?? {}).includes("table")) {
@@ -315,7 +329,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     const old = base.aux;
     base.aux = [...(old ?? []), { id: `${AUX_ID}${old?.length ?? 0}`, label: nextViewLetter({ ...base, section: plan.section } as DrawingOptions), dir: [-d[0], -d[1], -d[2]] }];
     const e = await evalSheet(c, s0, optsOf(plan, { sheet: "A2" }), own);
-    if (e.missing < top!.missing && !e.lost) top = e;
+    if (lack(e) < lack(top!) && !e.lost) top = e;
     else base.aux = old;
   }
   // MT28-15: díra nebo oblouk, který na listu není kde okótovat – celý pohled nebo řez navíc, když tím ubude chybějících kót
@@ -325,7 +339,7 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       const old = base.cuts;
       if (x.cuts) base.cuts = [...(old ?? []), ...x.cuts];
       const e = await evalSheet(c, s0, optsOf(x.plan, { sheet: trial }), own);
-      if (e.missing < was.missing && !e.lost) {
+      if (lack(e) < lack(was) && !e.lost) {
         top = e;
         plan = x.plan;
         break;
@@ -334,13 +348,40 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
     }
     if (top === was) break;
   }
+  // dutina uzavřená v dílu (schránka z plného profilu): zvenku není vidět nic a kóty na jejích hranách by visely – řez středem
+  // v pohledu, který tím ztratí nejvíc neviditelných kót
+  if (!asm && brep && top!.missing && !plan.section) {
+    for (const p of cavitySections(brep, plans.list)) {
+      const e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
+      if (lack(e) < lack(top!) && !e.lost) {
+        top = e;
+        plan = p;
+      }
+      if (!top!.missing) break;
+    }
+  }
+  // kapsa nebo dutina, jejíž hrany ani potom žádný pohled neukáže: řez navíc, ve kterém vidět jsou
+  if (!asm && brep && !top!.gaps && top!.missing) {
+    const old = base.cuts;
+    let best: CutSectionOpt | null = null;
+    for (const cut of hiddenCuts(brep, top!.res.views, top!.anns, { ...base, section: plan.section })) {
+      base.cuts = [...(old ?? []), cut];
+      const e = await evalSheet(c, s0, optsOf(plan, { sheet: trial }), own);
+      if (lack(e) < lack(top!) && !e.lost) {
+        top = e;
+        best = cut;
+      }
+      if (!top!.missing) break;
+    }
+    base.cuts = best ? [...(old ?? []), best] : old;
+  }
   // KT28-10: šikmá stěna dutiny není zvenku vidět – řez kolmo na ni místo pohledu, když tím ubude chybějících kót
   if (!asm && top!.missing) {
     const ang = (top!.dc?.items ?? []).find((q) => isMissing(q) && q.ang?.kind === "plane")?.ang;
     const p = ang?.kind === "plane" ? innerSection(ang, plan) : null;
     if (p) {
       const e = await evalSheet(c, s0, optsOf(p, { sheet: "A2" }), own);
-      if (e.missing < top!.missing && !e.lost) {
+      if (lack(e) < lack(top!) && !e.lost) {
         top = e;
         plan = p;
       }

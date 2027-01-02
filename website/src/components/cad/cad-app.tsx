@@ -226,7 +226,7 @@ import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
 import { ViewerBar, type ViewerDoc } from "./w28omezeni/viewer-bar";
 import { limitFor } from "@/cad/w28omezeni/freeze-env";
 import type { Right } from "@/cad/w28omezeni/rights";
-import { gateOf, setGate } from "@/cad/w28omezeni/gate";
+import { gateOf, permit, setGate } from "@/cad/w28omezeni/gate";
 import { claimViewer, enterViewer, leaveViewer, takeViewerPass, viewerOn } from "@/cad/w28omezeni/viewer";
 import { fileButtons } from "./w27oznameni/save-op";
 import { StackSlot, Toast } from "./w27oznameni/slot";
@@ -766,6 +766,8 @@ export function CadApp() {
   const liveWith = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => ({ ...h, present: settleRoll(fn(h.present)) })), []);
   /** záznam exportu po doběhnutí úlohy (mimo krok historie): do současného stavu i do stavů Znovu (cad/history-outputs.ts) */
   const recordOutput = useCallback((fn: (d: CadDoc) => CadDoc) => setHist((h) => recordOutsideHistory(h, fn)), []);
+  /** úlohy výpočtů uložené s modelem (AU28-15) – okna výpočtů */
+  const calcStore = useMemo<import("./calc-tasks").CalcStore>(() => ({ keep: recordOutput, run: (t) => runAgentRef.current(t) }), [recordOutput]);
   const undo = () => {
     flushPending("undo"); // rozepsané pole / list výkresu nejdřív jako vlastní krok – Zpět pak vrátí právě je
     lastStep.current = { key: null, at: 0 };
@@ -1430,7 +1432,7 @@ export function CadApp() {
           // vlna 25 kolo 4 (A13 bod 5): i `window.mcad.run(text)` bez voleb – plný report (souhrny dílů, soubory), jinak J bez solid= / export=
           await loadAllLangs(); // text příkazu smí nést cizí názvy (materiál „Steel“)
           const points = browserPoints(text, resumed?.point);
-          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, ...(resumed ? { resumeAt: resumed.point.state } : {}) });
+          r = await runReport(ws, resumed?.text ?? text, host, { inPlace: opts.inPlace, signal, hooks: { opEnd: (line, _op, _ms, cur) => points.opEnd(line, cur) }, onReady: (items) => appRuns.ready(stamp.id, items), ...(resumed ? { resumeAt: resumed.point.state } : {}) });
           const errorLine = firstErrorLine(r.entries, r.stopped);
           const at = await points.finish(errorLine);
           browserPoint.set(at ? { ...at, runId: stamp.id, prefix: prefixOf(text, at.next), errorLine: errorLine! } : null);
@@ -4193,7 +4195,7 @@ export function CadApp() {
   };
   const limitOf = useCallback((d: CadDoc, r: readonly Right[]) => (engineRef.current ? limitFor({ ws: engineRef.current.ws, kernel: cad }, d, r) : {}), []);
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
-  const openShare = () => void waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  const openShare = () => void (permit("share") && waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno.")))));
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
   // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
   const liveCtl = useLive({
@@ -6058,6 +6060,7 @@ export function CadApp() {
               <HeatPanel
                 key={`heat:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6069,6 +6072,7 @@ export function CadApp() {
               <CouplePanel
                 key={`couple:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6081,6 +6085,7 @@ export function CadApp() {
               <TunnelPanel
                 key={`tunnel:${docKeyNow}`}
                 doc={isAsm ? doc : buildDocView}
+                store={calcStore}
                 run={(t) => runAgentRef.current(t)}
                 onView={(v) => setTunnelView(v && stampResult(v, resultId("compare", docKeyNow, isAsm ? doc : buildDocView, { sig: isAsm ? docAsmSig : geoKey(buildDocView) })))}
                 onFit={(c, r) => vp.current?.focus(c, r)}
@@ -6091,6 +6096,7 @@ export function CadApp() {
               <ChannelPanel
                 key={`channel:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 run={(t) => runAgentRef.current(t)}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
@@ -6140,6 +6146,7 @@ export function CadApp() {
               <StrengthPanel
                 key={`strength:${docKeyNow}`}
                 doc={buildDocView}
+                store={calcStore}
                 faces={selFaces}
                 onSelect={(faces) => setSelection(faces.map((index) => ({ kind: "face", index })))}
                 onView={(v) => setStrengthView(v && stampResult(v, resultId("compare", docKeyNow, buildDocView, { sig: geoKey(buildDocView) })))}

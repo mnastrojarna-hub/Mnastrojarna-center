@@ -229,8 +229,10 @@ describe("výstupy textem se skutečným jádrem (B3)", async () => {
   }, 120_000);
 
   it("sdílet bez nastaveného úložiště: dlouhý odkaz, řádek O mode=link; sdílet úložiště = ✗ share.store-unavailable; odkaz = řádek O", async () => {
-    const r = await runScript(new MemoryWorkspace(), "nový díl Deska\nkvádr 80 60 10\nsdílet\nsdílet úložiště\nodkaz", hostOf());
-    expect(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => `${e.line}:${e.code}`)).toEqual(["4:share.store-unavailable"]);
+    const r = await runScript(new MemoryWorkspace(), "nový díl Deska\nkvádr 80 60 10\nsdílet\nodkaz\nsdílet úložiště\nodkaz", hostOf());
+    expect(r.entries.filter((e) => e.level === "error" || e.level === "warn").map((e) => `${e.line}:${e.code}`)).toEqual(["5:share.store-unavailable", "6:op.failed"]);
+    // AU28-13: po nepovedeném sdílení se starší odkaz nevydává za nový, jen se připomene
+    expect(r.entries.find((e) => e.line === 6)?.text).toMatch(/poslední sdílení dokumentu „Deska“ odkaz nevytvořilo/);
     expect(r.share?.mode).toBe("link");
     const short = formatShort(r);
     expect(short).toMatch(/^O \S+#s=1d\.\S+ exp=\d{4}-\d{2}-\d{2} mode=link$/m);

@@ -4,6 +4,7 @@
 //  B  telefon: 2D výkres, tlačítka ≥ 44 px, nic nepřetéká
 //  C  odkaz s celým skriptem v sobě (úložiště neběží), chybný skript, vypršelý odkaz, zakázané příkazy z podvrženého odkazu
 //  E  chybný skript s `ukázat chybu`: asistent dostane příčinu, souřadnice a obrázek s kroužkem (ZV28-08)
+//  V  závěr výpočtu: neprošel / prošel s otevřenými body / prošel v okně i nástroji stav, nevyhovující díl není chyba programu
 //  D  stránka pro asistenty cs / en / de: stav serveru (běží i neběží), adresa, podmínky, telefon
 // Bez příkazu php se místo PHP použije úložiště v paměti a předání se vynechá.
 // Spuštění: E2E_BASE=http://127.0.0.1:4044 [ONLY=A,B] node e2e/cad-w27-mcp.e2e.cjs <složka>
@@ -27,6 +28,10 @@ const on = (x) => !ONLY || ONLY.has(x);
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 };
 const WEB = path.join(__dirname, '..', 'public');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const HEAVY = (k) => `nový díl "Těžký ${k}"\nkvádr ${300 + k} 200 80\ndíra 20 skrz v 30 30\npole 7 rozteč 40 směr X 4 rozteč 35 směr Y\nzaoblit 3 hrany horní\nvýkres auto\nvýkres dokótovat`;
+const BALL = 'nový díl "Kulička"\nkoule 5\nmateriál 1.3505\nčíslo "K-04"\nvýkres auto\nvýkres dokótovat';
+const NEST = `nový díl "Pouzdro"\nválec 20 25\ndíra 12 skrz v 0 0\nmateriál 1.2842\nnový díl "Kroužek"\nválec 30 5\ndíra 20 skrz v 0 0\nmateriál 1.2842\nnová sestava "Vložka"\nvložit "Pouzdro" ukotvit\nvložit "Kroužek" v 0 0 25\nnová sestava "Blok"\nvložit "Vložka" ukotvit\nnová sestava "Celek"\nvložit "Blok" ukotvit\nvložit "Blok" v 120 0 0\nzáložka "Pouzdro"\nvýkres auto\nzáložka "Vložka"\nvýkres připojit díly\nzavřít záložku "Pouzdro"\nzavřít záložku "Kroužek"\nzáložka "Celek"\nvýkres připojit díly`;
 
 (async () => {
   const hasPhp = spawnSync('php', ['-r', "echo extension_loaded('curl')?1:0;"], { encoding: 'utf8' }).stdout === '1';
@@ -121,6 +126,31 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     await p.context().close();
   }
 
+  if (on('V')) {
+    console.log('— V závěr výpočtu: neprošel / otevřené body / prošel');
+    const deska = 'nový díl "Zkusebni deska"\nkvádr 100 20 3\nmateriál S355';
+    const calc = 'pevnost podpora -X síla +X 0 0 -5000';
+    for (const [what, script, want, head] of [
+      ['díl nevydrží, výpočet je poslední řádek', `${deska}\n${calc}`, 'open', /^⚠/],
+      ['přísný běh se u závěru zastavil a zbytek neprovedl', `${deska}\n${calc}\nkvádr 5 5 5`, 'failed', /^✗/],
+      ['bez výhrad', deska, 'passed', /^✓/],
+    ]) {
+      const o2 = await tool('otevrit', { script, title: 'Zkusebni deska', lang: 'cs' });
+      const q = await open();
+      await q.goto(toBase(o2.structuredContent.url), { waitUntil: 'load' });
+      await done(q);
+      await q.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
+      const shown = await q.locator(dlg).innerText();
+      const v = await q.locator(dlg).getAttribute('data-script-verdict');
+      const s2 = await tool('stav', { code: o2.structuredContent.code, lang: 'cs' });
+      const c2 = s2.structuredContent;
+      ok(v === want && c2.verdict === want && head.test(s2.text), `${what}: okno ${v}, stav ${c2.verdict} „${s2.text.split('\n')[0]}“`);
+      if (want !== 'passed') ok(/ne chyba programu/.test(shown) && /ne chyba programu/.test(s2.text) && /změň návrh/.test(c2.next) && !/BLOKOVÁNO/.test(shown), `${what}: okno i stav říkají změnit návrh, ne hlásit`);
+      await q.screenshot({ path: S + `V-${want}.png` });
+      await q.context().close();
+    }
+  }
+
   if (on('A')) {
     console.log('— A počítač');
     const st = await tool('start', { kind: 'model', title: 'Zkusebni deska', lang: 'cs' });
@@ -181,6 +211,61 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(n[0] === 'Ram' && n[1] >= 3, `2D výkres je otevřený (${n.join(', ')})`);
     await p.screenshot({ path: S + 'B-vykres.png' });
     await p.context().close();
+  }
+  if (on('E')) {
+    console.log('— E dlouhá dávka (AU28): opakované smazání, soubory zvlášť, ztráty převodu, neúplné kolize');
+    const go = async (title, script, look) => {
+      const op = await tool('otevrit', { script, title, lang: 'cs' });
+      const p = await open();
+      await p.goto(toBase(op.structuredContent.url), { waitUntil: 'load' });
+      await done(p);
+      await p.waitForSelector(`${dlg}[data-script-sent]`, { timeout: 20000 });
+      const r = await tool('stav', { code: op.structuredContent.code, lang: 'cs' });
+      fs.writeFileSync(S + `E-${title}.txt`, r.text);
+      if (look) { await p.keyboard.press('Escape'); r.seen = await look(p); }
+      await p.context().close();
+      return r;
+    };
+    const part = (n) => `nový díl "${n}"\nkvádr 60 40 10\ndíra 8 skrz v 20 20\nvýkres auto`;
+    const a = await go('opakovani', `zakázka začít model "Z"\n${part('A')}\nsmazat "Díra 1"\nsmazat "Díra 1"\nuložit "a.mcad"\ndíra 5 skrz v 30 20\nuložit "a.mcad"`);
+    ok(a.structuredContent.state === 'done' && !/✗ L/.test(a.text), 'AU28-17 plugin: druhé smazání téhož běh nezastaví');
+    ok((a.text.match(/F mcad "a\.mcad"/g) || []).length === 1, 'AU28-01 plugin: dvakrát uložený soubor je v soupisu jednou');
+    const k = await go('kolize', `${part('Deska')}\nnový díl "Kolík"\nválec 7,9 30\nnová sestava "S"\nvložit "Deska" ukotvit\nvložit "Kolík" v 20 20 -5\nvložit "Kolík" v 20 21 -5\nkolize limit 0,000001`);
+    ok(/NENÍ hotová/.test(k.text) && /open=[1-9]/.test(k.text), 'AU28-16 plugin: asistent dostane chybějící dvojice');
+    const x = await go('skript', `${part('C')}\nvýkres značka drsnost Ra 1,6 na Ø8\nexport skript "c"`);
+    ok(/NENÍ úplná kopie/.test(x.text) && /drsnost/.test(x.text), 'AU28-12 plugin: asistent dostane nepřenesené položky');
+    const f = await go('davka', `${part('A')}\nvýkres export pdf "a.pdf"\n${part('B')}\nvýkres tolerance a999 H7`);
+    ok(/F pdf "a\.pdf".*own=ok/.test(f.text), 'AU28-02 plugin: platný soubor A zůstává platný i po chybě B');
+    const g = await go('incident', `zakázka začít model "Z"\n${part('A')}\nvýkres export pdf "a.pdf"\nvýkres tolerance a999 H7\n${part('B')}\nvýkres export pdf "b.pdf"`);
+    ok(!g.text.split('\n').some((l) => /drawing\.output-working/.test(l) && l.includes('"B"') && /není na listu/.test(l)), 'AU28-24 plugin: chyba dílu A není otevřeným bodem dílu B');
+    const n = await go('podsestava', NEST, (p) => p.waitForFunction(() => window.mcad?.getDocument?.().name === 'Celek', null, { timeout: 20000 }).then(() => p.evaluate(() => {
+      const parts = (l) => l.flatMap((c) => (c.source.kind === 'asm' ? parts(c.source.doc.components ?? []) : c.source.kind === 'part' ? [c.source.doc] : []));
+      return parts(window.mcad.getDocument().components).filter((d) => d.name === 'Pouzdro').map((d) => (d.drawings ?? []).length);
+    })));
+    ok(JSON.stringify(n.seen) === '[1,1]', `AU28-31 plugin: list dílu v podsestavě je v obou výskytech celku ${JSON.stringify(n.seen)}`);
+    // AU28-10: týž skript bez exportu a s exportem – rozdíl je cena exportu malého dílu
+    const head = `zakázka začít model "Velká"\n${[0, 1, 2, 3, 4, 5].map(HEAVY).join('\n')}\n${BALL}`;
+    const sec = (r) => +(/^.*MCAD\/1 .* t=([\d.]+)/m.exec(r.text) || [])[1];
+    const b0 = await go('velka-bez', head);
+    const b1 = await go('velka-export', `${head}\nexport step "kulicka.step"\nvýkres export pdf "kulicka.pdf"`);
+    ok(/F step "kulicka\.step".*check=ok/.test(b1.text) && sec(b1) - sec(b0) < 15, `AU28-10 plugin: celý běh ${sec(b0)} s, s exportem malého dílu ${sec(b1)} s`);
+    // AU28-11: asistent i člověk vědí o hotovém souboru dřív, než běh skončí
+    const o = await tool('otevrit', { script: `nový díl "R"\nkvádr 20 20 20\nexport step "r.step"\n${[10, 11, 12, 13].map(HEAVY).join('\n')}`, title: 'hned', lang: 'cs' });
+    const q = await open();
+    await q.goto(toBase(o.structuredContent.url), { waitUntil: 'load' });
+    await q.waitForSelector('[data-script-ready]', { timeout: 120000 });
+    await q.screenshot({ path: S + 'E-hotovo-hned.png' });
+    ok(await q.locator(dlg).getAttribute('data-script-link') === 'run' && /r\.step/.test(await q.locator('[data-script-ready]').innerText()), 'AU28-11 plugin: dialog ukáže hotový soubor za běhu');
+    const [dl] = await Promise.all([q.waitForEvent('download', { timeout: 20000 }), q.locator('[data-script-ready] button').first().click()]);
+    ok(dl.suggestedFilename() === 'r.step' && await q.locator(dlg).getAttribute('data-script-link') === 'run', 'AU28-11 plugin: soubor jde uložit, než běh skončí');
+    let mid;
+    for (let i = 0; i < 40 && !/r\.step/.test(mid?.text ?? ''); i++) { mid = await tool('stav', { code: o.structuredContent.code, lang: 'cs' }); await wait(250); }
+    fs.writeFileSync(S + 'E-hned.txt', mid.text);
+    ok(mid.structuredContent.state === 'running' && mid.structuredContent.ok === false && /r\.step/.test(mid.text), 'AU28-11 plugin: asistent se o souboru dozví ve stavu „počítá“');
+    await done(q);
+    await q.waitForSelector(`${dlg}[data-script-sent="true"]`, { timeout: 20000 });
+    ok((await tool('stav', { code: o.structuredContent.code, lang: 'cs' })).structuredContent.state === 'done', 'průběžná zpráva nepřepsala konečný výsledek');
+    await q.context().close();
   }
   if (on('C')) {
     console.log('— C okraje');

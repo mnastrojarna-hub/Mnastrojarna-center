@@ -15,6 +15,7 @@ import type { ReportBuilder } from "../protocol";
 import type { RunOptions } from "../protocol-types";
 import type { StrictState } from "../strict";
 import { beginSheetRun, noteSheetOp } from "../../w26menu/refused-sheet";
+import { noteDelete, repeatedDelete } from "../../w28behy/repeat";
 import type { Workspace } from "../workspace";
 
 export type OpKind = AgentOp["k"];
@@ -96,6 +97,10 @@ export interface OpCtx {
   log?: ConsoleLog;
   /** druh právě prováděné operace (nastaví `runEngineOp`) – druh výpisu `=` */
   kind?: OpKind;
+  /** právě prováděná operace (nastaví `runEngineOp`) – výpočet ji uloží s modelem (AU28-15) */
+  op?: AgentOp;
+  /** výsledek výpočtu této operace (`sayProof`) k uložení s modelem */
+  calc?: { kind: import("../../w28protokol/proof").CalcKind; kv: string };
   /** přísný režim běhu (volba běhu + řádky `přísně`, engine/strict.ts) */
   strict?: StrictState;
   /**
@@ -133,6 +138,8 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
   const now = ctx.host.now ?? (() => Date.now());
   ctx.line = op.line;
   ctx.kind = op.k;
+  ctx.op = op;
+  ctx.calc = undefined;
   const t0 = now();
   // AU26-03: zamítnutá změna listu = otevřený bod výstupu běhu (w26menu/refused-sheet.ts)
   beginSheetRun(ctx.ws, ctx.report);
@@ -142,10 +149,22 @@ export async function runEngineOp(op: AgentOp, ctx: OpCtx): Promise<boolean> {
     const sheet = error !== undefined && d.drawings?.length ? (d.drawings[(await import("../../drawing-agent")).activeSheetIndex(d)]?.id ?? null) : null;
     noteSheetOp(op, { ws: ctx.ws, report: ctx.report, line: op.line, srcLines: ctx.run.srcLines, doc: d, sheet, ...(error !== undefined ? { error } : {}) });
   };
+  const said = (d: typeof ctx.run.doc | undefined) => ({ ws: ctx.ws, report: ctx.report, src: ctx.run?.srcLines?.[op.line - 1], line: op.line, doc: d! });
+  const tell = (text: string) => void (ctx.log ? ctx.log.coded(op.line, "msg.note", { text, doc: ctx.run.doc.name }) : ctx.report.code("msg.note", { line: op.line, text, doc: ctx.run.doc.name }));
+  const target = ctx.run?.doc; // mazání se pamatuje k dokumentu, na kterém začalo
   try {
     await h(op as OpOf<OpKind>, ctx);
+    if (ctx.calc) await (await import("./util")).keepCalc(ctx); // AU28-15
     await sheetOp();
+    const again = target && ctx.ws ? noteDelete(op, said(target)) : null; // AU28-17
+    if (again) tell(again);
   } catch (e) {
+    const done = target && ctx.ws ? repeatedDelete(op, { ...said(target), error: e }) : null; // AU28-17: totéž už je smazané
+    if (done) {
+      await sheetOp();
+      tell(done);
+      return true;
+    }
     await sheetOp(e ?? new Error("?"));
     throw e;
   } finally {

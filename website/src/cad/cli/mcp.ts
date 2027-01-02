@@ -42,6 +42,7 @@ import { isOutcomeTool, OUTCOME_TOOLS, outcomeToolDefs, type OutcomeTool } from 
 import { effectiveMaxMem } from "../w25vykres19/mem-budget";
 import { noteBug, quiet } from "../w28hlaseni/quiet"; // kolo 19 (N19-04)
 import { countAgentRun } from "../w28pocitadlo/usage-node";
+import { progressTokenOf, readyOf } from "../w28behy/mcp-progress"; // AU28-11
 import { taskHolding } from "../w28uloha/store"; // vlna 28 (AG28-06): dlouhé úlohy
 import { AUTO_CAP_SEC } from "../w27limity/auto-limits";
 import type { ThreadEvent } from "./watchdog";
@@ -75,6 +76,10 @@ export interface McpEngine {
   stopRun?(): void;
   /** vlna 25 kolo 3 (hook): před každým nástrojem kromě start – změna nastavení / háku kitu během zakázky (řádky varování) */
   kitCheck?(): Promise<string[]>;
+  /** AU28-11: komu hlásit průběh právě volaného nástroje (null = nikomu) */
+  onReady?: ((x: string) => void) | null;
+  /** soubory a odkazy, které právě běžící běh už vydal */
+  readyList?: string[];
 }
 
 type Json = Record<string, unknown>;
@@ -161,7 +166,7 @@ export class McpServer {
     private readonly notify?: (m: Json) => void,
   ) {
     this.engine = root;
-    this.long = new LongCalls(waitSec, this.work, () => this.engine.stopRun?.());
+    this.long = new LongCalls(waitSec, this.work, () => this.engine.stopRun?.(), () => this.engine.readyList ?? []);
   }
   private work = (): WorkState | null => this.engine.work?.() ?? this.root.work?.() ?? null;
 
@@ -274,16 +279,19 @@ export class McpServer {
         if (!isObj(args)) return err(-32602, "tools/call: arguments");
         if (!(MCP_TOOLS as readonly string[]).includes(name)) return err(-32602, tr("neznámý nástroj „{0}“ – {1}", name, MCP_TOOLS.join(", ")));
         let r: ToolResult;
-        const token = isObj(params._meta) ? params._meta.progressToken : undefined;
-        const quietNotes = this.notify && (typeof token === "string" || typeof token === "number") ? progressNotes(token, this.work, this.notify) : undefined;
+        const token = progressTokenOf(params);
+        const notes = this.notify && token !== null ? progressNotes(token, this.work, this.notify) : undefined;
+        const told = this.engine;
         try {
+          told.onReady = notes?.ready ?? null;
           const kit = name === "start" ? [] : ((await this.engine.kitCheck?.().catch((bug0) => quiet(bug0, "mcp.kit", []))) ?? []);
           r = await this.call(name, args);
           if (kit.length) r = { ...r, text: `${kit.join("\n")}\n\n${r.text}` };
         } catch (e) {
           r = { text: tr("mcad mcp: neočekávaná chyba: {0}", (e as Error).message), isError: true };
         } finally {
-          quietNotes?.();
+          notes?.stop();
+          told.onReady = null; // po odpovědi už k tomuto volání nic nepatří
         }
         return ok(this.finish(r));
       }
@@ -309,6 +317,14 @@ export class NodeMcpEngine implements McpEngine {
   private reload = false;
   private runs = 0;
   readonly outDir: string;
+  onReady: ((x: string) => void) | null = null;
+  readyList: string[] = [];
+  private tellReady(items: string[]): void {
+    for (const x of items) {
+      if (!this.readyList.includes(x)) this.readyList.push(x);
+      this.onReady?.(x);
+    }
+  }
 
   constructor(
     readonly io: Io,
@@ -328,7 +344,7 @@ export class NodeMcpEngine implements McpEngine {
   }
 
   private spawn(): JobThread {
-    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, onEvent: (e) => (this.meter.event(e, Date.now()), this.x.onEvent?.(e)) }); // kolo 19 (N19-04)
+    const t = new JobThread({ entry: this.io.entry, init: mcpJobInit(this.io, this.a), maxMemMB: effectiveMaxMem(this.a.auto?.mem ? autoMaxMem() : this.a.maxMem).mb, rssGuard: true, onEvent: (e) => (this.meter.event(e, Date.now()), this.x.onEvent?.(e), this.tellReady(readyOf(e))) }); // kolo 19 (N19-04)
     void t.ready.catch((bug0) => quiet(bug0, "mcp.spawn", undefined));
     return t;
   }
@@ -427,6 +443,7 @@ export class NodeMcpEngine implements McpEngine {
     const liveBox = await (await import("../w26gui/live-cmd")).liveForRun(this.io, true).catch((bug0) => quiet(bug0, "mcp.liveBox", null)); // vlna 26 (M26-01)
     this.x.onScript?.(script);
     this.meter.script(script, Date.now());
+    this.readyList = [];
     const cp = o.fromPoint ? (await import("../w26pohyb/continue-store")).loadPoint(this.outDir, script) : null;
     const from = cp && !("error" in cp) ? cp : null;
     const req: JobRequest = {
@@ -444,6 +461,7 @@ export class NodeMcpEngine implements McpEngine {
       out: { kind: "dir", dir: this.outDir },
       resume: from?.point.state ?? (fresh ? this.saved : null),
       saveSession: true,
+      lives: true,
       allowEmpty: true,
       runId: `m${++this.runs}`,
       ...(await import("../w25obejit18/agent-job")).agentJobReq(this.io.cwd), // kolo 18 (OB18-05): zakázka ze značky

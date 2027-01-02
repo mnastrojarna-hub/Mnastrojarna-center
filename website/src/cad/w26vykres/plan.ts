@@ -58,6 +58,16 @@ function blindMouths(g: PartGeom, holes: readonly GCyl[], k: 0 | 1 | 2, tol: num
   return r;
 }
 
+/** plochy uvnitř obálky kolmé na osu `k` (dna kapes, osazení): plocha viditelná od kladného (`up`) a záporného (`down`) konce osy */
+function recessFloors(g: PartGeom, k: 0 | 1 | 2, tol: number): { up: number; down: number } {
+  const r = { up: 0, down: 0 };
+  for (const p of g.planes) {
+    if (Math.abs(p.n[k]) < 0.9999 || p.c[k] > g.bbox[1][k] - tol || p.c[k] < g.bbox[0][k] + tol) continue;
+    r[p.n[k] > 0 ? "up" : "down"] += p.area;
+  }
+  return r;
+}
+
 const OPPOSITE: Partial<Record<ViewKey, ViewKey>> = { front: "back", back: "front", top: "bottom", bottom: "top", left: "right", right: "left" };
 
 /** `tips` = poloměry hlavových kružnic ozubení dílu (dim-brep.ts featureNames().teeth) */
@@ -117,7 +127,9 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   // slepé díry a zahloubení musí být vidět: ústí na odvrácené straně → opačný pohled (zprava, zespodu)
   const eye = Math.sign(camOf(near, rotation).d[main]);
   const mouths = blindMouths(g, holes.filter((c) => axisOf(c.dir) === main), main, tol);
-  const opens = mouths.up - mouths.down;
+  // kapsa zespodu desky (dno hledí dolů) není v pohledu shora vidět, kóty by v něm končily v prázdnu – bez slepých děr rozhodnou dna
+  const floors = recessFloors(g, main, tol);
+  const opens = mouths.up - mouths.down || (floors.up > 0 !== floors.down > 0 ? floors.up - floors.down : 0);
   const along: ViewKey = opens * eye < 0 ? ({ front: "front", top: "bottom", left: "right" } as Record<string, ViewKey>)[near] : near;
   // LT28-19: dlouhá dutina napříč dírám (vahadlo, trubka s náboji) – krátký řez z boku by z ní ukázal jen kolečko, její délku
   // a tloušťku stěny ukáže řez podél ní; leží-li v jeho rovině i osy děr, ukáže je všechny
@@ -163,7 +175,7 @@ export function planViews(g: PartGeom, tips: readonly number[] = []): Plans {
   return { kind: "prismatic", size, list: [plan([second, along]), plan([second, third]), plan([second, along, third]),
     // slepé díry z obou protilehlých čel (závity v čelech nábojů vahadla): popis v jednom pohledu platí jen pro jeho stranu,
     // druhé čelo ukáže protější pohled – řez podél dílu přitom zůstane
-    ...(mouths.up > 0 && mouths.down > 0 ? [plan([second, along, OPPOSITE[along]!])] : []),
+    ...((mouths.up > 0 && mouths.down > 0) || (floors.up > 0 && floors.down > 0) ? [plan([second, along, OPPOSITE[along]!])] : []),
     // MO28-33: díry ve stěně na zadní straně (skříň) přední pohled neukáže – poslední možnost je pohled zezadu
     ...(near === "front" && holes.some((c) => axisOf(c.dir) === main && (eye > 0 ? Math.max(c.t0, c.t1) < g.bbox[1][main] - tol : Math.min(c.t0, c.t1) > g.bbox[0][main] + tol)) ? [plan([second, third, "back"]), plan([second, along, third, "back"])] : [])] };
 }
@@ -182,6 +194,19 @@ export function planAssembly(views: readonly { key: string; x0: number; y0: numb
   const views2: ViewKey[] = thin ? ["front", "left"] : ["front", "top"];
   const cut: ViewPlan = { views: views2, rotation: 0, section, ...(section ? { sectionIn: "front" as const } : {}) };
   return { kind: "assembly", size, list: [cut, { views: views2, rotation: 0, section: null }] };
+}
+
+/** sady pohledů s řezem středem dílu v jednom z nich – pro díl, jehož vnitřní plochy žádný pohled zvenku neukáže */
+export function cavitySections(g: PartGeom, list: readonly ViewPlan[]): ViewPlan[] {
+  const out: ViewPlan[] = [];
+  for (const p of list.slice(0, 2)) for (const key of p.views) {
+    const k = axisOf(camOf(key, p.rotation).d);
+    if (k === null || p.section) continue;
+    // jen osa, podél níž dutina někde končí: dna proti sobě uvnitř obálky
+    const f = recessFloors(g, k, 1e-3 * (g.bbox[1][k] - g.bbox[0][k]) + 1e-3);
+    if (f.up > 0 && f.down > 0) out.push({ ...p, section: sectionAt(PLANE[k], r3((g.bbox[0][k] + g.bbox[1][k]) / 2)), sectionIn: key });
+  }
+  return out;
 }
 
 /** rovina řezu kolmá na šikmou plochu uvnitř dílu, kterou žádný pohled zvenku neukáže (KT28-10) – řez nahradí pohled ve směru osy */

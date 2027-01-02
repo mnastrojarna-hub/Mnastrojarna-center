@@ -17,6 +17,7 @@
  *
  * Modul je izomorfní (žádné DOM ani Node API) – úložiště stavu a odeslání dodá hostitel (`AutoReportStore`, `AutoTransport`).
  */
+import { calcVerdict } from "./w28vazba/zaver-vypoctu";
 import { PROTOCOL_WORDS } from "./w25msg4/report-words";
 import { AGENT_COMMANDS } from "./agent";
 import { stripLineComment } from "./agent-comment";
@@ -285,6 +286,7 @@ export function candidatesFromRun(run: RunReport, info: AutoRunInfo & { source: 
     if (e.level !== "error" && e.level !== "warn") continue;
     const code = e.code ?? (e.level === "error" ? "msg.error" : "msg.warn");
     if (/^report\./.test(code) || code === "share.restricted") continue; // omezený odkaz (SO28) je rozhodnutí odesílatele, ne chyba
+    if (calcVerdict(code)) continue; // závěr výpočtu („díl nevydrží“) mluví o návrhu, ne o programu (ZV28)
     const { op, feature } = base(e);
     const interrupt = INTERRUPT_KIND[code];
     const stopped = stopCode === code && (run.stopped?.line ?? null) === e.line;

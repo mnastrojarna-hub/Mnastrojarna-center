@@ -46,6 +46,7 @@ export const CODES = [
   // vlna 25 kolo 4: běh skončil STOP – relace zůstala ve stavu před během (cli/session-atomic.ts)
   { code: "session.kept", level: "note", short: true, key: "běh skončil STOP – relace „{0}“ zůstala ve stavu před během, změny tohoto běhu v ní nejsou; oprav řádek a spusť znovu s --resume" },
   { code: "session.not-saved", level: "note", short: true, key: "běh skončil STOP – relace se nezapsala (změny tohoto běhu se nedrží); oprav řádek a spusť skript znovu celý" },
+  { code: "session.in-memory", level: "note", short: true, key: "běh skončil STOP; řádky 1 až {0} zůstaly v otevřené relaci provedené – neopakuj je, oprav chybu a pošli skript až od dalšího řádku (soubor relace na disku se nezměnil)" },
   { code: "out.empty", level: "warn", key: "prázdný dokument – nezapsáno: {0}" },
   // díl jen se skicami / pomocnou geometrií (RPL-SK_01, kolo 6): .mcad se zapíše, objemové výstupy ne
   { code: "out.no-body", level: "warn", key: "díl bez tělesa (jen skici / pomocná geometrie) – nezapsáno: {0}; těleso: vysunout / rotovat …" },
@@ -244,6 +245,8 @@ export const CODES = [
   { code: "strength.overload", level: "warn", key: "díl zatížení nevydrží: bezpečnost {0} je pod 1" },
   { code: "strength.fatigue", level: "warn", key: "díl praskne únavou asi po {0} cyklech, požadováno {1}" },
   { code: "strength.no-limit", level: "warn", key: "pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila" },
+  { code: "calc.openings", level: "warn", key: "úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům" },
+  { code: "calc.stale", level: "warn", key: "úlohy {0} byly spočítané na starším modelu – výsledek už neplatí" },
   { code: "strength.mesh", level: "warn", key: "největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť" },
   // vlna 28 (NM28): materiálová knihovna a převody (engine/ops/material.ts)
   { code: "material.no-data", level: "note", key: "materiály a převody: {0}" }, // dotaz bez odpovědi je odpověď, přísný režim nezastaví

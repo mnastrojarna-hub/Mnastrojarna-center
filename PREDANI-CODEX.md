@@ -1,5 +1,9 @@
 # Předávka práce na MCADu mezi Claude Code a Codexem (štafeta)
 
+> **2. 1. 2027 ráno – kde navázat:** **vydání 26** je sloučené do výchozí větve (PR #225, `b7bddcf89`): audit AU28, omezené sdílení SO28, řemeny RE28, podvozek. Server MCP `0.1.0-910efc34` běží a dohled prochází. Po ověření webu: PR do `main`, uzavřít 303 + 65 hlášení, poslat majiteli balíček pluginu pro GPT 1.1.0.
+> **Vydání 27** = `claude/w28-vydani-27`: výpočty uložené s modelem (`w28ulohy/`, příkaz `výpočty [přepočítat | smazat] u1`, seznam `calc-tasks.tsx` v pěti oknech) a hlášení hotového souboru za běhu v okně a pluginu (`claude/w28-behy`). Čeká se na `claude/w28-zpetna-vazba` (ZV28), `claude/w28-vykres-cesty` (výkres v okně a pluginu) a `claude/w28-remen-pohon` (RE28-04), pak brána `vetev-testy.yml`.
+> Poučení: místní sestavení s použitou mezipamětí `.next/cache` může projít, a přesto se okno neotevře – před zkouškou ji smazat.
+
 Na MCADu (`website/`) pracují střídavě dva agenti: **Claude Code** a **Codex**. Vždy pracuje jen jeden. Druhý převezme
 práci tam, kde první skončil. Tento soubor je jediné místo, kde se předávka zapisuje. Je závazný pro oba.
 

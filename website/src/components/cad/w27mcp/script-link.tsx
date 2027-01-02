@@ -5,6 +5,7 @@
  * dopadlo. Výsledek (jen text protokolu) se zašifrovaný vrátí asistentovi – jeho nástroj `stav`.
  */
 import { tr } from "@/cad/i18n";
+import { cn } from "@/lib/cn";
 import type { KernelApi } from "@/cad/engine/kernel";
 import { liveStoreBase } from "@/cad/live/config";
 import { PhpStore } from "@/cad/live/php";
@@ -19,7 +20,7 @@ import { writeSaved } from "@/lib/save-file";
 import { useEffect, useRef, useState } from "react";
 import { reportGuiError } from "../gui-error-report";
 import { Btn, Modal } from "../ui";
-import { resultOf, runLinkedScript, shotOf, type ScriptOutcome } from "./script-run";
+import { resultOf, runLinkedScript, shotOf, type ScriptFile, type ScriptOutcome } from "./script-run";
 import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ScriptLinkDeps = {
@@ -45,11 +46,26 @@ const store = () => {
   return b ? new PhpStore(b) : null;
 };
 
+/** soubory běhu se nestahují samy, člověk je uloží tlačítkem */
+function SaveButtons({ files }: { files: readonly ScriptFile[] }) {
+  if (!files.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {files.map((f) => (
+        <Btn key={f.name} onClick={() => void writeSaved({ name: f.name, handle: null }, f.data as BlobPart, f.mime)}>
+          {tr("Uložit {0}", f.name)}
+        </Btn>
+      ))}
+    </div>
+  );
+}
+
 export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; deps: ScriptLinkDeps; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>("load");
   const [job, setJob] = useState<ScriptJob | null>(null);
   const [out, setOut] = useState<ScriptOutcome | null>(null);
   const [step, setStep] = useState("");
+  const [early, setEarly] = useState<{ items: string[]; files: ScriptFile[] }>({ items: [], files: [] });
   const [sent, setSent] = useState<boolean | null>(null);
   const [view, setView] = useState<"log" | "script">("log");
   const [copied, setCopied] = useState(false);
@@ -61,9 +77,18 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
   useEffect(() => {
     if (started.current) return; // vývojový dvojí průchod efektů nesmí skript spustit dvakrát
     started.current = true;
-    const send = async (r: JobResult, tries?: number) => {
-      const s = store();
-      return "code" in link && s ? putResult(s, link.code, r, tries).catch((bug0) => quiet(bug0, "script-link.send", false)) : false;
+    // zprávy jdou po jedné a v pořadí – pozdní „počítá“ nesmí přepsat hotový výsledek; starší průběžná se přeskočí
+    let line: Promise<unknown> = Promise.resolve();
+    let newest = 0;
+    const send = (r: JobResult, tries?: number): Promise<boolean> => {
+      const no = ++newest;
+      const p = line.then(async () => {
+        const s = store();
+        if (no < newest || !("code" in link) || !s) return false;
+        return putResult(s, link.code, r, tries).catch((bug0) => quiet(bug0, "script-link.send", false));
+      });
+      line = p;
+      return p;
     };
     void (async () => {
       const s = store();
@@ -74,30 +99,37 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
       const ac = new AbortController();
       abort.current = ac;
       const at = Date.now();
-      // ZV28-04: dialog i asistent vidí, kolik je hotovo a kolik zbývá; zápisy jdou po jednom, poslední je vždy výsledek
+      // ZV28-04: dialog i asistent vidí, kolik je hotovo a kolik zbývá; AU28-11: a které soubory už hotové jsou
       const meter = new RunMeter();
-      let sending: Promise<unknown> = send({ v: 1, state: "running", at });
+      let found: string[] = [];
+      void send({ v: 1, state: "running", at });
       let told = at;
+      const tell = (tries?: number) => {
+        told = Date.now();
+        const work = meter.state(told);
+        void send({ v: 1, state: "running", at, ...(work ? { work, beat: told } : {}), ...(found.length ? { ready: found } : {}) }, tries);
+      };
       const offKernel = depsRef.current.onProgress?.((p) => p && p.phase !== "start" && meter.event({ t: "progress", op: p.op, index: p.index, total: p.total, name: p.name, ...(p.phase === "mesh" ? { phase: "mesh" } : {}) }, Date.now()));
       const beat = setInterval(() => {
-        const now = Date.now();
-        const work = meter.state(now);
+        const work = meter.state(Date.now());
         setStep(work ? workText(work) : "");
-        if (!work || now - told < BEAT_MS) return;
-        told = now;
-        sending = sending.then(() => send({ v: 1, state: "running", at, work, beat: now }, 1));
+        if (work && Date.now() - told >= BEAT_MS) tell(1);
       }, 1000);
       let r: ScriptOutcome;
       try {
         await depsRef.current.idle();
-        r = await runLinkedScript(j, { kernel: depsRef.current.kernel, cancelKernel: depsRef.current.cancelKernel, signal: ac.signal, meter });
+        r = await runLinkedScript(j, { kernel: depsRef.current.kernel, cancelKernel: depsRef.current.cancelKernel, signal: ac.signal, meter, ready: (items, files) => {
+          const same = (f: ScriptFile) => files.some((x) => x.name === f.name);
+          found = [...new Set([...found, ...items])].slice(-20);
+          setEarly((e) => ({ items: found, files: [...e.files.filter((f) => !same(f)), ...files] }));
+          tell();
+        } });
       } catch (e) {
         reportGuiError("open.script", e);
-        r = { ok: false, cancelled: false, text: `✗ ${(e as Error).message}`, report: null, docs: [], active: 0, files: [] };
+        r = { ok: false, cancelled: false, text: `✗ ${(e as Error).message}`, report: null, docs: [], active: 0, files: [], verdict: "failed", calc: null };
       }
       clearInterval(beat);
       offKernel?.();
-      await sending;
       // po jednom (záložka se musí promítnout do stavu aplikace), aktivní dokument běhu jako poslední, ať zůstane vidět
       const order = [...r.docs.filter((_, i) => i !== r.active), ...(r.docs[r.active] ? [r.docs[r.active]] : [])];
       for (const d of order) await depsRef.current.open(d);
@@ -143,7 +175,7 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
         )
       }
     >
-      <div className="grid gap-3 text-[13px] leading-snug" data-script-link={phase} data-script-ok={out ? String(out.ok) : undefined} data-script-sent={sent === null ? undefined : String(sent)}>
+      <div className="grid gap-3 text-[13px] leading-snug" data-script-link={phase} data-script-ok={out ? String(out.ok) : undefined} data-script-verdict={out?.verdict} data-script-sent={sent === null ? undefined : String(sent)}>
         {phase === "load" && <p role="status">{tr("Načítám skript…")}</p>}
         {phase === "lost" && <p role="alert">{tr("Skript se nepodařilo načíst: odkaz vypršel (platí 10 dní), je neúplný, nebo teď nejde spojení. Požádejte asistenta o nový odkaz.")}</p>}
         {phase === "run" && (
@@ -151,21 +183,24 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
             {tr("MCAD počítá model podle skriptu…")} <span data-script-work className="text-[#5b6673]">{step}</span>
           </p>
         )}
+        {phase === "run" && early.items.length > 0 && (
+          <div data-script-ready={early.items.length} role="status" className="grid gap-2">
+            <p className="font-semibold text-[#176b3a]">{tr("Už hotovo, výpočet ještě pokračuje:")}</p>
+            <ul className="grid gap-1 break-words text-[12px]">
+              {early.items.map((x) => (
+                <li key={x}>{x}</li>
+              ))}
+            </ul>
+            <SaveButtons files={early.files} />
+          </div>
+        )}
         {out && (
           <>
-            <p role="status" className={out.ok ? "font-semibold text-[#176b3a]" : "font-semibold text-brand"}>
-              {out.cancelled ? tr("Výpočet byl zastaven.") : out.ok ? tr("Skript proběhl bez chyby.") : tr("Skript neproběhl celý – co se nepovedlo, je v protokolu.")}
+            <p role="status" className={cn("font-semibold", out.verdict === "passed" ? "text-[#176b3a]" : out.verdict === "open" ? "text-[#8a5300]" : "text-brand")}>
+              {out.cancelled ? tr("Výpočet byl zastaven.") : out.verdict === "passed" ? tr("Skript proběhl bez chyby.") : out.calc === "bad" ? tr("Návrh výpočtu nevyhovuje – je to výsledek, ne chyba programu. Co změnit, je v protokolu.") : out.verdict === "open" ? tr("Skript doběhl, ale zůstaly otevřené body (⚠) – jsou v protokolu.") : tr("Skript neproběhl celý – co se nepovedlo, je v protokolu.")}
               {c && <span className="ml-2 font-normal text-[#5b6673]">{tr("hotovo {0} · varování {1} · chyby {2}", c.ok, c.warnings, c.errors)}</span>}
             </p>
-            {out.files.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {out.files.map((f) => (
-                  <Btn key={f.name} onClick={() => void writeSaved({ name: f.name, handle: null }, f.data as BlobPart, f.mime)}>
-                    {tr("Uložit {0}", f.name)}
-                  </Btn>
-                ))}
-              </div>
-            )}
+            <SaveButtons files={out.files} />
             <div className="flex gap-2" role="tablist">
               {(["log", "script"] as const).map((v) => (
                 <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => (setView(v), setCopied(false))} className={`rounded-md px-3 py-1.5 text-[12.5px] max-sm:min-h-[44px] ${view === v ? "bg-[#e6ebf0] font-semibold" : "hover:bg-[#eef2f6]"}`}>

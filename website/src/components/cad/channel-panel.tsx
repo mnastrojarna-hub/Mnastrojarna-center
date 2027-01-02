@@ -20,6 +20,7 @@ import type { Quality, V3 } from "@/cad/w28tunel/job";
 import { DESK, PHONE, TunnelInput } from "@/cad/w28tunel/request";
 import { n3, pascal } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
+import { CalcTasks, type CalcStore } from "./calc-tasks";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { ProofOf, VerdictBox } from "./sim-verdict";
@@ -48,7 +49,7 @@ function seeds(o: Opening, h: number, n: number): V3[] {
   });
 }
 
-export function ChannelPanel({ doc, faces, run: say, onSelect, onView, onClose }: { doc: CadDoc; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
+export function ChannelPanel({ doc, store, faces, run: say, onSelect, onView, onClose }: { doc: CadDoc; store: CalcStore; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
   const [kind, setKind] = useState<"water" | "oil" | "air">("water");
   const [temp, setTemp] = useState(20);
   const [vg, setVg] = useState(46);
@@ -273,6 +274,7 @@ export function ChannelPanel({ doc, faces, run: say, onSelect, onView, onClose }
             <Btn className="mt-2 w-full" disabled={sent} title={tr("Příkaz se spočítá znovu a výsledek se zapíše do protokolu.")} onClick={() => (setSent(true), void say(channelLine(res.cmd)))}>{sent ? tr("Zapsáno do protokolu") : tr("Zapsat do protokolu")}</Btn>
           </div>
         )}
+        <CalcTasks kind="channel" doc={doc} done={stale ? null : res} kv={res && v ? channelKv(res.r, res.ports, res.f, v) : ""} store={store} />
       </div>
     </FloatPanel>
   );

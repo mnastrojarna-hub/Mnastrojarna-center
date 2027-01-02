@@ -1,5 +1,9 @@
 # Předání rozdělané práce na Mnástrojárna CAD (založeno 14. 11. 2026, 18:00)
 
+> **2. 1. 2027 ráno – kde navázat:** **vydání 26** je sloučené do výchozí větve (PR #225, `b7bddcf89`): audit AU28, omezené sdílení SO28, řemeny RE28, podvozek. Server MCP `0.1.0-910efc34` běží a dohled prochází. Po ověření webu: PR do `main`, uzavřít 303 + 65 hlášení, poslat majiteli balíček pluginu pro GPT 1.1.0.
+> **Vydání 27** = `claude/w28-vydani-27`: výpočty uložené s modelem (`w28ulohy/`, příkaz `výpočty [přepočítat | smazat] u1`, seznam `calc-tasks.tsx` v pěti oknech) a hlášení hotového souboru za běhu v okně a pluginu (`claude/w28-behy`). Čeká se na `claude/w28-zpetna-vazba` (ZV28), `claude/w28-vykres-cesty` (výkres v okně a pluginu) a `claude/w28-remen-pohon` (RE28-04), pak brána `vetev-testy.yml`.
+> Poučení: místní sestavení s použitou mezipamětí `.next/cache` může projít, a přesto se okno neotevře – před zkouškou ji smazat.
+
 > **1. 1. 2027 večer – kde navázat:** na webu je vydání 25 (`87b2fc27`, materiály a převody NM28, `main` přes PR #224). **Vydání 26** = `claude/w28-vydani-26`: 23 dílů podvozku (LT28-19, `testdata/letadlo/README.md`), opravy výkresu, MCP při krátkém výpadku, dohled počítá 24 nástrojů (do nasazení 26 hlásí falešně 15).
 > Fronta: 303 hlášení z kreslení motoru s převodovkou (1. 1. 16:13–19:39 UTC) je přečtená (`triaged`), po nasazení 26 uzavřít. Opraveno: čísla `1.2e-14`, poznámky „pracovní návrh“, patička s víc poznámkami (PDF se odmítlo vydat), poloviční díra není chybějící, `b` u řemenice, `mcad run --help` (`w28hlaseni/engine-session.test.ts`).
 > Hlavní podvozek je složený (519 kusů, 0 kolizí). Skládání opravilo: závity z boku náboje a matice KM nejsou kolize, válec „s čepy“ se v řezu řeže (`uncut.ts` bere hlavní slovo názvu), schované díly dostanou pozici po podsestavách (`drawing-agent.ts`), úzká sestava se nezmenší z A2 na A3.

@@ -2,6 +2,8 @@
 import type { AsmEnvOptions } from "../asm-env";
 import type { CodeEntryInit, Code } from "../codes";
 import { proofLines, proofsOf, type CalcKind } from "../../w28protokol/proof";
+import { facesIn, markFaces } from "../../w28ulohy/faces";
+import { recordCalc } from "../../w28ulohy/tasks";
 import type { OpCtx, OpHandler, OpKind } from "./registry";
 
 export type { OpCtx, OpHandler, OpKind };
@@ -30,8 +32,25 @@ export function sayKvAs(ctx: OpCtx, doc: string | undefined, kv: string, ...text
   else ctx.report.measure(ctx.line, opKind(ctx), kv, { ...(doc !== undefined ? { doc } : {}), detail: texts.join("\n") });
 }
 
+/**
+ * AU28-15: zadání výpočtu s výsledkem do dokumentu, aby ho otevřený soubor uměl spočítat znovu. Volá se po úspěšné operaci
+ * (registry.ts) – upozornění, že výsledek nevyhovuje, zápisu nebrání, selhaný výpočet se neuloží.
+ */
+export async function keepCalc(ctx: OpCtx): Promise<void> {
+  const { op, run, calc } = ctx;
+  ctx.calc = undefined;
+  if (!op || !calc || op.k !== calc.kind || !("cmd" in op)) return;
+  const faces = facesIn(op.cmd).length ? markFaces(op.cmd, (await ctx.host.kernel.topology(run.doc))?.faces ?? []) : undefined;
+  const src = run.srcLines?.[ctx.line - 1]?.trim();
+  const doc = recordCalc(run.doc, { op: { k: calc.kind, cmd: op.cmd }, kv: calc.kv, at: new Date((ctx.host.now ?? Date.now)()).toISOString(), ...(src ? { src } : {}), ...(faces ? { faces } : {}) });
+  if (doc === run.doc) return;
+  run.doc = doc;
+  run.changed = true;
+}
+
 /** LT28-01: protokol ověřeného výsledku za výpočtem (`= L<n> proof …`) – hodnota, nejistota, ověřený rozsah, stav; `kv` = řádek výsledku */
 export function sayProof(ctx: OpCtx, kind: CalcKind, kv: string, doc: string | undefined = ctx.run.doc?.name): void {
+  ctx.calc = { kind, kv };
   for (const p of proofsOf(kind, kv)) {
     if (ctx.log) ctx.log.push(ctx.line, "proof", proofLines(p), doc, p.kv);
     else ctx.report.measure(ctx.line, "proof", p.kv, { ...(doc !== undefined ? { doc } : {}), detail: proofLines(p).join("\n") });

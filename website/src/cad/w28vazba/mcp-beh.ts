@@ -19,6 +19,8 @@ export class LongCalls {
     private readonly waitSec: number,
     private readonly work: () => WorkState | null,
     private readonly stop: () => void,
+    /** soubory a odkazy, které běh už vydal (AU28-11) */
+    private readonly ready: () => readonly string[] = () => [],
   ) {}
 
   private get open(): Beh | undefined {
@@ -66,15 +68,17 @@ export class LongCalls {
   private running(b: Beh, why?: string): ToolResult {
     const w = this.work();
     const sec = Math.round((Date.now() - b.at) / 1000);
+    const ready = this.ready();
     return {
       text: [
         ...(why ? [why] : []),
         tr("Běh {0} ({1}) ještě počítá ({2} s) – NENÍ HOTOVO, zatím nic nepředávej.", b.id, b.name, sec),
         ...(w ? [workText(w), workLine(w)] : []),
+        ...ready.map((x) => tr("✓ hotovo (běh ještě kontroluje a počítá dál): {0}", x)),
         tr("Zeptej se nástrojem stav s task=\"{0}\" – vrátí průběh, nebo hotový výsledek (zrušit: stop=true). Příkaz znovu neposílej.", b.id),
       ].join("\n"),
       ...(why ? { isError: true } : {}),
-      structured: { status: "running", finished: false, task: { id: b.id, tool: b.name, elapsed_s: sec }, ...(w ? { progress: workJson(w) } : {}), next: { tool: "stav", arguments: { task: b.id } } },
+      structured: { status: "running", finished: false, task: { id: b.id, tool: b.name, elapsed_s: sec }, ...(w ? { progress: workJson(w) } : {}), ...(ready.length ? { ready: [...ready] } : {}), next: { tool: "stav", arguments: { task: b.id } } },
     };
   }
 }
@@ -83,7 +87,7 @@ export class LongCalls {
  * Oznámení MCP `notifications/progress` po dobu volání – jen když si o ně klient řekl (`_meta.progressToken`). Hodnota musí růst,
  * proto je to uplynulý čas; celek se posílá, jen když je zbývající čas naměřený. Procenta operace nese věta.
  */
-export function progressNotes(token: string | number, work: () => WorkState | null, send: (m: Json) => void, everyMs = 2000): () => void {
+export function progressNotes(token: string | number, work: () => WorkState | null, send: (m: Json) => void, everyMs = 2000): { stop(): void; /** hotový soubor nebo odkaz: hned, mimo takt */ ready(x: string): void } {
   const t0 = Date.now();
   let last = 0;
   let said = "";
@@ -96,5 +100,12 @@ export function progressNotes(token: string | number, work: () => WorkState | nu
     send({ jsonrpc: "2.0", method: "notifications/progress", params: { progressToken: token, progress: now, ...(w?.left != null ? { total: now + w.left } : {}), message: text } });
   }, everyMs);
   tick.unref?.();
-  return () => clearInterval(tick);
+  return {
+    stop: () => clearInterval(tick),
+    ready: (x) => {
+      // hodnota musí růst i u dvou souborů v téže vteřině
+      last = Math.max(Math.round((Date.now() - t0) / 1000), last + 0.01);
+      send({ jsonrpc: "2.0", method: "notifications/progress", params: { progressToken: token, progress: Math.round(last * 100) / 100, message: tr("✓ hotovo (běh ještě kontroluje a počítá dál): {0}", x) } });
+    },
+  };
 }

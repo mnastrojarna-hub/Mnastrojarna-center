@@ -60,14 +60,24 @@ export type LastLink = {
   revoked?: boolean;
 };
 let lastLink: LastLink | null = null;
+/** AU28: poslední `sdílet` odkaz nevytvořil (název dokumentu) – `odkaz` a `odkaz ověřit` pak nesmí potvrdit starší odkaz */
+let failedShare: string | null = null;
+export const shareStarted = (name: string) => void (failedShare = name);
+/** věta pro příkaz odkazu bez adresy, když poslední sdílení selhalo; null = nic neselhalo */
+export const failedShareText = (older: string | null | undefined): string | null =>
+  failedShare === null
+    ? null
+    : tr("poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“", failedShare) +
+      (older ? tr(" (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)", older) : "");
 /** poslední sdílený odkaz (příkaz „odkaz“); zapisuje i window.mcad.share() */
 export const rememberLink = (l: LastLink) => {
   lastLink = l;
+  failedShare = null;
   rememberQrTarget({ url: l.url, name: l.name, kind: "doc", view: l.view }); // vlna 25 A09: `odkaz qr` (kolo 8: + pohled pro popisek)
 };
 export const lastShareLink = () => lastLink;
 /** zapomene poslední odkaz (testy) */
-export const forgetLastLink = () => void (lastLink = null);
+export const forgetLastLink = () => void (lastLink = failedShare = null);
 
 /**
  * Konec běhu (R20): odkaz, který tento běh vytvořil, a dokument se po sdílení ještě změnil → ⚠ `share.stale` (odkaz
