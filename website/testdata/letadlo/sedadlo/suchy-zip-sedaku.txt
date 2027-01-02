@@ -1,0 +1,9 @@
+nový díl "Suchý zip sedáku"
+číslo "LS-041"
+materiál PA 6
+hustota 0,6
+kvádr 400 280 2 v -200 -205 373
+stav
+výkres auto
+výkres stav
+export step

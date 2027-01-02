@@ -1,0 +1,13 @@
+nový díl "Zajišťovací trn kování"
+číslo "LS-003"
+materiál 30CrNiMo8
+válec 20 28.8 v 0 0 -3.8 osa Z
+kvádr 28 47 5 v -14 -23.5 25 přidat
+válec 5.5 5 v 0 18 25 osa Z odebrat
+válec 5.5 5 v 0 -18 25 osa Z odebrat
+srazit 0,5 hrany spodní
+stav
+výkres auto
+výkres tolerance Ø20 f7
+výkres stav
+export step

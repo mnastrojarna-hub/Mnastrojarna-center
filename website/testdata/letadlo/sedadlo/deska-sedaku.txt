@@ -1,0 +1,12 @@
+nový díl "Deska sedáku"
+číslo "LS-040"
+materiál EN AW-2024-T3
+kvádr 470 340 3 v -235 -235 370
+díra 5.5 skrz kuželové 11.3 v 227 -100 373 osa Z
+díra 5.5 skrz kuželové 11.3 v 227 60 373 osa Z
+díra 5.5 skrz kuželové 11.3 v -227 -100 373 osa Z
+díra 5.5 skrz kuželové 11.3 v -227 60 373 osa Z
+stav
+výkres auto
+výkres stav
+export step

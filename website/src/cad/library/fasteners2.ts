@@ -3,6 +3,7 @@ import { tr } from "../i18n";
 import { uid, type Feature, type Vec2, type Vec3 } from "../types";
 import { has, length, metric, nums, score } from "./parse-util";
 import { METRIC, METRIC_SIZES, NUT, WASHER } from "./tables";
+import { blindRivet, lockNut, rivet } from "./rivets-nuts";
 import type { Family, ParamSchema, Values } from "./types";
 import { box, chamferAll, cyl, fmt, hexPrism, num, part, revolveProfile, str, tube } from "./util";
 
@@ -53,13 +54,14 @@ export const panHeadCross: Family = {
     const g = PAN[size] ?? PAN.M4;
     const d = dOf(size);
     const l = num(v.l, 12);
+    const c = Math.max(0.2, d * 0.06); // sražení jen na konci dříku, ne pod hlavou
     const R = ((g.dk * g.dk) / 4 + (g.k * 0.6) ** 2) / (2 * g.k * 0.6);
     const cap: Vec2[] = [[0, 0], [g.dk / 2, 0], [g.dk / 2, g.k * 0.4]];
     for (let i = 1; i <= 6; i++) {
       const x = (g.dk / 2) * (1 - i / 6);
       cap.push([x, g.k * 0.4 + (g.k * 0.6 - (R - Math.sqrt(Math.max(0, R * R - x * x))))]);
     }
-    return part(tr("Šroub {0}×{1} ISO 7045", size, fmt(l)), mat(str(v.grade)), [cyl(tr("Dřík"), d, l, -l, "new"), chamferAll(Math.max(0.2, d * 0.06)), ...revolveProfile("Hlava", cap, "add"), ...cross(g.dk, g.k, g.k), thread(size, -l, l)], tr("ISO 7045 – {0}×{1} – {2}", size, fmt(l), v.grade), "#3a3f45");
+    return part(tr("Šroub {0}×{1} ISO 7045", size, fmt(l)), mat(str(v.grade)), [...revolveProfile(tr("Dřík"), [[0, 0], [d / 2, 0], [d / 2, c - l], [d / 2 - c, -l], [0, -l]]), ...revolveProfile("Hlava", cap, "add"), ...cross(g.dk, g.k, g.k), thread(size, -l, l)], tr("ISO 7045 – {0}×{1} – {2}", size, fmt(l), v.grade), "#3a3f45");
   },
 };
 
@@ -87,27 +89,6 @@ export const countersunkCross: Family = {
 };
 
 // ---------------- matice ----------------
-
-const LOCKNUT: Record<string, number> = { M3: 4, M4: 5, M5: 5, M6: 6, M8: 8, M10: 10, M12: 12, M14: 14, M16: 16, M20: 20, M24: 24, M30: 30, M36: 36 };
-export const lockNut: Family = {
-  id: "din985",
-  name: "Pojistná matice s nylonovou vložkou",
-  group: G,
-  icon: "tube",
-  standards: ["ISO 7040", "DIN 985", "ISO 10511"],
-  keywords: ["pojistna matice", "samojistna", "nylonova vlozka", "nyloc", "lock nut", "din 985", "iso 7040"],
-  params: [sizeParam(Object.keys(LOCKNUT), "M8"), grade(["8", "10", "A2"], "8")],
-  sizes: { key: "size", columns: [{ key: "s", label: "s" }, { key: "h", label: "h" }], rows: Object.keys(LOCKNUT).map((k) => ({ size: k, s: METRIC[k].s, h: LOCKNUT[k] })) },
-  parse: (q) => parseSized(q, ["pojistna matice", "samojist", "nylon", "nyloc", "lock nut", "985", "7040", "10511"], false),
-  describe: (v) => `DIN 985 – ${v.size} – ${v.grade}`,
-  make: (v) => {
-    const size = str(v.size, "M8");
-    const m = METRIC[size] ?? METRIC.M8;
-    const h = LOCKNUT[size] ?? m.d;
-    const hh = h * 0.65;
-    return part(tr("Pojistná matice {0}", size), mat(str(v.grade)), [...hexPrism("Matice", m.s, hh, 0, "new"), chamferAll(Math.min(0.5, m.p * 0.4)), cyl(tr("Límec vložky"), m.s * 0.95, h - hh, hh, "add"), cyl(tr("Nylonová vložka"), m.d * 0.92, h - hh + 0.1, hh, "cut"), cyl(tr("Závitová díra"), m.d - 1.0825 * m.p, hh + 2, -1, "cut"), thread(size, 0, hh)], tr("DIN 985 – {0} – {1}", size, v.grade), "#3a3f45");
-  },
-};
 
 const FLANGE_NUT: Record<string, { dc: number; m: number }> = { M5: { dc: 11.8, m: 5 }, M6: { dc: 14.2, m: 6 }, M8: { dc: 17.9, m: 8 }, M10: { dc: 21.8, m: 10 }, M12: { dc: 26, m: 12 }, M14: { dc: 29.9, m: 14 }, M16: { dc: 34.5, m: 16 }, M20: { dc: 42.8, m: 20 } };
 export const flangeNut: Family = {
@@ -261,45 +242,6 @@ export const eyeBolt: Family = {
   },
 };
 
-export const rivet: Family = {
-  id: "din660",
-  name: "Nýt s půlkulatou hlavou",
-  group: G,
-  icon: "cylinder",
-  standards: ["DIN 660", "ISO 1051"],
-  keywords: ["nyt", "nyty", "pulkulaty nyt", "rivet", "din 660", "iso 1051"],
-  params: [
-    { key: "d", label: tr("Průměr d"), kind: "enum", options: [2, 2.5, 3, 4, 5, 6, 8, 10].map((x) => ({ v: String(x), l: `Ø${x}` })), default: "4" },
-    lenParam(12),
-    grade(["ocel", "hliník", "měď", "A2"], "ocel"),
-  ],
-  parse: (q) => {
-    const kw = has(q, "nyt", "rivet", "din 660", "1051");
-    if (!kw) return null;
-    const n = nums(q);
-    const values: Record<string, string | number> = {};
-    if (n[0]) values.d = String([2, 2.5, 3, 4, 5, 6, 8, 10].reduce((a, b) => (Math.abs(b - n[0]) < Math.abs(a - n[0]) ? b : a)));
-    const l = length(q) ?? n[1];
-    if (l) values.l = l;
-    return { values, score: score(kw, (n[0] ? 0.2 : 0) + (l ? 0.2 : 0)) };
-  },
-  describe: (v) => `DIN 660 – ${v.d}×${fmt(num(v.l))} – ${v.grade}`,
-  make: (v) => {
-    const d = num(v.d, 4);
-    const l = num(v.l, 12);
-    const dk = 1.8 * d;
-    const k = 0.65 * d;
-    const R = ((dk * dk) / 4 + k * k) / (2 * k);
-    const cap: Vec2[] = [[0, 0], [dk / 2, 0]];
-    for (let i = 1; i <= 8; i++) {
-      const x = (dk / 2) * (1 - i / 8);
-      cap.push([x, k - (R - Math.sqrt(Math.max(0, R * R - x * x)))]);
-    }
-    const g = str(v.grade);
-    return part(tr("Nýt Ø{0}×{1}", fmt(d), fmt(l)), /hlin/i.test(g) ? "hlinik" : /měď|med/i.test(g) ? "med" : mat(g), [cyl(tr("Dřík"), d, l, -l, "new"), ...revolveProfile("Hlava", cap, "add"), chamferAll(d * 0.08)], tr("DIN 660 – {0}×{1} – {2}", fmt(d), fmt(l), g), "#9aa4ad");
-  },
-};
-
 const ST: Record<string, { d: number; dk: number; k: number; p: number }> = { "ST2.9": { d: 2.9, dk: 5.6, k: 2.4, p: 1.1 }, "ST3.5": { d: 3.5, dk: 6.9, k: 2.6, p: 1.3 }, "ST3.9": { d: 3.9, dk: 7.5, k: 2.8, p: 1.3 }, "ST4.2": { d: 4.2, dk: 8.2, k: 3.1, p: 1.4 }, "ST4.8": { d: 4.8, dk: 9.5, k: 3.7, p: 1.6 }, "ST5.5": { d: 5.5, dk: 10.8, k: 4, p: 1.8 }, "ST6.3": { d: 6.3, dk: 12.5, k: 4.6, p: 1.8 } };
 export const selfTapping: Family = {
   id: "din7981",
@@ -327,6 +269,6 @@ export const selfTapping: Family = {
   },
 };
 
-export const FASTENERS2: Family[] = [panHeadCross, countersunkCross, lockNut, flangeNut, wingNut, springWasher, toothWasher, heavyWasher, studDin938, studDin939, eyeBolt, rivet, selfTapping];
+export const FASTENERS2: Family[] = [panHeadCross, countersunkCross, lockNut, flangeNut, wingNut, springWasher, toothWasher, heavyWasher, studDin938, studDin939, eyeBolt, rivet, blindRivet, selfTapping];
 export const _nut = NUT;
 export const _washer = WASHER;

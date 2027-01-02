@@ -1,0 +1,13 @@
+nový díl "Příčný nosník"
+číslo "LS-020"
+materiál EN AW-7075-T6
+trubka 50 44 1500 v -750 0 0 osa X
+válec 5.2 10 v -735 0 -28 osa Z odebrat
+válec 5.2 10 v -245 0 -28 osa Z odebrat
+válec 5.2 10 v 245 0 -28 osa Z odebrat
+válec 5.2 10 v 735 0 -28 osa Z odebrat
+stav
+výkres auto
+výkres tolerance Ø50 h8
+výkres stav
+export step

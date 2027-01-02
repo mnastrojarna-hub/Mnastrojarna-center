@@ -1,0 +1,38 @@
+nový díl "Bočnice sedadla"
+číslo "LS-030"
+materiál EN AW-7075-T6
+kvádr 12 300 60 v -6 -170 305
+válec 74 12 v -6 -170 330 osa X přidat
+válec 74 12 v -6 130 330 osa X přidat
+kvádr 60 210 5 v -30 -125 365 přidat
+skica YZ: čára 55 340 165 340; čára 165 340 205 390; čára 205 390 205 618; čára 205 618 165 618; čára 165 618 165 425; čára 165 425 55 425; čára 55 425 55 340
+vysunout 12 symetricky
+válec 40 12 v -6 185 612 osa X přidat
+kvádr 12 30 16 v -6 138 590 přidat
+skica YZ: čára 138 590 170 590; čára 170 590 170 545; čára 170 545 138 590
+vysunout 12 symetricky
+skica YZ: čára -70 310 -10 310; čára -10 310 -24 240; čára -24 240 -56 240; čára -56 240 -70 310
+vysunout 12 symetricky
+válec 32 12 v -6 -40 240 osa X přidat
+válec 50 14 v -7 -170 330 osa X odebrat
+válec 50 14 v -7 130 330 osa X odebrat
+válec 8.4 14 v -7 -40 240 osa X odebrat
+válec 22 14 v -7 -20 320 osa X odebrat
+válec 8.4 14 v -7 80 405 osa X odebrat
+válec 12 14 v -7 185 415 osa X odebrat
+válec 10 14 v -7 185 618 osa X odebrat
+válec 9 8 v 0 -170 287 osa Z odebrat
+díra závit M5 skrz v 0 -170 295 osa Z
+válec 9 8 v 0 130 287 osa Z odebrat
+díra závit M5 skrz v 0 130 295 osa Z
+válec 5.5 7 v 18 -100 364 osa Z odebrat
+válec 5.5 7 v 18 60 364 osa Z odebrat
+válec 5.5 7 v -18 -100 364 osa Z odebrat
+válec 5.5 7 v -18 60 364 osa Z odebrat
+stav
+výkres auto
+výkres tolerance Ø50 H8
+výkres tolerance Ø12 H7
+výkres tolerance Ø10 H7
+výkres stav
+export step

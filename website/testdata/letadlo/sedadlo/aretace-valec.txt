@@ -1,0 +1,13 @@
+nový díl "Válec aretace"
+číslo "LS-060"
+materiál EN AW-7075-T6
+kvádr 8 22 20 v -4 0 -10
+válec 20 8 v -4 0 0 osa X přidat
+válec 26 180 v 0 20 0 osa Y přidat
+válec 20 171 v 0 30 0 osa Y odebrat
+válec 8.4 10 v -5 0 0 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø20 H8
+výkres stav
+export step

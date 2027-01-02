@@ -1,0 +1,10 @@
+nový díl "Polstr sedáku"
+číslo "LS-042"
+materiál PUR pěna těžko hořlavá
+hustota 0,06
+kvádr 430 350 75 v -215 -240 375
+zaoblit 12 hrany horní
+stav
+výkres auto
+výkres stav
+export step

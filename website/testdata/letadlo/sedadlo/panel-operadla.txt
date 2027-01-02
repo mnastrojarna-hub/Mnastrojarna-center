@@ -1,0 +1,12 @@
+nový díl "Panel opěradla"
+číslo "LS-055"
+materiál EN AW-2024-T3
+kvádr 414 620 1.2 v -207 480 0
+válec 4.1 2 v -195 500 -0.4 osa Z odebrat
+pole 4 rozteč 180 směr Y
+válec 4.1 2 v 195 500 -0.4 osa Z odebrat
+pole 4 rozteč 180 směr Y
+stav
+výkres auto
+výkres stav
+export step

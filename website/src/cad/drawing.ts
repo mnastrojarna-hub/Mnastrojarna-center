@@ -1003,6 +1003,22 @@ export function pathToEntities(d: string, hidden = false, corner?: CornerAt): Vi
           out.push({ t: "arc", c: [Math.round(f.c[0] * 1e4) / 1e4, Math.round(f.c[1] * 1e4) / 1e4], r: Math.abs(r3 - f.r) < 5e-4 ? r3 : f.r, a0: angOf(f.c, pts[0]), da: TWO_PI, ...h, fit: true });
           for (let k = a; k <= b; k++) keep[k] = false;
         }
+        // LT28-29: totéž u neuzavřené křivky – roh zaoblený podél celého okraje (polstr, víko) je v pohledu čtvrtkružnice, kterou
+        // projekce vrací jako lomenou náhradu průniku dvou zaoblení. Bez oblouku nešlo R okótovat a list se nedal vydat.
+        // Úseky mezi skutečnými rohy tělesa (mnohostěn) oblouk nejsou; přímky navazující tečně na oblouk do něj nepatří.
+        const real = corner && runs.slice(a, b).every((q) => corner(q.p1));
+        if (!closed && !real)
+          for (const [i, j] of [[a, b], [a + 1, b], [a, b - 1], [a + 1, b - 1]]) {
+            const g = [runs[i].p0, ...runs.slice(i, j + 1).map((q) => q.p1)];
+            const o = g.length >= 8 ? fitCircle(g) : null;
+            if (!o || o.dev > arcTol(o.r)) continue;
+            const da = g.slice(1).reduce((sum, q, k) => sum + angDiff(angOf(o.c, g[k]), angOf(o.c, q)), 0);
+            if (Math.abs(da) < Math.PI / 3) continue;
+            const r3 = Math.round(o.r * 1e3) / 1e3;
+            out.push({ t: "arc", c: o.c, r: Math.abs(r3 - o.r) < 2e-3 ? r3 : o.r, a0: angOf(o.c, g[0]), da, ...h, fit: true });
+            for (let k = i; k <= j; k++) keep[k] = false;
+            break;
+          }
       }
       a = b + 1;
     }

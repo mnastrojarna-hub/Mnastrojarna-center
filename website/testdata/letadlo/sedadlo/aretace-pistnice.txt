@@ -1,0 +1,15 @@
+nový díl "Pístnice aretace"
+číslo "LS-062"
+materiál 30CrNiMo8
+kvádr 20 24 16 v -10 -28 -8
+kvádr 20 4 16 v -10 -4 -8 přidat
+válec 16 20 v -10 0 0 osa X přidat
+kvádr 8.4 30 20 v -4.2 -15 -10 odebrat
+válec 8.4 22 v -11 0 0 osa X odebrat
+válec 10 123 v 0 -150 0 osa Y přidat
+válec 19.8 12 v 0 -150 0 osa Y přidat
+stav
+výkres auto
+výkres tolerance Ø10 f7
+výkres stav
+export step

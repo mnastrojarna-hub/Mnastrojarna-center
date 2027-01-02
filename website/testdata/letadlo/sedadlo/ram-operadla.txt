@@ -1,0 +1,14 @@
+nový díl "Rám opěradla"
+číslo "LS-050"
+materiál EN AW-6061-T6
+trubka ohýbaná 25 21 r 60 body -195 185 440; -195 185 1120; 195 185 1120; 195 185 440
+válec 4.1 30 v -195 170 500 osa Y odebrat
+pole 4 rozteč 180 směr Z
+válec 5.5 30 v -210 185 458 osa X odebrat
+válec 4.1 30 v 195 170 500 osa Y odebrat
+pole 4 rozteč 180 směr Z
+válec 5.5 30 v 180 185 458 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

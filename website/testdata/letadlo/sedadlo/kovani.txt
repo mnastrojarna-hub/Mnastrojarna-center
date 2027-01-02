@@ -1,0 +1,29 @@
+nový díl "Kování do kolejnice"
+číslo "LS-002"
+materiál 30CrNiMo8
+kvádr 28 156 25 v -14 -15.5 0
+kvádr 28 34 20 v -14 3 25 přidat
+válec 34 28 v -14 20 45 osa X přidat
+kvádr 28 34 20 v -14 88 25 přidat
+válec 34 28 v -14 105 45 osa X přidat
+válec 11 4.2 v 0 0 -4.2 osa Z přidat
+válec 19 6.5 v 0 0 -10.7 osa Z přidat
+válec 11 4.2 v 0 25 -4.2 osa Z přidat
+válec 19 6.5 v 0 25 -10.7 osa Z přidat
+válec 11 4.2 v 0 100 -4.2 osa Z přidat
+válec 19 6.5 v 0 100 -10.7 osa Z přidat
+válec 11 4.2 v 0 125 -4.2 osa Z přidat
+válec 19 6.5 v 0 125 -10.7 osa Z přidat
+kvádr 12.4 34 37 v -6.2 3 25 odebrat
+válec 12 30 v -15 20 45 osa X odebrat
+kvádr 12.4 34 37 v -6.2 88 25 odebrat
+válec 12 30 v -15 105 45 osa X odebrat
+válec 20.2 25 v 0 62.5 0 osa Z odebrat
+díra závit M5 hloubka 14 v 0 44.5 25 osa Z
+díra závit M5 hloubka 14 v 0 80.5 25 osa Z
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres tolerance Ø20.2 H9
+výkres stav
+export step

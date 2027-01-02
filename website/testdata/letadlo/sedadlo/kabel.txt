@@ -1,0 +1,9 @@
+nový díl "Kabelový svazek"
+číslo "LS-101"
+materiál PVC
+hustota 2,5
+válec 10 1520 v -760 -20 320 osa X
+stav
+výkres auto
+výkres stav
+export step

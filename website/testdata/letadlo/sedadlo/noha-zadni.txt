@@ -1,0 +1,16 @@
+nový díl "Noha zadní"
+číslo "LS-011"
+materiál EN AW-7075-T6
+skica YZ: čára 246.05 50.63 213.95 39.37; čára 213.95 39.37 115.5 300; čára 115.5 300 165.5 300; čára 165.5 300 246.05 50.63
+vysunout 12 symetricky
+válec 34 12 v -6 230 45 osa X přidat
+kvádr 20 100 40 v -10 80 290 přidat
+válec 50 24 v -12 130 330 osa X odebrat
+díra závit M8 hloubka 22 v 0 170 330 osa Z
+díra závit M8 hloubka 22 v 0 90 330 osa Z
+válec 12 30 v -15 230 45 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres stav
+export step

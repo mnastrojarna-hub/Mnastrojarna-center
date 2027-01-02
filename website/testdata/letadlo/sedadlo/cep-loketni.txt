@@ -1,0 +1,13 @@
+nový díl "Čep loketní opěrky"
+číslo "LS-072"
+materiál 30CrNiMo8
+válec 10 45.2 v -22.6 0 0 osa X
+trubka 12 9.6 1,1 v -21.25 0 0 osa X odebrat
+trubka 12 9.6 1,1 v 20.15 0 0 osa X odebrat
+srazit 0,4 hrany +X
+srazit 0,4 hrany -X
+stav
+výkres auto
+výkres tolerance Ø10 f7
+výkres stav
+export step

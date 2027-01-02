@@ -1,0 +1,11 @@
+nový díl "Jazyk přezky"
+číslo "LS-094"
+materiál 30CrNiMo8
+kvádr 16 56 3 v -46 52 451.7
+kvádr 50 30 3 v -30 65 451.7 přidat
+kvádr 4 47 5 v -40 56.5 450.7 odebrat
+kvádr 8 14 5 v 2 73 450.7 odebrat
+stav
+výkres auto
+výkres stav
+export step

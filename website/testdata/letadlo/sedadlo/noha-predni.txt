@@ -1,0 +1,17 @@
+nový díl "Noha přední"
+číslo "LS-010"
+materiál EN AW-7075-T6
+skica YZ: čára -187 45 -195 200; čára -195 200 -195 300; čára -195 300 -145 300; čára -145 300 -145 200; čára -145 200 -153 45; čára -153 45 -187 45
+vysunout 12 symetricky
+válec 34 12 v -6 -170 45 osa X přidat
+kvádr 20 100 40 v -10 -220 290 přidat
+válec 50 24 v -12 -170 330 osa X odebrat
+díra závit M8 hloubka 22 v 0 -130 330 osa Z
+díra závit M8 hloubka 22 v 0 -210 330 osa Z
+válec 12 30 v -15 -170 45 osa X odebrat
+válec 12 30 v -15 -170 262 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres stav
+export step

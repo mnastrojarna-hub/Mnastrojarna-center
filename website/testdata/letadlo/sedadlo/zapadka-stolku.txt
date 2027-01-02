@@ -1,0 +1,9 @@
+nový díl "Západka stolku"
+číslo "LS-082"
+materiál ABS
+kvádr 14 4 44 v -7 0 -37
+válec 5.5 6 v 0 -1 0 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

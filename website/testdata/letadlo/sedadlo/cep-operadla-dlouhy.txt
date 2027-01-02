@@ -1,0 +1,13 @@
+nový díl "Čep opěradla střední"
+číslo "LS-053"
+materiál 30CrNiMo8
+válec 12 101.2 v -50.6 0 0 osa X
+trubka 14 11.5 1,1 v -49.25 0 0 osa X odebrat
+trubka 14 11.5 1,1 v 48.15 0 0 osa X odebrat
+srazit 0,4 hrany +X
+srazit 0,4 hrany -X
+stav
+výkres auto
+výkres tolerance Ø12 f7
+výkres stav
+export step

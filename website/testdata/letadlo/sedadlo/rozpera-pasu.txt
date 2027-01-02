@@ -1,0 +1,8 @@
+nový díl "Rozpěrka třmenu"
+číslo "LS-091"
+materiál EN AW-6061-T6
+trubka 16 8.4 3 osa X v -1.5 0 0
+stav
+výkres auto
+výkres stav
+export step

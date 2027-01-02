@@ -1,0 +1,14 @@
+nový díl "Popruh pásu"
+číslo "LS-092"
+materiál polyester popruh
+hustota 1,1
+skica XZ odsazení -80: čára 47 450.3 213.5 450.3; čára 213.5 450.3 220 447.2; čára 220 447.2 232 447.2; čára 232 447.2 232 448.4; čára 232 448.4 220.5 448.4; čára 220.5 448.4 214 451.5; čára 214 451.5 47 451.5; čára 47 451.5 47 450.3
+vysunout 45 symetricky
+kvádr 8.8 45 5.8 v 38.6 57.5 450.3 přidat
+kvádr 5.8 45 8.8 v 231.6 57.5 439.6 přidat
+kvádr 6.4 47 3.4 v 39.8 56.5 451.5 odebrat
+kvádr 3.4 47 6.4 v 232.8 56.5 440.8 odebrat
+stav
+výkres auto
+výkres stav
+export step

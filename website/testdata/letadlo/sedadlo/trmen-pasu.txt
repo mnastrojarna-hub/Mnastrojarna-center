@@ -1,0 +1,12 @@
+nový díl "Třmen pásu"
+číslo "LS-090"
+materiál 30CrNiMo8
+skica YZ: čára 66 405 52 430; čára 52 430 52 447; čára 52 447 108 447; čára 108 447 108 430; čára 108 430 94 405; čára 94 405 66 405
+vysunout 3 symetricky
+válec 28 3 v -1.5 80 405 osa X přidat
+válec 8.4 5 v -2.5 80 405 osa X odebrat
+kvádr 5 47 4 v -2.5 56.5 437 odebrat
+stav
+výkres auto
+výkres stav
+export step

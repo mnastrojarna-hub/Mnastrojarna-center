@@ -1,0 +1,19 @@
+nový díl "Kolejnice sedadel"
+číslo "LS-001"
+materiál EN AW-7075-T6
+kvádr 40 800 16 v -20 -400 -16
+kvádr 6 800 20 v -3 -400 -36 přidat
+kvádr 50 800 4 v -25 -400 -40 přidat
+kvádr 23 800 8 v -11.5 -400 -12 odebrat
+kvádr 12 800 4 v -6 -400 -4 odebrat
+válec 21 12 v 0 -387.5 -12 osa Z odebrat
+pole 32 rozteč 25 směr Y
+válec 6.6 4 v 17 -350 -40 osa Z odebrat
+pole 8 rozteč 100 směr Y
+válec 6.6 4 v -17 -350 -40 osa Z odebrat
+pole 8 rozteč 100 směr Y
+stav
+výkres auto
+výkres tolerance Ø21 H9
+výkres stav
+export step

@@ -1,0 +1,9 @@
+nový díl "Suchý zip opěradla"
+číslo "LS-057"
+materiál PA 6
+hustota 0,6
+kvádr 300 2 560 v -150 169.3 520
+stav
+výkres auto
+výkres stav
+export step

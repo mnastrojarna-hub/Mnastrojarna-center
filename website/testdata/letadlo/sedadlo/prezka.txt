@@ -1,0 +1,13 @@
+nový díl "Přezka pásu"
+číslo "LS-093"
+materiál 30CrNiMo8
+kvádr 62 56 16 v -28 52 450.2
+kvádr 12 56 3 v 34 52 451.7 přidat
+kvádr 4 47 5 v 36 56.5 450.7 odebrat
+kvádr 50.1 30.4 3.4 v -28.1 64.8 451.5 odebrat
+kvádr 30 24 3.1 v -10 68 463.2 odebrat
+zaoblit 3 hrany svislé
+stav
+výkres auto
+výkres stav
+export step
