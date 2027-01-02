@@ -19,3 +19,8 @@ FAILED train_t17m: last lines of /workspace/g19t/train_t17m.log
             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 MiB. GPU 0 has a total capacity of 44.42 GiB of which 1.81 MiB is free. Including non-PyTorch memory, this process has 44.41 GiB memory in use. Of the allocated memory 40.68 GiB is allocated by PyTorch, and 3.41 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
 06:52 start train_t17p   [10 min since the start]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+07:02:46 asked plain 500 right 57.4 | pieces per second 187.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", " makes 16 x 2 = $32 a day at the farmers' market.\nAnswer: 32", "18"]
+07:12:24 asked plain 500 right 61.2 | pieces per second 224.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "g, so she makes 13 eggs * $2/egg = $26 every day.\nAnswer: 26", "18"]
+07:16:08 asked near4 500 right 57.6 | pieces per second 197.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "the total amount she makes: 9 eggs * $2/egg = $18\nAnswer: 18", "18"]
+07:16 start train_q17m   [34 min since the start]
