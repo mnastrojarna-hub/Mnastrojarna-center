@@ -5097,6 +5097,26 @@ Co z toho plyne pro čtení mezí: K4 chce síť mimo učení pod 4,6 bodu (polo
 (prostý počet má 9,2 a mez je 9); to je chyba v mém odhadu před kontrolou, mez se nemění a rozhoduje K4 a K5.
 K5 chce u souhlasu slabých svědků aspoň +10 bodů (skutečnost +27) a u nesouhlasu míň než značka.
 
+### Verdikt Z5: desetkrát víc zákonů, stejná síť (07:28 UTC; běh `k64` celý)
+
+Síť na 1 bit šířky 64 (**0,0363 MB**, stejný soubor jako v prvním světě s 200 zákony), 2 000 zákonů jako tabulky
+v paměti (0,256 MB na disku; 1 600 v učení, 400 zapsaných až po něm), 4 miliony otázek:
+
+| Co se měří | `k64` (šířka 64, 1 bit) | mez Z5 |
+|---|---:|---:|
+| odvození na nevyptaných dvojicích | **100,0 %** | aspoň 95 % |
+| zákon, který v učení vůbec nebyl | **100,0 %** | aspoň 90 % |
+| přepsaný zákon (podle starého odpoví v 0,0 %) | 100,0 % | – |
+| dva kroky za sebou, nevyptané dvojice / nové zákony | 100,0 / 100,0 % | – |
+| bez zákona v paměti | 5,9 % (hádání) | – |
+
+**Z5 splněno.** Znalostí je desetkrát víc a síť se nezvětšila. Křivka: 100 % už po osmině učení (půl milionu
+otázek). Podle čtení megabajtů zapsaného předem (05:09): síť, která by 1 600 zákonů držela ve vahách, nemůže
+mít soubor pod 0,205 MB; tento čtenář má 0,0363 MB, tedy **5,6× pod touto hranicí**, a nejmenší čtenář `k16`
+(0,0064 MB, 98,7 % na nových zákonech) **32×**. Zákony z paměti nezmizí, leží na disku (0,256 MB); zmenší se
+síť, kterou je třeba držet na kartě a počítat, a ta s počtem zákonů neroste. Výhrady trvají: umělý svět, zákon
+je tabulka, jedno losování, před oponentem.
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
@@ -5446,6 +5466,98 @@ Druhé kolo a dotaz s pamětí doplním, až je pomocník pošle.
   ve vlastním stylu. Převzaté: vlastní řešení modelu jako ukázky fungují stejně jako ručně psané
   ([Auto-CoT](https://arxiv.org/abs/2210.03493)); doučení malého modelu na řešeních většího je běžná destilace.
   Nové: totéž u modelu se třemi hodnotami váhy, s megabajty, a jako paměť, která roste provozem.
+
+### Druhá vlna G19t („G19u“): paměť postupů a cíle doučení z vlastních ověřených řešení (návrh a meze 07:22 UTC, před prvním během)
+
+**Proč.** První rameno ukázalo, že krátká vzorová řešení sady jako cíle doučení hrubý model zhorší
+(73,0 → 57,4 %). V G19 byla stejná krátká řešení záznamy paměti a hrubý model se s nimi zhoršil taky
+(73,0 → 68,2 %). Společná domněnka: nevadí paměť ani doučení, vadí **styl** záznamů. Druhá vlna to měří.
+
+**Co je převzaté (rešerše 07:23, dvě hledání; přebírá se jako fakt, zapsáno do plánu stavby jako B21 a B22):**
+
+- **Náš první výsledek je známý jev.** Doučení na původních vzorových řešeních GSM8K zhoršilo přesný model
+  Qwen3 se 4 mld. vah z 92,5 na 83,1 %, protože se vzory tlučou s vlastním stylem úvahy modelu; doučení na
+  vlastních výstupech modelu ho naopak zvedlo na 94,6 % ([2603.06604](https://arxiv.org/pdf/2603.06604); podle
+  shrnutí hledání, plný text zatím nečten). Že na stylu (rozložení) řešení záleží víc než na jejich správnosti:
+  [2512.22255](https://arxiv.org/html/2512.22255v1). Náš pokles 73,0 → 57,4 % u hrubého modelu je s tím ve shodě
+  a je větší.
+- **Model se třemi hodnotami váhy se má ladit na vlastních úvahách přesného modelu.** Práce „Attend to Your Own
+  Thoughts“ ([2608.01078](https://www.alphaxiv.org/abs/2608.01078)) převádí Qwen3 na tři hodnoty váhy a kalibruje
+  ho úvahami a odpověďmi, které napsal přesný model sám; jen tak si hrubý model udrží souvislou úvahu (počty,
+  programování). To je přesně náš díl „cíle = vlastní řešení přesného dvojčete“; přebírá se.
+- Model si sám vyřeší úlohy, nechají se jen řešení se správným výsledkem a na nich se doučí:
+  [STaR](https://arxiv.org/abs/2203.14465); filtr „jen správná“ je běžný základ
+  ([ACL 2024](https://aclanthology.org/2024.acl-long.643.pdf)).
+- Paměť vlastních úvah, ze které si model při dotazu bere podobné:
+  [Memory-of-Thought](https://arxiv.org/abs/2305.05181), [ARM-RAG](https://arxiv.org/pdf/2311.04177) (paměť
+  postupů pro GSM8K), [Auto-CoT](https://arxiv.org/abs/2210.03493). Vše u přesných modelů.
+- Pozor, převzaté varování: řešení psaná s pohledem na správnou odpověď úvahu kazí
+  ([2607.14552](https://www.alphaxiv.org/abs/2607.14552.md), předtisk). U nás učitel odpověď nevidí; správnost se
+  jen dodatečně kontroluje.
+
+**Co je nové (hledání nenašlo):** paměť vlastních ověřených řešení **čtená modelem se třemi hodnotami váhy**
+(při dotazu, ne jen při kalibraci), proti přesnému dvojčeti a v megabajtech; její spojení **s doučením číst ji**;
+a srovnání dvou zdrojů paměti: řešení „staršího bráchy“ (přesné dvojče) proti vlastním řešením hrubého modelu.
+Rameno „jen doučení na vlastních řešeních“ (`t17v`) je převzatý díl; měří se jednou jako srovnávací základ.
+
+**Jak je to postavené.**
+
+1. **Učitel:** přesné dvojče (Qwen3 s 1,7 mld. vah) vyřeší všech 7 473 učicích úloh GSM8K stejným zadáním jako
+   při zkoušce. Ponechají se jen řešení, jejichž výsledek souhlasí se správnou odpovědí („ověřená“). Zkušební
+   úlohy v paměti nikdy nejsou (hlídá to už příprava dat G19).
+2. **Paměť Q** = ověřená řešení učitele. Ke každé zkušební úloze čtyři nejpodobnější (stejná adresa jako G19).
+3. **Ramena** (500 zkušebních úloh jako dosud; hrubý model 457 MB, s přídavkem 492 MB):
+   - `u_t17`: hrubý model **neučený**, zeptaný sám / s náhodnými čtyřmi / s nejpodobnějšími čtyřmi z paměti Q;
+   - `u_q17`: přesné dvojče neučené, totéž (srovnání);
+   - `t17v`: hrubý model **doučený na ověřených řešeních** (jedno kolo, úloha sama), zeptaný sám a s pamětí;
+   - `t17w`: hrubý model **doučený číst paměť Q** (jedno kolo, v zadání čtyři nejpodobnější jiná ověřená
+     řešení), zeptaný s pamětí a sám.
+4. **Když zbude čas: paměť T** = vlastní ověřená řešení hrubého modelu (hrubý model sám vyřeší učicí úlohy) a
+   rameno `u_t17` s ní. Bez meze, jen srovnání zdrojů.
+
+**Meze (zapsané před prvním během).** Srovnávací čísla ze stejných 500 úloh: hrubý model sám 73,0 %, s krátkými
+vzory v paměti 68,2 %, přesné dvojče samo 79,6 %.
+
+- **W0 platnost:** učitel vyřeší správně 65 až 95 % učicích úloh a paměť Q má aspoň 4 000 řešení; hrubý model
+  neučený a sám tu dá 73,0 ± 2 %.
+- **W1 (styl paměti, bez učení):** hrubý model neučený s nejpodobnějšími čtyřmi z paměti Q má aspoň **75,0 %**
+  (o 2 body víc než sám; s krátkými vzory měl 68,2 %).
+- **W2 (hlavní, megabajty při stejné kvalitě):** hrubý čtenář `t17w` s pamětí má aspoň **78,6 %** (nejvýš 1 bod
+  pod přesným dvojčetem, které má soubor 7× větší).
+- **W3 (co přidá paměť nad doučení):** `t17w` s pamětí je aspoň o 2 body nad `t17v` zeptaným na úlohu samotnou.
+- **W4 (doučení ve vlastním stylu neškodí):** `t17v` zeptaný na úlohu samotnou má aspoň 73,0 % (neučený); čeká
+  se zisk.
+- Vedle, bez meze: přesné dvojče s pamětí Q; paměť T proti paměti Q; náhodné proti nejpodobnějším; kolik
+  odpovědí model opíše z ukázky; křivka ztráty.
+
+**Co znamená výsledek.** W1 vyjde → domněnka o stylu platí a paměť vlastních ověřených řešení pomáhá hrubému
+modelu i bez učení (nejlevnější díl: nic se neučí). W2 vyjde → první číslo k metě na skutečném modelu:
+soubor 7× menší, počty na úrovni přesného dvojčete. W3 nevyjde a W4 ano → stačí doučení, paměť postupů na této
+sadě nepřidává (zapíše se s konfigurací). W1 i W4 nevyjdou → potíž není ve stylu; další krok je větší hrubý
+model nebo výpočet mimo síť.
+
+**Slabá místa (vlastní).** (1) Jedna sada úloh, jedno losování, jedno kolo doučení. (2) „Ověřené“ se tu pozná
+podle správné odpovědi z učicí sady; v provozu to musí dodat hodnotitel nebo nástroj. (3) Učitel je stejně
+velký přesný model; s větším učitelem by paměť byla bohatší. (4) Přesné dvojče doučení nedostane (mez T3
+první vlny zůstává nezměřená; po dobití).
+
+**Kde a za kolik.** Na stroji `adn-g19t`, hned po rameni `t17m` (místo `q17m`): modely i data už tam jsou.
+Odhad 1,5 až 2 hodiny, tedy prodloužení pojistky asi o 1,5 hodiny (asi 0,9 USD). Na účtu potom zbude asi
+2,7 USD; rezervu 3 USD pro tenhle jeden pokus vědomě snižuji na 2 USD, protože je ze všech připravených nejblíž
+hlavnímu cíli a stroj je už zaplacený a nachystaný.
+
+### Rameno bez paměti je celé (07:28 UTC; `t17p`, 491,7 MB)
+
+| hrubý model (1,7 mld. vah, tři hodnoty váhy) | správně z 500 úloh |
+|---|---:|
+| neučený, úloha sama (G19) | 73,0 % |
+| doučený na vzorových řešeních sady, po 1. kole, úloha sama | 57,4 % |
+| doučený, po 2. kole, úloha sama | **61,2 %** |
+| doučený, po 2. kole, zeptaný s pamětí čtyř řešených úloh (vedle) | 57,6 % |
+
+Druhé kolo vrátilo 3,8 bodu, ale model zůstal **11,8 bodu pod neučeným**. Ztráta při učení klesala (0,53 →
+0,43), tedy model se vzory naučil; jen to nejsou řešení, kterými počítá správně. Nový start s opravou pojistky
+proběhl v 07:16, rameno s pamětí `t17m` tentokrát učí (1,75 s na krok, karta 33 ze 46 GB), konec asi v 08:30.
 
 ## 24. Série G20: první hromada na skutečném modelu napříč obory (návrh a meze 2. 1. 2027, 07:05 UTC, před prvním během)
 

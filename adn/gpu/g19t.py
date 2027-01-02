@@ -221,7 +221,8 @@ def finished(folder):
     for f in sorted(os.listdir(folder)):
         if f.startswith("g19t_") and f.endswith((".json", ".json.gz")):
             r = json.load(gzip.open(f"{folder}/{f}", "rt") if f.endswith(".gz") else open(f"{folder}/{f}"))
-            if "sets" in r and f"round{r['rounds']}" in r["sets"] and len(r["sets"][f"round{r['rounds']}"]) == 2:
+            # files of the second wave that are not trained runs (the teacher's summary, the untrained runs) have no "rounds"
+            if "sets" in r and "rounds" in r and f"round{r['rounds']}" in r["sets"] and len(r["sets"][f"round{r['rounds']}"]) == 2:
                 runs[r["name"]] = r
     return runs
 
