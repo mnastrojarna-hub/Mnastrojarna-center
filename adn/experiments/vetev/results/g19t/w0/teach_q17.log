@@ -4,3 +4,7 @@
 08:30:41 solved 3072 of 7473 | right 84.8 | seconds 445
 08:33:13 solved 4096 of 7473 | right 85.2 | seconds 597
 08:35:43 solved 5120 of 7473 | right 84.9 | seconds 746
+08:38:08 solved 6144 of 7473 | right 84.7 | seconds 892
+08:40:33 solved 7168 of 7473 | right 84.8 | seconds 1037
+08:41:21 solved 7473 of 7473 | right 84.9 | seconds 1084
+teacher q17 problems 7473 right 84.9 | e.g. "ay, she sold half as many clips, which is:\n\n$$\n\\frac{48}{2} = 24\n$$\n\nSo, the total number of clips she sold in April and May is:\n\n$$\n48 + 24 = 72\n$$\n\nAnswer: 72"
