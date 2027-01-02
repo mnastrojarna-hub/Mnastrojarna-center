@@ -1,0 +1,4 @@
+run,what,megabytes,nq_closed,nq_word,nq_dense,nq_gold,hotpot_closed,hotpot_given,gsm,gsm_near4,minutes
+t17s,"untrained, here",456.8,8.9,29.4,42.9,72.0,12.0,44.4,73.0,68.6,
+t17s,with the heap,491.7,7.2,29.5,46.7,77.3,10.7,62.5,73.6,75.6,149.0
+t17s,"untrained, series G2 and G19",456.9,8.9,29.4,42.9,72.0,12.0,44.4,73.0,68.2,

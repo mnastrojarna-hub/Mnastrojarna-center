@@ -1,5 +1,5 @@
 {
- "now": "11:29",
+ "now": "11:47",
  "counts": {
   "confirmed": 17,
   "real": 5,
@@ -7,13 +7,13 @@
   "adopted": 10,
   "reviewed": 6,
   "ours": 7,
-  "promising": 11,
-  "running": 6,
-  "look": 16,
-  "closed": 26,
+  "promising": 10,
+  "running": 4,
+  "look": 17,
+  "closed": 27,
   "refuted": 20,
-  "stopped": 2,
-  "total": 70
+  "stopped": 3,
+  "total": 71
  },
  "P": [
   {
@@ -193,23 +193,23 @@
    "vime": "„7× menší soubor“ je zatím výpočet (456,9 MB vah + 34,9 MB přídavku proti 3 441 MB); u nás model běžel rozbalený. Sbalený soubor výrobce existuje (442 až 467 MB, 2,125 bitu na váhu, což sedí s naším výpočtem) a běží v běžném programu. Větší hrubý model je lepší než menší přesný (P4), takže základem hromady má být největší hrubý model, který se vejde na kartu",
    "rozhodne": "série G21, nic se neučí: sbalené soubory výrobce (463, 1 075, 2 182 a 5 994 MB) v jeho běhovém prostředí proti běžným 4bitovým souborům přesných modelů STEJNÝCH megabajtů (1 107, 2 497 a 5 028 MB). Měří se megabajty souboru a karty, rychlost, znalosti bez paměti a s pamětí (přísně) a počty s celými odpověďmi na 819 nových úlohách. Hlavní mez E2: hrubý 8 mld. proti 4bitovému 4 mld. aspoň +2 body v počtech a čtení z paměti ne horší než −1 bod (deník, kap. 28)",
    "cena": "asi 2 USD",
-   "stav": "čeká na nový start: první stroj postavil běhové prostředí (22 min), datový krok v 11:01 spadl na chybějícím balíčku a stroj byl v 11:12 smazán (asi 0,35 USD); oprava je v repozitáři, spustí se na novém stroji",
+   "stav": "běží na novém stroji od 11:31 UTC (první stroj spadl v datovém kroku na chybějícím balíčku a byl smazán, asi 0,35 USD; opraveno): staví se běhové prostředí, zkouška kolem 11:55; karta do 16:31 UTC",
    "id": "S4"
   },
   {
    "co": "Ztrácí hrubý model se 4 mld. vah počty, nebo jen nedopisuje odpověď? (nález zpětné kontroly)",
-   "vime": "odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem",
+   "vime": "odpovědi se řezaly po 400 slovních dílcích. U 4 mld. vah je 32 z 35 úloh, které dělí hrubý model od přesného, odpověď bez závěrečného řádku; kde oba dopsali, je rozdíl 2,3 bodu místo 7,0. Pravidlo „zeptej se znovu se čtyřmi ukázkami jen tam, kde nedopsal“ dalo zpětně +1,6 až +3,8 bodu u všech čtyř modelů (hrubý se 4 mld.: 84,2 → 88,0 %), ale nebylo zapsané předem. G19c, první model ze čtyř (hrubý, 4 mld. vah) na 819 nových úlohách: celé odpovědi 88,3 % proti 81,7 % pod starým stropem, +6,6 bodu (pásmo +4,9 až +8,4; opraveno 54, pokaženo 0): mez D2 potvrzena. Dotaz znovu tam, kde chybí řádek s výsledkem, přidal pod starým stropem +3,4 bodu (+2,1 až +4,8). Paměť podobných řešených úloh ani s celými odpověďmi nepomohla (−1,2 bodu; −3,4 až +1,0)",
    "rozhodne": "bez učení: strop 1 024 dílků, uložené celé odpovědi a jejich délky, všech 1 319 zkušebních úloh; pravidlo „zeptej se znovu“ na 819 dosud nepoužitých úlohách proti prostému dotazu a proti delšímu stropu. Meze se zapíšou před během. Když ztráta zmizí, je hrubý model se 4 mld. vah na počtech roven přesnému při 7,5× menším vypočteném souboru",
    "cena": "asi 2 USD",
-   "stav": "běží (karta do 16:38 UTC): zkouška prošla, první běh (hrubý 4 mld.) od 10:40",
+   "stav": "běží (karta do 16:38 UTC): první model ze čtyř hotový (D0 a D2 splněny); hlavní mez D1 (přesný minus hrubý nejvýš 3,0 bodu) čeká na přesný model se 4 mld. vah, který běží",
    "id": "S3"
   },
   {
    "co": "První hromada dílů na skutečném modelu: hrubý model + paměť faktů + paměť postupů na třech druzích úloh (G20)",
-   "vime": "bez doučení: znalosti s pamětí hrubý model drží (42,9 proti 43,4 %), dvě fakta z dodaných odstavců 44,4 proti 46,3 %, počty 73,0 proti 79,6 %. Hypotézu tedy zkouší hlavně počty",
-   "rozhodne": "mez H1: hrubý model s hromadou je na každém ze tří druhů úloh nejvýš 1 bod pod přesným dvojčetem (aspoň 42,4 / 45,3 / 78,6 %); H2: bez paměti se nic nerozbije (nejvýš −2 body). Hlásit i párové rozdíly s pásmem nejistoty a počty nedopsaných odpovědí",
+   "vime": "hrubé rameno je hotové (jedno doučení jedním přídavkem; 492 MB vypočtených proti 3 441 MB přesného dvojčete bez doučení). Znalosti s pamětí 46,7 proti 43,4 % (+3,3 bodu, pásmo +1,5 až +5,0); dvě fakta z dodaných odstavců 62,5 proti 46,3 % (+16,2; při přísném hodnocení 70,4 proti 52,2); počty s pamětí řešených úloh 75,6 proti 79,6 % (−4,0; pásmo −7,6 až −0,4). Hlavní mez H1 nesplněna jen na počtech (chybí 3,0 bodu); H2 „nic se nerozbilo“ splněna bodově (znalosti bez paměti −1,7 bodu). Proti převzatému přesnému čtenáři stejné velikosti (OCC) je hrubý model s přídavkem na dvou faktech +2,7 bodu (v pásmu nejistoty) a na znalostech s pamětí +4,3. Před doučením: 42,9 / 44,4 / 68,6 %",
+   "rozhodne": "mez H3: přesné dvojče se STEJNÝM doučením smí být na každé hlavní podmínce nejvýš 3,3 bodu nad hrubým (rameno běží, konec kolem 13:10); do té doby platí srovnání jen proti nedoučenému dvojčeti. Potom: totéž u dvojice se 4 mld. vah s celými odpověďmi (podle S3), druhé losování (pokyn U50) a sonda L16 na tomto modelu",
    "cena": "běží; asi 3 USD",
-   "stav": "běží (karta do 14:28)",
+   "stav": "hrubé rameno hotové: H1 nesplněna jen na počtech, H2 splněna; rameno přesného dvojčete běží (karta do 14:28 UTC)",
    "id": "S2"
   },
   {
@@ -245,19 +245,11 @@
    "id": "S9"
   },
   {
-   "co": "Váha s více hodnotami podle dotazu při stejné šířce sítě (G17, pokračování; původní myšlenka majitele)",
-   "vime": "megabajty v malé síti nešetří (zavřeno), ale při stejné šířce přidává: 64 sad koeficientů +8,4 bodu (81,9 proti 73,5 %), měkká směs 16 sad 83,1 %. Ve velké síti stojí sada zlomek procenta souboru. V podobě „podle čtené buňky paměti“ byla adresou značka oblasti dodaná programem a chybí kontroly",
-   "rozhodne": "při stejné šířce i stejném počtu násobení: mnoho sad / měkká směs / celé skupiny neuronů proti běžné síti; kontroly zamíchaná adresa a adresa jako obyčejný vstup; dvě losování. Mez se zapíše před během",
-   "cena": "procesor + asi 2 USD",
-   "stav": "návrh (po S9; poslední běhy G17 dobíhají do 11:29)",
-   "id": "S10"
-  },
-  {
    "co": "Jistota v procentech u odpovědi (nápad majitele): přes řetěz kroků a ze dvou svědků, u hrubého čtenáře (dříve P10)",
-   "vime": "G18, umělý svět, jedno losování: přes řetěz kroků do 1,9 bodu od skutečnosti (přesná síť) a 2,2 bodu (1 bit). Dva svědci: přesná síť do 1,7 bodu; síť na 1 bit 9,7 bodu (záznamy se řídí v 99,7 %, věcně správně odpoví v 62,9 %), společná mez nesplněna. Když počet udělá program nad značkami, které síť přečte, je odstup 2,4 bodu (změřeno). Oponent (část 5): řetěz předběžně ověřen; část 6: z jednoho losování to do „potvrzeno“ nepatří",
-   "rozhodne": "meze K2 až K5 po prodloužení na 16 milionů otázek; když nevyjdou, malá přesná hlavička jen pro jistotu (mez se zapíše před během); řetěz i svědci na třech losováních; potom svědci se společným původem (závislé zdroje)",
+   "vime": "G18, umělý svět, jedno losování: přes řetěz kroků do 1,9 bodu od skutečnosti (přesná síť) a 2,2 bodu (1 bit). Dva svědci: přesná síť do 1,7 bodu; síť na 1 bit 9,7 bodu (záznamy se řídí v 99,7 %, věcně správně odpoví v 62,9 %), společná mez nesplněna. Když počet udělá program nad značkami, které síť přečte, je odstup 2,4 bodu (změřeno). Po čtyřnásobném učení (16 milionů otázek, jediné povolené prodloužení) je i síť na 1 bit u dvou svědků do 2,2 bodu od skutečnosti (přesná 1,7) a souhlas dvou slabých svědků zvedá její jistotu o 27,5 bodu (skutečnost 27,2): meze K2 až K5 splněny; hrubému čtenáři nechyběly bity, ale učení. Oponent (část 5): řetěz předběžně ověřen; část 6: z jednoho losování to do „potvrzeno“ nepatří",
+   "rozhodne": "řetěz i dva svědci na třech losováních se čtenářem na 1 bit a dlouhým učením (meze se zapíšou před během); potom svědci se společným původem (závislé zdroje)",
    "cena": "procesor",
-   "stav": "běží prodloužený běh na procesoru",
+   "stav": "prodloužený běh hotový: meze K2 až K5 splněny i pro čtenáře na 1 bit (jedno losování); čekají tři losování",
    "id": "S8"
   },
   {
@@ -270,10 +262,10 @@
   },
   {
    "co": "Pyramida po oborech učená od začátku, která roste (G14); potom odborníci po oborech na skutečných modelech. Společná vize majitele: stejná adresa vybírá buňku paměti i díl sítě",
-   "vime": "podoba majitele se dosud neměřila: všechny tři pyramidové série měřily pyramidu podle velikosti z hotových modelů. Náš výklad jejich čísel: pákou je odbornost patra, ne znamení „vím / nevím“: doučené patro je o 1,7 až 3,2 bodu lepší a pod blízkým vrcholem vyřídí 68 až 71 % otázek místo 50 %",
-   "rozhodne": "G14: meze R0 až R10 (růst podle pravidla proti náhodnému přidání, staré znalosti po růstu, šíře 4 / 16 / 64 oborů); výběr podle oboru hlásit zvlášť od žebříku podle jistoty. Potom na skutečných modelech: kopie modelu se 7 nebo 14 mld. vah doučená na skupinu oborů proti kopii doučené na všem, shoda s vrcholem 110 mld. vah v oboru a podíl vyřízených otázek při stejné ztrátě (dnes 1,36× u obecného patra); meze před během. Rameno se sadami adres a společnou adresou až po prvním losování, s kontrolami (správná × zamíchaná adresa)",
-   "cena": "první losování běží (asi 3 USD); stupeň na skutečných modelech asi 5 USD",
-   "stav": "běží první losování (karta do 16:46; běh se 64 obory spadl na chybě programu, oprava po otevření brány)",
+   "vime": "G14, první losování (umělý svět, 16 oborů, síť šířky 64): pravidlo růstu majitele (provoz × chybovost) nemělo výhodu proti náhodnému přidání dílů ve třech srovnáních ze tří (nové obory 46,7 proti 55,5 %; bez opakování starých otázek 64,4 proti 82,5 %; v síti „malé na svůj svět“ 88,3 proti 89,2 %); dvě srovnání nejsou doučená (mez R10), třetí stálo na neplatném předpokladu. Zamknout staré díly a přidat nové vyšlo hůř než doučit celou síť s opakováním starých otázek (nové obory 46,7 až 55,5 % proti 99,2 % při stejné ztrátě starých). Zamčení samo staré obory neochrání (97,3 → 7,4 %; mez R5 splněna). Běh se 64 obory neproběhl, šíře (mez R7) je nerozhodnutá. Dřívější pyramidové série měřily jen pyramidu podle velikosti z hotových modelů; tam je pákou podle našeho výkladu odbornost patra (doučené patro +1,7 až +3,2 bodu)",
+   "rozhodne": "G14b (meze před během): nový díl dostává otázky podle adresy oboru, stejné jako buňka paměti (společná adresa majitele), staré řádky směrování zamčené; učení po blocích do ustálení; laťkou je doučení celé sítě s opakováním při stejných megabajtech navíc; běh se 64 obory s opravou. Potom na skutečných modelech: kopie modelu se 7 nebo 14 mld. vah doučená na skupinu oborů proti kopii doučené na všem (dnes 1,36× u obecného patra)",
+   "cena": "první losování stálo asi 3 USD; G14b asi 3 USD; stupeň na skutečných modelech asi 5 USD",
+   "stav": "první losování hotové: tato podoba růstu zastavena (Z27); návrh G14b čeká za S4, S3, S2, S6, S11 a S5",
    "id": "S7"
   }
  ],
@@ -317,7 +309,7 @@
    "co": "Organický růst skutečného modelu: nový prstenec kolem zamčeného jádra (G10)",
    "proc": "růst se zatím měří jen v umělém světě (G14)",
    "rozhodne": "růst podle zaplnění proti prostému přidání kapacity na skutečném modelu",
-   "kdy": "po verdiktu G14",
+   "kdy": "po G14b (první losování G14 pravidlo růstu nepodpořilo: Z27)",
    "id": "L6"
   },
   {
@@ -389,6 +381,13 @@
    "rozhodne": "na doučeném modelu bez dalšího učení: správné podobné ukázky / náhodné / ukázky s úmyslně chybným výsledkem / žádné / stejná stavba s jinými čísly. Když se výsledek skoro nemění, paměť přehlíží; když správné pomohou a chybné uškodí, čte ji",
    "kdy": "na modelu z hromady S2, až doběhne",
    "id": "L16"
+  },
+  {
+   "co": "Sady koeficientů ve velké síti a měkká směs sad (zbytek myšlenky „váha s více hodnotami podle dotazu“; dříve S10)",
+   "proc": "G17 (malá síť, jedno losování): megabajty nešetří a výběr sady nesleduje druh otázky (zavřeno, Z22). Při stejné šířce ale přidává +1,2 až +11,4 bodu a měkká směs 16 sad je jediná naučená podoba nad křivkou běžných sítí při stejných megabajtech (+3,4 bodu). V malé síti stojí sada asi 1 % souboru, ve velké zlomek procenta",
+   "rozhodne": "na síti aspoň desítek milionů vah: měkká směs a mnoho sad proti běžné síti stejných megabajtů i stejného počtu násobení; kontroly zamíchaná adresa a adresa jako obyčejný vstup; dvě losování. Mez před během",
+   "kdy": "až s prvním pilotem sítě učené od začátku na skutečném jazyce (po S9)",
+   "id": "L17"
   }
  ],
  "Z": [
@@ -582,12 +581,12 @@
    "id": "Z21"
   },
   {
-   "co": "Koeficient směru a sady koeficientů jako úspora megabajtů v malé síti, i v podobě „podle čtené buňky paměti“ (G17)",
-   "vysledek": "při stejných megabajtech žádný zisk: širší běžná síť je vždy lepší (šířka 40: 95,4 % při 0,161 MB; 64 sad při šířce 32: 81,9 % při 0,184 MB). Sada stojí 0,9 až 1,0 % souboru. Meze S1, S2, S4 nesplněny; tvrdý naučený výběr sad sleduje obory jen ve 30 až 42 % (mez 50 %)",
-   "podoba": "umělý svět (20 000 věcí, 200 pravidel v 8 oborech), síť šířky 32 až 48, 4 až 64 sad, učeno od začátku do ustálení, jedno losování. V podobě „podle buňky paměti“ byla adresou značka oblasti dodaná programem",
+   "co": "Koeficient směru a sady koeficientů: úspora megabajtů v malé síti a výběr sady podle druhu otázky, i v podobě „podle čtené buňky paměti“ (G17, konečný stav)",
+   "vysledek": "při stejných megabajtech žádný zisk: naučený výběr sad je proti křivce běžných sítí −0,2 až −16,6 bodu (šířka 40: 95,4 % při 0,161 MB; 64 sad při šířce 32: 82,1 % při 0,184 MB); nad křivkou jsou jen měkká směs (+3,4) a sada podle buňky paměti (+3,2 a +2,8), pod mezí +10. Meze S1, S2, S4 nesplněny. Přínos při stejné šířce (+1,2 až +11,4 bodu) není tím, že sada sleduje druh otázky: ve světě bez oborů je skoro stejný (+3,1 proti +3,9; mez S5 nesplněna) a naučený výběr sleduje obory jen ve 25 až 45 % (mez S7 chtěla 50 %). I úplné sady neuronů dají při stejných megabajtech totéž co širší běžná síť (99,6 proti 99,7 %)",
+   "podoba": "umělý svět (20 000 věcí, 200 pravidel v 8 oborech), síť šířky 32 až 48, 4 až 64 sad, učeno od začátku do ustálení (61 bloků, 0 spadlých), jedno losování. V podobě „podle buňky paměti“ byla adresou značka oblasti dodaná programem",
    "jak": "M",
-   "neni": "zisk při stejné šířce sítě (+1,5 až +8,4 bodu; slibné, S10); sady adres do jedné tabulky a společná adresa pro paměť i díl sítě (součást S7; neměřilo se nikdy)",
-   "oponent": "ne (balíček části 5; oponent žádá kontroly adresy)",
+   "neni": "velká síť, kde sada stojí zlomek procenta souboru a šířka je drahá; měkká směs sad (stojí za pohled, L17); sady adres do jedné tabulky a společná adresa pro paměť i díl sítě (součást S7; neměřilo se nikdy). Dva běhy konec stroje uřízl (svět bez oborů se sadami ve čtvrtém bloku, úplné sady se 16 díly): zastaveno, nevyvráceno",
+   "oponent": "ne (první čísla v balíčku části 5; konečný stav v balíčku části 7)",
    "id": "Z22"
   },
   {
@@ -622,9 +621,18 @@
    "vysledek": "500 slovních úloh. Hrubý model sám 73,0 % (365 úloh). S pamětí bez doučení 68,6 % (343): −4,4 bodu, pásmo −8,4 až −0,4; opraveno 39, pokaženo 61. Doučený číst paměť a zeptaný s ní 73,8 % (369): proti témuž modelu doučenému bez paměti (75,2 %, 376) −1,4 bodu, pásmo −4,2 až +1,4. Hlavní mez W2 (aspoň 78,6 %) nesplněna o 4,8 bodu, W1 a W3 také ne. Přesnému dvojčeti táž paměť také nepomohla (79,6 → 78,4 %). Nejde jen o nedopsané odpovědi: kde obě odpovědi doběhly, je s pamětí hůř (hrubý 75,2 proti 80,0 %, přesný 80,7 proti 83,7 %)",
    "podoba": "veřejný model se třemi hodnotami váhy 1,7 mld. vah; paměť 6 217 řešení, která přesné dvojče vyřešilo správně na učicí sadě; ke každé otázce čtyři nejpodobnější řešení JINÝCH úloh (v průměru 1 160 dílků čtení navíc); malý přídavek, jedno kolo doučení, strop odpovědi 400 dílků, jedno losování",
    "jak": "M",
-   "neni": "jiný recept než tento (jiný model, jiná paměť, jiné doučení); otázka, jestli doučený model paměť čte, nebo se ji naučil přehlížet: doučení s pamětí její škodu odstranilo (bez paměti → s pamětí: −5,6 bodu u modelu doučeného bez ní, +0,2 u doučeného s ní; rozdíl +5,8 bodu, pásmo +1,2 až +10,8), ale nic nepřidalo (L16); paměť faktů a zákonů (potvrzeno); zapamatovaná odpověď na TUTÉŽ otázku (potvrzeno, G4); doučení samotné na ověřených řešeních (neškodí: 73,0 → 75,2 %, v pásmu nejistoty, celý zisk z dopsaných odpovědí); větší hrubý model a celé odpovědi (S3, S4); hromada dílů (S2)",
+   "neni": "jiný recept než tento (jiný model, jiná paměť, jiné doučení); otázka, jestli doučený model paměť čte, nebo se ji naučil přehlížet: doučení s pamětí její škodu odstranilo (bez paměti → s pamětí: −5,6 bodu u modelu doučeného bez ní, +0,2 u doučeného s ní; rozdíl +5,8 bodu, pásmo +1,2 až +10,8), ale nic nepřidalo (L16); G20 ukázala na jiném doučení totéž (−4,4 bodu před doučením, +2,0 po něm; rozdíl +6,4, pásmo +1,4 až +11,2); paměť faktů a zákonů (potvrzeno); zapamatovaná odpověď na TUTÉŽ otázku (potvrzeno, G4); doučení samotné na ověřených řešeních (neškodí: 73,0 → 75,2 %, v pásmu nejistoty, celý zisk z dopsaných odpovědí); větší hrubý model a celé odpovědi (S3, S4); hromada dílů (S2)",
    "oponent": "ano (část 6: verdikty mezí uznány; zavřen je jen tento recept; doučení s pamětí stálo 4,4× víc času)",
    "id": "Z26"
+  },
+  {
+   "co": "Růst sítě přidáním dílů k zamčeným starým dílům, díly vybrané podle pravidla „provoz × chybovost“ (G14, první losování)",
+   "vysledek": "pravidlo nemělo výhodu proti náhodnému přidání ve třech srovnáních ze tří: nové obory 46,7 proti 55,5 % (s opakováním starých otázek), 64,4 proti 82,5 % (bez opakování), 88,3 proti 89,2 % (síť „malá na svůj svět“). Pravidlo a pouhý provoz vybraly stejné díly (běhy totožné). Staré obory po růstu 97,3 → 88,5 % (mez R3 chtěla nejvýš −1 bod). Prosté doučení celé odemčené sítě s opakováním dalo na nových oborech 99,2 % při stejné ztrátě starých (88,0 %). Vyrostlá síť je 51 bodů pod sítí učenou na všem od začátku (mez R6). Meze: R0 a R5 splněny; R1 až R3 a R6 podle křivky nedoučeno (mez R10), bodově nesplněny; R9 nesplněna a její předpoklad neplatil (síť se bez růstu doučila na 97,7 %); R7 nerozhodnuta (běh se 64 obory neproběhl); R8 nesplněna (+14 % dílů místo +25 %)",
+   "podoba": "umělý svět pravidel, 16 oborů (4 nové), síť tří vrstev šířky 64, díly po 16 neuronech, nový díl jako kopie nebo průměr sousedů, staré díly zamčené, 8 milionů otázek doučení, jedno losování z pěti plánovaných",
+   "jak": "S",
+   "neni": "pyramida po oborech jako taková a šíře 64 oborů (neproběhla); růst s chráněným směrováním podle adresy oboru (návrh G14b, S7); jiná měřidla zaplnění (střet gradientů, zapomínání, zkušebně přidaná kapacita); růst paměti (potvrzen); růst skutečného modelu (L6)",
+   "oponent": "ne (balíček části 7)",
+   "id": "Z27"
   }
  ],
  "running": [
@@ -637,38 +645,26 @@
   [
    "G19c: celé odpovědi místo uříznutých, 819 nových úloh (S3)",
    "karta",
-   "zkouška prošla; běží první model",
+   "první model ze čtyř hotový (hrubý 4 mld.: 88,8 % s celými odpověďmi); běží druhý",
    "stroj do 16:38 UTC"
   ],
   [
    "G21: sbalený hrubý model proti 4bitovému stejných megabajtů (S4)",
    "karta",
-   "staví se běhové prostředí",
-   "stroj do 15:38 UTC"
+   "nový stroj od 11:31 (první spadl v datovém kroku, opraveno); staví se běhové prostředí",
+   "stroj do 16:31 UTC"
   ],
   [
    "G20: první hromada dílů na skutečném modelu (S2)",
    "karta",
-   "měření bez doučení hotová; doučení běží",
+   "hrubé rameno hotové (H1 nesplněna jen na počtech); běží přesné dvojče se stejným doučením (mez H3)",
    "stroj do 14:28 UTC"
   ],
   [
-   "G14: pyramida po oborech, první losování (S7)",
-   "karta",
-   "4 běhy hotové; běh se 64 obory opraven, pustí se znovu po ostatních",
-   "stroj do 16:46 UTC"
-  ],
-  [
-   "G17: poslední běhy (meze S5 a S6)",
-   "karta",
-   "52 bloků hotových, 0 spadlých; dvě větve ustálené (84,9 a 55,2 %)",
-   "stroj do 11:29 UTC"
-  ],
-  [
-   "G18b první stupeň a prodloužení dvou svědků (S6, S8)",
+   "Hledání zákona (S6, první stupeň) a tři losování čtenáře zákonů (S11)",
    "procesor",
-   "běží fronta",
-   "během dopoledne"
+   "běží fronta; prodloužení dvou svědků hotové (S8)",
+   "během odpoledne"
   ]
  ],
  "ideas": [
@@ -681,17 +677,17 @@
   ],
   [
    "**Pyramida** (malá část odpoví na lehké, celek na těžké; díly po oborech; růst do tvaru diamantu)",
-   "(a) podle velikosti z hotových obecných modelů (deník 14, G7, G13); (b) **po oborech, učená od začátku, s růstem (G14): první losování běží**",
-   "(a) úspora 1,3 až 1,4× uvnitř povolené ztráty; ani dokonalé „vím, kdy mám pravdu“ nedá víc než 2,1 až 4,4×; pákou je podle našeho výkladu odbornost patra, ne znamení; (b) zatím bez výsledku",
-   "podoba (a) zavřená; **podoba majitele (b) se měří teď** (S7)",
-   "G14; potom odborníci po oborech na skutečných modelech"
+   "(a) podle velikosti z hotových obecných modelů (deník 14, G7, G13); (b) **po oborech, učená od začátku, s růstem (G14): první losování hotové**",
+   "(a) úspora 1,3 až 1,4× uvnitř povolené ztráty; ani dokonalé „vím, kdy mám pravdu“ nedá víc než 2,1 až 4,4×; pákou je podle našeho výkladu odbornost patra, ne znamení; (b) první losování: pravidlo růstu bez výhody proti náhodnému přidání (46,7 proti 55,5 %), zamčení a přidání dílů horší než doučení celé sítě s opakováním (99,2 %); běh se 64 obory neproběhl",
+   "podoba (a) zavřená; u podoby majitele (b) je **tato podoba růstu zastavena** (Z27), šíře a společná adresa otevřené (S7)",
+   "G14b (směrování podle adresy oboru, 64 oborů); potom odborníci po oborech na skutečných modelech"
   ],
   [
    "**Váha s více hodnotami podle dotazu, koeficient směru, sady adres**",
    "síť učená od začátku, 17 podob ve 48 blocích (G17): koeficient směru, jehož sadu vybírá každá vrstva, první vrstva, nebo značka oblasti. **Sady adres do jedné společné tabulky se neměřily**",
-   "megabajty v malé síti nešetří; při stejné šířce sítě +1,5 až +8,4 bodu (64 sad), měkká směs 83,1 proti 73,5 %",
-   "úspora megabajtů v malé síti zavřená; **zisk při stejné šířce slibný** (S10)",
-   "S10 s kontrolami adresy; sady adres a společná adresa v pyramidě (S7)"
+   "megabajty v malé síti nešetří; při stejné šířce sítě +1,2 až +11,4 bodu (měkká směs 84,9 proti 73,5 %), ale stejný přínos je i ve světě bez oborů a výběr sady obory nesleduje (25 až 45 %)",
+   "úspora megabajtů v malé síti a výběr sady podle druhu otázky **zavřeny** (Z22); velká síť a měkká směs stojí za pohled (L17)",
+   "L17 na větší síti; sady adres a společná adresa v pyramidě (S7)"
   ],
   [
    "**Paměť jako druhá hemisféra; síť se s ní učí**",
@@ -744,10 +740,10 @@
   ],
   [
    "**Organický růst** (plná buňka → nová vedle nebo pod)",
-   "měřidlo zaplnění (G3b); růst v umělém světě (G14, běží)",
-   "měřidlo funguje; při růstu se musí chránit staré směrování (jinak staré obory 34 % → 7 až 11 %)",
-   "pravidlo zapsané; **růst se měří teď** (S7)",
-   "G14, potom G10 (L6)"
+   "měřidlo zaplnění (G3b); růst v umělém světě (G14, první losování)",
+   "měřidlo funguje; zamčení dílů staré obory neochrání (97,3 → 7,4 % bez opakování starých otázek, −9 až −12 bodů s ním); pravidlo výběru dílů bez výhody proti náhodě; doučení celé sítě s opakováním je zatím lepší než přidávání dílů",
+   "tato podoba růstu zastavena (Z27); růst paměti potvrzen; nová podoba s chráněným směrováním navržena (S7)",
+   "G14b, potom G10 (L6)"
   ],
   [
    "**Velký kontext, tisíce agentů, desítky karet se stropy**",
@@ -941,12 +937,12 @@
   [
    "G17",
    "2. 1.",
-   "17 podob, 48 bloků",
+   "17 podob, 61 bloků",
    "Váha s více hodnotami podle dotazu",
    "majitel",
-   "při stejných megabajtech žádný zisk; při stejné šířce +1,5 až +8,4 bodu",
-   "úspora megabajtů v malé síti zavřena; stejná šířka S10",
-   "ne"
+   "při stejných megabajtech žádný zisk (−0,2 až −16,6 bodu proti křivce); při stejné šířce +1,2 až +11,4 bodu, ale stejně i ve světě bez oborů; sady obory nesledují",
+   "úspora megabajtů a výběr podle druhu otázky zavřeny (Z22); velká síť a měkká směs L17",
+   "ne (balíček části 7)"
   ],
   [
    "G19",
@@ -976,7 +972,7 @@
    "naše + převzaté",
    "hrubý sám 73,0 %; s pamětí bez doučení 68,6 %; doučený čtenář s pamětí 73,8 %; doučený bez paměti 75,2 %; přesný 79,6 %",
    "paměť podobných řešení zavřena (Z26); doučení neškodí",
-   "ne (čeká)"
+   "ano (část 6)"
   ],
   [
    "G19c",
@@ -984,7 +980,7 @@
    "4 modely × 1 319 úloh",
    "Ztrácí hrubý model počty, nebo jen nedopisuje odpověď?",
    "naše",
-   "–",
+   "první model (hrubý 4 mld.): 88,8 % s celými odpověďmi proti 82,6 % pod starým stropem",
    "běží (S3)",
    "–"
   ],
@@ -1003,27 +999,27 @@
    "běží",
    "hrubý a přesný model, 3 druhy úloh",
    "První hromada dílů na skutečném modelu",
-   "naše",
-   "měření bez doučení hotová",
-   "běží (S2)",
-   "–"
+   "naše + převzaté",
+   "hrubý s hromadou proti nedoučenému přesnému dvojčeti: znalosti s pamětí 46,7 proti 43,4 %, dvě fakta 62,5 proti 46,3 %, počty 75,6 proti 79,6 %; H1 nesplněna jen na počtech",
+   "čtení paměti a dvou faktů slibné (S2); počty touto cestou ne; čeká H3",
+   "ne (čeká)"
   ],
   [
    "G14",
-   "běží",
-   "12 běhů prvního losování",
+   "2. 1.",
+   "20 běhů prvního losování",
    "Pyramida po oborech, která roste",
    "majitel",
-   "zatím bez výsledku",
-   "běží (S7)",
-   "–"
+   "pravidlo růstu bez výhody proti náhodnému přidání (46,7 proti 55,5 %; nedoučeno); doučení celé sítě s opakováním 99,2 %; zamčení samo staré obory neochrání; běh se 64 obory neproběhl",
+   "tato podoba růstu zastavena (Z27); nová podoba a šíře S7",
+   "ne (balíček části 7)"
   ]
  ],
  "text": {
   "kam": "**Kam míříme.** Velký převzatý hrubý model (jistě 4 bity na váhu, slibně tři hodnoty váhy), který fakta, pravidla\na postupy nedrží ve vahách, ale čte je z vrstvené paměti se jistotou v procentech; ví, kdy neví, a pak dohledá nebo se\nzeptá většího modelu; provozem se zlepšuje paměť, ne váhy. Vlastní nové díly (šachovnice ve vahách, pyramida po oborech,\nváha podle dotazu) se rozhodují v koši „slibné“.",
   "skutecny": "**Dvě laťky, proti kterým počítáme.** Neupravený model v 16 bitech a běžný model ve 4 bitech, který svět\nuž má. Jisté převzaté násobky: paměť 4× (4 bity) a výpočet asi 10× (směs odborníků). Tři hodnoty váhy dávají proti\nneupravenému modelu 7,5× menší vypočtený soubor, proti 4bitové laťce nejvýš asi 1,9×, zatím za cenu 6,6 až 7 bodů\nu počtů. Náš jediný velký násobek (čtenář 57× menší) je z umělého světa, z jednoho losování a s adresou dodanou\nprogramem; s pamětí je celek asi 10× menší.",
   "stop": "**Brána (pokyn majitele z 2. 1. 2027).** Nové pokusy se spouštějí až po dokončení tohoto pořádku; běžící se\nnechávají doběhnout. Potom nejslibnější první: S3 (nedopsané odpovědi, bez učení), S4 (sbalený provoz), oprava běhu\nse 64 obory v G14, S5, S6, S9.",
-  "poctive": "Potvrzené díly dávají dnes jistě 4× na paměti a asi 10× na výpočtu proti neupravenému modelu; to je převzaté\na svět to má. Co je naše a změřené na skutečném modelu: paměť faktů nahradí 4 až 5× větší model u otázek na fakta,\nvrstvy jistoty řídí důvěru, větší hrubý model je lepší než menší přesný, paměť odpovědí většího modelu dá stejný zisk\njako doučení do vah. Co je naše a jen z umělého světa: zákony a postupy v paměti s čtenářem na 1 bit, jistota\nv procentech, rušení paměti, opravy. Na skutečném modelu zatím paměť nahrazuje váhy u faktů, ne u počtů a úvahy; to\nrozhodnou S2 až S5. Řádová úspora na skutečném modelu prokázaná není.",
+  "poctive": "Potvrzené díly dávají dnes jistě 4× na paměti a asi 10× na výpočtu proti neupravenému modelu; to je převzaté\na svět to má. Co je naše a změřené na skutečném modelu: paměť faktů nahradí 4 až 5× větší model u otázek na fakta,\nvrstvy jistoty řídí důvěru, větší hrubý model je lepší než menší přesný, paměť odpovědí většího modelu dá stejný zisk\njako doučení do vah. Co je naše a jen z umělého světa: zákony a postupy v paměti s čtenářem na 1 bit, jistota\nv procentech, rušení paměti, opravy. Na skutečném modelu zatím paměť nahrazuje váhy u faktů, ne u počtů a úvahy. První hromada (G20, jedno doučení):\nhrubý model s jedním přídavkem čte paměť faktů a spojuje dvě fakta lépe než nedoučené přesné dvojče (46,7 proti 43,4 %;\n62,5 proti 46,3 %), počty nedohání (75,6 proti 79,6 %). Zbytek rozhodnou S2 až S5. Řádová úspora na skutečném modelu prokázaná není.",
   "sance": "**Šance na násobky** (úsudek hlavního řešitele, ne měření): 7× proti neupravenému modelu při stejné kvalitě asi\n50 %. Nad to, co svět už má (4 bity + paměť + směs odborníků): aspoň 2× asi 1 ku 3, 3 až 5× asi 1 ku 6, celý řád asi\n1 ku 15. Důvod: na skutečných modelech paměť zatím nahrazuje váhy u faktů, ne u počtů a úvahy, a náš jediný velký\nnásobek je z umělého světa.",
   "cas": "**Čas a peníze k první velké síti.** Síť „složená“ (největší převzatý hrubý model na 1 až 2 karty + naše díly\ndoučené jako přídavek: čtení paměti, „nevím“, vrstvy jistoty, dotaz většímu modelu): 6 až 9 dní a 100 až 150 USD\nvčetně rozhodujících pokusů S3 až S6. Síť učená od začátku s našimi novými díly (šachovnice, pyramida po oborech):\nnejdřív malý pilot na skutečném jazyce (1 až 2 týdny, 100 až 200 USD), velká podoba až když pilot ukáže násobek\n(týdny, tisíce USD).",
   "latky": [
@@ -1043,7 +1039,7 @@
     "tři hodnoty váhy (převzatý model, naše měření)",
     "vypočtený soubor 7,5×",
     "nejvýš asi 1,9×",
-    "počty zatím −6,6 až −7 bodů; sbalený provoz neměřen (S3, S4)"
+    "počty zatím −4 až −7 bodů, i s hromadou (G20); sbalený provoz se měří (S4)"
    ],
    [
     "paměť faktů (naše měření)",

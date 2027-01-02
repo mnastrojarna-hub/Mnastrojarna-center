@@ -1,0 +1,11 @@
+G17 w0: runs cut by the hard end of the machine (11:29 UTC, 2 Jan 2027); evaluation lines written before the cut, copied from the run logs
+ze_d32_k16_w0_b4 : cut at 'step 40000 of 62500 loss 0.7239 right 0.494 seconds 2929'
+   share 0.0625 | fact 1.0 | given_one_apart 0.3547 | one_apart 0.3547 | two_apart 0.1043
+   share 0.125 | fact 1.0 | given_one_apart 0.3567 | one_apart 0.3567 | two_apart 0.1003
+   share 0.25 | fact 1.0 | given_one_apart 0.3827 | one_apart 0.3827 | two_apart 0.0933
+   share 0.5 | fact 1.0 | given_one_apart 0.4503 | one_apart 0.4503 | two_apart 0.1043
+u_d32_g16_w0_b1 : cut at 'step 26200 of 62500 loss 0.0827 right 0.932 seconds 10677'
+   share 0.0625 | fact 1.0 | given_one_apart 0.4813 | one_apart 0.4813 | two_apart 0.2513
+   share 0.125 | fact 1.0 | given_one_apart 0.6137 | one_apart 0.6137 | two_apart 0.3783
+   share 0.25 | fact 1.0 | given_one_apart 0.811 | one_apart 0.811 | two_apart 0.645
+u_d32_g8_w0_b1 : FINISHED, see its json

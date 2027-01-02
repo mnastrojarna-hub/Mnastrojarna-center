@@ -34,7 +34,7 @@ souhrn nezapočítal.
 | **Dotaz „znovu s ukázkami jen tam, kde nedopsal“** (G19) | zpětně +1,6 až +3,8 bodu u všech čtyř modelů (84,2 → 88,0 %); nebylo zapsané předem | slibné (S3) |
 | **Šachovnice se 3 čísly od prvního kroku je nad běžnou sítí** (G3a) | +4,7 / +4,8 / +12,3 bodu při stejných megabajtech (jedno losování) | slibné (S9) |
 | **Součet 8 políček zapnutý v půli učení** (G3b) | 51,3 % proti 11,7 % u téhož součtu od prvního kroku (+39,6 bodu; mez žádala +5); běh uříznut a zavřen neprávem | slibné (S9) |
-| **Váha podle dotazu při stejné šířce sítě** (G17) | 64 sad koeficientů +8,4 bodu (81,9 proti 73,5 %), měkká směs 16 sad 83,1 % | slibné (S10) |
+| **Váha podle dotazu při stejné šířce sítě** (G17) | 64 sad koeficientů +8,4 bodu (81,9 proti 73,5 %), měkká směs 16 sad 83,1 % | po konečném stavu G17: úspora megabajtů a výběr podle druhu otázky zavřeny (Z22), zbytek stojí za pohled (L17) |
 | **Pořadí učení rozhoduje o skládání dvou kroků** (G1c) | sítě bez paměti učené na všem naráz: 74,5 / 44,8 / 46,3 % a 99,7 / 76,6 / 100 %; učené nejdřív na faktech: 5,7 až 8,3 % a 68,2 / 8,2 / 7,1 % (6 dvojic ze 6) | slibné (S5); pokyn U45 |
 | **Paměť pomáhá při každé hrubosti vah** (G12) | při stejně dlouhém učení +12 až +85 bodů v obou losováních; 4 bity s pamětí 87,3 % a dva kroky 71,2 %, bez paměti při stejných megabajtech 55,8 % a 7,6 % | potvrzeno (P6) |
 | **Paměť odpovědí: celý přínos je v pokrytých otázkách a tam je malý model roven velkému** (G4) | pokrytí 17 % a 36 % otázek; na nich 80,2 proti 78,5 % a 86,5 proti 85,8 %; paměť bez doučení = doučení do vah | potvrzeno (P5); stojí za pohled (L13) |
@@ -95,7 +95,7 @@ Oponentovy věcné výhrady kontrola potvrdila ze surových souborů: megabajty 
 adresu zákona v G18 dodával program; dva svědci u sítě na 1 bit nevyšli; G12 se má zavřít jen v měřené
 konfiguraci; mezi stropem a praxí pyramidy neleží jen znamení; vnořená rodina je převzatá možnost bez ověřené
 převahy; šachovnice G3b je „zastaveno, nevyvráceno“. Jeho pokusy jsou v koši „slibné“: G21 (S4), G22 (S5),
-G18b (S6), hlavička pro jistotu a závislí svědci (S8), kontroly adresy u G17 (S10), G20b (součást L7 a L12).
+G18b (S6), hlavička pro jistotu a závislí svědci (S8), kontroly adresy u G17 (dnes L17), G20b (součást L7 a L12).
 
 ## Co kontrola mění v práci
 
