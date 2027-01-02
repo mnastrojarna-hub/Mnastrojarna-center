@@ -294,3 +294,27 @@ step 57400 of 62500 loss 1.7936 right 0.146 seconds 4512
 step 57600 of 62500 loss 1.5728 right 0.178 seconds 4528
 step 57800 of 62500 loss 1.7293 right 0.145 seconds 4544
 step 58000 of 62500 loss 1.6707 right 0.199 seconds 4560
+step 58200 of 62500 loss 1.7460 right 0.184 seconds 4576
+step 58400 of 62500 loss 1.5465 right 0.225 seconds 4591
+step 58600 of 62500 loss 1.5769 right 0.234 seconds 4607
+step 58800 of 62500 loss 1.6243 right 0.189 seconds 4623
+step 59000 of 62500 loss 1.6783 right 0.141 seconds 4639
+step 59200 of 62500 loss 1.5885 right 0.207 seconds 4655
+step 59400 of 62500 loss 1.8018 right 0.170 seconds 4671
+step 59600 of 62500 loss 1.6712 right 0.174 seconds 4687
+step 59800 of 62500 loss 1.5660 right 0.234 seconds 4703
+step 60000 of 62500 loss 1.5199 right 0.221 seconds 4718
+step 60200 of 62500 loss 1.7309 right 0.164 seconds 4734
+step 60400 of 62500 loss 1.8256 right 0.172 seconds 4750
+step 60600 of 62500 loss 1.5970 right 0.199 seconds 4766
+step 60800 of 62500 loss 1.5913 right 0.221 seconds 4782
+step 61000 of 62500 loss 1.5933 right 0.180 seconds 4798
+step 61200 of 62500 loss 1.5972 right 0.215 seconds 4814
+step 61400 of 62500 loss 1.7081 right 0.199 seconds 4830
+step 61600 of 62500 loss 1.6733 right 0.164 seconds 4845
+step 61800 of 62500 loss 1.8704 right 0.193 seconds 4861
+step 62000 of 62500 loss 1.6769 right 0.203 seconds 4877
+step 62200 of 62500 loss 1.8169 right 0.160 seconds 4893
+step 62400 of 62500 loss 1.5871 right 0.199 seconds 4909
+step 62499 of 62500 loss 1.6974 right 0.162 seconds 4917
+{"share": 1.0, "questions_million": 32.0, "fact": 0.587, "one_seen": 0.0673, "one_apart": 0.0577, "two_seen": 0.0587, "two_apart": 0.0573, "fact_bare": 0.587, "fact_wrong": 0.587, "one_apart_bare": 0.0577, "one_apart_wrong": 0.0577, "given_one_seen": 0.0703, "given_one_apart": 0.0637, "given_two_seen": 0.0593, "step2_two_seen": 0.0523, "given_two_apart": 0.063, "step2_two_apart": 0.0647, "given_one_apart_bare": 0.0637, "given_one_apart_wrong": 0.0637, "facts_one_apart": 0.4323}
