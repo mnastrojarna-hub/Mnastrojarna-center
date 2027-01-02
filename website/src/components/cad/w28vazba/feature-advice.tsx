@@ -14,7 +14,7 @@ const btn = "min-h-8 rounded border border-[#cfd6de] bg-white px-2 py-0.5 text-[
  * mimo něj a znovu zobrazený box na ni naváže. Klíčem je obsah prvku: po jeho změně stará rada neplatí.
  */
 let asked: { key: string; answer: Promise<FeatureAdvice | null> } | null = null;
-const keyOf = (doc: CadDoc, f: Feature) => `${doc.id}|${JSON.stringify(f)}`;
+const keyOf = (doc: CadDoc, f: Feature) => `${doc.name}|${JSON.stringify(f)}`;
 
 export function FeatureAdviceBox({ f, doc, error, onPatch }: { f: Feature; doc: CadDoc; error?: string; onPatch: (p: Partial<Feature>) => void }) {
   const key = keyOf(doc, f);

@@ -75,6 +75,8 @@ const LIST = ['nový díl "Deska"', 'kvádr 60 40 8', 'díra 3 skrz v 5 5', 'dí
         const t = window.mcad.run(['nový díl "Mřížka"', 'kvádr 300 300 20', ...Array.from({ length: 60 }, (_, i) => `díra 6 skrz v ${15 + 27 * (i % 10)} ${15 + 40 * Math.floor(i / 10)}`)].join('\n')).finally(() => (end = true));
         while (!end) { const x = window.mcad.progress(); if (x) seen.push(x); await new Promise((r) => setTimeout(r, 50)); }
         await t;
+        // okno po běhu ještě dokreslí náhled – i to je skutečná práce; pak ale musí průběh zmizet
+        for (let i = 0; i < 200 && window.mcad.progress(); i++) await new Promise((r) => setTimeout(r, 100));
         return { n: seen.length, last: seen.at(-1), after: window.mcad.progress() };
       });
       ok(w.n > 0 && /yes|later|unsure/.test(JSON.stringify(w.last)) && !w.after, `${name}: průběh během výpočtu (${w.n}×) a po něm nic`, JSON.stringify(w));
