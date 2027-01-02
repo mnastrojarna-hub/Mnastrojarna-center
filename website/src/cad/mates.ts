@@ -8,6 +8,7 @@ import { apply3, eulerXYZ, mul3, rotMatrix, rotationBetween, transformPoint, typ
 import { tr } from "./i18n";
 import { kinHasValue } from "./mate-spec";
 import { followChains } from "./w28pohyb/chain-follow";
+import { modernGear } from "./w28pohyb/old-gear";
 import { expRot, initMate, isKinMate, kinResidual, placementOf, pivotOf, poseOf, resNorm, solvePoses, worldOf, wrap, type KinCtx, type Pose } from "./mates-kin";
 import type { AsmComponent, CadDoc, Mate, MateRef, MateType, MeshData, Placement, Vec3 } from "./types";
 
@@ -321,15 +322,17 @@ export function solveMates(doc: CadDoc, geo: GeoProvider, anchorId?: string | nu
       for (const c of pre.components) byId.get(c.id)!.placement = c.placement;
       for (const id of pre.moved) moved.add(id);
     }
-    const ctx0 = kinCtx(posesNow(), kgeo);
-    const held = (id: string) => isFixed(id) || mates0.some((m) => !mateOff(m) && !["gear", "rack", "fixed"].includes(m.type) && [m.a, m.b, m.c, m.d].some((r) => r?.compId === id));
+    const poses0 = posesNow();
+    const ctx0 = kinCtx(poses0, kgeo);
+    const active = mates0.filter((m) => !mateOff(m));
+    const held = (id: string) => isFixed(id) || active.some((m) => !["gear", "rack", "fixed"].includes(m.type) && [m.a, m.b, m.c, m.d].some((r) => r?.compId === id));
     const next = mates0.map((m) => {
       if (mateOff(m)) return m;
       const loose = m.type === "gear" && !(held(m.a.compId) && held(m.b.compId));
-      // kolo mezitím dostalo uložení (nebo jde o starší dokument): sedící převod se dál měří od spojnice os
-      if (m.type === "gear" && !loose && m.phase?.length === 2 && resNorm(kinResidual(m, ctx0)) < KIN_SATISFIED) {
-        const now = initMate({ ...m, phase: undefined }, ctx0);
-        return now.phase!.length > 2 ? now : m;
+      // kolo mezitím dostalo uložení nebo jde o starší dokument: převod se dál měří od spojnice os (w28pohyb/old-gear.ts)
+      if (m.type === "gear" && !loose) {
+        const now = modernGear(m, active, poses0, kgeo, kinCtx);
+        if (now) return now;
       }
       return initMate(m, ctx0, loose);
     });

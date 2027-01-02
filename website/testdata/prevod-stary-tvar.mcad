@@ -1,0 +1,277 @@
+{
+ "app": "mnastrojarna-cad",
+ "version": 2,
+ "name": "Prevod",
+ "material": "ocel",
+ "features": [],
+ "kind": "assembly",
+ "components": [
+  {
+   "id": "b8x2tjr",
+   "name": "Skrin",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "Skrin",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "2lpjzf3",
+       "name": "Kvádr 1",
+       "type": "box",
+       "size": [
+        300,
+        200,
+        20
+       ],
+       "position": [
+        -50,
+        -100,
+        -40
+       ],
+       "centered": false,
+       "mode": "new"
+      },
+      {
+       "id": "sv1a755",
+       "name": "Válec 1",
+       "type": "cylinder",
+       "radius": 10,
+       "height": 60,
+       "position": [
+        0,
+        0,
+        -30
+       ],
+       "mode": "add",
+       "axis": "Z"
+      },
+      {
+       "id": "rx7cyee",
+       "name": "Válec 2",
+       "type": "cylinder",
+       "radius": 15,
+       "height": 60,
+       "position": [
+        162,
+        0,
+        -30
+       ],
+       "mode": "add",
+       "axis": "Z"
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     0
+    ],
+    "rotation": [
+     0,
+     0,
+     90
+    ]
+   },
+   "fixed": true,
+   "origin": {
+    "part": "Skrin",
+    "sig": "1tutk001n1venaae",
+    "material": "ocel"
+   }
+  },
+  {
+   "id": "88503rm",
+   "name": "KoloA",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "KoloA",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "0cm28si",
+       "name": "Trubka 1",
+       "type": "tube",
+       "outer": 58,
+       "inner": 20,
+       "height": 20,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "mode": "new",
+       "axis": "Z"
+      },
+      {
+       "id": "0dv2f2t",
+       "name": "Kvádr 2",
+       "type": "box",
+       "size": [
+        6,
+        6,
+        20
+       ],
+       "position": [
+        20,
+        -3,
+        0
+       ],
+       "centered": false,
+       "mode": "add"
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     0,
+     60
+    ],
+    "rotation": [
+     0,
+     0,
+     90
+    ]
+   },
+   "origin": {
+    "part": "KoloA",
+    "sig": "1x2eeol9hhwdj6v",
+    "material": "ocel"
+   },
+   "fixed": true
+  },
+  {
+   "id": "y8sxpv2",
+   "name": "KoloB",
+   "source": {
+    "kind": "part",
+    "doc": {
+     "app": "mnastrojarna-cad",
+     "version": 2,
+     "name": "KoloB",
+     "material": "ocel",
+     "features": [
+      {
+       "id": "d3p1yqb",
+       "name": "Trubka 2",
+       "type": "tube",
+       "outer": 260,
+       "inner": 30,
+       "height": 20,
+       "position": [
+        0,
+        0,
+        0
+       ],
+       "mode": "new",
+       "axis": "Z"
+      },
+      {
+       "id": "p0rtvdy",
+       "name": "Kvádr 3",
+       "type": "box",
+       "size": [
+        10,
+        10,
+        20
+       ],
+       "position": [
+        110,
+        -5,
+        0
+       ],
+       "centered": false,
+       "mode": "add"
+      }
+     ],
+     "nameBy": "agent",
+     "kind": "part"
+    }
+   },
+   "placement": {
+    "position": [
+     0,
+     162,
+     60
+    ],
+    "rotation": [
+     0,
+     0,
+     90
+    ]
+   },
+   "origin": {
+    "part": "KoloB",
+    "sig": "15jyd1475t2ca6z",
+    "material": "ocel"
+   },
+   "fixed": true
+  }
+ ],
+ "nameBy": "agent",
+ "mates": [
+  {
+   "id": "n0oqqlu",
+   "type": "hinge",
+   "a": {
+    "compId": "88503rm",
+    "face": 3
+   },
+   "b": {
+    "compId": "b8x2tjr",
+    "face": 7
+   },
+   "name": "OSA A",
+   "phase": [
+    90
+   ]
+  },
+  {
+   "id": "qiigfs1",
+   "type": "hinge",
+   "a": {
+    "compId": "y8sxpv2",
+    "face": 3
+   },
+   "b": {
+    "compId": "b8x2tjr",
+    "face": 0
+   },
+   "name": "OSA B",
+   "phase": [
+    90
+   ]
+  },
+  {
+   "id": "0lww1ed",
+   "type": "gear",
+   "a": {
+    "compId": "88503rm",
+    "face": 3
+   },
+   "b": {
+    "compId": "y8sxpv2",
+    "face": 3
+   },
+   "value": 4.4,
+   "name": "PREVOD",
+   "phase": [
+    0,
+    0
+   ]
+  }
+ ]
+}

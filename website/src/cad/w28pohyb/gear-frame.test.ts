@@ -68,3 +68,45 @@ describe("ozubení měřené od spojnice os", () => {
     expect(solveMates(all, geo).status.gear).toBe("ok");
   });
 });
+
+describe("sestava uložená starší verzí (natočení kol od pevného směru)", () => {
+  const V = 162;
+  const bearings = [m("ha", "hinge", "A", 0, "frame", 0), m("hb", "hinge", "B", 0, "frame", 1)];
+  /** starý tvar: dvě čísla, bez údaje, od čeho se měří */
+  const old = { ...gear, phase: [0, 0] } as Mate;
+  const turned = (b: Vec3, frame: Vec3 = [0, 0, 90]) => doc([comp("frame", at([0, 0, 0], frame), true), comp("A", at([0, 0, 0], [0, 0, 90]), true), comp("B", at(rotZ([V, 0, 0], frame[2]), b), true)], [...bearings, old]);
+  it("rozpor jen z natočení celku se převede sám a znovuotevřený soubor sedí", () => {
+    const r = solveMates(turned([0, 0, 90]), geo);
+    expect(r.status.gear).toBe("ok");
+    expect(r.moved).toEqual([]);
+    expect(r.mates!.find((x) => x.id === "gear")!.phase).toHaveLength(3);
+    const again = solveMates({ ...turned([0, 0, 90]), mates: r.mates }, geo);
+    expect(again.status.gear).toBe("ok");
+    expect(again.mates).toBeUndefined(); // převádí se jednou
+  });
+  it("skutečný rozpor zůstane: kolo B o 5° vedle, nebo kola otočená bez rámu", () => {
+    for (const d of [turned([0, 0, 95]), turned([0, 0, 90.01]), turned([0, 0, 90], [0, 0, 0]), turned([0, 0, 90], [0, 0, 80])]) {
+      const r = solveMates(d, geo);
+      expect(r.status.gear).toBe("conflict");
+      expect(r.mates?.find((x) => x.id === "gear")?.phase ?? [0, 0]).toHaveLength(2);
+    }
+  });
+  it("uložený soubor starého tvaru: otevře se bez rozporu i s objemy, vazba 3 ze 3", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { testKit } = await import("../w26vykres/testkit");
+    const run = await testKit();
+    const file = JSON.parse(readFileSync(new URL("../../../testdata/prevod-stary-tvar.mcad", import.meta.url), "utf8")) as CadDoc;
+    expect(file.mates!.find((x) => x.type === "gear")!.phase).toHaveLength(2);
+    const faces = new Map<string, FaceGeo>();
+    const { sourceKey } = await import("../assembly");
+    for (const c of file.components!) await run.kernel.asmParts([{ key: sourceKey(c.source), source: c.source }]);
+    for (const x of file.mates!)
+      for (const r of [x.a, x.b]) {
+        const c = file.components!.find((y) => y.id === r.compId)!;
+        const f = (await run.kernel.mateFace(sourceKey(c.source), r.face))!;
+        faces.set(`${r.compId}:${r.face}`, f as unknown as FaceGeo);
+      }
+    const s = solveMates(file, (r) => faces.get(`${r.compId}:${r.face}`) ?? null);
+    expect(Object.values(s.status)).toEqual(["ok", "ok", "ok"]);
+  }, 60_000);
+});
