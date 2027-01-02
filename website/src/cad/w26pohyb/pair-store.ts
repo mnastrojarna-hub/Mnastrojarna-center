@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { PairStore } from "../engine/host";
-import type { Journal } from "../w27hlaseni31/journal";
+import { JOURNAL_FILE, type Journal } from "../w27hlaseni31/journal";
 import { KERNEL_ID } from "../w25step19/exact-cache";
 import type { PairRecord } from "./clash-opts";
 import { noteBug } from "../w28hlaseni/quiet";
@@ -60,4 +60,19 @@ export function pairStoreIn(dir: string, journal?: Journal, version = ""): PairS
       }
     },
   };
+}
+
+/** KT28-21: pokračování relace v jiné výstupní složce převezme hotové dvojice ze složky relace (klíče ručí za obsah dílů i polohu) */
+export function adoptPairs(from: string, to: string): void {
+  try {
+    if (path.resolve(from) === path.resolve(to)) return;
+    for (const f of [PAIR_FILE, JOURNAL_FILE]) {
+      if (!fs.existsSync(path.join(from, f)) || fs.existsSync(path.join(to, f))) continue;
+      fs.mkdirSync(to, { recursive: true });
+      fs.copyFileSync(path.join(from, f), path.join(to, f));
+    }
+  } catch (bug0) {
+    noteBug(bug0, "pair-store.adopt");
+    /* jen urychlení */
+  }
 }

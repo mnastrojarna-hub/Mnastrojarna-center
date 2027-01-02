@@ -221,6 +221,7 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   if (a.resume !== undefined) {
     try {
       resume = new Uint8Array(fs.readFileSync(path.resolve(io.cwd, a.resume)));
+      if (!a.verifyOnly) (await import("../w26pohyb/pair-store")).adoptPairs(path.dirname(path.resolve(io.cwd, a.resume)), outDir); // KT28-21
     } catch (e) {
       io.stderr(tr("mcad: relaci „{0}“ nelze přečíst: {1}", a.resume, (e as Error).message));
       return 3;
