@@ -18,7 +18,7 @@ nenašla, že by to někdo změřil. „Neupravený“ = cizí veřejný model t
 | 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | průběžné, 13 běhů ze 44 | kap. 11 |
 | 6 | Součet políček (G3b): první srovnání, dodatek mezí, učení po blocích | průběžné | kap. 11, oddíl G3b |
 | 7 | Fakta, nebo odvozování? (G1c): čtyřikrát větší síť, tři losování, křivky | průběžné, 95 běhů ze 114 | kap. 13 |
-| 8 | Provoz do paměti, nebo do vah (G4t): čtenář paměti u dvou studentů | průběžné | kap. 10 |
+| 8 | Provoz do paměti, nebo do vah (G4t): student 1,7 mld. vah konečně, druhý student průběžně | část a konečná | kap. 10 |
 | 9 | Série připravené po posudku: G1d, G12 (návrhy oponenta), G17, G14 | meze před prvním během | kap. 16, 18, 19, 20 |
 | 10 | Změny plánu, pravidel, předpisu učení; nově převzaté díly a díry | zapsáno | README, dok. 16 a 17 |
 
@@ -148,26 +148,43 @@ schopnost odvozovat; síť s pamětí ji má hned. Větší síť zlom neposunul
 s počtem věcí se v G1c mění i pravidla; losování se při šířce 128 silně rozcházejí (22,6 až 99,8 % při 10 000
 věcech). *Úplná tabulka a meze C1 až C6 se doplní.*
 
-## 8. Provoz do paměti, nebo do vah (G4t, průběžné)
+## 8. Provoz do paměti, nebo do vah (G4t; student 1,7 mld. vah konečně)
 
-Student = veřejný model Qwen3 s 1,7 mld. vah, **neupravený**, plus naše malé přídavné váhy. Větší model
-(neupravený Qwen3 se 14,8 mld. vah) odpověděl na 10 000 otázek provozu; odpovědi jdou buď do paměti, nebo se
-jimi student doučí. Podíl správných odpovědí na zkušebních otázkách (dva proudy: otázky z vyhledávače / kvíz):
+Student = veřejný model Qwen3 s 1,7 mld. vah, **neupravený**, plus naše malé přídavné váhy (17 milionů čísel).
+Větší model (neupravený Qwen3 se 14,8 mld. vah) odpověděl na 10 000 otázek provozu; odpovědi jdou buď do paměti,
+nebo se jimi student doučí. Podíl správných odpovědí na 2 000 zkušebních otázkách proudu (otázky z vyhledávače /
+kvíz), v závorce 95% rozpětí. Data: větev `claude/adn-g4-karta`, commit `73b994a3`, složka
+`adn/experiments/vetev/results/g4t/a`; meze přepočítány z uložených odpovědí (`adn/gpu/g4t.py limits`).
 
-| student 1,7 mld. vah | otázky | kvíz |
+| podoba studenta | otázky | kvíz |
 |---|---|---|
-| neupravený, bez paměti | 10,3 % | 21,0 % |
-| neupravený, s pamětí 10 000 záznamů | 13,9 % | 26,2 % |
-| doučený číst paměť, s pamětí | 15,4 % | 31,1 % |
-| doučený číst paměť, bez paměti | 13,2 % | 27,3 % |
-| doučený číst paměť, s náhodnými záznamy | 13,2 % | 27,1 % |
-| doučený číst paměť, se správným záznamem podstrčeným | 17,9 % | 32,1 % |
+| neupravený, bez paměti | 10,5 % (9,2 až 11,9) | 20,8 % (19,0 až 22,5) |
+| neupravený, s pamětí | 13,2 % (11,8 až 14,7) | 25,7 % (23,7 až 27,6) |
+| doučený „do vah“, bez paměti | 13,5 % (12,0 až 15,0) | 27,3 % (25,4 až 29,3) |
+| doučený číst paměť, s pamětí | 15,0 % (13,4 až 16,6) | 30,7 % (28,7 až 32,7) |
+| doučený „do vah“ a k tomu paměť | 14,2 % (12,7 až 15,7) | 30,1 % (28,1 až 32,1) |
+| doučený číst paměť, s náhodnými záznamy | 13,0 % | 26,9 % |
+| doučený číst paměť, v záznamech správné odpovědi | 18,0 % | 31,6 % |
+| větší model sám | 27,8 % | 53,6 % |
 
-Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah): s pamětí 16,4 / 31,5 %, bez paměti
-14,3 / 28,0 %, s náhodnými záznamy 14,3 / 28,3 %, se správným záznamem 18,5 / 32,2 %.
+| mez (musí vyjít na obou proudech) | otázky | kvíz | vyšla |
+|---|---|---|---|
+| T1: naučený čtenář o 5 bodů nad nenaučeným | +1,8 (0,6 až 3,0) | +5,0 (3,5 až 6,7) | ne |
+| T2: čtenář s pamětí o 3 body nad studentem „do vah“ | +1,45 (0,4 až 2,5) | +3,35 (2,0 až 4,7) | ne |
+| T3: 10 000 otázek provozu o 4 body nad 1 000 | +2,55 | +4,2 | ne |
+| T4: převezme 15 % otázek při kvalitě většího modelu | 0 % | 0 % | ne |
+| T5: náhodné záznamy o 3 body horší, a neškodí | 1,95 a −0,15 | 3,75 a −0,25 | ne |
 
-Průběžné čtení mezí: T1 (naučený čtenář aspoň o 5 bodů nad nenaučeným se stejnou pamětí, oba proudy): +1,5
-a +4,9, tedy pod mezí. Hlavní mez T2 (paměť proti vahám) čeká na studenta doučeného „do vah“. *Doplní se.*
+**Co tvrdím:** provoz od většího modelu studenta zvedne (zavře čtvrtinu až třetinu mezery), ale k většímu modelu
+nevede; paměť podobných otázek vychází o 1,45 a 3,35 bodu nad učením do vah, což je pod předem danou mezí.
+Přínos paměti proti vahám se neprokázal; rovnost netvrdím. Zavírám jen tuto konfiguraci (hotový student,
+přídavné matice, 10 000 neověřených odpovědí na podobné otázky). **Slabá místa:** T3 není měřená u zmrazeného
+čtenáře (dodatek z oponentury se nestihl zabudovat do skriptu); zkoušky T4a a T5a se neměřily; čtenář je po
+třetím průchodu horší než po druhém (přeučení), takže číslo čtenáře je spíš podhodnocené; jen dva proudy otázek.
+
+Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah), zatím jen čtenář: s pamětí 16,4 / 31,5 %,
+bez paměti 14,3 / 28,0 %, s náhodnými záznamy 14,3 / 28,3 %, se správným záznamem 18,5 / 32,2 % (na zkušebních
+i bránových otázkách dohromady). *Doplní se.*
 
 ## 9. Série připravené po posudku (meze zapsané před prvním během)
 
@@ -192,7 +209,8 @@ a +4,9, tedy pod mezí. Hlavní mez T2 (paměť proti vahám) čeká na studenta
 
 - **Vyloučeno (jen pro uvedenou konfiguraci):** naučené „vím / nevím“ doučené do hotového modelu jako zdroj
   velké úspory pyramidy podle velikosti (G13 část a); paměť minulých výsledků jako rozhodovač předání; předání
-  podle potvrzení odpovědi pamětí podobných otázek (E-20).
+  podle potvrzení odpovědi pamětí podobných otázek (E-20); naučené čtení paměti podobných otázek jako cesta,
+  jak z provozu dohnat větší model (G4t, část a).
 - **Opraveno:** šachovnice s jedním políčkem není zavřená obecně, jen při rozpočtu 32 milionů otázek.
 - **Podpořeno, neustáleno:** fakta ve vahách zdržují odvozování; síť s pamětí odvozuje hned (G1c).
 - **Kam jdeme hlouběji:** G1d a G12 (malé jádro s pamětí a hrubými vahami), G3b (součet políček do ustálení),
@@ -207,7 +225,8 @@ a +4,9, tedy pod mezí. Hlavní mez T2 (paměť proti vahám) čeká na studenta
 3. G3b: je „převod a doučení s tabulkou“ (1 % a 5 % učení) už dost silný soupeř, nebo chybí delší doučení?
 4. G1c: losování se při šířce 128 rozcházejí od 22,6 do 99,8 %. Je to vlastnost úlohy (zlom přichází náhodně),
    nebo chyba návrhu? Stačí G1d, aby to rozhodla?
-5. G4t: mez T1 vychází těsně pod (+1,5 a +4,9 bodu). Byla mez 5 bodů nastavená rozumně vzhledem ke stropu
-   (správný záznam podstrčený: 17,9 a 32,1 %)?
+5. G4t: žádná mez nevyšla na obou proudech, na kvízu čtyři z pěti. Byly meze (5 a 3 body) nastavené rozumně
+   vzhledem ke stropu (správné odpovědi v záznamech: 18,0 a 31,6 %)? Je správné číst výsledek jako „paměť
+   podobných otázek k většímu modelu nevede“ a další měření postavit na paměti ověřených podkladů?
 6. G14: jdou meze R1 až R10 nesplnit? Co chybí, aby výsledek z malého světa říkal něco o velkém modelu?
 7. G17: existuje koeficient směru vybíraný dotazem u sítě učené od začátku pod jiným jménem?

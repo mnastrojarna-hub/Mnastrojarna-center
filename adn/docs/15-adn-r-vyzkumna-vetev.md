@@ -1773,6 +1773,72 @@ staví až nad ním. (2) Druhá vlna G14 se měří ve světě pravidel, kde pok
 předá výš), a na skutečných otázkách s pamětí odstavců (jako G1), ne s pamětí podobných otázek. (3) Vlastní
 jistotu studenta je třeba u každého příštího běhu ukládat ke každé odpovědi, aby šlo znamení srovnat přímo.
 
+#### Konečný výsledek části a: student s 1,7 mld. vah (2. 1. 2027, 00:58 UTC; závěr platí až po kontrole oponenta)
+
+Série doběhla (212 minut), stroj je smazaný. Data: větev `claude/adn-g4-karta`, commit `73b994a3`, složka
+`adn/experiments/vetev/results/g4t/a`. Meze jsem z uložených odpovědí přepočítal na svém stroji (`g4t.py limits`)
+a vyšly do posledního čísla stejně jako na kartě. Číslo je podíl správných odpovědí na 2 000 zkušebních otázkách
+proudu; v závorce rozpětí, ve kterém s 95% jistotou leží. Provoz je 10 000 otázek s odpověďmi většího modelu.
+
+| podoba studenta (Qwen3, 1,7 mld. vah) | otázky z vyhledávače | kvíz |
+|---|---|---|
+| neupravený, bez paměti | 10,5 % (9,2 až 11,9) | 20,8 % (19,0 až 22,5) |
+| neupravený, s pamětí | 13,2 % (11,8 až 14,7) | 25,7 % (23,7 až 27,6) |
+| doučený „do vah“, bez paměti | 13,5 % (12,0 až 15,0) | 27,3 % (25,4 až 29,3) |
+| **doučený číst paměť, s pamětí** | **15,0 %** (13,4 až 16,6) | **30,7 %** (28,7 až 32,7) |
+| doučený „do vah“ a k tomu paměť | 14,2 % (12,7 až 15,7) | 30,1 % (28,1 až 32,1) |
+| doučený číst paměť, bez paměti | 13,2 % | 27,2 % |
+| doučený číst paměť, s náhodnými záznamy | 13,0 % | 26,9 % |
+| doučený číst paměť, v záznamech správné odpovědi | 18,0 % | 31,6 % |
+| větší model sám (neupravený, 14,8 mld. vah) | 27,8 % | 53,6 % |
+
+| mez | otázky z vyhledávače | kvíz | vyšla (musí na obou proudech) |
+|---|---|---|---|
+| T1: naučený čtenář o 5 bodů nad nenaučeným se stejnou pamětí | +1,8 (0,6 až 3,0) | +5,0 (3,5 až 6,7) | **ne** |
+| T2: čtenář s pamětí o 3 body nad studentem „do vah“ bez paměti | +1,45 (0,4 až 2,5) | +3,35 (2,0 až 4,7) | **ne** |
+| T3: při 10 000 otázkách provozu o 4 body víc než při 1 000 | +2,55 (1,4 až 3,9) | +4,2 (2,5 až 6,0) | **ne** |
+| T4: převezme aspoň 15 % otázek při kvalitě většího modelu | 0 % | 0 % | **ne** |
+| T5: náhodné záznamy o 3 body horší než nejbližší, a neškodí | 1,95 a −0,15 | 3,75 a −0,25 | **ne** |
+
+Na kvízu vyšly čtyři meze z pěti, na otázkách z vyhledávače žádná. Mez platí jen tehdy, když vyjde na obou
+proudech, takže **nevyšla žádná**. T3 je navíc měřená u čtenářů doučených zvlášť pro každou velikost provozu;
+podoba se zmrazeným čtenářem z dodatku se neměřila (skript ji neuměl), a protože ani takhle mez nevyšla, závěr to
+nemění. Zkoušky T4a a T5a z dodatku se neměřily.
+
+*Co to říká prostě:*
+
+- **Provoz od většího modelu malého studenta zvedne, ale ne k většímu modelu.** Z 10,5 na 15,0 % a z 20,8 na
+  30,7 %; větší model má 27,8 a 53,6 %. Deset tisíc odpovědí zavře čtvrtinu až třetinu mezery.
+- **Paměť vychází o kousek líp než váhy, ale pod mezí.** Čtenář s pamětí je o 1,45 a 3,35 bodu nad studentem,
+  který se týž provoz naučil do vah; oba rozdíly jsou nad nulou, mez 3 body splnil jen kvíz. Přínos paměti proti
+  vahám se tedy v této podobě **nepodařilo prokázat**; že jsou obě cesty stejné, se říct nesmí (mez rovnosti
+  předem daná nebyla).
+- **Obě cesty se dají spojit:** student doučený do vah umí paměť číst skoro stejně (14,2 a 30,1 %).
+- **Velký díl zisku dělá samo doučení,** i bez paměti (10,5 → 13,2 až 13,5 %; 20,8 → 27,2 až 27,3 %): student se
+  naučí odpovídat krátce a věcně jako větší model. Paměť k tomu u naučeného čtenáře přidá 1,8 a 3,5 bodu.
+- **Desetkrát víc provozu přidá 2,5 až 4 body.** Tímhle tempem by na dorovnání většího modelu bylo třeba provozu
+  o mnoho řádů víc; samotné hromadění odpovědí na podobné otázky tedy k většímu modelu nevede.
+- **Čtenář se přeučuje:** na otázkách pro bránu je nejlepší po druhém průchodu (17,1 a 33,2 %), po třetím klesá
+  (16,2 a 31,9 %).
+- **Po doučení už žádná brána nenajde práh,** při kterém by student na převzatých otázkách stačil většímu modelu
+  (T4: 0 %). Neupravený student s pamětí si takhle vezme 21 % otázek z vyhledávače.
+
+*Co se zavírá (konfigurace):* naučené čtení **paměti podobných otázek** jako cesta, jak z provozu dohnat větší
+model, u **hotového studenta Qwen3 s 1,7 mld. vah, doučení malými přídavnými maticemi (17 milionů čísel), 10 000
+otázek provozu s neověřenými odpověďmi neupraveného modelu se 14,8 mld. vah, otázky s volnou odpovědí, tři
+záznamy v zadání**. *Co zavřené není:* paměť ověřených faktů a odstavců (série G1: 31,6 → 57 až 58 %, tedy
++26 bodů, proti +4,5 tady); provoz, ve kterém se úlohy opakují (tisíce agentů na podobné práci); síť učená
+s pamětí od začátku; delší provoz a převod do vah po kolech (díry D-4, D-5).
+
+*Co z toho plyne pro stavbu a učení (zapsáno do předpisu U19, U23 a do plánu):*
+
+1. **Do paměti se z provozu ukládají hlavně ověřené podklady** (odstavec, výpočet, zdroj), ne jen dvojice
+   otázka → odpověď. Dvojice slouží jako rychlá paměť pro opakované úlohy.
+2. **Obojí, ne buď, anebo:** provoz jde hned do paměti (nic nepřemazává, roste bez učení) a mimo provoz se
+   z něj malé přídavné matice doučí; student doučený do vah paměť dál čte.
+3. **Učení čtenáře se zastavuje podle otázek pro bránu** (tady po druhém průchodu), ne po pevném počtu průchodů.
+4. **Předání většímu modelu zůstává nutné;** samotná paměť podobných otázek ho nenahradí (shodně se sérií G4).
+
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** co přesně je u jednopoložkové šachovnice zavřené a co ne, a dodatky
