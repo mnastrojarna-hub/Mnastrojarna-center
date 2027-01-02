@@ -81,6 +81,10 @@ describe("díra od spodní strany bez směru", () => {
       return drillsOutward({ ...d, features: d.features.slice(0, -1) }, d.features.at(-1) as Parameters<typeof drillsOutward>[1], async () => [[-150, -500, 700], [150, 500, 2300]]);
     };
     expect(await ring("díra závit M8 hloubka 20 v 140 0 700 osa Z")).toBe(true);
+    // zaoblení nebo sražení jinde na dílu na tom nic nemění (díra dřív mířila ven a nic neodebrala)
+    const round = "válec 300 1600 v 0 0 700\nválec 180 1000 v 0 -500 2200 osa Y přidat\nzaoblit 10 hrany vše\nsrazit 1 hrany vše";
+    expect(await ring("díra závit M8 hloubka 20 v 140 0 700 osa Z", round)).toBe(true);
+    expect(await ring("díra závit M8 hloubka 20 v 140 0 2300 osa Z", round)).toBe(false);
     expect(await ring("díra závit M8 hloubka 20 v 140 0 2300 osa Z")).toBe(false);
     expect(await ring("díra závit M8 hloubka 20 v 0 0 900 osa Z")).toBe(false);
     expect(await out("díra 12 skrz v 0 20 20 osa X", [[-40, 0, 0], [40, 40, 40]])).toBe(false);

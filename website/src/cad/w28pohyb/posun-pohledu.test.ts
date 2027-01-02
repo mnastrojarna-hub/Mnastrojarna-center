@@ -17,7 +17,7 @@ describe("posun pohledu a kóty", { timeout: 400_000 }, () => {
     const part = readFileSync("testdata/letadlo/podvozek/kolo.txt", "utf8").split("\n").filter((l) => !/^(výkres|export|stav)/.test(l)).join("\n");
     const ws = new MemoryWorkspace();
     const a = await runReal(`${part}\nvýkres auto\nvýkres stav`, {}, ws);
-    const rows = () => ws.listDocs()[0].doc.drawings![0].annotations.flatMap((x) => (x.type === "dim" && x.view === "front" ? [`${x.kind} ${x.a} ${x.b} ${x.offset}`] : []));
+    const rows = () => ws.listDocs()[0].doc.drawings![0].annotations.flatMap((x) => (x.type === "dim" && x.view === "front" ? [JSON.stringify(x)] : []));
     const was = rows();
     expect(was.length).toBeGreaterThan(15);
     const b = await runReal("výkres pohled levý posun 60 0\nvýkres stav", {}, ws);

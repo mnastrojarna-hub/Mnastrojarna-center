@@ -3,6 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { clearInterferenceCache, interference } from "../asm-clash";
 import { emptyDoc, type CadDoc } from "../types";
 import { realKernel } from "../w26drobnosti/real-run";
+import { strayCentroid } from "./phantom";
 import { comp, cyl, part } from "../w26pohyb/clash-fixture";
 
 beforeAll(async () => void (await realKernel()), 60_000);
@@ -45,3 +46,14 @@ it("čep Ø50 v oku Ø50 tlustém 20 mm: falešný průnik menší než obě tě
   const real = await at(200, 60, 3);
   expect(real[0]?.volume).toBeGreaterThan(1000);
 }, 110_000);
+
+it("těžiště průniku mimo některý z dílů = průnik není (ložisko Ø70 na hřídeli za pohybu: 0,01 mm³ 20 cm vedle)", async () => {
+  const r = await import("replicad");
+  const a = r.makeCylinder(55, 24, [0, 0, 0], [0, 0, 1]);
+  const b = r.makeCylinder(35, 250, [0, 0, 0], [0, 0, 1]);
+  const turned = [0, 1, 0, -1, 0, 0, 0, 0, 1, 10, 0, -100] as unknown as Parameters<typeof strayCentroid>[2];
+  expect(strayCentroid(a, b, turned, [10, 0, 12])).toBe(false);
+  expect(strayCentroid(a, b, turned, [50, 0, 12])).toBe(true); // v ložisku, mimo hřídel
+  expect(strayCentroid(a, b, turned, [10, 0, 100])).toBe(true); // v hřídeli, mimo ložisko
+  expect(strayCentroid(a, b, turned, undefined)).toBe(false);
+});

@@ -10,7 +10,7 @@ import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { splineMass } from "./w28motor/spline-mass";
-import { phantomOverlap } from "./w28pohyb/phantom";
+import { phantomOverlap, strayCentroid } from "./w28pohyb/phantom";
 import { ownChain } from "./w28pohyb/chain-follow";
 import { innerRel } from "./w28pohyb/inner-rel";
 import { noteBug } from "./w28hlaseni/quiet";
@@ -134,14 +134,15 @@ function bodyVolume(s: Shape): number {
 
 /**
  * Průnik, který ve skutečnosti není (LT28-19): jádro u válců ležících na sobě (čep v díře stejného průměru) v některém natočení
- * vrátí celý čep místo prázdna – je větší než menší z těles, nebo v něm žádný bod neleží v obou dílech (w28pohyb/phantom.ts).
+ * vrátí celý čep místo prázdna – je větší než menší z těles, nebo v něm žádný bod neleží v obou dílech – nebo zbytek, jehož
+ * těžiště leží mimo oba díly (w28pohyb/phantom.ts).
  * Takový výsledek se spočítá znovu s volnou tolerancí; když neprojde ani to, je dvojice přiznaně nerozhodnutá (NaN).
  */
 function pairVolume(a: Shape, b: Shape, m: number[], tolerance: number, keys: [string, string]): PairHit {
   let hit = pairVolumeOnce(a, b, m, tolerance);
   if (!(hit.v > tolerance)) return hit;
   const cap = Math.min(bodyVolume(a), bodyVolume(b)) * (1 + 1e-6) + tolerance;
-  const wrong = () => hit.v > cap || (hit.v > tolerance && phantomOverlap(keys[0], a, keys[1], b, m, hit));
+  const wrong = () => hit.v > cap || (hit.v > tolerance && (strayCentroid(a, b, m, hit.c) || phantomOverlap(keys[0], a, keys[1], b, m, hit)));
   for (const fuzzy of [1e-6, 1e-5, 1e-4]) {
     if (!wrong()) return hit;
     hit = pairVolumeOnce(a, b, m, tolerance, fuzzy);

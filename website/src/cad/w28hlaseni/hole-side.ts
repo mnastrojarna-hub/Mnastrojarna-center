@@ -31,7 +31,9 @@ function lowest(doc: CadDoc, k: number): number | null {
     if (("positionRef" in g && g.positionRef) || ("dirDef" in g && g.dirDef)) return null;
     if (g.type === "box") lo = Math.min(lo, g.position[k] - (g.centered && k < 2 ? g.size[k] / 2 : 0), g.position[k] + (g.size[k] < 0 ? g.size[k] : 0));
     else if (g.type === "cylinder" || g.type === "tube") lo = Math.min(lo, g.position[k] - ("XYZ"[k] === g.axis ? Math.max(0, -g.height) : g.type === "tube" ? g.outer / 2 : g.radius));
-    else if (g.type === "pattern") continue; // pole se opírá o prvek výš; bod pod ním rozhodne stavba
+    // pole se opírá o prvek výš; zaoblení, sražení a skořepina obálku dolů neposunou (díra do čela válce po zaoblení jinde na
+    // dílu dřív mířila ven a nic neodebrala); bod pod obálkou stejně rozhodne stavba
+    else if (g.type === "pattern" || g.type === "fillet" || g.type === "chamfer" || g.type === "shell") continue;
     else return null;
   }
   return Number.isFinite(lo) ? lo : null;
