@@ -82,3 +82,21 @@ step 15600 of 31250 loss 0.3638 right 0.709 parts 4 seconds 2586
 {"phase": "old", "share": 0.5, "questions_million": 8.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "one_old_1": 0.633, "one_old_2": 0.781, "one_old_4": 0.888, "one_old_8": 0.8465, "two_same_1": 0.1025, "two_same_2": 0.128, "two_same_4": 0.148, "two_same_8": 0.145, "two_cross_1": 0.0905, "two_cross_2": 0.1035, "two_cross_4": 0.1195, "two_cross_8": 0.123}
 step 15800 of 31250 loss 0.5787 right 0.602 parts 1 seconds 2643
 step 16000 of 31250 loss 0.4222 right 0.693 parts 8 seconds 2687
+step 16200 of 31250 loss 0.6026 right 0.582 parts 1 seconds 2732
+step 16400 of 31250 loss 0.3595 right 0.730 parts 4 seconds 2784
+step 16600 of 31250 loss 0.3995 right 0.711 parts 8 seconds 2835
+step 16800 of 31250 loss 0.4459 right 0.650 parts 2 seconds 2882
+step 17000 of 31250 loss 0.4306 right 0.672 parts 8 seconds 2927
+step 17200 of 31250 loss 0.3996 right 0.682 parts 4 seconds 2975
+step 17400 of 31250 loss 0.4259 right 0.695 parts 2 seconds 3023
+step 17600 of 31250 loss 0.3952 right 0.689 parts 8 seconds 3068
+step 17800 of 31250 loss 0.5598 right 0.596 parts 1 seconds 3121
+step 18000 of 31250 loss 0.4160 right 0.682 parts 2 seconds 3174
+step 18200 of 31250 loss 0.4585 right 0.641 parts 2 seconds 3225
+step 18400 of 31250 loss 0.3933 right 0.689 parts 8 seconds 3276
+step 18600 of 31250 loss 0.4592 right 0.643 parts 2 seconds 3324
+step 18800 of 31250 loss 0.4025 right 0.682 parts 4 seconds 3377
+step 19000 of 31250 loss 0.5948 right 0.590 parts 1 seconds 3429
+step 19200 of 31250 loss 0.4042 right 0.689 parts 8 seconds 3480
+step 19400 of 31250 loss 0.5884 right 0.619 parts 1 seconds 3525
+step 19600 of 31250 loss 0.4869 right 0.625 parts 2 seconds 3579

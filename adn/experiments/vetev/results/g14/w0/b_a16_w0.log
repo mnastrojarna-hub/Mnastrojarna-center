@@ -103,3 +103,14 @@ step 19800 of 62500 loss 0.5007 right 0.633 parts 2 seconds 3883
 step 20000 of 62500 loss 0.4197 right 0.684 parts 4 seconds 3962
 step 20200 of 62500 loss 0.3815 right 0.705 parts 8 seconds 4041
 step 20400 of 62500 loss 0.4124 right 0.682 parts 16 seconds 4121
+step 20600 of 62500 loss 0.4124 right 0.693 parts 4 seconds 4197
+step 20800 of 62500 loss 0.3498 right 0.736 parts 8 seconds 4279
+step 21000 of 62500 loss 0.4186 right 0.689 parts 8 seconds 4356
+step 21200 of 62500 loss 0.3880 right 0.709 parts 4 seconds 4434
+step 21400 of 62500 loss 0.3942 right 0.689 parts 16 seconds 4518
+step 21600 of 62500 loss 0.4978 right 0.641 parts 2 seconds 4596
+step 21800 of 62500 loss 0.3716 right 0.721 parts 8 seconds 4674
+step 22000 of 62500 loss 0.3909 right 0.715 parts 16 seconds 4756
+step 22200 of 62500 loss 0.3933 right 0.684 parts 16 seconds 4837
+step 22400 of 62500 loss 0.4418 right 0.684 parts 2 seconds 4914
+step 22600 of 62500 loss 0.3644 right 0.736 parts 8 seconds 4991
