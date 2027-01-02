@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyAssembly, partComponent } from "./assembly";
 import { copyOrigin, copyState, refreshPlan, staleCopies, staleCopyText } from "./asm-refresh";
-import { emptyDoc, type AsmComponent, type CadDoc, type Feature } from "./types";
+import { emptyDoc, type AsmComponent, type CadDoc, type CopyOrigin, type Feature } from "./types";
 
 const box = (h = 20): Feature => ({ id: "b1", name: "Kvádr 1", type: "box", size: [100, 60, h], position: [0, 0, 0], centered: false, mode: "new" });
 const part = (name: string, extra: Partial<CadDoc> = {}): CadDoc => ({ ...emptyDoc(name), kind: "part", features: [box()], ...extra });
@@ -100,5 +100,19 @@ describe("refreshPlan – jedna funkce obnovy", () => {
     expect(plan.done).toEqual([]);
     expect(plan.skipped.map((s) => s.why)).toEqual(["díl „A“ není otevřený v záložce", "importovaný soubor – nemá díl v záložce"]);
     expect(plan.doc.components![0]).toBe(c);
+  });
+});
+
+describe("tisíce kusů téhož dílu (VE28-02)", () => {
+  it("kusy s vlastní kopií téhož otisku se posoudí jednou, jiný otisk zvlášť", () => {
+    const old = { ...emptyDoc("Čep"), features: [{ id: "v", type: "box", name: "K", size: [1, 1, 1] }] } as unknown as CadDoc;
+    const now = { ...old, features: [{ id: "v", type: "box", name: "K", size: [2, 1, 1] }] } as unknown as CadDoc;
+    const comp = (i: number, origin: CopyOrigin) => ({ id: `c${i}`, name: "Čep", source: { kind: "part", doc: old }, placement: { position: [i, 0, 0], rotation: [0, 0, 0] }, origin }) as unknown as AsmComponent;
+    const components = Array.from({ length: 40 }, (_, i) => comp(i, copyOrigin(i === 7 ? now : old)));
+    components.push(comp(40, { ...copyOrigin(now), turn: [0, 0, 90] }), comp(41, { ...copyOrigin(now), turn: [0, 0, 90] }));
+    let asked = 0;
+    const l = staleCopies({ ...emptyDoc("S"), kind: "assembly", components } as CadDoc, () => (asked++, now));
+    expect(l.map((x) => x.index)).toEqual(components.map((_, i) => i).filter((i) => i < 40 && i !== 7));
+    expect(asked).toBe(3);
   });
 });

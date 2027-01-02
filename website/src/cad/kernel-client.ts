@@ -31,9 +31,7 @@ import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults,
 import { quiet } from "./w28hlaseni/quiet";
 import { sheetShare } from "./w28rychlost/same-sheet";
 import { withTitleRight } from "./w28razitko/right";
-import { lazyFiles } from "./w28rychlost/big-sheet";
-import { breathe } from "./w28rychlost/breathe";
-import { packable, partKeys, sendParts } from "./w28rychlost/doc-parts";
+import { lazyFiles, packable } from "./w28rychlost/big-sheet";
 import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -228,10 +226,6 @@ export function makeKernelClient(t: KernelTransport) {
   /** začátek načítání dílů sestavy po dávkách – průběh ukazuje celkový čas, ne čas dávky */
   let seriesAt = 0;
 
-  /** součásti velké sestavy, které už běžící jádro má (w28rychlost/doc-parts.ts); balíky jdou jeden po druhém */
-  let packed: { to: KernelInstance; key: string; pack: number } | null = null;
-  let packNo = 0;
-  let packs: Promise<void> = Promise.resolve();
   /** typovaná operace jádra: `call({ op: "build", doc })` → `Promise<BuildResult>` (mapa `KernelResults`) */
   function call<K extends KernelReqOp>(msg: KernelArgs<K> & { op: K }): Promise<KernelResults[K]> {
     const id = ++seq;
@@ -292,25 +286,13 @@ export function makeKernelClient(t: KernelTransport) {
       };
       // velká sestava na výkres: součásti napřed po kouscích, aby jejich kopie nezastavila okno (VE28-02)
       const comps = op === "drawing" ? packable((msg as { doc?: CadDoc }).doc) : null;
-      const go = !comps ? send : () => {
-        packs = packs.then(async () => {
-          if (!pending.has(id)) return;
-          const to = w();
-          const pause = () => breathe(12);
-          if (packed?.to !== to || packed.key !== (await partKeys(comps, pause))) {
-            packed = null;
-            const pack = ++packNo;
-            const key = await sendParts(comps, pack, (p) => to.post({ id: 0, op: "docPart", ...p }), pause, () => pending.has(id));
-            if (key === null) return;
-            packed = { to, key, pack };
-          }
-          if (!pending.has(id)) return;
-          wire = { ...msg, doc: { ...(msg as unknown as { doc: CadDoc }).doc, components: [] }, pack: packed!.pack };
-          send();
-        }).catch((e) => { pending.delete(id); reject(e as Error); });
-      };
+      const fail = (e: unknown) => { pending.delete(id); reject(e as Error); };
+      const go = !comps ? send : () => void import("./w28rychlost/doc-parts").then((d) => d.sendPack(w(), comps, () => pending.has(id), (pack) => {
+        wire = { ...msg, doc: { ...(msg as unknown as { doc: CadDoc }).doc, components: [] }, pack };
+        send();
+      })).catch(fail);
       // sestava otevřená z mezipaměti: data dílů se teprve dotahují – požadavek na ně počká
-      if (blobsPending(refs)) void ensureBlobs(refs).then(go, (e) => { pending.delete(id); reject(e as Error); });
+      if (blobsPending(refs)) void ensureBlobs(refs).then(go, fail);
       else go();
       if (LONG_OPS.has(op) && !lastProgress) emitProgress({ op, phase: "start", index: -1, total: 0, startedAt: at, featureAt: at });
     });

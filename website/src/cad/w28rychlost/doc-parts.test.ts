@@ -4,7 +4,8 @@ import { makeKernelClient, type KernelTransportEvents } from "../kernel-client";
 import type { KernelEnvelope } from "../kernel-protocol";
 import type { DrawingMeta } from "../drawing";
 import { emptyDoc, type AsmComponent, type CadDoc, type ComponentSource } from "../types";
-import { PARTS_FROM, partsOf, takePart, type DocPart } from "./doc-parts";
+import { PARTS_FROM } from "./big-sheet";
+import { partsOf, takePart, type DocPart } from "./doc-parts";
 
 const part = (name: string): ComponentSource => ({ kind: "part", doc: emptyDoc(name) });
 const asm = (n: number): CadDoc => {

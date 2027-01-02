@@ -4,16 +4,14 @@
  * téže sestavy pošle jen číslo. Zdroj dílu (`source`) je ve všech součástech tentýž objekt a jádro podle něj poznává stejné díly,
  * proto jde jednou a součásti na něj odkazují pořadím.
  */
-import type { AsmComponent, CadDoc, ComponentSource } from "../types";
+import type { KernelInstance } from "../kernel-client";
+import type { KernelEnvelope } from "../kernel-protocol";
+import type { AsmComponent, ComponentSource } from "../types";
+import { breathe } from "./breathe";
 
-/** od kolika součástí se posílá po kouscích */
-export const PARTS_FROM = 2000;
 const CHUNK = 1000;
 type Lean = Omit<AsmComponent, "source"> & { src: number };
 export type DocPart = { pack: number; at: number; comps: Lean[]; sources: ComponentSource[] };
-
-/** součásti, které se vyplatí poslat zvlášť (jen v okně; jinde zprávu nikdo nečeká) */
-export const packable = (doc: CadDoc | undefined): AsmComponent[] | null => (typeof document !== "undefined" && (doc?.components?.length ?? 0) >= PARTS_FROM ? doc!.components! : null);
 
 type Pause = () => Promise<void> | void;
 /** otisk kousku: celý obsah včetně zdrojů (engine posouvá součásti i uvnitř podsestav na místě, totožnost pole proto nestačí) */
@@ -58,6 +56,29 @@ export async function sendParts(comps: readonly AsmComponent[], pack: number, po
   }
   await pause();
   return alive() ? keys.join() : null;
+}
+
+/** co které jádro naposledy dostalo; balíky téhož jádra jdou jeden po druhém a list se posílá hned za svým balíkem */
+const given = new WeakMap<KernelInstance, { turn: Promise<void>; key?: string; pack?: number }>();
+let packNo = 0;
+/** zajistí, že jádro `to` má součásti v nynějším stavu, a zavolá `done` s číslem balíku; zrušený požadavek neposílá nic */
+export function sendPack(to: KernelInstance, comps: readonly AsmComponent[], alive: () => boolean, done: (pack: number) => void): Promise<void> {
+  const g = given.get(to) ?? { turn: Promise.resolve() };
+  given.set(to, g);
+  const pause = () => breathe(12);
+  const job = g.turn.then(async () => {
+    if (!alive()) return;
+    if (g.key === undefined || g.key !== (await partKeys(comps, pause))) {
+      g.key = undefined; // nedokončený balík se znovu nepoužije
+      const pack = (g.pack = ++packNo);
+      const key = await sendParts(comps, pack, (p) => to.post({ id: 0, op: "docPart", ...p } as unknown as KernelEnvelope), pause, alive);
+      if (key === null) return;
+      g.key = key;
+    }
+    if (alive()) done(g.pack!);
+  });
+  g.turn = job.catch(() => {});
+  return job;
 }
 
 let held: { pack: number; comps: AsmComponent[]; sources: ComponentSource[] } | null = null;

@@ -18,13 +18,13 @@
  */
 import { sheetPlaces, sheetPlacesText } from "../w28vazba/mista-listu";
 import { breathe } from "../w28rychlost/breathe";
-import { packable, partKeys } from "../w28rychlost/doc-parts";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
-import { withinPolys } from "../w28rychlost/big-sheet";
+import { packable, withinPolys } from "../w28rychlost/big-sheet";
+import { warmDoc } from "../w28rychlost/warm-asm";
 import { contentKey } from "../w28pamet/content-key";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
@@ -48,7 +48,7 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
     if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
     // součásti velké sestavy se v okně otisknou po kouscích (VE28-02)
     const big = packable(doc);
-    const parts = big ? await partKeys(big, () => breathe(12)) : doc.components;
+    const parts = big ? await (await import("../w28rychlost/doc-parts")).partKeys(big, () => breathe(12)) : doc.components;
     const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", parts, doc.mates, doc.material, meta, opts]);
     const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
     const hit = scope.entries.find(matches);
@@ -143,6 +143,7 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
     }
   }
   const ex = await extras();
+  await warmDoc(doc); // razítko nese revizi modelu: u velké sestavy po kouscích (VE28-02)
   await breathe();
   const meta = sheetMeta(doc, s, idx, ex);
   await breathe();

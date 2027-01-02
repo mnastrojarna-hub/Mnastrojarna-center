@@ -7,7 +7,7 @@ import { sheetMeta, sheetOptions } from "../drawing-agent";
 import { setHostAssets } from "../host-assets";
 import { makeKernelClient, type KernelTransport } from "../kernel-client";
 import { emptyDoc, type AsmComponent, type CadDoc } from "../types";
-import { PARTS_FROM } from "./doc-parts";
+import { PARTS_FROM } from "./big-sheet";
 
 const WASM = path.resolve(__dirname, "../../../node_modules/replicad-opencascadejs/dist/replicad_single.wasm");
 const FONTS = path.resolve(__dirname, "../../../public/fonts");
