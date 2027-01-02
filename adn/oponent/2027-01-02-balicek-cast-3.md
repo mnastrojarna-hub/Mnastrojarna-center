@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 3: co přibylo od posudku části 2 (k předání, stav 2. 1. 2027, 02:20 UTC)
+# Balíček pro oponenta, část 3: co přibylo od posudku části 2 (k předání, stav 2. 1. 2027, 02:12 UTC)
 
 > **K předání.** Série G13 (obě části), G1c, G4t a G3a jsou konečné. Série G3b (část 6) a G1d, G12, G17 (část 9)
 > ještě běží: jejich čísla jsou průběžná, verdikty jejich mezí tu nejsou a přijdou v balíčku části 4.
@@ -189,7 +189,7 @@ Měřidlo zaplnění tabulky (kolik kombinací políček síť používá): `s2`
 podoby: P5b (součet 4 políček aspoň o 10 bodů nad nejlepším z „převod a doučení s tabulkou“), P6 (tabulka
 zapnutá až v půlce učení aspoň o 5 bodů nad tabulkou od začátku), P7 (verdikt jen po ustálení). Série byla
 v 00:36 UTC znovu spuštěna na stejném stroji z nové verze skriptu; rozjeté běhy navázaly od uloženého kroku.
-**Stav při předání (02:20 UTC):** série běží (12 běhů hotových, žádný ještě ustálený; pojistka stroje 05:34 UTC).
+**Stav při předání (02:12 UTC):** série běží (12 běhů hotových, žádný ještě ustálený; pojistka stroje 05:34 UTC).
 Meze P1 až P7 se čtou až po ustálení; verdikty přijdou v balíčku části 4.
 
 ## 7. Fakta, nebo odvozování? (G1c, konečné)
@@ -287,9 +287,14 @@ paměti 70,2 / 10,6 a 66,7 / 22,8 %. U tohoto studenta tedy váhy opakovaná fak
 
 ## 9. Série připravené po posudku (meze zapsané před prvním během)
 
-- **G1d** (návrh oponenta; deník kap. 19): meze D0 až D5. Losování 0 běží na kartě od 2. 1. 2027 01:15 UTC
-  (zkouška na kartě prošla); výsledky až po ustálení.
-- **G12** (hlavní osa podle oponenta; kap. 20): meze Q0 až Q4. Losování 0 běží na kartě od 01:28 UTC.
+- **G1d** (návrh oponenta; deník kap. 19): meze D0 až D5. Losování 0 běží na kartě od 2. 1. 2027 01:15 UTC,
+  losování 1 od 02:02 UTC; verdikty až po ustálení. Průběžně po prvním bloku (48 milionů otázek, losování 0):
+  síť s pamětí odvodí 99,4 %; síť bez paměti s fakty podle pravidla (nic k zapamatování) 99,1 %; síť bez paměti
+  s 2 000 náhodnými věcmi 95,8 %. Běhy s náhodnými fakty při 10 000 věcech ještě jedou.
+- **G12** (hlavní osa podle oponenta; kap. 20): meze Q0 až Q4. Losování 0 běží na kartě od 01:28 UTC, losování 1
+  od 01:52 UTC. Průběžně (5 000 věcí, losování 0): přesná síť s pamětí se ustálila na 99,5 %; přesná síť bez
+  paměti odvodí po prvním bloku 13,4 %; při pouhém ukládání faktů je síť bez paměti udrží na 52 % (1 bit na
+  váhu), 90 % (2 bity) a 99 % (4 bity). Hrubé sítě s pamětí ještě jedou.
 - **G17** (původní myšlenka majitele: váha s více hodnotami podle dotazu, koeficient směru, sadu může určit
   paměť; kap. 18): meze S1 až S7; díry E-18 a E-19. První zkouška na kartě spadla na naší chybě v kódu (tenzor
   vytvořený mimo kartu), opraveno (commit `4a4bc6ea`); losování 0 běží na kartě od 01:28 UTC.

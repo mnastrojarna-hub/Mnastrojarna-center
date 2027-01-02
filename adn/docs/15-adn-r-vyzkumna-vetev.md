@@ -3591,6 +3591,27 @@ pravidlo), na které se při učení nikdo neptal.
 
 Odhad ceny: asi 3 až 4 USD za losování (jedna karta, 4 až 5 hodin).
 
+**Na kartě od 2. 1. 2027 01:15 UTC** (stroj `adn-g1dw0`, commit `2126d8b5`, pojistka 07:15; druhé losování na
+stroji `adn-g1dw1` od 02:02 UTC, pojistka 08:02). Zkoušky na kartě prošly, žádný běh nespadl.
+
+*Ukládání faktů (bez učení pravidel), losování 0:* sítě bez paměti znají fakta na 100 % (a), 99,0 % (b), 99,1 % (c),
+99,4 % (2 000 věcí) a 96,4 % (5 000 věcí, v rozpočtu; dorovná se při učení pravidel); odvozovat v té chvíli
+neumějí (kolem 6 %). Losování 1: a 100 %, 2 000 věcí 99,3 %.
+
+*První blok učení pravidel (48 milionů otázek), losování 0, průběžně (2. 1. 2027 02:09 UTC; jeden blok není
+ustálení, meze se nečtou):*
+
+| běh | co si síť musí pamatovat | fakta | odvodí (neviděné dvojice, správně dosazené vlastnosti) | křivka odvozování po čtvrtinách bloku | dva kroky za sebou |
+|---|---|---|---|---|---|
+| d: paměť, 10 000 věcí | nic (fakta čte z paměti) | 100 % | 99,4 % | 61,9 → 87,0 → 97,6 → 99,4 | 73,8 % |
+| a: bez paměti, fakta podle pravidla, 10 000 věcí | skoro nic (dva malé seznamy) | 100 % | 99,1 % | 65,6 → 85,5 → 97,1 → 99,1 | 46,4 % |
+| n: bez paměti, náhodná fakta, 2 000 věcí | 2 000 věcí | 100 % | 95,8 % | 58,3 → 77,4 → 89,7 → 95,8 | 6,6 % |
+
+První čtení (opatrně, jeden blok, jedno losování): síť bez paměti, která si nemusí nic pamatovat (běh a), se
+odvozovat učí stejně rychle jako síť s pamětí (99,1 proti 99,4 %, stejná křivka). To je první polovina meze D1;
+druhá polovina jsou běhy b a c (náhodná fakta při 10 000 věcech), které ještě běží. Skládání dvou kroků se mezi
+běhy liší hodně (73,8 / 46,4 / 6,6 %); předem na to mez není, zapisuje se to jako pozorování.
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3688,7 +3709,23 @@ rozhodne až číslo po učení pravidel). Síť bez paměti se 4 bity na váhu 
 
 **První blok učení pravidel (02:00 UTC; 5 000 věcí, přesné sítě, losování 0):** síť **s pamětí** odvodí po prvním
 bloku 98,5 %; síť **bez paměti** (fakta zná na 100 %) 13,4 %. To je stejný obraz jako v G1c. Hrubé sítě ještě
-běží. Druhé losování běží od 01:52 UTC na stroji `adn-g12w1` (pojistka 06:51; karta za 0,59 USD za hodinu, protože
+běží. Přesná síť s pamětí se **ustálila po druhém bloku** (98,5 → 99,5 %; dva kroky za sebou 48,7 %).
+
+**Kolik faktů udrží hrubé váhy bez paměti (02:09 UTC; 5 000 věcí, losování 0, jen ukládání faktů, rozpočet
+10 milionů otázek):**
+
+| bitů na váhu | soubor | síť bez paměti zná fakta na | síť s pamětí čte fakta na |
+|---|---|---|---|
+| 1 | 0,032 MB | 52,1 % | 100 % |
+| 2 | 0,055 MB | 89,6 % | 100 % |
+| 4 | 0,100 MB | 99,0 % | 100 % |
+| přesná | 0,369 MB | 87,0 % (losování 1: 99,2 %; po bloku pravidel 100 %) | 100 % |
+
+První čtení: hrubá síť bez paměti fakta neudrží (při 1 bitu polovinu, při 2 bitech devět z deseti); síť
+s pamětí je držet nemusí. To je polovina meze Q1 („síť bez paměti neudrží 99 % faktů“); druhá polovina je, jestli
+hrubá síť s pamětí odvozuje do 5 bodů od přesné. Ty běhy ještě jedou. Pozor: ukládání faktů mělo pevný rozpočet
+a přesná síť se v něm v losování 0 zastavila na 87 %, takže čísla 52 a 90 % mohou být zčásti jen pomalejší
+učení; mez Q1 se čte až po blocích pravidel, kde se fakta učí dál. Druhé losování běží od 01:52 UTC na stroji `adn-g12w1` (pojistka 06:51; karta za 0,59 USD za hodinu, protože
 levnější nebyla volná).
 
 ### Druhý stupeň: jazykový model na skutečném textu (návrh, 2. 1. 2027 01:48 UTC; meze až před prvním během)
