@@ -6060,3 +6060,54 @@ spadl na chybě kódu (index mimo tabulku); mez R7 nejde přečíst, dokud se ne
 **Co dál** (pořadí podle dokumentu 18): S3 (nedopsané odpovědi, strop 1 024, všech 1 319 úloh), S4 (sbalený
 provoz a největší hrubý základ), oprava `b_a64`, potom S5, S6, S9, S10.
 
+
+## 27. Série G19c: ztrácí hrubý model počty, nebo jen nedopisuje? (směr S3; návrh a meze 2. 1. 2027, 10:05 UTC, před prvním během)
+
+**Proč.** Zpětná kontrola (dokument 19) našla, že série G2 a G19 řezaly každou odpověď po 400 dílcích textu.
+U modelu se třemi hodnotami váhy a 4 mld. vah je 32 z 35 úloh, které ho dělí od přesného dvojčete, odpověď, která
+nedoběhla k řádku s výsledkem. Kde oba modely dopsaly, je rozdíl 2,3 bodu místo 7,0. Pokud to platí, hrubý model
+počty neztrácí a „cena hrubých vah u úvahy“ (6,6 až 7 bodů) je z velké části chyba měření. Na tom stojí volba
+základu první velké sítě (README, kap. 5b, cesta A).
+
+**Co je převzaté a co nové.** Převzaté: oba veřejné modely (B3; čísla výrobce, nezávislé zopakování na těchto
+úlohách jsme nenašli, kap. 7), paměť řešených úloh s adresou (série G19, A2), dohledání jen při potřebě (A8).
+Že strop délky odpovědi zkresluje zkoušku, je obecně známá věc měření, ne objev. Nové: příčina ztráty u tohoto
+hrubého modelu (uříznuté odpovědi, nebo ztracená úvaha) a pravidlo „zeptej se znovu s řešenými úlohami jen tehdy,
+když odpověď nedoběhla“ u hrubého modelu.
+
+**Co se pouští.** Nic se neučí. Čtyři modely: Qwen3 s 1,7 a 4 mld. vah (`q17`, `q4`; přesné, neupravené) a
+Ternary-Bonsai stejných velikostí (`t17`, `t4`; tři hodnoty váhy, neupravené; megabajty vypočtené: 457 a
+1 068 MB proti 3 441 a 8 045 MB). Všech 1 319 zkušebních úloh GSM8K. Prvních 500 je těch, na kterých vznikla
+domněnka (G2, G19); **meze se čtou jen na zbylých 819, které žádná série nepoužila.** Dvě podmínky: úloha sama
+(`plain`) a úloha se čtyřmi nejbližšími řešenými úlohami z paměti (`near4`, paměť a adresa jako v G19).
+Každá odpověď se píše nejdřív se starým stropem 400 dílků (přesně volání z G2 a G19) a jen odpověď, která se
+sama nezastavila, se píše znovu se stropem 1 024. Psaní je bez náhody, takže odpověď, která se do 400 dílků
+zastavila, je pod oběma stropy stejná. Ukládá se celý text, počet dílků a oba výsledky.
+Program: [`gpu/g19c.py`](../gpu/g19c.py), stroj: `gpu/run19c.sh`, ovládání: `gpu/g19c.sh`.
+
+**Meze (čtou se na 819 nových úlohách, párově, s 95% intervalem a počty „lepší / horší“; verdikt podle bodového
+odhadu, u každého se hlásí, jestli interval leží celý na správné straně):**
+
+| Mez | Co říká | Hodnota |
+|---|---|---|
+| D0 (kontrola) | na prvních 500 úlohách pod starým stropem vyjdou čísla z G2 | každý model do 2 bodů od 79,6 / 73,0 / 91,2 / 84,2 %; jinak série nic neříká |
+| D1 (hlavní) | hrubý model se 4 mld. vah počty neztrácí | s celými odpověďmi je přesný minus hrubý nejvýš 3,0 bodu |
+| D2 | příčinou je řezání | hrubý se 4 mld. vah získá celými odpověďmi aspoň 3,0 bodu proti starému stropu |
+| D3 | pravidlo „zeptej se znovu“ | pod starým stropem: dotaz znovu s řešenými úlohami tam, kde odpověď nemá řádek s výsledkem, přidá hrubému se 4 mld. vah aspoň 2,0 bodu a žádnému ze čtyř modelů neubere |
+| D4 (bez meze) | celý obraz s cenou | u každého modelu: jednou se starým stropem, jednou celé, s pamětí, pravidlo pod oběma stropy; vždy přesnost a počet přečtených a napsaných dílků |
+| D5 | větší hrubý nad menším přesným | s celými odpověďmi je hrubý se 4 mld. vah (1 068 MB vypočtených) aspoň o 4,0 bodu nad přesným s 1,7 mld. (3 441 MB) |
+| D6 | menší dvojice | s celými odpověďmi je přesný minus hrubý u 1,7 mld. vah nejvýš 3,3 bodu (polovina dřívější ztráty) |
+
+**Co se stane podle výsledku (rozhodnuto předem).**
+- D1 a D2 splněny: v plánu se u hrubého základu škrtá „u počtů ztrácí 6,6 až 7 bodů“ pro 4 mld. vah a píše se
+  změřený rozdíl; pokyn U46 (neřezat odpovědi) zůstává „platí“; základem cesty A je hrubý model bez výhrady k počtům.
+- D1 nesplněna: ztráta je skutečná; nápravu hledá doučení (G19t, druhá vlna; G20) nebo větší základ (S4).
+- D3 splněna: pravidlo jde do plánu stavby jako první příčka žebříku při nejistotě (nedopsaná odpověď → znovu
+  s řešenými úlohami). D3 nesplněna: pravidlo se v této podobě zavírá.
+- D5 splněna: „větší hrubý nad menším přesným“ (P4, U48) drží i na nových úlohách a s celými odpověďmi.
+
+**Zkouška v malém** (procesor, Qwen3 s 0,6 mld. vah, 4 úlohy, stropy 30 a 90 dílků): celý běh od dat po tabulku
+a meze prošel; výpočet mezí ověřen na napodobených výsledcích čtyř modelů; vlastní zkouška ovládacího programu
+(`test_deploy.py`) prošla. Na kartě běží před dlouhým během zkouška 8 úloh na malém hrubém modelu.
+
+**Odhad.** Jedna karta se 48 GB, 3 až 5 hodin, asi 2 USD; automatické vypnutí po 6 hodinách.

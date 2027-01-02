@@ -1,6 +1,6 @@
 # ADN-R: plán výzkumu
 
-> **Jediný platný plán. Stav k 2. 1. 2027 ráno** (konsolidace po noci: kapitola 6, první oddíl). Co v něm není, neplatí. Starší plány, kola R01–R18 a původní návrh
+> **Jediný platný plán. Stav k 2. 1. 2027 dopoledne** (po zpětné kontrole všech výsledků: kapitoly 6 až 8 a [dokument 19](docs/19-zpetna-kontrola-vysledku.md)). Co v něm není, neplatí. Starší plány, kola R01–R18 a původní návrh
 > ADN jsou z pracovní větve smazané (kapitola 9 říká, kde je najít v historii).
 
 ## 0. Role
