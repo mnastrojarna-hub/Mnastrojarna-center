@@ -85,3 +85,6 @@ Příčinu se nepodařilo určit – zkuste menší hodnotu nebo méně hran.	Th
 Vynechat hrany, které neprojdou	Skip the edges that do not work
 Posunout do tělesa	Move into the body
 Použít {0} mm	Use {0} mm
+Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.	The assistant got back the log and the picture of the error spot the script asked for.
+„{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne	“{0}”: {1} {2} mm crosses at edges {3} – each works alone, not together
+Otevřít „{0}“ – proč a jak opravit	Open “{0}” – why and how to fix

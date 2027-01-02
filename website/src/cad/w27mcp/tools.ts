@@ -379,7 +379,7 @@ async function outcomeCall(name: RemoteOutcome | RemoteCalc, args: Json, lang: R
 
 /** déle bez ohlášení stránky = nejspíš ji někdo zavřel nebo uspal telefon */
 const GONE_MS = 45_000;
-function statusOut(r: JobResult, lang: RLang, now: number): ToolOut {
+function statusOut({ shot, ...r }: JobResult, lang: RLang, now: number): ToolOut {
   const t = TX[lang];
   const gone = !!r.work && now - (r.beat ?? 0) > GONE_MS;
   const ago = Math.round((now - (r.beat ?? 0)) / 1000);
@@ -399,6 +399,7 @@ function statusOut(r: JobResult, lang: RLang, now: number): ToolOut {
   return {
     text: lines.join("\n"),
     structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.work ? { progress: { ...workJson(r.work), reported_s_ago: ago, page_open: !gone } } : {}), ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    ...(shot ? { png: Uint8Array.from(atob(shot), (c) => c.charCodeAt(0)) } : {}),
     ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.beat ?? r.at } } : {}),
     head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
   };

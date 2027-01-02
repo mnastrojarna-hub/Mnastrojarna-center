@@ -85,3 +85,6 @@ Příčinu se nepodařilo určit – zkuste menší hodnotu nebo méně hran.	Di
 Vynechat hrany, které neprojdou	Kanten weglassen, die nicht gehen
 Posunout do tělesa	In den Körper verschieben
 Použít {0} mm	{0} mm verwenden
+Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.	Der Assistent hat das Protokoll und das vom Skript angeforderte Bild der Fehlerstelle zurückbekommen.
+„{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne	„{0}“: {1} {2} mm kreuzt sich an den Kanten {3} – jede geht einzeln, zusammen nicht
+Otevřít „{0}“ – proč a jak opravit	„{0}“ öffnen – warum und wie beheben

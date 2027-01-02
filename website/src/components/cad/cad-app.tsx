@@ -65,6 +65,7 @@ import { EXAMPLES, type Example, extNeedsSketch, FEATURE_LABEL, featureIcon, fea
 import { START_SAMPLES, type StartSample } from "@/cad/w28motor/start-samples";
 import { withCenteredSplit } from "@/cad/w25a18/split-default";
 import { followMode, startShape, type ShapeStart } from "@/cad/w27tvary/start";
+import { BadFeatureChip } from "./w28vazba/bad-feature-chip";
 import { FeatureAdviceBox } from "./w28vazba/feature-advice";
 import { ShapeHint } from "./w27tvary/shape-hint";
 import { presetFor, shapePresetItems } from "./shape-presets";
@@ -6221,11 +6222,11 @@ export function CadApp() {
                 ) : (
                   <Chip dark={bg.dark}>{tr("Prázdný model")}</Chip>
                 )}
-                {errors.length > 0 && <Chip warn>{errors.length} {tr("prvek s chybou")}</Chip>}
+                {errors.length > 0 && <Chip warn><BadFeatureChip kind="error" states={errors} features={doc.features} onOpen={selectFeature}>{errors.length} {tr("prvek s chybou")}</BadFeatureChip></Chip>}
                 {warnings.length > 0 && (
                   <Chip warn>
                     <span data-warn-chip title={warnings.map((w) => guiAdvice(w.warning)).join("\n")}>
-                      {warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}
+                      <BadFeatureChip kind="warn" states={warnings} features={doc.features} onOpen={selectFeature}>{warnings.length} {warnings.length === 1 ? tr("prvek s upozorněním") : tr("prvky s upozorněním")}</BadFeatureChip>
                     </span>
                   </Chip>
                 )}

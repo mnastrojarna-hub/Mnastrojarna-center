@@ -1772,15 +1772,16 @@ Proč a jak opravit → Provést.
 
 **Prvek, který se nepostavil:** zaoblení, sražení a skořepina dostanou `= L3 featurefix "Deska" feature="Zaoblení 1" cause=value param=radius
 value=6 max=4.9 step=0.1 verified=yes cmd="upravit …"`: `max` = největší hodnota, která se opravdu postavila (`none` = překáží tvar),
-`cause=edges edges=E3,E5 at=…` = hrany, které neprojdou ani samy. Odečtení a průnik mimo těleso dají `cause=miss gap=30 axis=x` a posun.
+`cause=edges edges=E3,E5 at=…` = hrany, které neprojdou ani samy, `cause=cross` = dvě hrany, které se kříží jen spolu. Odečtení a průnik mimo těleso dají `cause=miss gap=30 axis=x` a posun.
 `cut=1` = hledání skončilo časem. Rady se hledají nejvýš u 3 prvků a 10 s na běh. V okně: formulář prvku → Proč a jak opravit.
 
 **Zaseknutý pohyb:** hláška i `= … motion` řeknou krok, čas, motor a kam došel (`jam=step:12,t:1.2,motor:…,want:…,reached:…`), vazby, které
 si odporují (`jam-mates`), díly, které drhnou (`jam-rub`), a příkaz, kterým motor skončí před zaseknutím (`jam-cmd`).
 
-**Kde to je:** hláška se souřadnicemi jde ukázat: `ukázat chybu` (všechny, `ukázat chybu 2` jen druhou) vypíše `= L9 spot no=1 code=clash.real
-at=10,0,20` nebo `sheet="List 1" xy=120,84.5` (mm listu) a v CLI zapíše obrázek `<dokument>_chyba-1.png` s kroužkem; `mcad mcp` ho
-přiloží k odpovědi. V okně jsou pod konzolí tlačítka s místy: klik najede na místo v modelu nebo na listu.
+**Kde to je:** hláška se souřadnicemi jde ukázat: `ukázat chybu` (všechny, `ukázat chybu 2` jen druhou) vypíše `= L9 spots n=2` a řádky
+`no=1 code=clash.real line=8 doc="S" at=10,0,20` nebo `sheet="List 1" xy=120,84.5` (mm listu) a v CLI zapíše obrázek `<dokument>_chyba-1.png` s kroužkem; `mcad mcp` ho
+přiloží k odpovědi. Řádek dej na konec skriptu: platí i po přísném běhu zastaveném chybou. Vzdálený plugin vrátí první obrázek nástrojem
+`stav`. V okně jsou pod konzolí tlačítka s místy: klik najede na místo v modelu nebo na listu.
 
 **Čekat, nebo ne:** každá dlouhá práce hlásí totéž v okně, v CLI i v pluginu: větu („Kontroluji kolize – dvojice 620 z 1000: 62 % ·
 běží 34 s · zbývá asi 40 s – počkej“) a strojový řádek `= progress state=running op=clash pct=62 elapsed=34 left=40 since=1 wait=yes ask=40`.

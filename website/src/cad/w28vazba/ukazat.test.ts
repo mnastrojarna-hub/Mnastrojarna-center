@@ -52,10 +52,10 @@ describe("ukázat chybu", async () => {
   const { inProcessTransport } = await import("../kernel-inprocess");
   const kernel = makeKernelClient(inProcessTransport({ locateFile: (file) => (file.endsWith(".wasm") ? WASM : file) }));
   await kernel.init();
-  const run = async (t: string, ws = new MemoryWorkspace()) => {
+  const run = async (t: string, ws = new MemoryWorkspace(), strict = false) => {
     const files = memoryFileSink();
     const host: EngineHost = { kernel, files, inputs: memoryFileSource({}), now: () => Date.now() };
-    const r = await runReport(ws, t, host);
+    const r = await runReport(ws, t, host, { strict });
     return { r, ws, files: files.files, short: formatShort(r, { budget: Infinity, notes: true }) };
   };
 
@@ -86,6 +86,13 @@ ukázat chybu`);
     expect([...again.files.keys()].some((n) => /chyba-1\.png$/.test(n))).toBe(true);
     expect((await run("ukázat chybu 99", a.ws)).short).toMatch(/n=\d+/);
   }, 120_000);
+
+  it("přísný běh zastavený chybou ukáže místo i tak (řádka je až za chybou)", async () => {
+    const a = await run('nový díl "V"\nkvádr 40 30 10\nzkosit 7\nukázat chybu', undefined, true);
+    expect(a.short).toMatch(/STOP/);
+    expect(a.short).toMatch(/= L4 spots n=1/);
+    expect([...a.files.keys()]).toEqual(["V_chyba-1.png"]);
+  }, 60_000);
 
   it("výkres: překryv má list, pohled, polohu a obrázek listu s kroužkem na tomtéž místě", async () => {
     const a = await run([...LIST, "výkres stav", "ukázat chybu"].join("\n"));

@@ -19,7 +19,7 @@ import { writeSaved } from "@/lib/save-file";
 import { useEffect, useRef, useState } from "react";
 import { reportGuiError } from "../gui-error-report";
 import { Btn, Modal } from "../ui";
-import { resultOf, runLinkedScript, type ScriptOutcome } from "./script-run";
+import { resultOf, runLinkedScript, shotOf, type ScriptOutcome } from "./script-run";
 import { quiet } from "@/cad/w28hlaseni/quiet";
 
 export type ScriptLinkDeps = {
@@ -176,7 +176,7 @@ export function ScriptLinkDialog({ link, deps, onClose }: { link: ScriptLink; de
             <pre tabIndex={0} className="max-h-[45vh] overflow-auto whitespace-pre-wrap break-words rounded-lg border border-[#dfe4ea] bg-[#f7f9fb] p-3 font-mono text-[12px]">
               {view === "log" ? out.text : job?.script}
             </pre>
-            {sent !== null && <p className="text-[12px] text-[#5b6673]">{sent ? tr("Výsledek (jen tento protokol) dostal asistent zpět.") : tr("Výsledek se asistentovi nevrátil sám – zkopírujte mu protokol.")}</p>}
+            {sent !== null && <p className="text-[12px] text-[#5b6673]">{sent ? (shotOf(out).shot ? tr("Protokol a obrázek místa chyby, o který skript požádal, dostal asistent zpět.") : tr("Výsledek (jen tento protokol) dostal asistent zpět.")) : tr("Výsledek se asistentovi nevrátil sám – zkopírujte mu protokol.")}</p>}
           </>
         )}
         {phase !== "lost" && !out && <p className="text-[12px] text-[#5b6673]">{tr("Skript se počítá stranou: vaše otevřené dokumenty, soubory ani nastavení nevidí a nemění.")}</p>}

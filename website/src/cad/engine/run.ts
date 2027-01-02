@@ -7,7 +7,7 @@
  * (zrušený výpočet dokument nezmění), zápis do záložky, výsledky přidaných prvků po stavbě, stav dokumentu.
  * Výsledek: `RunReport` se záznamy s kódem (stručný protokol CLI/HTTP) a `console` = dnešní text konzole prohlížeče.
  */
-import { showErrors } from "./ops/show-error";
+import { askAfterStop, showErrors } from "./ops/show-error";
 import { featureAdvices } from "../w28vazba/prvek-beh";
 import { withUserNames } from "../w28hlaseni/user-names";
 import { reportOutdated } from "../w28provazani/report";
@@ -289,6 +289,7 @@ export async function runInto(ws: Workspace, text: string, host0: EngineHost, rb
       // listy, které běh měnil, v konečném stavu (normální režim jednou na konci, přísný doplní změny po bloku)
       if (!rb.stopped) stopOn(await draw.finish((k) => verify.docOf(k)), null);
     }
+    askAfterStop(ctx, prog.ops);
     const text = await finishRun(ctx, featureLine, now, verify, stopOn);
     // deník zakázky (vlna 25 – engine/job-run.ts): řádek za každý příkaz běhu do zakázky aktivního dokumentu
     // zamítnuté změny výkresu zůstanou otevřeným bodem i v dalším běhu (AU26-03, w26menu/refused-sheet.ts)

@@ -28,8 +28,8 @@ export function SpotBar({ spot }: { spot: Spot }) {
   return (
     <div data-spot-bar={spot.code} role="status" className="pointer-events-auto flex max-w-[min(92vw,40rem)] items-start gap-2 rounded-lg border border-brand bg-white px-3 py-2 text-[12.5px] shadow">
       <div className="min-w-0">
-        <b>{`${tr("místo {0}", spot.no)}: ${shortText(spot.text, 80)}`}</b> <span className="whitespace-nowrap">{whereText(spot)}</span>
-        <p className="line-clamp-3 break-words text-[#4a5664]">{spot.text}</p>
+        <p className="line-clamp-4 break-words"><b>{tr("místo {0}", spot.no)}:</b> {spot.text}</p>
+        {!spot.text.includes(whereText(spot)) && <p className="break-words text-[#4a5664]">{whereText(spot)}</p>}
       </div>
       <button type="button" data-spot-close aria-label={tr("Zavřít")} onClick={() => showSpot(null)} className="-mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded text-lg hover:bg-[#f1f3f5]">
         ×

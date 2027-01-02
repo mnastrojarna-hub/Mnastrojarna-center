@@ -2,17 +2,17 @@
 //   1. kolize: panel Kolize → Proč a jak opravit → Provést → kolize zmizí
 //   2. místo chyby: klik na místo v konzoli → pruh s chybou nad modelem, jde zavřít; překryv na listu se ukáže na výkrese
 //   3. zaoblení větší než díl: formulář prvku → Proč a jak opravit → Použít největší hodnotu → prvek v pořádku
-// Spuštění: CAD_URL=http://127.0.0.1:4377 scripts/zkouska.sh node e2e/cad-w28-vazba.e2e.cjs [složka]
+// Spuštění: E2E_BASE=http://127.0.0.1:4377 scripts/zkouska.sh node e2e/cad-w28-vazba.e2e.cjs [složka]
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium, devices } = require('./lib/ribbon.cjs');
 const { mistniSit } = require('./lib/mistni-sit.cjs');
 
-const BASE = process.env.CAD_URL || 'http://127.0.0.1:4377';
+const BASE = process.env.E2E_BASE || 'http://127.0.0.1:4377';
 const S = path.resolve(process.argv[2] || '/tmp/e2e-vazba');
 fs.mkdirSync(S, { recursive: true });
 const ok = (c, m, d) => { console.log((c ? 'ok: ' : 'FAIL: ') + m + (c || d === undefined ? '' : `\n     ${String(d).slice(0, 900)}`)); if (!c) process.exitCode = 1; return !!c; };
-const CLASH = ['nový díl "Deska"', 'kvádr 40 40 20', 'nový díl "Čep"', 'kvádr 20 20 20', 'nová sestava "Sestava zkušební"', 'vložit díl "Deska"', 'vložit díl "Čep" v 10 10 15', 'kolize'].join('\n');
+const CLASH = ['nový díl "Deska"', 'kvádr 40 40 20', 'nový díl "Čep"', 'kvádr 20 20 20', 'nová sestava "Sestava zkušební"', 'vložit "Deska"', 'vložit "Čep" v 10 10 15', 'kolize'].join('\n');
 
 (async () => {
   const b = mistniSit(await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }));
@@ -31,19 +31,22 @@ const CLASH = ['nový díl "Deska"', 'kvádr 40 40 20', 'nový díl "Čep"', 'kv
       const r = await run(CLASH);
       ok(/clash\.real/.test(r) && /clashfix/.test(r), `${name}: kolize má radu i v okně`, r);
       const spots = await run('ukázat chybu 1');
-      ok(/= L1 spot .*at=/.test(spots), `${name}: ukázat chybu vrátí souřadnice`, spots);
+      ok(/no=1 code=clash\.real .*at=20,20,17\.5/.test(spots), `${name}: ukázat chybu vrátí souřadnice`, spots);
       await p.locator('[data-spot-bar]').waitFor({ state: 'visible', timeout: 20000 });
       await shot('misto');
       await click('[data-spot-close]');
       ok(await p.locator('[data-spot-bar]').count() === 0, `${name}: pruh s místem jde zavřít`);
+      await click('[data-clash-why]');
+      await p.locator('[data-clash-advice]').waitFor({ timeout: 60000 });
+      await shot('rada');
+      await click('[data-clash-fix-run]');
+      await p.waitForFunction(() => /Žádný průnik/.test(document.querySelector('[data-clash-panel]')?.textContent ?? ''), null, { timeout: 60000 });
+      ok(!/clash\.real/.test(await run('kolize')), `${name}: po provedení rady kolize zmizela`);
 
       await fresh();
       const f = await run('nový díl "Vzorek"\nkvádr 40 30 10\nzkosit 7');
       ok(/featurefix/.test(f) && /max=4\.9/.test(f), `${name}: největší sražení v protokolu`, f);
-      // strom je na telefonu schovaný za tlačítkem
-      const row = p.getByText('Sražení 1', { exact: true }).first();
-      if (!(await row.isVisible().catch(() => false))) await p.getByRole('button', { name: /Strom/ }).first().click();
-      await row.dblclick();
+      await click('[data-bad-feature]');
       await click('[data-feature-why]');
       await p.locator('[data-feature-advice]').waitFor({ timeout: 60000 });
       await shot('prvek');

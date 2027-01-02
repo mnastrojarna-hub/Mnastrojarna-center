@@ -7,7 +7,7 @@ import type { BuildResult, CadDoc, Feature, Vec3 } from "../types";
 
 export type FeatureAdvice = {
   feature: string;
-  cause: "value" | "edges" | "miss";
+  cause: "value" | "edges" | "cross" | "miss";
   /** parametr, zadaná hodnota, největší ověřená hodnota (null = ani nejmenší zkoušená neprošla), krok hledání */
   param?: "radius" | "distance" | "thickness";
   value?: number;
@@ -106,12 +106,29 @@ export async function featureAdvice(doc: CadDoc, f: Feature, k: AdviceKernel, o:
     cmds.push(`upravit ${q(f.name)} edges=${rest.map((e) => `E${e + 1}`).join(";")}`);
     patches.push({ edges: rest, edgeSigs: undefined } as Partial<Feature>);
   }
+  // každá hrana zvlášť projde, dohromady ne: nejmenší začátek seznamu, který selže, a k jeho poslední hraně nejbližší další
+  let cross: number[] = [];
+  if (all.length > 1 && !bad.length && !cut) {
+    const firstBad = async (len: number, part: (i: number) => number[]): Promise<number> => {
+      let [a, b] = [1, len];
+      while (b - a > 1 && !cut) {
+        const m = (a + b) >> 1;
+        if (await ok(only(part(m)))) a = m;
+        else b = m;
+      }
+      return b;
+    };
+    const k = await firstBad(all.length, (i) => all.slice(0, i));
+    const j = k - (await firstBad(k, (i) => all.slice(k - i, k)));
+    const pair = [all[j], all[k - 1]];
+    if (!cut && pair[0] !== pair[1] && !(await ok(only(pair)))) cross = pair;
+  }
   const mid = (e: number): Vec3 | undefined => topo?.edges.find((x) => x.index === e)?.center;
-  const edges = (bad.length ? bad : all.length === 1 ? all : []).flatMap((e) => {
+  const edges = (bad.length ? bad : cross.length ? cross : all.length === 1 ? all : []).flatMap((e) => {
     const at = mid(e);
     return at ? [{ no: e + 1, at: at.map(r6) as Vec3 }] : [];
   });
-  return done({ cause: bad.length ? "edges" : "value", param, value, max, step, ...(edges.length ? { edges, at: edges[0].at } : {}), ...(restOk ? { restOk } : {}), cmds, patches });
+  return done({ cause: bad.length ? "edges" : cross.length ? "cross" : "value", param, value, max, step, ...(edges.length ? { edges, at: edges[0].at } : {}), ...(restOk ? { restOk } : {}), cmds, patches });
 }
 
 /** nástroj mimo těleso: o kolik a kam ho posunout, aby se protnuly (přesah polovina menšího rozměru) */
@@ -148,6 +165,7 @@ export function featureAdviceLines(a: FeatureAdvice): string[] {
     const e = a.edges?.length ? a.edges.slice(0, 6).map((x) => `E${x.no} ${pt(x.at)}`).join(", ") + (a.edges.length > 6 ? tr(" a další {0}", a.edges.length - 6) : "") : "";
     const w = tr(WORD[a.param!]);
     if (a.cause === "edges") out.push(tr("„{0}“: {1} {2} mm neprojde u hran {3}", a.feature, w, n(a.value!), e));
+    else if (a.cause === "cross") out.push(tr("„{0}“: {1} {2} mm se kříží u hran {3} – každá zvlášť projde, spolu ne", a.feature, w, n(a.value!), e));
     else if (e) out.push(tr("„{0}“: {1} {2} mm neprojde u hrany {3}", a.feature, w, n(a.value!), e));
     else if (a.param === "thickness") out.push(tr("„{0}“: {1} {2} mm se do tělesa nevejde", a.feature, w, n(a.value!)));
     else out.push(tr("„{0}“: {1} {2} mm projde na každé hraně zvlášť, ale ne najednou – plochy se na společných rozích kříží", a.feature, w, n(a.value!)));

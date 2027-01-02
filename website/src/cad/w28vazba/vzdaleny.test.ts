@@ -61,3 +61,13 @@ it("průběh ze slotu se ořízne na známé údaje", async () => {
   await put({ state: "done", ok: true, work: WORK, beat: 1 });
   expect((await getResult(store, code))!.work).toBeUndefined();
 });
+it("obrázek místa chyby projde jen jako PNG do dané velikosti", async () => {
+  const { stav, put } = await setup();
+  const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3, 4]).toString("base64");
+  await put({ state: "done", ok: false, text: "✗", shot: png });
+  const r = await stav();
+  expect(r.content[1]).toMatchObject({ type: "image", mimeType: "image/png", data: png });
+  expect(JSON.stringify(r.structuredContent)).not.toContain(png);
+  await put({ state: "done", ok: false, shot: "PHN2Zz4=" });
+  expect((await stav()).content).toHaveLength(1);
+});

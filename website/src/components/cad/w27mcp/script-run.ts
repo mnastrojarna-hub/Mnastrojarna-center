@@ -43,7 +43,7 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
   if (bad.length) return { ok: false, cancelled: false, text: bad.join("\n"), ...none };
   const ws = new MemoryWorkspace();
   const sink = memoryFileSink({ replace: true });
-  const host: EngineHost = { kernel: o.kernel, files: sink, inputs: memoryFileSource({}), now: () => Date.now(), phase: (op, phase) => o.phase?.(`${op} · ${phase}`) };
+  const host: EngineHost = { kernel: o.kernel, files: sink, inputs: memoryFileSource({}), spotPng: true, now: () => Date.now(), phase: (op, phase) => o.phase?.(`${op} · ${phase}`) };
   const meter = o.meter;
   meter?.script(job.script, Date.now());
   let report: RunReport | null = null;
@@ -76,6 +76,15 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
   };
 }
 
+/** obrázek místa chyby: jen když o něj skript požádal (`ukázat chybu`), první a do 300 kB */
+export function shotOf(x: Pick<ScriptOutcome, "files">): { shot?: string } {
+  const f = x.files.find((y) => y.mime === "image/png" && new RegExp(`_${tr("chyba")}-\\d+\\.png$`).test(y.name));
+  if (!(f?.data instanceof Uint8Array) || f.data.length > 300_000) return {};
+  let s = "";
+  for (let i = 0; i < f.data.length; i += 8192) s += String.fromCharCode(...f.data.subarray(i, i + 8192));
+  return { shot: btoa(s) };
+}
+
 /** co se vrátí asistentovi: protokol a počty, žádná geometrie ani soubory */
 export function resultOf(x: ScriptOutcome, at: number): JobResult {
   const r = x.report;
@@ -87,5 +96,6 @@ export function resultOf(x: ScriptOutcome, at: number): JobResult {
     ...(r ? { counts: { ok: r.counts.ok, warnings: r.counts.warnings, errors: r.counts.errors }, ...(r.agent ? { j: r.agent.header[0] } : {}), documents: r.docs.map((d) => ({ name: d.name, kind: d.kind })), files: r.files.map((f) => ({ name: f.name, bytes: f.bytes })), ...planLimits(r) } : {}),
     text: x.text.slice(0, 12_000),
     version: CAD_VERSION,
+    ...shotOf(x),
   };
 }

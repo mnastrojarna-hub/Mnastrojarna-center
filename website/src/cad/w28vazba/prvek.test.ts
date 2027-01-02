@@ -25,7 +25,8 @@ describe("ZV28-09: stavba prvku", async () => {
   const bad = /feature\.(failed|warning)/;
   const CASES: [string, string, (a: FeatureAdvice) => void][] = [
     ["zaoblení všech hran desky", 'nový díl "A"\nkvádr 40 30 10\nzaoblit r6', (a) => {
-      expect(a).toMatchObject({ param: "radius", value: 6 });
+      expect(a).toMatchObject({ cause: "cross", param: "radius", value: 6 });
+      expect(a.edges).toHaveLength(2);
       expect(a.max).toBeGreaterThan(4);
       expect(a.max).toBeLessThan(5.01);
     }],

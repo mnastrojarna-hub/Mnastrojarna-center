@@ -24,6 +24,12 @@ export function takeAskedSpot(ws: Workspace): Spot | null {
   return s;
 }
 
+/** přísný běh skončí u první chyby – řádka `ukázat chybu` za ní by se jinak nikdy neprovedla */
+export function askAfterStop(ctx: OpCtx, ops: readonly { k: string; line: number }[]): void {
+  const op = ctx.report.stopped && !asked.has(runOf(ctx)) ? ops.find((x) => x.k === "showError") : undefined;
+  if (op) asked.set(runOf(ctx), { line: op.line, ...(op as { cmd?: object }).cmd });
+}
+
 export const showErrorOp: OpHandler<"showError"> = async (op, ctx) => {
   asked.set(runOf(ctx), { line: op.line, ...op.cmd });
   say(ctx, tr("→ místa chyb: výpis na konci běhu"));
@@ -48,7 +54,7 @@ export async function showErrors(ctx: OpCtx): Promise<void> {
   const head = spots.length ? tr("Místa chyb a upozornění: {0}", spots.length) : tr("Místa chyb: žádná – běh nemá chybu ani upozornění, které by šlo ukázat");
   ctx.log?.push(ask.line, "showError", [head, ...(ask.no && !shown.length ? [tr(" místo {0} v seznamu není (1 až {1})", ask.no, spots.length)] : (ask.no ? shown : spots).map(spotLine))], undefined, `n=${spots.length}${shown.map((s) => `\n${spotKv(s)}`).join("")}`);
   // v okně se místo označí přímo v modelu nebo na listu (w28vazba/misto-okna.ts), obrázek by se zbytečně stahoval
-  if (typeof document !== "undefined") {
+  if (typeof document !== "undefined" && !ctx.host.spotPng) {
     if (shown[0]) pick.set(ctx.ws, shown[0]);
     return;
   }

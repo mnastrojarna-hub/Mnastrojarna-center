@@ -46,6 +46,8 @@ export type JobResult = {
   documents?: { name: string; kind: string }[];
   files?: { name: string; bytes: number }[];
   version?: string;
+  /** ZV28-08: PNG místa chyby (base64), jen když skript obsahoval `ukázat chybu` */
+  shot?: string;
   /** hranice tarifu, na které běh narazil (AG28-07) */
   limits?: PlanLimit[];
 };
@@ -149,6 +151,7 @@ export function checkResult(v: unknown): JobResult | null {
     files: list(o.files, (f) => ({ name: str(f.name, 160), bytes: n(f.bytes) })),
     ...(o.version ? { version: str(o.version, 60) } : {}),
     ...(limits.length ? { limits } : {}),
+    ...(typeof o.shot === "string" && o.shot.length < 420_000 && /^iVBORw0KGgo[A-Za-z0-9+/]+={0,2}$/.test(o.shot) ? { shot: o.shot } : {}),
   };
 }
 
