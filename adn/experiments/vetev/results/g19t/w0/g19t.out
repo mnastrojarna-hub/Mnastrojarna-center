@@ -1,11 +1,20 @@
 torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
-runs here: t17m t17p q17m q17p 
-07:16 skip data (done)
-07:16 skip near (done)
-07:16 start train_t17m   [0 min since the start]
-model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
-07:48:45 asked near4 500 right 57.0 | pieces per second 189.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "makes 9 * 2 = $18 per day at the farmers' market.\nAnswer: 18", "18"]
-08:19:24 asked near4 500 right 59.2 | pieces per second 246.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ers' market for $2 per egg so she makes 9*2 = $18\nAnswer: 18", "18"]
-08:22:21 asked plain 500 right 57.8 | pieces per second 283.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "t the farmers' market * $2 per egg = $26 per day.\nAnswer: 26", "18"]
-08:22 skip train_t17p (done)
-08:22 start train_q17m   [65 min since the start]
+runs here: t17m t17p 
+08:23 skip data (done)
+08:23 skip near (done)
+08:23 skip train_t17m (done)
+08:23 skip train_t17p (done)
+=== G19T RESULTS BEGIN (first wave, the coarse arms) ===
+ run           trained  megabytes  added_megabytes  untrained_plain  untrained_near4  round1_near4  round1_loss  round2_near4  round2_loss  beside_plain  minutes  round1_plain  round2_plain  beside_near4
+t17m   with the memory      491.7             34.9             73.0             68.2          57.0       0.5787          59.2       0.4515          57.8       65           NaN           NaN           NaN
+t17p the problem alone      491.7             34.9             73.0             68.2           NaN       0.5822           NaN       0.4486           NaN       24          57.4          61.2          57.6
+T1  NOT met    the coarse reader with the memory (492 MB): 59.2 % [55.0, 63.6] (limit: at least 78.6; the untrained exact model alone has 79.6 % at 3441 MB)
+T2  NOT met    the coarse reader with the memory minus the coarse model trained on the problem alone: -2.0 points [-5.8, 2.0] (limit: at least 2)
+T3  not run    t17m and q17m
+W0  not run    the teacher's summary and the untrained coarse model
+W1  not run    the untrained coarse model with the memory
+W2  not run    t17w on all 500 problems
+W3  not run    t17w and t17v
+W4  not run    t17v on all 500 problems
+=== G19T RESULTS END ===
+08:23 start teach_q17   [0 min since the start]

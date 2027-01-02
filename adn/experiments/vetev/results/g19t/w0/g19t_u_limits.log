@@ -1,0 +1,5 @@
+W0  not run    the teacher's summary and the untrained coarse model
+W1  not run    the untrained coarse model with the memory
+W2  not run    t17w on all 500 problems
+W3  not run    t17w and t17v
+W4  not run    t17v on all 500 problems
