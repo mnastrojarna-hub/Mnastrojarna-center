@@ -5730,7 +5730,7 @@ hodnotami váhy 1,7 mld. vah, přídavek hodnosti 16, dvě kola po 1 870 krocíc
 řešení sady GSM8K. Co zavřené není: paměť a cíle z vlastních ověřených řešení přesné podoby (druhá vlna, meze W0
 až W4 výše; startuje hned po této).
 
-### Druhá vlna: výsledek (2. 1. 2027, 10:16 UTC; přepočteno ze surových souborů v 10:40 UTC)
+### Druhá vlna: výsledek (2. 1. 2027, 10:16 UTC; přepočteno ze surových souborů v 10:33 UTC)
 
 Soubory: `experiments/vetev/results/g19t/w0/` (`g19t_u_t17.json.gz`, `g19t_u_q17.json.gz`, `g19t_t17v.json`,
 `g19t_t17w.json`, `g19t_u_limits.log`). Všechna čísla jsou počty správně vyřešených z týchž 500 slovních úloh;
