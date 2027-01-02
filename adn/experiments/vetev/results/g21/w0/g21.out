@@ -1,4 +1,3 @@
-card: NVIDIA RTX A6000
-python: can't open file '/workspace/code/imports.py': [Errno 2] No such file or directory
-A PACKAGE IS MISSING - nothing was started
-run21.sh ended with 1
+card: NVIDIA A40
+imports: all 10 outside modules load
+12:34 start data2   [0 min since the start]

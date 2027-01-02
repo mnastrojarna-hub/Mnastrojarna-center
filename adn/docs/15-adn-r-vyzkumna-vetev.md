@@ -6610,6 +6610,9 @@ se pletou jinak. Do předpisu učení půjde hodnota jen jako výchozí nastaven
 
 ### 31.6 G19c: hlavní mez D1, přesný proti hrubému modelu se 4 mld. vah (2. 1. 2027, 12:01 UTC; před oponentem)
 
+> **Oprava po posudku části 7 (kap. 33.2):** „většina ztráty byla vada měření“ platí jen bodově (55,8 % rozdílu);
+> statisticky potvrzeno není. Čísla 361 a 326 dílků jsou přečtené a napsané dílky dohromady; napsaných je 261 a 226.
+
 Druhý model ze čtyř doběhl (přesný Qwen3 se 4 mld. vah, neupravený). Přepočteno u nás ze souborů
 `results/g19c/w0/g19c_q4.json.gz` a `g19c_t4.json.gz` programem `g19c.py limits`; řádky se shodují s těmi ze stroje.
 Čísla jsou podíl správně vyřešených slovních úloh na 819 nových úlohách (nikdy dřív nepoužitých).
@@ -6645,6 +6648,9 @@ hrubý model. Zbývá: meze D5 a D6 (modely s 1,7 mld. vah; běží), kontrolní
 G21: jestli „7,5× menší“ platí i na kartě, ne jen ve výpočtu.
 
 ### 31.7 G19t, vedlejší krok bez mezí: přesný model doučený na krátkých vzorech datové sady (12:14 UTC)
+
+> **Oprava po posudku části 7 (kap. 33.3):** výchozí čísla v tomto oddíle byla prohozená a hrubý model byl vzat z jiné
+> učicí podmínky. Správná tabulka je v kap. 33.3; věta, že škodí právě cíl doučení, se stahuje jako nedoložená.
 
 Soubor `results/g19t/w0/train_q17m.log`. Přesný (neupravený) Qwen3 s 1,7 mld. vah, doučený dvě kola stejně jako
 hrubý model v první vlně (cílem jsou krátká vzorová řešení z datové sady, u otázky čtyři podobné řešené úlohy):
@@ -6774,3 +6780,144 @@ Co o tom víme (fakta, ne domněnky):
 
 Zařazeno do zásobníku myšlenek (`adn/README.md`, kap. 5d) a k směru S7; samostatný pokus teď ne (majitel: až pro
 finální spuštění). První měření přijde v rámci S7 na skutečných modelech.
+
+### 32.4 S12, dodatek po posudku části 7: ověřovací losování (meze psané 12:37 UTC, před během)
+
+Oponent (část 7, bod 7.2): nejlepší hodnotu stropu jsme vybrali a hodnotili na stejných třech losováních. Proto dvě
+nová losování hodnotitelů (č. 3 a 4), stejná síť a stejná nastavení, čtyři hodnoty stropu, 16 běhů na procesoru.
+Hodnota vybraná předem: **97 %**. Dodatek, meze T0 až T3 zůstávají, jak byly.
+
+- **T1v:** v těžkém nastavení má strop 97 % po osmém kole méně mylných mezi „nejspíš pravda“ než běh bez stropu
+  v obou nových losováních a v průměru aspoň o 5 bodů.
+- **T90v:** strop 90 % má v těžkém nastavení v obou nových losováních méně správných odpovědí než strop 97 % a víc
+  smazaných pravdivých záznamů.
+- Bez meze: chybné odpovědi sečtené přes všech osm kol (cena za celý průběh, ne jen konečný stav).
+
+### 31.10 G19c, všechny čtyři modely hotové (12:41 UTC; přepočteno u nás ze surových souborů; tato část před oponentem)
+
+Soubory `results/g19c/w0/g19c_{t4,q4,t17,q17}.json.gz`, příkaz jako v kap. 31.6. 819 nových slovních úloh, celé
+odpovědi. „Hrubý“ = model se třemi hodnotami váhy od výrobce, „přesný“ = jeho neupravené dvojče.
+
+| Model | megabajty vah (vypočtené) | správně, celé odpovědi | správně, uříznuté |
+|---|---|---|---|
+| přesný, 4 mld. vah | 8 045 | 91,1 % | 88,0 % |
+| **hrubý, 4 mld. vah** | **1 068** | **88,3 %** | 81,7 % |
+| přesný, 1,7 mld. vah | 3 441 | 79,1 % | 76,2 % |
+| hrubý, 1,7 mld. vah | 457 | 72,6 % | 70,7 % |
+
+Meze psané před během:
+
+- **D5 potvrzena:** hrubý model se 4 mld. vah je o **9,2 bodu** lepší než přesný s 1,7 mld. vah (pásmo 6,5 až 12,0;
+  lepší ve 108, horší ve 33 úlohách; mez: aspoň 4) a má přitom **3,2× méně megabajtů** (1 068 proti 3 441).
+- **D6 nesplněna:** u modelů s 1,7 mld. vah je přesný o **6,5 bodu** lepší než hrubý (pásmo 3,4 až 9,5; mez: nejvýš
+  3,3). U malého modelu tedy hrubost počty opravdu stojí a celé odpovědi na tom nic nemění (pod řezem 5,5 bodu).
+- **D1 bodově splněna** (kap. 31.6): u 4 mld. vah je rozdíl 2,8 bodu (pásmo 0,6 až 4,9).
+- **D3 splněna:** dotaz znovu se čtyřmi řešenými úlohami tam, kde odpověď nemá řádek s výsledkem (starý strop):
+  hrubý se 4 mld. vah +3,4 bodu (2,1 až 4,8; lepší v 31, horší ve 3), žádný model pod nulou (+0,7 až +2,3).
+- **D2b:** u dvojice s 1,7 mld. vah nesplněna (−1,0 bodu; hrubý z celých odpovědí nezíská víc než přesný), u dvojice
+  se 4 mld. vah bodově splněna (+3,5).
+- **D0 splněna** u všech čtyř modelů. D7 a D8 (kontrola ukázek) běží od 12:30.
+
+**Co to znamená lidsky.** Hrubost vah je drahá u malého modelu (6,5 bodu u počtů) a levná u většího (2,8 bodu).
+A větší hrubý model porazí menší přesný o 9 bodů při třetině megabajtů. Pro stavbu: **základ má být co největší
+hrubý model, ne malý hrubý s přídavky** (P12, U48; u čtyřbitových modelů je to známé, tady je to naše měření
+u modelů se třemi hodnotami váhy). Megabajty jsou vypočtené z počtu vah; změřené megabajty na kartě řekne G21.
+
+## 33. Posudek oponenta, část 7: přepočet a zapracování (2. 1. 2027, 12:41 UTC)
+
+Posudek je uložen doslova v `adn/oponent/2027-01-02-posudek-cast-7.md` (posuzovaný commit `2e2d704d`).
+Jeho čísla jsme přepočítali ze surových souborů: `python adn/experiments/vetev/op7_check.py
+adn/experiments/vetev/results`. **Všechna přepočtená čísla souhlasí** (rozdíly jen v druhém desetinném místě pásem).
+
+### 33.1 Co oponent potvrdil a co nového našel (přebíráme)
+
+1. **G20: zisk čtení paměti je skutečný.** Hlavní tabulka sedí. Nový nález, u nás přepočtený: z čistého zisku 76
+   správných odpovědí u znalostí jich 71 (93,4 %) připadá na otázky, jejichž zdrojový odstavec v paměti zůstal
+   (58,8 → 65,9 %); kde byl odstraněn, zisk není (27,0 → 27,5 %).
+2. **Se správným odstavcem je doučený hrubý model nad přesným dvojčetem:** 77,3 proti 69,85 % (+7,45 bodu, pásmo
+   5,4 až 9,5). S běžným vyhledáváním má 46,7 %. **Rozdíl 30,6 bodu leží ve vyhledávání**, ne ve čtenáři. To je
+   nejsilnější nový ukazatel směru: víc práce na adrese a výběru informací (pokyn U57).
+3. **Jednobitový čtenář a jistota:** meze K2 až K5 uznány pro tento běh; věta „hlava jistoty musí být přesná“ se
+   stahuje. Chyba jistoty klesla z 9,7 na 2,2 bodu po čtyřnásobném učení.
+4. **G14 a G17:** zastavení měřených podob je správné. Z G14 zůstává kladný výsledek: opakování starých otázek
+   zvedlo staré obory ze 7,4 na 88,5 %.
+5. **Šest starších položek bez posudku** (Z9, Z14, Z15, Z19, P17, megabajty u P4): všechny drží, dvě s výhradou
+   rozsahu. Zapsáno u položek.
+
+### 33.2 Co oponent opravil a my přijímáme
+
+1. **G19c, „většina ztráty byla vada měření“:** bodově ano (delší odpověď odstranila 29 z 52 úloh rozdílu, 55,8 %),
+   statisticky ne (nad polovinu +0,4 bodu, pásmo −1,1 až +1,9). Nové znění: *vliv délky odpovědi je potvrzen;
+   překročení poloviny rozdílu potvrzeno není.* Hrubý model píše o 15 % víc (261 proti 226 napsaným dílkům) a 32
+   odpovědí nedopsal ani pod delším stropem (přesný 1): delší psaní je skutečná provozní cena.
+2. **G20, spojování dvou faktů:** smíme říkat „výrazně lepší výsledky s dodanými odstavci“ (+16,2 bodu), ne „model
+   lépe uvažuje“. Učil se přímo formát úlohy a odpovědi se zkrátily z 5,0 na 2,2 slova. Rozhodne zkouška
+   s odebíráním důkazů (pokyn U56).
+3. **Sedminásobek** je poměr vypočtených megabajtů vah (3 441 / 492). Není to změřená paměť karty, cena, spotřeba
+   ani úspora proti běžnému čtyřbitovému modelu. H3 a G21 odpovídají na dvě různé otázky; chybí přímý běh sbalené
+   sestavy **s přídavkem z G20** (nová série).
+4. **G21, chyba ve vyhodnocení:** souhrnné „prošlo“ nezahrnovalo horní mez paměti, mez E0 a neúspěšné dotazy.
+   Opraveno v `adn/gpu/g21.py` před prvním výsledkem a vyzkoušeno na zkušebních souborech.
+5. **Čtenář zákonů:** M3 je při splnění M1 a M2 splněna vždy. Dodatek (psaný po prvním ze tří losování, které
+   vyšlo 99,2 až 99,7 %): **M3b: rozdíl mezi nejlepším a nejhorším losováním nejvýš 2 body**; **M0 je podmínkou
+   platnosti** společného výsledku. Znění výsledku: „zopakováno ve třech losováních tohoto umělého světa“.
+6. **Předpis učení:** U52 a U55 jsou recepty jedné série, ne ověřená optima; U53 je pojistka; U54 se ukončuje
+   podle kontrolní sady; U46 přepsán na měření citlivosti na délku; U33: práh 80 % je návrhová hodnota.
+7. **Všechny další běhy ukládají celé odpovědi, vzorové odpovědi a skóre po otázkách** (G20 ukládal 80 znaků;
+   pokyn U58). Platí od příští série; běžící rameno G20 se kvůli srovnatelnosti nemění.
+
+### 33.3 Oprava kap. 31.7 (G19t, doučení na krátkých vzorech)
+
+Oponent má pravdu: výchozí čísla jsem prohodil (78,4 % je přesný model s pamětí, ne bez ní) a hrubý model jsem vzal
+z jiné učicí podmínky. Správně (prvních 500 úloh, ptáno bez paměti; soubory `g19t_t17m.json`, `g19t_t17p.json`,
+`train_q17m.log`, `train_q17p.log`):
+
+| Při učení | Přesný: před → po | Hrubý: před → po |
+|---|---|---|
+| s pamětí u otázky | 79,6 → 67,2 % (−12,4) | 73,0 → 57,8 % (−15,2) |
+| bez paměti | 79,6 → 64,6 % (−15,0) | 73,0 → 61,2 % (−11,8) |
+
+Pokles po doučení na krátkých vzorech je skutečný u obou modelů (12 až 15 bodů). **Stahuji větu, že příčinou je
+prokazatelně cíl doučení:** vliv může mít i rychlost učení, počet kroků, formát a zapomínání. Pokyn U42 zůstává
+(vlastní ověřená řešení neškodila), jen bez tohoto zdůvodnění.
+
+### 33.4 Měkká směs sad (G17): co říkají surové soubory
+
+Oponent srovnal měkkou směs po čtvrtém bloku s tvrdým výběrem po třetím (84,9 proti 77,4 %). Při **stejném** bloku
+(třetím) je to 83,1 proti 77,4 %, tedy **+5,7 bodu při stejných megabajtech (0,129 MB)**. Proti běžné síti: šířka
+32 má 73,5 % (0,111 MB), šířka 40 má 95,4 % (0,161 MB); přímka mezi nimi dává při 0,129 MB asi 81,5 %. Měkká směs
+je tedy zhruba nastejno s širší běžnou sítí a počítá pomaleji (38 proti 66 tisícům odpovědí za vteřinu). Přímé
+měření běžné sítě stejných megabajtů chybí: to je ta jedna kontrola. Zařazeno jako **S13** (slibné), mez předem:
+aspoň 3 body nad běžnou sítí stejných megabajtů při stejném učení, jinak se zavře.
+
+### 33.5 Růst (G14b) a strop jistoty (S12)
+
+- Růst: oponent našel, že staré ukazatele byly v G14 už zamčené a síť přesto zapomínala (nové ukazatele staré
+  otázky přetáhnou). Každá další podoba musí měřit **skutečné rozhodnutí o cestě** starých otázek, mít kontrolní
+  podoby a pět rozšíření po sobě (zapsáno u S7 a v U37). S upřesněním majitele (kap. 32.2: nezamykat, odstupňovat
+  podle jistoty) to jde dohromady: L18.
+- Strop: dvě ověřovací losování pro předem vybraných 97 % běží (kap. 32.4). Cena za celý průběh (součet osmi kol,
+  těžké nastavení): strop 90 % má nejméně chybných odpovědí (111,6 bodu) a nejméně správných (488,5), strop 97 %
+  117,2 a 495,0, bez stropu 120,0 a 496,7. Strop 97 % tedy za celý průběh ubere 2,8 bodu chyb za 1,7 bodu
+  správných odpovědí; 90 % víc mlčí.
+
+### 33.6 Pořadí dalších pokusů po posudku
+
+1. **G21** (běží, čtvrtý start) a **sbalená sestava s přídavkem z G20**: kolik hardwaru opravdu ušetříme.
+2. **G20 s odebíráním důkazů** a mez H3: umí model fakta spojovat?
+3. **Zákon si síť najde sama** (S6; žebřík A až F).
+4. **G22** (S5): co musí zůstat ve vahách.
+5. **G19c, kontrolní dotazy** (D7, D8; běží).
+6. **Měkká směs** (S13), 7. **růst a konsolidace** (S7, L18).
+
+Hlavní otázka podle oponenta, kterou přebíráme jako střed výzkumu: **jak velké musí být jádro, aby pracovalo
+s řádově větší vnější pamětí.** Naše dnešní odpověď z měření: u počtů stojí hrubost malého jádra 6,5 bodu a většího
+2,8 bodu; u čtení paměti je doučené hrubé jádro se správným odstavcem nad přesným dvojčetem.
+
+### 33.7 Další myšlenky majitele z 2. 1. 2027 odpoledne
+
+- **Jméno a adresa hotového systému:** „Arnie“ (pozdrav „Ahoj, jsem Arnie“), doména arnieterminator.com, kterou
+  má majitel zaregistrovanou. Zapsáno do zásobníku (`adn/README.md`, kap. 5d). Před veřejným spuštěním se vyplatí
+  nechat prověřit ochranné známky kolem slova Terminátor.
+- **Rozpočet prvního modelu: 200 USD** (majitel). Do prvního modelu jde, co je potvrzené, a ze slibného to, co
+  mezitím splní svou mez (`adn/README.md`, kap. 5b).

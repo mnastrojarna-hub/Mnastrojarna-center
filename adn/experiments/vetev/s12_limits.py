@@ -40,3 +40,14 @@ for c in caps:
     ok &= dc >= -1.0 and da <= 0.5
     print(f"    easy, cap {c}: right {dc:+.2f}, false among likely {da:+.2f} against no cap")
 print(f"T3  {'met' if ok else 'NOT met'} (limit: right at most 1 point lower, false among likely at most 0.5 point higher)")
+
+# look without a limit (opponent, part 7): the cost over the whole run, not only the final state
+print("OVER THE WHOLE RUN (sum of the eight rounds, mean of the draws; points of answers)")
+seeds = sorted(runs.seed.unique())
+for hard, label in ((0.5, "hard"), (0.0, "easy")):
+    for cap in (0.9, 0.97, 0.99, 1.0):
+        t = runs[(runs.together == hard) & (runs.cap == cap)]
+        wrong = [t[t.seed == k][B].sum() for k in seeds]
+        right = [t[t.seed == k][C].sum() for k in seeds]
+        false = [t[t.seed == k][A].mean() for k in seeds]
+        print(f"  {label}, cap {cap:<4}: wrong answers summed {sum(wrong) / len(wrong):6.1f} | right summed {sum(right) / len(right):6.1f} | false among likely, mean of rounds {sum(false) / len(false):5.2f}")

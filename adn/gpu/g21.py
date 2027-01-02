@@ -242,6 +242,13 @@ TWINS = (("t17", "q17k"), ("t4", "q4k"), ("t8", "q8k"))  # the same model: three
 PRICE = 0.59  # dollars an hour for the rented card of this series
 
 
+def e0_met(runs, m, g19c):
+    """name -> did the packed model meet E0 (within 2 points of its unpacked run in series G19c)?  Only models that were compared."""
+    old = finished(g19c, "g19c_") if g19c and os.path.isdir(g19c) else {}
+    return {name: abs(100 * float(m[name]["gsm"].mean()) - 100 * float(np.mean([x["ok"] for x in old[name]["sets"]["plain"][OLD:]]))) <= 2
+            for name in ("t4", "t17") if name in runs and name in old and len(m[name]["gsm"])}
+
+
 def addendum(folder, g19c=None):
     """Lines added after the opponent's review, part 6 (chapter 28, addendum of 2 Jan 2027 11:09 UTC, written before the
     first result).  The limits E0-E6 above stay as written; these lines are an addendum and say so."""
@@ -258,7 +265,7 @@ def addendum(folder, g19c=None):
         sure = (least is None or low >= least) and (most is None or high <= most)
         return mean, low, ("confirmed" if sure else "met in the point only" if point else "NOT met"), f"{mean:+.2f} points [{low:+.2f}, {high:+.2f}]"
 
-    valid = {}
+    valid, within, fails, e0 = {}, {}, {}, e0_met(runs, m, g19c)
     for name in [n for n in ORDER if n in runs]:  # E1 again: the card reports MiB, the file is in MB; a reading of nothing is no reading
         r = runs[name]
         on_card, busy = r["card_megabytes_model"] * 1.048576, r["card_megabytes_busy"] * 1.048576
@@ -269,6 +276,7 @@ def addendum(folder, g19c=None):
             f"{busy:.0f} MB = {busy / size:.2f} times | in the computer {r['computer_megabytes']} MB | layers asked on the card {r['layers_on_card']} "
             f"(addendum: valid only from 0.8 times the file; limit 1.5 times)")
         failed = sum(x.get("failed", False) for rows in r["sets"].values() for x in rows)
+        within[name], fails[name] = valid[name] and on_card <= 1.5 * r["megabytes"], failed
         cut = sum(x.get("cut", False) for x in r["sets"]["gsm"])
         say("V", "reported", f"{name}: failed requests {failed} | arithmetic replies that used up the cap {cut} of {len(r['sets']['gsm'])} | "
                              f"answer line present {sum(x['ended'] for x in r['sets']['gsm'])}")
@@ -282,8 +290,12 @@ def addendum(folder, g19c=None):
         speed = runs[coarse]["speed_single"] / max(runs[four]["speed_single"], 1e-9)
         say(limit + "+", "two stages", f"{coarse} minus {four}: arithmetic {t_sums} -> {v_sums} | knowledge read from the memory {t_read} -> {v_read}")
         say("E7", v_hot, f"{coarse} minus {four}, two given paragraphs, strict: {t_hot} (addendum; limit: at least -2)")
-        passed = sums >= 2 and read >= -1 and hot >= -2 and speed >= 0.7 and valid.get(coarse, False)
-        say("PAIR", "passed" if passed else "did NOT pass", f"{coarse} against {four}: its main limit, E7, E4 (speed {speed:.2f} times) and a valid E1 together"
+        # the whole verdict of a pair (opponent, part 7): also the upper limit of E1, E0 where the model has it, and no failed request
+        checks = {"main limit": sums >= 2 and read >= -1, "E7": hot >= -2, f"E4 (speed {speed:.2f} times)": speed >= 0.7,
+                  "E1 (a valid reading, at most 1.5 times the file)": within.get(coarse, False),
+                  "E0": e0.get(coarse, coarse not in ("t4", "t17")), "no failed request": fails.get(coarse, 1) == 0 and fails.get(four, 1) == 0}
+        passed = all(checks.values())
+        say("PAIR", "passed" if passed else "did NOT pass", f"{coarse} against {four}: " + ("all of " + ", ".join(checks) if passed else "not met: " + ", ".join(k for k, v in checks.items() if not v))
                                                             + (" - exploratory pair: another family of models, a file 19 % larger" if limit == "E6" else ""))
     for coarse, four in TWINS:  # E8: what three values of a weight cost on the SAME model
         if coarse in runs and four in runs and len(m[coarse]["gsm"]):
