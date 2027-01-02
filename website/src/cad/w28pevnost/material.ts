@@ -77,6 +77,8 @@ const GRADES: [RegExp, number, number][] = [
   [/^34crnimo6|^1\.6582/, 800, 1000],
   [/^30crnimo8|^1\.6580/, 900, 1100],
   [/^51crv4|^1\.8159/, 700, 900],
+  // AMS 6257 (kaleno a popuštěno, podélně nejméně 280 / 230 ksi)
+  [/^(aisi|sae)?300m$|^ams6257$|^k44220$/, 1585, 1930],
   // EN 10084, jádro po cementování a kalení (průměr 30 mm)
   [/^16mncr5|^1\.7131/, 590, 780],
   [/^18crnimo76|^1\.6587/, 785, 1080],

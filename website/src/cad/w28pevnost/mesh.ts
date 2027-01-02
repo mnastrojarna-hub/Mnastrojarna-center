@@ -691,24 +691,28 @@ function finish(s: Surface, near: Near, X: Float64Array, tet: number[], hMin: nu
     toEdges(reach, (p) => cut.has(p), limit);
   }
 
-  // placaté prvky (i po dotažení) dovnitř nepatří: nulový objem by rozbil výpočet
-  const keep: number[] = [];
-  for (let e = 0; e < T.length; e += 4) if (quality(x, T[e], T[e + 1], T[e + 2], T[e + 3]) > 1e-3) keep.push(T[e], T[e + 1], T[e + 2], T[e + 3]);
-  T = Uint32Array.from(biggest(keep, n));
-  // znovu jen použité uzly
-  const m2 = new Int32Array(n).fill(-1);
-  let c = 0;
-  for (const i of T) if (m2[i] < 0) m2[i] = c++;
-  const y = new Float64Array(3 * c);
-  m2.forEach((m, i) => m >= 0 && y.set(x.subarray(3 * i, 3 * i + 3), 3 * m));
-  x = y;
-  T = T.map((i) => m2[i]);
+  ({ x, T } = solid(x, T));
   if (!back) return quadratic(s, near, x, T, hMin, hMax);
   // zpět do skutečných souřadnic; středy hran se dělají až tam, aby hrany prvků zůstaly rovné
   const r = back.real;
   const box = [0, 1, 2].map((k) => back.warp[k].real);
   x = x.map((c, i) => along(back.warp[i % 3].grid, back.warp[i % 3].real, c));
+  // převod je po úsecích různě natažený: tenký prvek přes rozhraní úseků se jím může překlopit (LT28-19, píst tlumiče s drážkami)
+  ({ x, T } = solid(x, T));
   return quadratic(r, new Near(r, box.map((b) => b[0]) as V3, box.map((b) => b[b.length - 1]) as V3, hMax * 1.5), x, T, hMin, hMax);
+}
+
+/** placaté a překlopené prvky dovnitř nepatří, nulový objem by rozbil výpočet; zůstane největší souvislý kus a jen použité uzly */
+function solid(x: Float64Array, T: Uint32Array): { x: Float64Array; T: Uint32Array } {
+  const keep: number[] = [];
+  for (let e = 0; e < T.length; e += 4) if (quality(x, T[e], T[e + 1], T[e + 2], T[e + 3]) > 1e-3) keep.push(T[e], T[e + 1], T[e + 2], T[e + 3]);
+  const all = biggest(keep, x.length / 3);
+  const map = new Int32Array(x.length / 3).fill(-1);
+  let c = 0;
+  for (const i of all) if (map[i] < 0) map[i] = c++;
+  const y = new Float64Array(3 * c);
+  map.forEach((m, i) => m >= 0 && y.set(x.subarray(3 * i, 3 * i + 3), 3 * m));
+  return { x: y, T: Uint32Array.from(all, (i) => map[i]) };
 }
 
 /** největší souvislý kus sítě (drobek oddělený ostrou špičkou by se při zatížení odletěl) */

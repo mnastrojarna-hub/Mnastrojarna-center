@@ -2,11 +2,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryWorkspace } from "@/cad/engine/memory-workspace";
 import { realKernel, runReal } from "../w26drobnosti/real-run";
+import { mechOf } from "./material";
 import { parseStrengthLine } from "./parse";
 
 beforeAll(async () => void (await realKernel()), 60_000);
 const lines = (r: { entries: { level: string; code?: string; text: string; kv?: string }[] }) => r.entries.map((e) => `${e.level === "error" ? "✗ " : ""}${e.code ?? ""} ${e.text}`).join("\n");
 const data = (t: string, k: string) => new RegExp(`(?:^|\\s)${k.replace(".", "\\.")}=(\\S+)`).exec(t)?.[1] ?? "";
+
+it("300M na podvozek: meze podle AMS 6257 (230 a 280 ksi)", () => {
+  const m = mechOf({ material: "ocel", materialName: "300M" } as never)!;
+  expect([m.re! / 6.894757, m.rm! / 6.894757].map(Math.round)).toEqual([230, 280]);
+});
 
 describe("příkaz pevnost", { timeout: 180_000 }, () => {
   it("rozbor: plochy, složky, jednotky, chyby se zápisem", () => {

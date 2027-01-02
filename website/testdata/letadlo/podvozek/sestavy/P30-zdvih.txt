@@ -1,0 +1,37 @@
+otevřít "Uložení podvozku v trupu.mcad"
+otevřít "Pevná část nohy.mcad"
+otevřít "Pohyblivá část nohy.mcad"
+otevřít "Nůžky horní.mcad"
+otevřít "Nůžky dolní s čepem.mcad"
+otevřít "Horní vzpěra se zámkem.mcad"
+otevřít "Dolní vzpěra s čepem.mcad"
+otevřít "Čep zámku vzpěry.mcad"
+otevřít "Pružina zámku vzpěry.mcad"
+otevřít "Zatahovací válec podvozku.mcad"
+otevřít "Píst s pístnicí.mcad"
+otevřít "Hák závěsu.mcad"
+nová sestava "Hlavní podvozek při přistání"
+vložit "Uložení podvozku v trupu" v 0 0 0 ukotvit jako "Trup"
+vložit "Pevná část nohy" v 0 0 0 ukotvit jako "Noha"
+vložit "Pohyblivá část nohy" v 0 0 0 jako "Kola"
+vložit "Nůžky horní" v 0 -190 860 otočení 153.98 0 0 jako "Nůžky nahoře"
+vložit "Nůžky dolní s čepem" v 0 -190 195 otočení 26.02 0 0 jako "Nůžky dole"
+vložit "Horní vzpěra se zámkem" v 925 0 2520 otočení 0 216.8699 0 ukotvit jako "Vzpěra horní"
+vložit "Dolní vzpěra s čepem" v 205 0 1560 otočení 0 36.8699 0 ukotvit jako "Vzpěra dolní"
+vložit "Čep zámku vzpěry" v 616 45 2108 otočení 0 216.8699 0 ukotvit jako "Zámek"
+vložit "Zatahovací válec podvozku" v 200 260 2000 otočení 0 10.3048 0 ukotvit jako "Válec"
+vložit "Píst s pístnicí" v 287.66 260 2482.13 otočení 0 10.3048 0 ukotvit jako "Píst"
+vložit "Hák závěsu" v 1290 0 2550 otočení 0 -50 0 ukotvit jako "Hák"
+sestava vazba závěs "Nůžky nahoře" Ø40 "Noha" Ø40@"Čep nůžek horní" název "NŮŽKY NAHOŘE"
+sestava vazba závěs "Nůžky dole" Ø40@"Nůžky dolní" "Kola" Ø40@"Čep nůžek dolní" název "NŮŽKY DOLE"
+sestava vazba souosost "Nůžky nahoře" Ø30 "Nůžky dole" Ø30@"Čep střední" název "KLOUB NŮŽEK"
+sestava vazba souosost "Kola" Ø240@"Vnitřní válec s vidlicí" "Noha" Ø260@"Vnější válec s čepy" název "PÍST TLUMIČE"
+sestava volnosti
+pohyb motor lineární vazba 4 klíče 0:0 0,025:12,4 0,051:58,1 0,076:112,2 0,101:168,7 0,127:224,3 0,152:276,4 0,178:322,2 0,203:358,5 0,228:381,5 0,254:390,8 0,279:395,1 0,304:398 0,4:440
+pohyb kroky 40 čas 0,4
+pohyb spustit
+pohyb krok 30
+pohyb krok 40
+pohyb kritérium "Kola" zdvih 440 ±0,1
+pohyb kolize
+pohyb ověřit

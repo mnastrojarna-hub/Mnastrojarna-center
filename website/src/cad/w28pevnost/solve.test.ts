@@ -1,8 +1,11 @@
 /** MO28-08: výpočet pevnosti proti ručně spočteným příkladům (tah, ohyb, tlustostěnná trubka, rotující kotouč, ohřátí). */
+import { readFileSync } from "node:fs";
 import * as r from "replicad";
 import { beforeAll, describe, expect, it } from "vitest";
-import { realKernel } from "../w26drobnosti/real-run";
-import { strengthOf } from "./job";
+import { buildDoc } from "../build";
+import { MemoryWorkspace } from "../engine/memory-workspace";
+import { realKernel, runReal } from "../w26drobnosti/real-run";
+import { strengthOf, surfaceOf } from "./job";
 import { tetMesh, vol6, type Surface, type TetMesh, type V3 } from "./mesh";
 import { solveModes } from "./modes";
 import { solveStatic, type Mat } from "./solve";
@@ -94,6 +97,15 @@ describe("pevnost", { timeout: 120_000 }, () => {
     const hoop = ((rho * w ** 2) / 4) * ((3 + 0.3) * 100 ** 2 + (1 - 0.3) * 25 ** 2);
     expect(res.vmMax.v / hoop).toBeGreaterThan(0.96);
     expect(res.vmMax.v / hoop).toBeLessThan(1.04);
+  });
+
+  it("píst tlumiče s vidlicí a drážkami: žádný prvek se při převodu sítě nepřeklopí", async () => {
+    const text = readFileSync("testdata/letadlo/podvozek/valec-vnitrni.txt", "utf8").split("\n").filter((l) => !/^(výkres|export|stav)/.test(l)).join("\n");
+    const ws = new MemoryWorkspace();
+    await runReal(text, {}, ws);
+    const m = tetMesh(surfaceOf((await buildDoc(ws.present())).mesh!), 16);
+    good(m);
+    expect(Math.abs(m.volume / 24_630_200 - 1)).toBeLessThan(0.03);
   });
 
   it("volné ohřátí nedělá napětí, jen prodloužení αLΔT; nezachycený díl výpočet odmítne", () => {

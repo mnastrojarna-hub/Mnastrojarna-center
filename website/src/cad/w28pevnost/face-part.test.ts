@@ -44,4 +44,12 @@ describe("část plochy v pevnosti", { timeout: 180_000 }, () => {
     const u = (400 * 100 ** 2 * (600 - 100)) / (6 * 210_000 * I);
     expect(Math.abs(num(t, "u.max") / u - 1)).toBeLessThan(0.02);
   });
+  it("trubka s drážkami u konce (píst tlumiče): síť se při převodu nepřeklopí, tah N/A", async () => {
+    const r = await runReal(`nový díl "Píst"\nmateriál 300M\nválec 120 400\nválec 129,8 30 v 0 0 370 přidat\nválec 100 420 v 0 0 -10 odebrat\ntrubka 132 125 10 v 0 0 375 odebrat\ntrubka 132 125 3,25 v 0 0 390 odebrat\npevnost podpora -Z síla +Z 0 0 345575 síť 8`, {}, new MemoryWorkspace());
+    const t = r.entries.map((e) => `${e.level === "error" ? "✗ " : ""}${e.text}`).join("\n");
+    expect(t).not.toMatch(/✗/);
+    // 345,6 kN na π/4·(120² − 100²) = 3 455,8 mm² → 100 MPa; prodloužení 100/210000·400 = 0,19 mm
+    expect(num(t, "u.max")).toBeGreaterThan(0.17);
+    expect(num(t, "u.max")).toBeLessThan(0.2);
+  });
 });

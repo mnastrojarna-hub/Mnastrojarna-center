@@ -2,6 +2,7 @@ nový díl "Kryt šachty podvozku"
 číslo "LP-102"
 materiál EN AW-2024
 kvádr 25 500 1000 v 0 -250 0
+srazit 20 hrany spodní kratší 30
 kvádr 22 228 225 v 4 -238 20 odebrat
 kvádr 22 228 205 v 4 -238 295 odebrat
 kvádr 22 228 375 v 4 -238 520 odebrat
