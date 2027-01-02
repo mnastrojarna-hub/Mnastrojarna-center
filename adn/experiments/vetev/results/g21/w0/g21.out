@@ -1,3 +1,7 @@
 card: NVIDIA A40
 imports: all 10 outside modules load
 12:34 start data2   [0 min since the start]
+nq 2000 | the answer stands in: word 725 | dense (any of three) 1367 | memory paragraphs 73656 | hotpot 1000 | gsm 500
+12:38 start data19   [5 min since the start]
+problems 1319 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 5.9 % random 3.2 %
+12:38 start build of the runtime
