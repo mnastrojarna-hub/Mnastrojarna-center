@@ -38,6 +38,8 @@ proběhly. Na kartě samotné to vyzkoušené není.
    přibírají, a zkusí načíst každý cizí modul. Když něco chybí, skript skončí za pár vteřin.
 2. Levné kroky (data, kontrola karty) dát **před** dlouhé kroky (stavba běhového prostředí, stahování modelů).
 3. Zkouška v malém na našem stroji chybějící balíček na pronajatém stroji neodhalí: náš stroj je má.
+4. Každý nový soubor, který spouštěcí skript volá, zapsat do `PLAN` v `deploy.py`: na stroj se kopírují jen soubory
+   z plánu. Před odesláním spustit `python plan_check.py` (vteřina, bez sítě); je i součástí `test_deploy.py`.
 
 ## Ovládání stroje na dálku (`deploy.py`)
 

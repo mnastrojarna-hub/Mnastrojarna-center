@@ -78,7 +78,7 @@ PLAN["g19b"] = PLAN["g19"]
 # g19c: the same models and memory on all 1,319 test problems with whole replies (run19c.sh; do the coarse models lose arithmetic or only fail to finish?)
 PLAN["g19c"] = (["adn/gpu/run19c.sh", "adn/gpu/g19c.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19c_*.json g19c*.csv *.log")
 # g21: the packed coarse models in their maker's runtime against 4-bit files of the same megabytes (run21.sh; measured megabytes, speed, quality)
-PLAN["g21"] = (["adn/gpu/run21.sh", "adn/gpu/g21.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g21_*.json g21*.csv *.log llama_commit.txt")
+PLAN["g21"] = (["adn/gpu/run21.sh", "adn/gpu/g21.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py", "adn/gpu/imports.py"], "g21_*.json g21*.csv *.log llama_commit.txt")
 # g19t: the trained form of g19 (a coarse public model trained to read the memory of solved problems; its exact twin the same)
 PLAN["g19t"] = (["adn/gpu/run19t.sh", "adn/gpu/g19t.py", "adn/gpu/g19u.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19t_*.json g19t*.csv *.log")
 # g20: the first heap on a real model across kinds of tasks (one coarse public model, one added part trained on a mix of
