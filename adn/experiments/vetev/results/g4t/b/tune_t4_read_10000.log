@@ -23,3 +23,5 @@ out of memory: batch halved to 8
 23:48:07 step 6750 of 7500 | loss 0.2956 | minutes 80.1
 23:52:10 step 7125 of 7500 | loss 0.3001 | minutes 84.1
 23:56:13 step 7500 of 7500 | loss 0.2745 | minutes 88.2
+00:32:50 nq trained (read, size 10000), right on probe and gate questions: memory 16.4 plain 14.3 random 14.3 gold 18.5
+00:32:51 trivia trained (read, size 10000), right on probe and gate questions: memory 31.5 plain 28.0 random 28.3 gold 32.2
