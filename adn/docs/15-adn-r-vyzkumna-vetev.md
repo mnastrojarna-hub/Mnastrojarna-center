@@ -1706,6 +1706,33 @@ Druhý student, veřejný model se třemi hodnotami váhy a 4 mld. vah, doučen�
   nenaučenému se stejnou pamětí výš o 1,0 a 2,6 bodu (mez T1 se u tohoto studenta jen měří). Křivka učení po
   průchodech: 17,2 → 16,8 % u otázek, 33,5 → 34,1 % u kvízu (rovná).
 
+#### Pohled na díru E-20: „vím / nevím“ podle toho, jestli odpověď potvrdí paměť (meze zapsané 2. 1. 2027 v 00:56 UTC, před výpočtem)
+
+Série G13 ukázala, že vlastní pocit hotového modelu dává pyramidě podle velikosti jen 1,35× až 1,4× ze stropu
+3,1×. Rešerše (dokument 16, E26, E27, díra E-20) nenašla předání podle toho, jestli odpověď potvrdí paměť. Na
+uložených odpovědích série G4t se to dá spočítat hned, bez karty (skript
+[`memgate.py`](../experiments/vetev/memgate.py)).
+
+- **Malé patro:** student s 1,7 mld. vah doučený číst paměť, s pamětí 10 000 záznamů. **Vrchol:** neupravený
+  model se 14,8 mld. vah. Oba proudy; prahy se volí na otázkách pro bránu, čte se na zkušebních.
+- **Znamení, podle kterého si patro otázku nechá:**
+  (a) blízkost nejbližšího záznamu (známé, série G4);
+  (b) potvrzení pamětí: studentova odpověď se shoduje s odpovědí aspoň jednoho ze tří předložených záznamů (nové);
+  (c) stálost: student odpoví stejně s pamětí i bez ní (známá rodina: shoda více odpovědí);
+  (d) potvrzení a blízkost dohromady (potvrzující záznam je blíž než práh).
+- **Co chybí a vím o tom:** vlastní jistota studenta se v G4t neukládala, takže přímé srovnání „pocit proti
+  paměti“ na stejných otázkách není; srovnává se s čísly z G13 (jistota třídí na 0,64 až 0,80 podle velikosti
+  patra). Paměť tu drží **neověřené odpovědi většího modelu na podobné otázky**, ne ověřená fakta.
+
+| | Tvrzení | Mez |
+|---|---|---|
+| E1 | Potvrzení pamětí pozná, kdy má patro pravdu. | nejlepší z (b), (d) třídí studentovy správné odpovědi od špatných aspoň na 0,80 v obou proudech |
+| E2 | Je to víc než pouhá blízkost. | o aspoň 0,05 lépe než (a) v obou proudech |
+| E3 | Pyramida z toho má úsporu. | student → vrchol s nejlepším znamením ušetří při ztrátě nejvýš 1 bod správných odpovědí aspoň 1,5× výpočtu v obou proudech (počítáno vahami: 1,72 a 14,77 mld.; student počítá vždy) |
+
+Když E1 nevyjde, zavírá se jen tato konfigurace: paměť 10 000 neověřených odpovědí na podobné otázky, student
+1,7 mld. vah, otázky s volnou odpovědí. Paměť ověřených faktů, do které otázka opravdu míří, tím zavřená není.
+
 ## 11. Série G3a: šachovnice učená se sítí (váhy jako adresy do jedné tabulky čísel)
 
 > **Po posudku oponenta, část 2 (1. 1. 2027):** co přesně je u jednopoložkové šachovnice zavřené a co ne, a dodatky
