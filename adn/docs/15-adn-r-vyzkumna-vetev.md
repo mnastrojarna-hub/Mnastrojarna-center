@@ -6662,3 +6662,15 @@ sérií (stav a sloupec „oponent“), řádky „co běží“ (přibyl strop 
 G20 (hrubé rameno), G19c (dva modely), G17 (konečný stav), G14, dva svědci na 1 bit, výsledky z procesoru pro čtenáře
 zákonů, a ze starších částí čtyři zavřené položky (Z9, Z14, Z15 v konečném stavu, Z19) a převzatá podoba šachovnice
 (P17). Všechno je v balíčku části 7 (oddíly 2 až 7 a nový oddíl 8b).
+
+### Dodatek ke kapitole 28 (G21), 2. 1. 2027, 12:20 UTC: druhý stroj spadl na chybějícím balíčku; oprava
+
+Druhý stroj G21 (start 11:31) postavil běhové prostředí za 34 minut a ve 12:05 spadl v datovém kroku: na stroji
+chyběl balíček `scikit-learn` (slovní rejstřík paměti v `g1.py`). První stroj spadl stejně na `scipy`; tehdy jsem
+doplnil jen ten jeden balíček a ostatní importy jsem neprošel. **Chyba je moje.** Stálo to asi 0,45 + 0,35 USD a hodinu.
+Žádné měření neproběhlo, meze E0 až E8 a jejich dodatek se nemění.
+
+Oprava (`run21.sh`, nový `imports.py`): (1) doplněn `scikit-learn`; (2) hned po instalaci se zkusí načíst **každý**
+cizí modul, který programy série a jejich moduly přibírají (dnes 10 modulů); chybí-li něco, běh skončí za vteřiny;
+(3) datový krok je před stavbou běhového prostředí. Ověřeno u nás: kontrola projde tam, kde balíčky jsou, a skončí
+chybou se jmény chybějících modulů tam, kde nejsou. Pravidlo zapsáno do `adn/gpu/README.md` pro všechny další série.
