@@ -64,6 +64,30 @@ describe("velká sestava na výkres", () => {
     expect(received(k.posts)).toEqual(moved.components);
   });
 
+  it("součást posunutá na místě (i uvnitř podsestavy) se pošle znovu – list nesmí vzniknout ze starého stavu", async () => {
+    vi.stubGlobal("document", {});
+    const k = client();
+    const doc = asm(PARTS_FROM);
+    const sub = { ...asm(3), name: "Pod" };
+    doc.components![7] = { ...doc.components![7], source: { kind: "asm", doc: sub } } as AsmComponent;
+    const draw = async () => {
+      const n = k.posts.length;
+      const res = k.c.drawing(doc, META, {});
+      await until(() => ops(k.posts.slice(n)).includes("drawing"));
+      const got = received(k.posts);
+      expect(got).toEqual(doc.components);
+      k.answer();
+      await res;
+      return ops(k.posts.slice(n)).length;
+    };
+    expect(await draw()).toBe(3);
+    doc.components![1500].placement.position[1] = 9;
+    expect(await draw()).toBe(3);
+    sub.components![1].placement.position[2] = 4;
+    expect(await draw()).toBe(3);
+    expect(await draw()).toBe(1);
+  });
+
   it("zrušený výkres další kousky neposílá a nové jádro dostane součásti znovu", async () => {
     vi.stubGlobal("document", {});
     const k = client();

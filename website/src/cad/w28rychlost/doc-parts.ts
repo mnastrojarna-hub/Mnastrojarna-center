@@ -15,12 +15,36 @@ export type DocPart = { pack: number; at: number; comps: Lean[]; sources: Compon
 /** součásti, které se vyplatí poslat zvlášť (jen v okně; jinde zprávu nikdo nečeká) */
 export const packable = (doc: CadDoc | undefined): AsmComponent[] | null => (typeof document !== "undefined" && (doc?.components?.length ?? 0) >= PARTS_FROM ? doc!.components! : null);
 
-/** pošle součásti jako balík `pack`; false = příjemce mezitím skončil */
-export async function sendParts(comps: readonly AsmComponent[], pack: number, post: (p: DocPart) => void, pause: () => Promise<void> | void, alive: () => boolean): Promise<boolean> {
-  const index = new Map<ComponentSource, number>();
+type Pause = () => Promise<void> | void;
+/** otisk kousku: celý obsah včetně zdrojů (engine posouvá součásti i uvnitř podsestav na místě, totožnost pole proto nestačí) */
+function keyOf(part: readonly AsmComponent[]): string {
+  const s = JSON.stringify(part);
+  let [a, b] = [0x811c9dc5, 0x41c6ce57];
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193);
+    b = Math.imul(b ^ c, 0x5f356495);
+  }
+  return `${s.length}.${a >>> 0}.${b >>> 0}`;
+}
+/** otisk součástí po kouscích mezi snímky */
+export async function partKeys(comps: readonly AsmComponent[], pause: Pause): Promise<string> {
+  const keys: string[] = [];
   for (let at = 0; at < comps.length; at += CHUNK) {
     await pause();
-    if (!alive()) return false;
+    keys.push(keyOf(comps.slice(at, at + CHUNK)));
+  }
+  return keys.join();
+}
+
+/** pošle součásti jako balík `pack` a vrátí otisk toho, co odešlo; null = příjemce mezitím skončil */
+export async function sendParts(comps: readonly AsmComponent[], pack: number, post: (p: DocPart) => void, pause: Pause, alive: () => boolean): Promise<string | null> {
+  const index = new Map<ComponentSource, number>();
+  const keys: string[] = [];
+  for (let at = 0; at < comps.length; at += CHUNK) {
+    await pause();
+    if (!alive()) return null;
+    keys.push(keyOf(comps.slice(at, at + CHUNK)));
     const sources: ComponentSource[] = [];
     const lean = comps.slice(at, at + CHUNK).map(({ source, ...c }): Lean => {
       let src = index.get(source);
@@ -33,7 +57,7 @@ export async function sendParts(comps: readonly AsmComponent[], pack: number, po
     post({ pack, at, comps: lean, sources });
   }
   await pause();
-  return alive();
+  return alive() ? keys.join() : null;
 }
 
 let held: { pack: number; comps: AsmComponent[]; sources: ComponentSource[] } | null = null;
@@ -47,5 +71,5 @@ export function takePart(p: DocPart): void {
 /** součásti přijatého balíku */
 export function partsOf(pack: number): AsmComponent[] {
   if (held?.pack !== pack) throw new Error(`docPart ${pack}`);
-  return held.comps;
+  return held.comps.slice();
 }

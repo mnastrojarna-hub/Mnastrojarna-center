@@ -24,18 +24,23 @@ const wholes = new WeakMap<CadDoc, Whole>();
 const rows = new WeakMap<Leaf, string>();
 
 /** na čem závisí rozklad komponenty; false = kus se pamatovat nesmí (pružina mění díl podle délky) */
-function sealOf(c: AsmComponent, out: unknown[]): boolean {
+const sealOf = (c: AsmComponent, out: unknown[]): boolean => walk(c, (v) => (out.push(v), true));
+/** platí pečeť dosud? (porovná se bez nového pole – 30 000 pečetí na každý dotaz jen plnilo paměť) */
+function holds(c: AsmComponent, seal: readonly unknown[]): boolean {
+  let i = 0;
+  return walk(c, (v) => i < seal.length && Object.is(seal[i++], v)) && i === seal.length;
+}
+function walk(c: AsmComponent, see: (v: unknown) => boolean): boolean {
   const { position: p, rotation: r } = c.placement;
   const s = c.source;
   if (c.spring) return false;
-  out.push(c, c.id, c.name, !!c.hidden, s, s.kind, p[0], p[1], p[2], r[0], r[1], r[2]);
-  if (s.kind === "file") return out.push(s.format, s.data), true;
+  if (!(see(c) && see(c.id) && see(c.name) && see(!!c.hidden) && see(s) && see(s.kind) && see(p[0]) && see(p[1]) && see(p[2]) && see(r[0]) && see(r[1]) && see(r[2]))) return false;
+  if (s.kind === "file") return see(s.format) && see(s.data);
   const d = s.doc;
-  out.push(d);
-  if (s.kind === "part") return out.push(d.features, d.features?.length, d.features?.[d.features.length - 1], d.variables, d.bindings, d.activeConfig, d.configs), true;
+  if (!see(d)) return false;
+  if (s.kind === "part") return see(d.features) && see(d.features?.length) && see(d.features?.[d.features.length - 1]) && see(d.variables) && see(d.bindings) && see(d.activeConfig) && see(d.configs);
   const list = d.components ?? [];
-  out.push(list.length);
-  return list.every((x) => sealOf(x, out));
+  return see(list.length) && list.every((x) => walk(x, see));
 }
 const same = (a: readonly unknown[], b: readonly unknown[]) => {
   if (a.length !== b.length) return false;
@@ -44,10 +49,10 @@ const same = (a: readonly unknown[], b: readonly unknown[]) => {
 };
 
 function pieceOf(c: AsmComponent, flat: (c: AsmComponent) => Leaf[]): Piece {
+  const hit = pieces.get(c);
+  if (hit && holds(c, hit.seal)) return hit;
   const seal: unknown[] = [];
   const ok = sealOf(c, seal);
-  const hit = ok ? pieces.get(c) : undefined;
-  if (hit && same(hit.seal, seal)) return hit;
   const p: Piece = { seal, leaves: flat(c) };
   if (ok) pieces.set(c, p);
   else pieces.delete(c);

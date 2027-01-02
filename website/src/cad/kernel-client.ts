@@ -21,7 +21,7 @@ import type { HeatReq } from "./w28teplo/job";
 import type { StrengthReq } from "./w28pevnost/job";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
-import type { AsmComponent, CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
+import type { CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
 import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
@@ -33,7 +33,7 @@ import { sheetShare } from "./w28rychlost/same-sheet";
 import { withTitleRight } from "./w28razitko/right";
 import { lazyFiles } from "./w28rychlost/big-sheet";
 import { breathe } from "./w28rychlost/breathe";
-import { packable, sendParts } from "./w28rychlost/doc-parts";
+import { packable, partKeys, sendParts } from "./w28rychlost/doc-parts";
 import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -228,11 +228,11 @@ export function makeKernelClient(t: KernelTransport) {
   /** začátek načítání dílů sestavy po dávkách – průběh ukazuje celkový čas, ne čas dávky */
   let seriesAt = 0;
 
-  /** typovaná operace jádra: `call({ op: "build", doc })` → `Promise<BuildResult>` (mapa `KernelResults`) */
   /** součásti velké sestavy, které už běžící jádro má (w28rychlost/doc-parts.ts); balíky jdou jeden po druhém */
-  let packed: { to: KernelInstance; comps: readonly AsmComponent[]; pack: number } | null = null;
+  let packed: { to: KernelInstance; key: string; pack: number } | null = null;
   let packNo = 0;
   let packs: Promise<void> = Promise.resolve();
+  /** typovaná operace jádra: `call({ op: "build", doc })` → `Promise<BuildResult>` (mapa `KernelResults`) */
   function call<K extends KernelReqOp>(msg: KernelArgs<K> & { op: K }): Promise<KernelResults[K]> {
     const id = ++seq;
     return new Promise<KernelResults[K]>((resolve, rejectRaw) => {
@@ -296,12 +296,15 @@ export function makeKernelClient(t: KernelTransport) {
         packs = packs.then(async () => {
           if (!pending.has(id)) return;
           const to = w();
-          if (packed?.to !== to || packed.comps !== comps) {
+          const pause = () => breathe(12);
+          if (packed?.to !== to || packed.key !== (await partKeys(comps, pause))) {
             packed = null;
             const pack = ++packNo;
-            if (!(await sendParts(comps, pack, (p) => to.post({ id: 0, op: "docPart", ...p }), () => breathe(12), () => pending.has(id)))) return;
-            packed = { to, comps, pack };
+            const key = await sendParts(comps, pack, (p) => to.post({ id: 0, op: "docPart", ...p }), pause, () => pending.has(id));
+            if (key === null) return;
+            packed = { to, key, pack };
           }
+          if (!pending.has(id)) return;
           wire = { ...msg, doc: { ...(msg as unknown as { doc: CadDoc }).doc, components: [] }, pack: packed!.pack };
           send();
         }).catch((e) => { pending.delete(id); reject(e as Error); });

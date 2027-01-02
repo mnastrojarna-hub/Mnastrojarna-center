@@ -18,6 +18,7 @@
  */
 import { sheetPlaces, sheetPlacesText } from "../w28vazba/mista-listu";
 import { breathe } from "../w28rychlost/breathe";
+import { packable, partKeys } from "../w28rychlost/doc-parts";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
@@ -45,7 +46,10 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
     // klíč jako mezipaměť tělesa výkresu v jádře (kernel-ops „drawing“) + popis a volby listu: poznámky a kóty listu
     // (annotations) výsledek jádra nemění – vyhodnocení bloku po `kótovat …` tak použije list spočítaný tím příkazem
     if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
-    const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
+    // součásti velké sestavy se v okně otisknou po kouscích (VE28-02)
+    const big = packable(doc);
+    const parts = big ? await partKeys(big, () => breathe(12)) : doc.components;
+    const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", parts, doc.mates, doc.material, meta, opts]);
     const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
     const hit = scope.entries.find(matches);
     if (hit) {
