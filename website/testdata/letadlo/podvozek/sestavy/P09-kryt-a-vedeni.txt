@@ -31,3 +31,5 @@ vložit "Vedení brzd přední" v 0 0 0
 vložit "Vedení brzd zadní" v 0 0 0
 stav
 kolize limit 900
+výkres auto
+výkres stav

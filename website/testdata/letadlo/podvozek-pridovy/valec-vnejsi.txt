@@ -1,0 +1,36 @@
+nový díl "Vnější válec příďový"
+číslo "PP-002"
+materiál 300M
+válec 180 840 v 0 0 500
+válec 210 40 v 0 0 600 přidat
+válec 90 680 v 0 -340 1300 osa Y přidat
+kvádr 130 25 80 v 0 110 1130 přidat
+kvádr 80 25 100 v 0 110 1205 přidat
+válec 80 25 v 130 110 1170 osa Y přidat
+kvádr 130 25 80 v 0 175 1130 přidat
+kvádr 80 25 100 v 0 175 1205 přidat
+válec 80 25 v 130 175 1170 osa Y přidat
+válec 30 110 v 130 100 1170 osa Y odebrat
+kvádr 100 30 100 v 50 25 950 přidat
+kvádr 100 30 100 v 50 -55 950 přidat
+válec 100 30 v 150 25 1000 osa Y přidat
+válec 100 30 v 150 -55 1000 osa Y přidat
+kvádr 50 125 80 v -40 -185 720 přidat
+kvádr 100 35 80 v -40 -95 720 přidat
+kvádr 130 25 80 v 10 -120 720 přidat
+kvádr 130 25 80 v 10 -185 720 přidat
+válec 80 25 v 140 -120 760 osa Y přidat
+válec 80 25 v 140 -185 760 osa Y přidat
+válec 30 110 v 140 -195 760 osa Y odebrat
+válec 140 741 v 0 0 499 odebrat
+válec 50 130 v 150 -65 1000 osa Y odebrat
+díra závit M12 hloubka 26 v 28 340 1300 osa Y
+pole kruhové 4 osa Y v 0 0 1300
+díra závit M12 hloubka 26 v 28 -340 1300 osa Y
+pole kruhové 4 osa Y v 0 0 1300
+díra závit M8 hloubka 20 v 80 0 500 osa Z
+pole kruhové 8 osa Z
+stav
+výkres auto
+výkres stav
+export step

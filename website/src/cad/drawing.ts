@@ -5607,7 +5607,8 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
   if (isoP) byKey.set("iso", isoP);
   const order: string[] = [...(mainKey && byKey.has(mainKey) ? [mainKey] : []), ...BALLOON_VIEWS.filter((k) => k !== mainKey && byKey.has(k))];
   // velká sestava: díly uvnitř jsou vidět jen v samostatném řezu – pozice smí i k němu (vlna 27)
-  const secP = cutViews ? ortho.find((p) => p.key === "section") : undefined;
+  const cutP = ortho.find((p) => p.key === "section" && p.key !== mainKey);
+  const secP = cutViews ? cutP : undefined;
   if (secP) {
     byKey.set(secP.key, secP);
     order.push(secP.key);
@@ -5616,12 +5617,25 @@ function drawBalloons(items: BalloonItem[], ortho: Placed[], isoP: Placed | null
     byKey.set(ortho[0].key, ortho[0]);
     order.push(ortho[0].key);
   }
-  const views: BView[] = order.map((k) => {
+  const toView = (k: string): BView => {
     const p = byKey.get(k)!;
     const own = p.brk ? null : ownerOf(p);
     const seen = own && { at: (q: Vec2) => own.at([p.x0 + (q[0] - p.px) / p.s, p.y0 + (q[1] - p.py) / p.s]), spots: (i: number) => own.spots(i).map((x) => ({ p: toSheet(p, x.p), d: x.d * p.s })), area: (i: number) => own.area(i) * p.s * p.s };
     return { key: k, rect: { x: p.px, y: p.py, w: p.w * p.s, h: p.h * p.s }, project: (q: Vec3) => toSheet(p, proj(p.cam, q)), pad: opts.dimPads?.[k], ...(seen ? { seen } : {}) };
-  });
+  };
+  const views = order.map(toView);
+  // LT28-19: díl, který pohledy neukážou a řez ano (pojistný kroužek v díře), dostane pozici u řezu – dřív list radil „přidejte
+  // řez“, i když na něm řez s tím dílem byl
+  const unseen = (v: BView, i: number) => !v.seen?.spots(i).length;
+  if (!secP && cutP && views.length && views.every((v) => v.seen || v.key === "iso")) {
+    const dark = items.map((_, i) => i).filter((i) => views.every((v) => unseen(v, i)));
+    if (dark.length) {
+      byKey.set(cutP.key, cutP);
+      const v = toView(cutP.key);
+      if (v.seen && dark.some((i) => !unseen(v, i))) views.push(v);
+      else byKey.delete(cutP.key);
+    }
+  }
   // překážky: texty a kóty listu, ostatní pohledy (řez, pomocné, modely), razítko, tabulky
   const obstacles: Rect[] = [...blocked];
   for (const t of texts) {

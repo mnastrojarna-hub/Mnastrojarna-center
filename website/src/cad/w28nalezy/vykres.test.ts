@@ -46,3 +46,28 @@ describe("MT28-14: popis roztečné kružnice", () => {
     expect(t).toMatch(/první díra 6° od osy/);
   }, 200_000);
 });
+
+describe("LT28-19: díl vidět jen v řezu", () => {
+  const asm = (cut: string) =>
+    runReal(`nový díl "Trubka T"
+trubka 60 40 60
+nový díl "Kotouč T"
+válec 40 5
+nový díl "Kroužek T"
+trubka 40 34 4
+nová sestava "Uzavřená"
+vložit "Trubka T" v 0 0 0 ukotvit
+vložit "Kotouč T" v 0 0 0
+vložit "Kotouč T" v 0 0 55
+vložit "Kroužek T" v 0 0 25
+výkres A3 na šířku pohledy přední,horní
+výkres pozice
+${cut}výkres stav`);
+  it("pozice se dá k řezu a list přestane radit „přidejte řez“", async () => {
+    const bare = JSON.stringify(await asm(""));
+    expect(bare.slice(bare.lastIndexOf("Výkres „List 1“"))).toMatch(/schovaný za jinými/);
+    const t = JSON.stringify(await asm("výkres řez YZ odsazení 0\n"));
+    expect(t).toMatch(/Pozice: 3 [^\\]*řez/);
+    expect(t.slice(t.lastIndexOf("Výkres „List 1“"))).not.toMatch(/schovaný za jinými/);
+  }, 200_000);
+});

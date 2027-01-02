@@ -70,8 +70,15 @@ export function strayAxes(p: RbPage): number {
   const h = hatchLines(p).filter((s) => len(s) > 1.5);
   if (h.length < 6) return 0;
   const axes = centreLines(p);
+  // středy kružnic v řezu: kříž os díry nebo napříč říznutého šroubu není osa v plném materiálu, i když jeho přesah šrafy kříží (LT28-19)
+  const round = p.lines.flatMap((l): Vec2[] => {
+    if (l.length < 13) return [];
+    const [x, y] = [0, 1].map((k) => [Math.min(...l.map((q) => q[k])), Math.max(...l.map((q) => q[k]))]);
+    return near(x[1] - x[0], y[1] - y[0], 0.1) ? [[(x[0] + x[1]) / 2, (y[0] + y[1]) / 2]] : [];
+  });
   let n = 0;
   for (const a of axes) {
+    if (round.some((c) => Math.hypot(c[0] - (a[0][0] + a[1][0]) / 2, c[1] - (a[0][1] + a[1][1]) / 2) < 0.15)) continue;
     // osa souměrnosti rozříznutého plného dílu má šrafy taky, ale prochází celým řezem; osa díry mimo řez je krátká a šrafy ji kříží všude
     const L = len(a);
     const hits = h.filter((s) => cross(s, a)).map((s) => {

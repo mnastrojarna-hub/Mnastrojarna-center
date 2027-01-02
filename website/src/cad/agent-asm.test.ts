@@ -213,6 +213,10 @@ describe("výběr plochy podle čísla a pravidla (pickFace)", () => {
     expect(pickFace(spec("-Z nejmenší"), ROWS, "plane", "Čep").row.face).toBe(0);
     expect(pickFace(spec("největší"), ROWS, "plane", "Čep").row.face).toBe(4);
     expect(pickFace(spec("Ø10"), ROWS, "cylinder", "Čep").row.face).toBe(1);
+    // LT28-19: přesný průměr má přednost před blízkým (píst Ø69,8 a oko Ø70 na témž dílu)
+    const near = [{ ...ROWS[1], face: 7, radius: 35 }, { ...ROWS[1], face: 8, radius: 34.9 }];
+    expect(pickFace(spec("Ø69,8"), near, "cylinder", "Píst").row.face).toBe(8);
+    expect(pickFace(spec("Ø70"), near, "cylinder", "Píst").row.face).toBe(7);
     expect(pickFace(spec("válcová Ø16"), ROWS, "cylinder", "Čep").row.face).toBe(3);
     expect(pickFace(spec("R5"), ROWS, "cylinder", "Čep").row.face).toBe(1);
     expect(pickFace(spec("válcová"), ROWS, "cylinder", "Čep").row.face).toBe(3); // největší průměr

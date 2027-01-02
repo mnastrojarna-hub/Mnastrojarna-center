@@ -23,3 +23,25 @@ it("noha s čepem Ø180 v pouzdru Ø180/200: 181 poloh bez průniku", async () =
   }
   expect(bad).toEqual([]);
 }, 110_000);
+
+it("čep Ø50 v oku Ø50 tlustém 20 mm: falešný průnik menší než obě tělesa se taky nepočítá, skutečný zůstane", async () => {
+  const axisY = (f: ReturnType<typeof cyl>) => ({ ...f, axis: "Y" }) as typeof f;
+  const eye = part("Oko", [axisY(cyl("a", [0, 25, 400], 45, 20)), axisY(cyl("b", [0, -60, 400], 25, 120, "cut"))]);
+  const pin = part("Čep", [axisY(cyl("c", [0, -45, 400], 25, 110))]);
+  const turn = (deg: number, x: number, z: number): [number[], number[]] => {
+    const a = (deg * Math.PI) / 180;
+    return [[x - 400 * Math.sin(a), 0, z - 400 * Math.cos(a)], [0, deg, 0]];
+  };
+  const bad: string[] = [];
+  const at = async (da: number, db: number, off = 0) => {
+    clearInterferenceCache();
+    return interference({ ...emptyDoc("S"), kind: "assembly", components: [comp("o", eye, ...turn(da, 397.74 + off, 1401.67)), comp("c", pin, ...turn(db, 397.74, 1401.67))] } as unknown as CadDoc);
+  };
+  for (let k = 0; k < 240; k++) {
+    const r = await at(233.13 - k * 0.7, 53.13 + k * 0.43);
+    if (r.some((x) => x.volume > 10) || r.stats.undetermined) bad.push(`${k}: ${r[0]?.volume ?? "nerozhodnuto"}`);
+  }
+  expect(bad).toEqual([]);
+  const real = await at(200, 60, 3);
+  expect(real[0]?.volume).toBeGreaterThan(1000);
+}, 110_000);

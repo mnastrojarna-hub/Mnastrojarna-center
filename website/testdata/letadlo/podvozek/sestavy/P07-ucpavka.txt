@@ -12,3 +12,5 @@ vložit "O-kroužek 250×5" v 0 0 48.25
 vložit "O-kroužek 250×5" v 0 0 103.25
 stav
 kolize limit 900
+výkres auto
+výkres stav

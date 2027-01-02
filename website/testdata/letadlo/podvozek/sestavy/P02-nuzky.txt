@@ -20,3 +20,5 @@ vložit "Závlačka 8×63" v 75 -190 153.2 otočení 0 0 90
 vložit "Závlačka 8×50" v 55 -352.3 493.7 otočení 0 0 90
 stav
 kolize limit 900
+výkres auto
+výkres stav

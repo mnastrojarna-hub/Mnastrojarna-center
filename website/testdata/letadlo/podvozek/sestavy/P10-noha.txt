@@ -58,3 +58,7 @@ vložit "Závlačka 8×50" v 256.2 55 1020 otočení 0 90 0
 vložit "Kryt a vedení na noze" v 0 0 0
 stav
 kolize limit 900
+výkres auto
+výkres řez XZ odsazení 0
+výkres pohledy přední,levý,zadní
+výkres stav

@@ -14,3 +14,6 @@ vložit "Šroub M6×20 ISO 4762" v 36 53 540 otočení -90 0 0
 vložit "Šroub M6×20 ISO 4762" v -36 53 540 otočení -90 0 0
 stav
 kolize limit 900
+výkres auto
+výkres řez YZ odsazení 0
+výkres stav

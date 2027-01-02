@@ -28,3 +28,7 @@ vložit "Podložka čepu 30" v 1290 45 2550 otočení -90 0 0
 vložit "Závlačka 8×50" v 1256.2 55 2550 otočení 0 90 0
 stav
 kolize limit 900
+výkres auto
+výkres pohledy přední,horní,zadní
+výkres měřítko 1:10
+výkres stav

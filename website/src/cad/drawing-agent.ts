@@ -1333,7 +1333,7 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       const pc = posCheckLine(doc, sheetOptions(sheet()), now, extras);
       if (pc?.ok) log.push(pc.line);
       else if (pc) issue("other", pc.line);
-      if (now.balloonInfo?.hidden?.length) issue("other", tr("⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez (výkres řez …)", rangesText(now.balloonInfo.hidden)).replace(/^⚠ /, ""));
+      if (now.balloonInfo?.hidden?.length) issue("other", tr("⚠ pozice {0}: díl je ve všech pohledech schovaný za jinými, odkaz ukazuje na cizí součást – přidejte řez nebo pohled z druhé strany (výkres řez …, výkres pohledy …)", rangesText(now.balloonInfo.hidden)).replace(/^⚠ /, ""));
       await rate(true);
       return done({ changed: true, open: true });
     }

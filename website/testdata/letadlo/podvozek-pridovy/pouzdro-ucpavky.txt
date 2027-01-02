@@ -1,0 +1,12 @@
+nový díl "Pouzdro ucpávky příďové"
+číslo "PP-021"
+materiál CuAl10Ni5Fe4
+trubka 139.9 120.4 80
+trubka 126 118 12 v 0 0 4 odebrat
+trubka 130.4 118 6.5 v 0 0 22 odebrat
+trubka 130.4 118 6.5 v 0 0 60 odebrat
+trubka 142 129.6 6.5 v 0 0 42 odebrat
+stav
+výkres auto
+výkres stav
+export step

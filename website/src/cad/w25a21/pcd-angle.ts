@@ -7,11 +7,16 @@
 import type { Vec3 } from "../types";
 
 const mod = (a: number, s: number) => ((a % s) + s) % s;
-/** nejmenší úhel [°] od osy v rámci rozteči `step` (0 = některá díra pole leží na ose) */
-export const foldAngle = (deg: number, step: number): number => {
+const fold = (deg: number, step: number) => {
   const a = mod(deg, step);
   return Math.min(a, step - a);
 };
+/**
+ * nejmenší úhel [°] od vodorovné osy v rámci rozteči `step`; 0 = některá díra pole leží na ose – i na svislé (LT28-19: 6 a 10 děr
+ * s první nahoře neslo „první díra 30° / 18° od osy“, i když díra na ose je). U hustého
+ * pole (rozteč pod 30°) není na listu poznat, která díra na ose leží – tam se úhel píše dál.
+ */
+export const foldAngle = (deg: number, step: number): number => (step >= 30 && fold(deg - 90, step) < 0.01 ? 0 : fold(deg, step));
 
 /** položka roztečné kružnice pro díru mimo osovou čáru středu pole: Ø a úhel v rozteči (null = díra ve středu pole) */
 export function pcdAngled(ring: { center: Vec3; dir: Vec3; step?: number; partAxis?: boolean }, p: Vec3, ka: 0 | 1 | 2): { center: Vec3; d: number; dir: Vec3; ang?: number; partAxis?: boolean } | null {

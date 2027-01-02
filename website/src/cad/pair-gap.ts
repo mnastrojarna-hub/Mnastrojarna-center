@@ -373,15 +373,16 @@ export function clearPairGapCache(): void {
 /**
  * Vlna 25 (A12): sítě dvojice pro kontrolní odhad průniku ze sítí (pair-overlap.ts) – jemnější L1, jinak L0. Jen dvojice, kde
  * aspoň jeden díl má plochy volného tvaru (u dvou analytických těles přesný průnik jádra nechybuje a síť by jen zdržela);
- * null = díl síť nemá (není čisté těleso, příliš mnoho ploch nebo trojúhelníků). `fresh: false` = jen sítě z mezipaměti.
+ * null = díl síť nemá (není čisté těleso, příliš mnoho ploch nebo trojúhelníků). `fresh: false` = jen sítě z mezipaměti,
+ * `any` = i dvojice jen z analytických ploch (falešný průnik válců ležících na sobě – w28pohyb/phantom.ts).
  */
 /** má aspoň jeden z dílů plochy volného tvaru? (jen tam přesný průnik jádra někdy mine – pair-overlap.ts) */
 export function pairHasFree(ka: string, a: Shape, kb: string, b: Shape): boolean {
   return !!(infoOf(ka, a).free || infoOf(kb, b).free);
 }
 
-export function pairMeshes(ka: string, a: Shape, kb: string, b: Shape, fresh = true): [PairMesh, PairMesh] | null {
-  if (!infoOf(ka, a).free && !infoOf(kb, b).free) return null;
+export function pairMeshes(ka: string, a: Shape, kb: string, b: Shape, fresh = true, any = false): [PairMesh, PairMesh] | null {
+  if (!any && !infoOf(ka, a).free && !infoOf(kb, b).free) return null;
   const a1 = meshOf(ka, a, 1, fresh) ?? meshOf(ka, a, 0, fresh);
   const b1 = a1 ? (meshOf(kb, b, 1, fresh) ?? meshOf(kb, b, 0, fresh)) : null;
   return a1 && b1 ? [a1, b1] : null;

@@ -1,0 +1,12 @@
+nový díl "Víko zatahovacího válce příďového"
+číslo "PP-051"
+materiál 42CrMo4
+válec 120 20
+válec 70 25 v 0 0 -25 přidat
+válec 40 60 v 0 0 -30 odebrat
+válec 9 40 v 48 0 -5 odebrat
+pole kruhové 6 osa Z
+stav
+výkres auto
+výkres stav
+export step

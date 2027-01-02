@@ -1,0 +1,13 @@
+nový díl "Objímka řízení"
+číslo "PP-030"
+materiál 300M
+trubka 230 180.4 98
+kvádr 60 28 56 v -150 17 21 přidat
+kvádr 60 28 56 v -150 -45 21 přidat
+válec 56 28 v -150 17 49 osa Y přidat
+válec 56 28 v -150 -45 49 osa Y přidat
+válec 30 110 v -150 -55 49 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

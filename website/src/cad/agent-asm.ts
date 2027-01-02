@@ -1368,6 +1368,9 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
   if (spec.diameter !== undefined || spec.radius !== undefined) {
     const d = spec.diameter ?? 2 * spec.radius!;
     list = list.filter((r) => r.kind === "cylinder" && !r.cone && !r.turned && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
+    // LT28-19: přesný průměr má přednost před blízkým – „Ø69,8“ je píst, ne oko Ø70 na témž díle
+    const exact = list.filter((r) => Math.abs(2 * (r.radius ?? 0) - d) <= 0.005);
+    if (exact.length) list = exact;
   }
   if (need) list = list.filter((r) => r.kind === need);
   if (!list.length) throw new Error(tr("{0}komponenta „{1}“: žádná {2} plocha neodpovídá „{3}“ – {4}", what, compName, need === "cylinder" ? tr("válcová") : need === "plane" ? tr("rovinná") : tr("použitelná"), spec.raw, offer(rows)));

@@ -10,6 +10,7 @@ import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { splineMass } from "./w28motor/spline-mass";
+import { phantomOverlap } from "./w28pohyb/phantom";
 import { innerRel } from "./w28pohyb/inner-rel";
 import { noteBug } from "./w28hlaseni/quiet";
 import { solidArgs } from "./w28jadro/solid-args";
@@ -131,19 +132,20 @@ function bodyVolume(s: Shape): number {
 }
 
 /**
- * Průnik nemůže být větší než menší z obou těles. Jádro u válců ležících na sobě (čep v pouzdru stejného průměru) v některém
- * natočení vrátí celý čep místo prázdna – takový výsledek se spočítá znovu s volnou tolerancí; když neprojde ani to, je dvojice
- * přiznaně nerozhodnutá (NaN), ne „průnik 4 046 057 mm³“ (LT28-19, čep nohy podvozku v kroku 27).
+ * Průnik, který ve skutečnosti není (LT28-19): jádro u válců ležících na sobě (čep v díře stejného průměru) v některém natočení
+ * vrátí celý čep místo prázdna – je větší než menší z těles, nebo v něm žádný bod neleží v obou dílech (w28pohyb/phantom.ts).
+ * Takový výsledek se spočítá znovu s volnou tolerancí; když neprojde ani to, je dvojice přiznaně nerozhodnutá (NaN).
  */
-function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit {
+function pairVolume(a: Shape, b: Shape, m: number[], tolerance: number, keys: [string, string]): PairHit {
   let hit = pairVolumeOnce(a, b, m, tolerance);
   if (!(hit.v > tolerance)) return hit;
   const cap = Math.min(bodyVolume(a), bodyVolume(b)) * (1 + 1e-6) + tolerance;
+  const wrong = () => hit.v > cap || (hit.v > tolerance && phantomOverlap(keys[0], a, keys[1], b, m, hit));
   for (const fuzzy of [1e-6, 1e-5, 1e-4]) {
-    if (!(hit.v > cap)) return hit;
+    if (!wrong()) return hit;
     hit = pairVolumeOnce(a, b, m, tolerance, fuzzy);
   }
-  return hit.v > cap ? { v: NaN } : hit;
+  return wrong() ? { v: NaN } : hit;
 }
 
 /**
@@ -466,7 +468,7 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
       if (settled(c)) continue;
       const ab = await bodies(c);
       if (!ab) continue;
-      let hit = pairVolume(ab[0], ab[1], c.m, tolerance);
+      let hit = pairVolume(ab[0], ab[1], c.m, tolerance, [items[c.i].key, items[c.j].key]);
       if (pairVolumeHook) hit = pairVolumeHook(hit);
       st.exact++;
       // vlna 25 (A12): prázdný přesný průnik u překrytých obálek ověřit sítěmi (jádro průnik ploch volného tvaru někdy mine)

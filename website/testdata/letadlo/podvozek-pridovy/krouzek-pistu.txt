@@ -1,0 +1,8 @@
+nový díl "Vodicí kroužek pístu příďový"
+číslo "PP-023"
+materiál PTFE
+trubka 140 132 15
+stav
+výkres auto
+výkres stav
+export step
