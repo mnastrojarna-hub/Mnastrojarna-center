@@ -48,3 +48,15 @@ model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | 
 07:54:20 round 2 step 1125 of 1870 loss 0.4726 seconds 2234
 07:55:02 round 2 step 1150 of 1870 loss 0.4538 seconds 2277
 07:55:46 round 2 step 1175 of 1870 loss 0.4736 seconds 2320
+07:56:29 round 2 step 1200 of 1870 loss 0.4553 seconds 2364
+07:57:15 round 2 step 1225 of 1870 loss 0.4581 seconds 2409
+07:58:01 round 2 step 1250 of 1870 loss 0.4597 seconds 2456
+07:58:43 round 2 step 1275 of 1870 loss 0.4637 seconds 2498
+07:59:29 round 2 step 1300 of 1870 loss 0.4600 seconds 2543
+08:00:14 round 2 step 1325 of 1870 loss 0.4364 seconds 2589
+08:00:57 round 2 step 1350 of 1870 loss 0.4509 seconds 2632
+08:01:43 round 2 step 1375 of 1870 loss 0.4845 seconds 2678
+08:02:28 round 2 step 1400 of 1870 loss 0.4310 seconds 2723
+08:03:14 round 2 step 1425 of 1870 loss 0.4407 seconds 2768
+08:03:55 round 2 step 1450 of 1870 loss 0.4248 seconds 2809
+08:04:39 round 2 step 1475 of 1870 loss 0.4493 seconds 2853
