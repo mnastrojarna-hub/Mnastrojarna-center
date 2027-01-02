@@ -196,7 +196,10 @@ export function calcPlan(n: RemoteCalc, raw: Json): RemotePlan {
   }
   const commands = ((a.commands as string | undefined) ?? "").trim();
   if (!commands) return { missing: [tr("chybí pole „{0}“", "commands"), ...samples] };
-  const ops = parseAgentText(commands).ops.map((o) => o.k as string);
+  const parsed = parseAgentText(commands);
+  const ops = parsed.ops.map((o) => o.k as string);
+  // příkaz výpočtu s chybou zápisu: pravý důvod, ne „není příkaz“ (RE28-04)
+  if (!ops.some((k) => c.ops.includes(k)) && parsed.errors.length) return { missing: [...parsed.errors.slice(0, 5).map((e) => tr("řádek {0}: {1}", e.line, e.message)), ...samples] };
   if (!ops.some((k) => c.ops.includes(k))) return { missing: [tr("v poli commands není příkaz, který {0} počítá", n), ...samples] };
   const body = (a.script as string | undefined)?.trim();
   if (!body && needsBody(c, ops)) return { missing: [tr("výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)")] };
