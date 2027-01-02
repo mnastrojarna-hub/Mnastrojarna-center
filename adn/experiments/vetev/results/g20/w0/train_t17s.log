@@ -7,3 +7,7 @@ training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
 09:08:10 asked nq_gold 2000 right 72.0 | pieces per second 102.7 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Iron Maiden.", "Iron Maiden"]]
 09:08:50 asked hotpot_closed 1000 right 12.0 | pieces per second 234.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Assistant: The woman who portrayed Corliss Archer ", "Chief of Protocol"]]
 09:12:42 asked hotpot_given 1000 right 44.4 | pieces per second 41.0 | e.g. [["Were Scott Derrickson and Ed Wood of the same nati", "Yes.", "yes"], ["What government position was held by the woman who", "Secretary of State for Constitutional Affairs.", "Chief of Protocol"]]
+09:17:29 asked gsm 500 right 73.0 | pieces per second 387.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+09:24:04 asked near4 500 right 68.6 | pieces per second 277.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ext{ dozen} \\times \\$2/\\text{dozen} = \\$1.50 $\n\nAnswer: 1.50", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " 1 \\text{ (white)} = 3 \\text{ bolts}\n$$\n\n**Answer:** 3 bolts", "3"]]
+09:25:12 round 1 step 25 of 2278 loss 0.4708 seconds 1648
+09:26:15 round 1 step 50 of 2278 loss 0.3671 seconds 1711
