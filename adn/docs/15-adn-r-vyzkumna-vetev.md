@@ -2827,6 +2827,31 @@ ověřuje jen, že skript doběhne celý. Série čeká na místo na kartě a na
 - „Dolů“ a „do strany“ se tu liší tím, odkud nový díl začíná a čí provoz přebírá. Stromová stavba s vlastním
   ukazatelem v každém rodiči je další krok, když tahle podoba vyjde.
 
+### Druhá vlna: „vím / nevím“ z paměti (návrh, 2. 1. 2027 01:00 UTC; meze až před prvním během)
+
+**Co už víme a neměří se znovu:**
+
+- Síť učená s pamětí, která jí při učení občas chybí nebo lže, se naučí říct „nevím“, když záznam nemá (svět
+  faktů, kapitoly 3 a 4; na skutečných otázkách série G1, kapitola 5). To je znamení z paměti v naučené podobě.
+- Znamení z paměti **podobných otázek** u hotového studenta nic nedává (kapitola 10, meze E1 až E3 nevyšly).
+- Vlastní pocit hotového modelu dává pyramidě podle velikosti 1,35× až 1,4× (kapitola 15).
+
+**Co je nové a má cenu měřit:** jestli díl, který pro otázku nemá v paměti potřebný fakt, **předá otázku jinému
+dílu nebo výš místo hádání**, a jestli se tím celá pyramida po oborech dostane blíž ke stropu než s vlastní
+jistotou dílu. Svět pravidel to dovolí nastavit přesně:
+
+- Každý díl má vlastní buňku paměti se svými obory (majitelovo „jedna adresa pro paměť i díl“, díra E-16).
+  Pokrytí se nastavuje: díl má v buňce 100, 70 nebo 40 % faktů svého oboru.
+- Tři způsoby, jak díl pozná, že má předat: (1) vlastní jistota odpovědi (jako první vlna); (2) paměť nevrátila
+  záznam nebo vrátila záznam s nízkou jistotou (naučené od začátku, síť má pro to zvláštní výstup); (3) obojí.
+- Měří se podíl výpočtu při ztrátě nejvýš 1 bod proti celé síti se všemi fakty, a strop (dokonalé předání).
+- Povinné kontroly: díl s úplnou pamětí (znamení z paměti pak nemá co hlásit); záznamy přeházené mezi buňkami
+  (adresa nesmí fungovat náhodou); stejný počet kroků učení pro všechny tři způsoby.
+
+**Pořadí a cena:** až po první vlně G14 (meze R0 až R10), ze stejného kódu; jedno losování odhadem 2 až 3 USD.
+Do té doby se u každého nového běhu se skutečným modelem ukládá ke každé odpovědi i vlastní jistota sítě
+(předpis U18), aby šlo obě znamení srovnat na stejných otázkách.
+
 ## 17. Šachovnice uvnitř pyramidy a pyramida i pro paměť (návrh majitele, 1. 1. 2027 večer)
 
 Návrh. Meze se zapíšou před prvním během; pořadí je až po sériích G13 (pyramida s naučeným „vím / nevím“), G3b
