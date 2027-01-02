@@ -5,7 +5,7 @@
 #   x = exact weights (16 bits);  t = three values a weight;  b = 1 bit a weight   (one table for the whole network,
 #       a scale per row, coarse from the first step: net.py group=1 codes=K)
 #   m1 = two looked-up chunks of the training text stand in front of the window;  m0 = the window's own earlier text
-# Every network reads the whole training text once (150 million target pieces).
+# Every network reads the whole training text once (134 million target pieces).
 #
 #   bash run12b.sh WORK_DIR     (memtext.py, net.py, prep.py and wt103_tokenizer.json lie next to this script)
 #
@@ -29,7 +29,7 @@ declare -A FORM=( [x]="" [t]="group=1 codes=3" [b]="group=1 codes=2" )
 if [ -n "${G12B_SMALL:-}" ]; then
   SIZES="s"; SIZE[s]="d=64 layers=2 heads=2 hidden=128 lr=0.002"; TOKENS=0.1; WARM=10; BATCH=16; NEAR="pieces=3000000 fresh=200000 dim=256"
 else
-  SIZES="s m"; TOKENS=150; WARM=1000; BATCH=64; NEAR=""
+  SIZES="s m"; TOKENS=134; WARM=1000; BATCH=64; NEAR=""
 fi
 case "$(basename "$W")" in g12b[sml]) [ -n "${G12B_SMALL:-}" ] || SIZES=$(basename "$W" | cut -c5);; esac
 echo "sizes here: $SIZES"
