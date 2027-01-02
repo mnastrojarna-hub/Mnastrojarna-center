@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 03:05 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 03:30 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -96,8 +96,16 @@ fakta čtou na 100 %).
 | 2 bity | 0,055 | 39,4 % | 25,2 → 32,1 → 36,8 → 39,4 | 18,5 % |
 | 1 bit | 0,032 | 20,0 % | 14,8 → 17,1 → 19,7 → 20,0 | 10,0 % |
 
-Naše průběžné čtení: paměť dodá fakta, odvozování ale hrubé váhy po prvním bloku nezvládají. Stejně hrubé sítě
-bez paměti (druhá polovina meze Q1) ještě počítají; verdikty mezí Q0 až Q4 až po ustálení.
+Stejně hrubá síť bez paměti (4 bity, první blok): fakta 99,4 %, odvodí 16,4 %. Druhé losování: přesná síť
+s pamětí 95,4 → 99,6 %. Verdikty mezí Q0 až Q4 až po ustálení.
+
+**Náš výklad (pohled bez mezí, prosíme o kontrolu úvahy):** pravidla světa jsou skryté tabulky, 200 × 256 buněk
+× 4 bity = 204 800 bitů, a musí ležet ve vahách; fakta o 5 000 věcech mají 40 000 bitů. Z podílu správných
+odpovědí (správně = podíl známých buněk + 1/16 u neznámých) vychází, že hrubé sítě drží 30 / 72 / 124 tisíc bitů
+pravidel (1 / 2 / 4 bity), tedy 0,17 / 0,40 / 0,68 bitu na váhu a 8,6 / 6,1 / 6,5 bitu souboru na bit pravidla;
+přesná síť nejvýš 14,6 (je u stropu). Čteme to jako kapacitu menšího souboru, ne jako doklad, že úvaha potřebuje
+přesné váhy. Shoduje se to se sérií G3a (šachovnice při stejných megabajtech +2,3 bodu proti přesné síti).
+První čtení ve 03:00 UTC („odvozování potřebuje přesnost vah“) jsme ve 03:15 UTC opravili; v deníku je obojí.
 
 ## 3. G1d: proč síť bez paměti hůř odvozuje (průběžné, první blok, jedno losování)
 
@@ -151,3 +159,20 @@ soupeř na 4 bity) ještě počítá.
 ## Otázky na oponenta (doplní se s konečnými čísly)
 
 Zatím jen čtyři otázky k návrhu G12b v části 1.
+
+## 7. Série G18: zákony v paměti (návrh k posouzení; první vlna běží na procesoru od 03:25 UTC)
+
+Vzniklo z výkladu G12 výše: megabajty na kartě šetří to, co ve vahách vůbec nemusí být, a pravidla jsou v našem
+světě 5× větší než fakta. Majitelova druhá vrstva paměti („přepisovatelné zákony“) v naučené podobě: paměť drží
+i pravidla; síť přečte záznam věci, napíše vlastnosti, paměť jí vrátí řádek pravidla pro hodnotu, kterou síť sama
+napsala (16 buněk), síť z něj vybere buňku; u dvou kroků další čtení. Program `experiments/vetev/laws.py`, celý
+návrh, rešerše, meze Z0 až Z4 (zapsané 03:24 UTC před prvním během) a vlastní slabá místa: deník 15, kap. 21.
+
+Převzato: pravidlo podané v zadání velký model použít umí ([2310.07064](https://arxiv.org/abs/2310.07064),
+[2210.05675](https://arxiv.org/abs/2210.05675)). Nové: síť učená od nuly s hrubými vahami, megabajty proti síti se
+zákony ve vahách, zákon zapsaný a přepsaný po učení, čtení adresované vlastním výstupem.
+
+Otázky pro oponenta: (1) Je výklad G12 jako kapacity správný, nebo něco přehlížíme? (2) Není G18 v tomto světě
+samozřejmost (čtení tabulky), která o jazykovém modelu nic neřekne? Jaký nejmenší další stupeň by to řekl?
+(3) Je poctivé srovnávat megabajty sítě, když paměť zákonů leží na disku a zadání je 3,7× delší?
+

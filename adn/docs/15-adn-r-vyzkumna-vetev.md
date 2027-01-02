@@ -4054,7 +4054,7 @@ cíle okna v ní nejsou, ale síť bez paměti tuhle informaci nemá odkud vzít
 předpověď dalšího kousku textu. Zkušební i učicí text jsou z jedné encyklopedie. Odhad ceny první vlny: 6 až
 9 USD (dvě karty, několik hodin); třetí velikost asi 13 USD.
 
-## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:25 UTC)
+## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:24 UTC)
 
 ### Proč
 
@@ -4106,7 +4106,7 @@ pravidlech.
 První vlna (procesor, jedno losování, 4 miliony otázek na běh): přesná síť šířky 64 a 16; síť na 1 bit šířky 64,
 32 a 16; kontrola bez zákonů v paměti (1 bit, šířka 64).
 
-### Meze (zapsané 2. 1. 2027 ve 03:25 UTC, před prvním během; zkouška chodu předtím běžela jen na zmenšeném světě 500 věcí a 20 pravidel)
+### Meze (zapsané 2. 1. 2027 ve 03:24 UTC, před prvním během; zkouška chodu předtím běžela jen na zmenšeném světě 500 věcí a 20 pravidel)
 
 Délka učení: 4 miliony otázek. Když křivka v poslední čtvrtině ještě stoupne aspoň o 2 body a mez není splněna,
 běh se jednou zopakuje se 16 miliony otázek a čte se tam.
