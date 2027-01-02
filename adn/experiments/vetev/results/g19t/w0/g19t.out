@@ -76,3 +76,7 @@ teacher own_t17 problems 7473 right 77.4 | e.g. ", which is $ \\frac{48}{2} = 24
 10:40 start store_own_t17   [137 min since the start]
 memory of verified solutions: {"teacher": "own_t17", "model": "prism-ml/Ternary-Bonsai-1.7B-unpacked", "problems": 7473, "right": 77.4, "ended": 93.7, "kept": 5708, "left_out_as_too_long": 43, "charac
 10:40 start uo_t17   [137 min since the start]
+10:43:52 plain 500 right 73.0 | pieces read 97.2 | pieces per second 612.6 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and hal
+10:49:03 rand4 500 right 70.0 | pieces read 1150.8 | pieces per second 349.6 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
+10:54:14 near4 500 right 67.0 | pieces read 1149.4 | pieces per second 350.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
+10:54 start train_q17m   [151 min since the start]
