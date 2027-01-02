@@ -4476,6 +4476,15 @@ místa (počet zákonů, hledání správného zákona). Program: totéž `laws.
   prvnímu světu nezmění. (Jméno pravidla je tu jeden z 256 kousků, který sdílí víc pravidel; paměť se adresuje
   celým číslem pravidla.) Kdyby tytéž zákony měly ležet ve vahách, bylo by na ně podle G12 potřeba 6 až 15 bitů
   souboru na bit zákona, tedy asi 1,5 až 3,8 MB; to se tu neměří, je to výpočet z G12.
+  **Jak se z Z5 přečtou megabajty (zapsáno 05:09 UTC, před během `k16` a `k64`; počítání, ne měření).** Síť,
+  která by 1 600 učených zákonů držela ve vahách, nemůže mít soubor menší než zákony samy: 1 600 × 256 políček
+  × 4 bity = 1 638 400 bitů = **0,205 MB** (spodní hranice, pod kterou to nejde žádným učením). Čtenář šířky 64
+  na 1 bit má 0,0363 MB, čtenář šířky 16 (`k16`, vedle, bez meze) 0,0064 MB. Když Z5 vyjde, je tedy síť
+  **5,6× pod touto hranicí** (šířka 64), u šířky 16 **32×**; proti praktickému odhadu z G12 (1,5 až 3,8 MB) je to
+  41 až 105× a 230 až 590×. Změřené srovnání z jiného světa téhož druhu (G17, běžné sítě s 200 pravidly ve vahách,
+  ustálené): 95 % potřebuje 0,16 MB, čtenář 200 zákonů z první vlny 0,0064 MB, tedy 25×. Rovně: zákony z paměti
+  nezmizí, leží na disku (0,256 MB); zmenší se síť, kterou je třeba držet na kartě a počítat, a ta s počtem
+  zákonů neroste. Každé čtení zákona ale prodlužuje vstup (16 políček), výpočet na otázku se hlásí zvlášť (Z7).
 - **Z6 najít správný zákon mezi podobnými (`shown=4`):** paměť nevrátí jeden řádek, ale čtyři v náhodném pořadí:
   správný a tři těsně vedle (stejné pravidlo pro jinou hodnotu, jiné pravidlo pro stejnou hodnotu). Každý řádek
   začíná svým klíčem (pravidlo, hodnota) a síť si správný musí najít sama. Přesná síť i síť na 1 bit šířky 64
