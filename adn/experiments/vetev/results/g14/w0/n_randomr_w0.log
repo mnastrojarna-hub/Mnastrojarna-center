@@ -5,3 +5,19 @@ step 600 of 15625 loss 0.7222 right 0.498 parts 12 seconds 185
 step 800 of 15625 loss 0.6695 right 0.533 parts 4 seconds 250
 step 1000 of 15625 loss 0.7002 right 0.523 parts 12 seconds 321
 step 1200 of 15625 loss 0.6731 right 0.555 parts 12 seconds 390
+step 1400 of 15625 loss 0.6971 right 0.512 parts 12 seconds 451
+step 1600 of 15625 loss 0.6774 right 0.545 parts 2 seconds 513
+step 1800 of 15625 loss 0.6769 right 0.555 parts 4 seconds 574
+{"phase": "new", "share": 0.125, "questions_million": 1.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.791, "one_old_2": 0.9035, "one_old_4": 0.961, "one_old_8": 0.97, "one_old_12": 0.904, "two_same_1": 0.0815, "two_same_2": 0.0835, "two_same_4": 0.095, "two_same_8": 0.0975, "two_same_12": 0.0955, "two_cross_1": 0.0805, "two_cross_2": 0.0855, "two_cross_4": 0.0815, "two_cross_8": 0.0915, "two_cross_12": 0.0885, "one_new_1": 0.1025, "one_new_2": 0.1315, "one_new_4": 0.1525, "one_new_8": 0.155, "one_new_12": 0.163}
+step 2000 of 15625 loss 0.7279 right 0.494 parts 12 seconds 661
+step 2200 of 15625 loss 0.7349 right 0.498 parts 2 seconds 724
+step 2400 of 15625 loss 0.7099 right 0.520 parts 12 seconds 796
+step 2600 of 15625 loss 0.8054 right 0.467 parts 1 seconds 860
+step 2800 of 15625 loss 0.6191 right 0.559 parts 4 seconds 922
+step 3000 of 15625 loss 0.6653 right 0.516 parts 4 seconds 983
+step 3200 of 15625 loss 0.6806 right 0.521 parts 12 seconds 1045
+step 3400 of 15625 loss 0.5980 right 0.582 parts 8 seconds 1106
+step 3600 of 15625 loss 0.6678 right 0.527 parts 2 seconds 1169
+step 3800 of 15625 loss 0.6013 right 0.580 parts 8 seconds 1232
+{"phase": "new", "share": 0.25, "questions_million": 2.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.807, "one_old_2": 0.921, "one_old_4": 0.9585, "one_old_8": 0.9705, "one_old_12": 0.906, "two_same_1": 0.081, "two_same_2": 0.0875, "two_same_4": 0.093, "two_same_8": 0.0935, "two_same_12": 0.091, "two_cross_1": 0.0835, "two_cross_2": 0.077, "two_cross_4": 0.0835, "two_cross_8": 0.0845, "two_cross_12": 0.0785, "one_new_1": 0.1705, "one_new_2": 0.2235, "one_new_4": 0.2545, "one_new_8": 0.2635, "one_new_12": 0.267}
+step 4000 of 15625 loss 0.5987 right 0.592 parts 8 seconds 1317

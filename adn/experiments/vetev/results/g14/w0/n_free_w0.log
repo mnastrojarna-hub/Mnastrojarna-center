@@ -5,3 +5,18 @@ step 600 of 15625 loss 0.8003 right 0.463 parts 12 seconds 194
 step 800 of 15625 loss 0.6918 right 0.525 parts 4 seconds 259
 step 1000 of 15625 loss 0.6572 right 0.543 parts 12 seconds 326
 step 1200 of 15625 loss 0.5280 right 0.635 parts 12 seconds 387
+step 1400 of 15625 loss 0.5113 right 0.609 parts 12 seconds 448
+step 1600 of 15625 loss 0.5292 right 0.611 parts 2 seconds 509
+step 1800 of 15625 loss 0.4383 right 0.666 parts 4 seconds 571
+{"phase": "new", "share": 0.125, "questions_million": 1.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.0895, "one_old_2": 0.087, "one_old_4": 0.0815, "one_old_8": 0.0845, "one_old_12": 0.08, "two_same_1": 0.0675, "two_same_2": 0.063, "two_same_4": 0.069, "two_same_8": 0.07, "two_same_12": 0.0635, "two_cross_1": 0.057, "two_cross_2": 0.057, "two_cross_4": 0.053, "two_cross_8": 0.064, "two_cross_12": 0.0615, "one_new_1": 0.6785, "one_new_2": 0.7675, "one_new_4": 0.831, "one_new_8": 0.8605, "one_new_12": 0.839}
+step 2000 of 15625 loss 0.4228 right 0.662 parts 12 seconds 666
+step 2200 of 15625 loss 0.4520 right 0.637 parts 2 seconds 729
+step 2400 of 15625 loss 0.3912 right 0.715 parts 12 seconds 798
+step 2600 of 15625 loss 0.4837 right 0.645 parts 1 seconds 870
+step 2800 of 15625 loss 0.3703 right 0.701 parts 4 seconds 935
+step 3000 of 15625 loss 0.3632 right 0.691 parts 4 seconds 996
+step 3200 of 15625 loss 0.3699 right 0.693 parts 12 seconds 1065
+step 3400 of 15625 loss 0.2925 right 0.744 parts 8 seconds 1134
+step 3600 of 15625 loss 0.3401 right 0.719 parts 2 seconds 1195
+step 3800 of 15625 loss 0.3019 right 0.746 parts 8 seconds 1256
+{"phase": "new", "share": 0.25, "questions_million": 2.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.0805, "one_old_2": 0.08, "one_old_4": 0.081, "one_old_8": 0.079, "one_old_12": 0.078, "two_same_1": 0.0675, "two_same_2": 0.075, "two_same_4": 0.068, "two_same_8": 0.072, "two_same_12": 0.068, "two_cross_1": 0.0665, "two_cross_2": 0.057, "two_cross_4": 0.063, "two_cross_8": 0.0605, "two_cross_12": 0.0595, "one_new_1": 0.8555, "one_new_2": 0.919, "one_new_4": 0.9555, "one_new_8": 0.9615, "one_new_12": 0.943}
