@@ -432,7 +432,7 @@ navíc, je v [docs/19-zpetna-kontrola-vysledku.md](docs/19-zpetna-kontrola-vysle
 nahradil oddíl níže (poslední znění: revize 6e8e31fb).
 
 <!-- soupis:six -->
-### Kde jsme: čtyři koše po zpětné kontrole (2. 1. 2027, stav 10:35 UTC)
+### Kde jsme: čtyři koše po zpětné kontrole (2. 1. 2027, stav 10:45 UTC)
 
 Jeden seznam, který se zužuje. Každý směr je právě v jednom koši. Stav je po zpětné kontrole všech sérií nad
 surovými soubory ([dokument 19](docs/19-zpetna-kontrola-vysledku.md)) a po posudku oponenta, část 5. Úplné znění
@@ -444,9 +444,9 @@ oba se tvoří z jednoho zdroje, ručně se nepřepisují).
 |---|---|---|
 | **Potvrzeno: jde do plánu stavby** | **21** | 10 převzatých dílů (ověřil je někdo jiný), 5 našich změřených na skutečném modelu, 6 našich změřených jen v umělém světě; z 11 našich prošlo oponentem 9 |
 | **Slibné: určitě se tím zabýváme** | **9** | každý směr má pokus a mez, která ho rozhodne; 4 z nich právě běží |
-| **Stojí za pohled: až po slibných** | **13** | dává smysl se na to podívat, ale ne teď; u každého je podmínka |
+| **Stojí za pohled: až po slibných** | **15** | dává smysl se na to podívat, ale ne teď; u každého je podmínka |
 | **Zavřeno: tím se už nezabýváme** | **26** | 20 vyvráceno měřením (naším nebo cizím), 2 zastaveno pro nepříznivý výsledek bez ustálení; vždy jen v podobě, ve které se měřilo |
-| Celkem směrů | 69 | |
+| Celkem směrů | 71 | |
 
 **Kam míříme.** Velký převzatý hrubý model (jistě 4 bity na váhu, slibně tři hodnoty váhy), který fakta, pravidla
 a postupy nedrží ve vahách, ale čte je z vrstvené paměti se jistotou v procentech; ví, kdy neví, a pak dohledá nebo se
@@ -525,6 +525,8 @@ v umělém světě, C = převzato)
 | L11 | Megabajty, když je místa málo: hrubá síť s pamětí proti užší běžné síti s pamětí | spolu s G22 |
 | L12 | Férová laťka pro „nevím“ a hodnocení nezávislé na délce odpovědi | součást G20b |
 | L13 | Převzetí skoro stejných otázek z paměti odpovědí většího modelu: pravidlo zapsané předem a naučený výběr „odpovídá tento záznam na mou otázku?“ | na procesoru po doběhnutí fronty; je to první příčka žebříku G7b |
+| L14 | Novější veřejný základ pro první velkou síť: Qwen4-35B-A3B (nápad majitele, 2. 1. 2027) | po S4 (G21) |
+| L15 | Řídká pozornost pro kontext milionu dílků: model čte jen vybrané bloky kontextu (MiniMax MSA a MSA2; nápad majitele, 2. 1. 2027) | při rešerši ke kontextu, před cestou B |
 
 **Zavřeno** je v kapitole 7 (26 položek).
 
@@ -641,6 +643,8 @@ stojí, co je převzaté a co nové, v deníku 15)
 | L11 | Megabajty, když je místa málo: hrubá síť s pamětí proti užší běžné síti s pamětí | běžné sítě šířky 16 až 32 s pamětí ve světě G12, tři losování, do ustálení | spolu s G22 |
 | L12 | Férová laťka pro „nevím“ a hodnocení nezávislé na délce odpovědi | stejné sady s povoleným odmítnutím pro všechny modely a s hodnocením určeným předem | součást G20b |
 | L13 | Převzetí skoro stejných otázek z paměti odpovědí většího modelu: pravidlo zapsané předem a naučený výběr „odpovídá tento záznam na mou otázku?“ | pravidlo a mez zapsané předem, čtení na uložených souborech (bez karty) | na procesoru po doběhnutí fronty; je to první příčka žebříku G7b |
+| L14 | Novější veřejný základ pro první velkou síť: Qwen4-35B-A3B (nápad majitele, 2. 1. 2027) | po G21 týž běh a tytéž sady na jeho 4bitovém souboru (megabajty, rychlost, kvalita) proti největšímu hrubému modelu stejných megabajtů; licenci a soubory ověřit přímo u zdroje | po S4 (G21) |
+| L15 | Řídká pozornost pro kontext milionu dílků: model čte jen vybrané bloky kontextu (MiniMax MSA a MSA2; nápad majitele, 2. 1. 2027) | přečíst obě práce (arXiv 2606.13392 a 2612.07395) a zapsat princip do plánu stavby jako převzatý díl pro velký kontext; naše měření až u sítě učené od začátku (cesta B) | při rešerši ke kontextu, před cestou B |
 <!-- /soupis:eight -->
 
 ## 9. Kde co je

@@ -203,6 +203,12 @@ L = [
     dict(co="Převzetí skoro stejných otázek z paměti odpovědí většího modelu: pravidlo zapsané předem a naučený výběr „odpovídá tento záznam na mou otázku?“",
          proc="zpětný pohled na uložené soubory G4: pevný práh podobnosti převezme 33 % hledacích a 16 % kvízových otázek beze ztráty i s nepotvrzenými záznamy; dokonalý výběr by dal 17 % a 36 % otázek beze ztráty. Není to zapsané předem",
          rozhodne="pravidlo a mez zapsané předem, čtení na uložených souborech (bez karty)", kdy="na procesoru po doběhnutí fronty; je to první příčka žebříku G7b"),
+    dict(co="Novější veřejný základ pro první velkou síť: Qwen4-35B-A3B (nápad majitele, 2. 1. 2027)",
+         proc="podle zpráv z vyhledávání (stránky nečteny, neověřeno u zdroje): vydán 4. 12. 2026 s volnou licencí, 35 mld. vah, z nich asi 3 mld. počítají u každého slova (směs odborníků), kontext 1 milion dílků, čte i obraz. Ve 4 bitech by měl asi 21 GB, tedy jedna karta s 24 GB, a rychlost blízkou modelu se 3 mld. vah. To je laťka „4 bity + směs odborníků“, proti které se má náš přínos měřit",
+         rozhodne="po G21 týž běh a tytéž sady na jeho 4bitovém souboru (megabajty, rychlost, kvalita) proti největšímu hrubému modelu stejných megabajtů; licenci a soubory ověřit přímo u zdroje", kdy="po S4 (G21)"),
+    dict(co="Řídká pozornost pro kontext milionu dílků: model čte jen vybrané bloky kontextu (MiniMax MSA a MSA2; nápad majitele, 2. 1. 2027)",
+         proc="podle zpráv z vyhledávání (tvrzení výrobce, nezávisle nezopakováno, práce nečteny): lehká větev vybere z celého kontextu několik bloků a hlavní větev počítá přesně jen nad nimi; u modelu se 109 mld. vah prý stejná kvalita při 28× menším výpočtu pozornosti na milionu dílků, novější verze 4× menší paměť na dílek. Model MiniMax M4 sám (2 740 mld. vah, 66 mld. počítá) je na pár karet moc velký; přebírá se princip. Sedí s majitelovým „číst jen potřebné buňky“ a s cílem velkého kontextu",
+         rozhodne="přečíst obě práce (arXiv 2606.13392 a 2612.07395) a zapsat princip do plánu stavby jako převzatý díl pro velký kontext; naše měření až u sítě učené od začátku (cesta B)", kdy="při rešerši ke kontextu, před cestou B"),
 ]
 
 Z = [

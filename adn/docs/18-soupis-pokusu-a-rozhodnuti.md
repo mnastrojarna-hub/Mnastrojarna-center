@@ -1,4 +1,4 @@
-# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 10:35 UTC; po zpětné kontrole všech sérií)
+# Soupis všech pokusů a rozhodnutí (2. 1. 2027, 10:45 UTC; po zpětné kontrole všech sérií)
 
 > **Jeden seznam, který se zužuje.** Každý směr výzkumu je právě v jednom ze čtyř košů: **potvrzeno** (jde do plánu
 > stavby), **slibné** (určitě se tím zabýváme; má pokus a mez), **stojí za pohled** (až po slibných), **zavřeno**
@@ -15,9 +15,9 @@
 |---|---|---|
 | **Potvrzeno: jde do plánu stavby** | **21** | 10 převzatých dílů (ověřil je někdo jiný), 5 našich změřených na skutečném modelu, 6 našich změřených jen v umělém světě; z 11 našich prošlo oponentem 9 |
 | **Slibné: určitě se tím zabýváme** | **9** | každý směr má pokus a mez, která ho rozhodne; 4 z nich právě běží |
-| **Stojí za pohled: až po slibných** | **13** | dává smysl se na to podívat, ale ne teď; u každého je podmínka |
+| **Stojí za pohled: až po slibných** | **15** | dává smysl se na to podívat, ale ne teď; u každého je podmínka |
 | **Zavřeno: tím se už nezabýváme** | **26** | 20 vyvráceno měřením (naším nebo cizím), 2 zastaveno pro nepříznivý výsledek bez ustálení; vždy jen v podobě, ve které se měřilo |
-| Celkem směrů | 69 | |
+| Celkem směrů | 71 | |
 
 **Kam míříme.** Velký převzatý hrubý model (jistě 4 bity na váhu, slibně tři hodnoty váhy), který fakta, pravidla
 a postupy nedrží ve vahách, ale čte je z vrstvené paměti se jistotou v procentech; ví, kdy neví, a pak dohledá nebo se
@@ -111,6 +111,8 @@ skutečný model je vždy uveden jako pokus v koši „slibné“.
 | L11 | Megabajty, když je místa málo: hrubá síť s pamětí proti užší běžné síti s pamětí | síť na 4 bity s pamětí má při třetině megabajtů 87,3 % a dva kroky 71,2 %, přesná bez paměti 90,9 % a 6,2 %; užší běžná síť s pamětí při stejných megabajtech se ale neměřila (doplněk G12m neproběhl) | běžné sítě šířky 16 až 32 s pamětí ve světě G12, tři losování, do ustálení | spolu s G22 |
 | L12 | Férová laťka pro „nevím“ a hodnocení nezávislé na délce odpovědi | obecné modely v G1 a G2 odmítnout nesměly, takže „27,9 % chyb proti 73,6 %“ nemá férové srovnání; hrubé modely píší dvakrát delší odpovědi a shovívavé hodnocení jim nadržuje | stejné sady s povoleným odmítnutím pro všechny modely a s hodnocením určeným předem | součást G20b |
 | L13 | Převzetí skoro stejných otázek z paměti odpovědí většího modelu: pravidlo zapsané předem a naučený výběr „odpovídá tento záznam na mou otázku?“ | zpětný pohled na uložené soubory G4: pevný práh podobnosti převezme 33 % hledacích a 16 % kvízových otázek beze ztráty i s nepotvrzenými záznamy; dokonalý výběr by dal 17 % a 36 % otázek beze ztráty. Není to zapsané předem | pravidlo a mez zapsané předem, čtení na uložených souborech (bez karty) | na procesoru po doběhnutí fronty; je to první příčka žebříku G7b |
+| L14 | Novější veřejný základ pro první velkou síť: Qwen4-35B-A3B (nápad majitele, 2. 1. 2027) | podle zpráv z vyhledávání (stránky nečteny, neověřeno u zdroje): vydán 4. 12. 2026 s volnou licencí, 35 mld. vah, z nich asi 3 mld. počítají u každého slova (směs odborníků), kontext 1 milion dílků, čte i obraz. Ve 4 bitech by měl asi 21 GB, tedy jedna karta s 24 GB, a rychlost blízkou modelu se 3 mld. vah. To je laťka „4 bity + směs odborníků“, proti které se má náš přínos měřit | po G21 týž běh a tytéž sady na jeho 4bitovém souboru (megabajty, rychlost, kvalita) proti největšímu hrubému modelu stejných megabajtů; licenci a soubory ověřit přímo u zdroje | po S4 (G21) |
+| L15 | Řídká pozornost pro kontext milionu dílků: model čte jen vybrané bloky kontextu (MiniMax MSA a MSA2; nápad majitele, 2. 1. 2027) | podle zpráv z vyhledávání (tvrzení výrobce, nezávisle nezopakováno, práce nečteny): lehká větev vybere z celého kontextu několik bloků a hlavní větev počítá přesně jen nad nimi; u modelu se 109 mld. vah prý stejná kvalita při 28× menším výpočtu pozornosti na milionu dílků, novější verze 4× menší paměť na dílek. Model MiniMax M4 sám (2 740 mld. vah, 66 mld. počítá) je na pár karet moc velký; přebírá se princip. Sedí s majitelovým „číst jen potřebné buňky“ a s cílem velkého kontextu | přečíst obě práce (arXiv 2606.13392 a 2612.07395) a zapsat princip do plánu stavby jako převzatý díl pro velký kontext; naše měření až u sítě učené od začátku (cesta B) | při rešerši ke kontextu, před cestou B |
 
 ## 5. ZAVŘENO: tím se už nezabýváme
 
