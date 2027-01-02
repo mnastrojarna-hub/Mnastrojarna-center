@@ -66,6 +66,11 @@ PLAN["g17w0"] = PLAN["g17w1"] = PLAN["g17w2"] = PLAN["g17"]
 # G12: how coarse may the weights be when the facts lie in the memory
 PLAN["g12"] = (["adn/gpu/run12.sh", "adn/experiments/vetev/world2.py", "adn/experiments/vetev/net.py"], "*.json *.csv *.log *.out *.settled")
 PLAN["g12w0"] = PLAN["g12w1"] = PLAN["g12w2"] = PLAN["g12"]
+# G12, second stage: a language model trained from nothing on real text, exact or coarse weights, with a memory of text or without
+# (run12b.sh; g12b does the sizes s and m, g12bs / g12bm / g12bl one size each)
+PLAN["g12b"] = (["adn/gpu/run12b.sh", "adn/experiments/vetev/memtext.py", "adn/experiments/vetev/net.py", "adn/experiments/vetev/prep.py",
+                 "adn/experiments/vetev/wt103_tokenizer.json"], "*.json *.csv *.log *.out *.npy trial/*.json")
+PLAN["g12bs"] = PLAN["g12bm"] = PLAN["g12bl"] = PLAN["g12b"]
 # g13: a pyramid whose levels were taught to say "sure / unsure" (run13.sh: the Qwen1.5 models with 0.5 to 14 billion weights,
 # unmodified and tuned, answer the MMLU questions); on two machines g13a takes the model with 14 billion weights, g13b the rest
 PLAN["g13"] = (["adn/gpu/run13.sh", "adn/gpu/g13.py", "adn/gpu/g1.py"], "g13_*.json *.log")

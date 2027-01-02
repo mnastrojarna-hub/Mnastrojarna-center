@@ -236,6 +236,7 @@ def train_run(data_dir, out, name, args):
         opt.load_state_dict(saved["opt"])
         first, spent = saved["step"], saved["seconds"]
     began, log, order, epoch = time.time() - spent, open(f"{out}/{name}.log", "a"), None, -1
+    saved_at, every = time.time(), float(os.environ.get("KEEP_SECONDS", 600))  # a copy to continue from, every ten minutes
     for step in range(first, steps):
         if c["group"] and not all(bool(b.on) for b, _ in model.books()):
             model.start_books()  # the coarse weights are on from the first step
@@ -256,16 +257,17 @@ def train_run(data_dir, out, name, args):
         t.nn.utils.clip_grad_norm_(params, 1.0)
         opt.step()
         if step % 200 == 0 or step == steps - 1:
-            print(f"step {step} of {steps} loss {float(loss):.4f} seconds {time.time() - began:.0f}", file=log, flush=True)
+            print(f"step {step} of {steps} loss {loss.item():.4f} seconds {time.time() - began:.0f}", file=log, flush=True)
         if step + 1 in marks:
             bits = score(model, train, texts["valid"], near["valid_starts"], near["valid_near"], c["memory"], dev)[0]
             path = f"{out}/{name}_curve.csv"
             new = not os.path.exists(path)
             with open(path, "a") as f:
                 f.write(("million_targets,bits_valid,seconds\n" if new else "") + f"{marks[step + 1]},{bits.mean():.4f},{time.time() - began:.0f}\n")
-        if (step + 1) % 500 == 0:
+        if time.time() - saved_at > every and step + 1 < steps:
             t.save(dict(state=model.state_dict(), opt=opt.state_dict(), step=step + 1, seconds=time.time() - began), keep + ".new")
             os.replace(keep + ".new", keep)
+            saved_at = time.time()
     seconds = time.time() - began
 
     count = np.bincount(np.asarray(train[:hold][:: max(1, hold // 20_000_000)]), minlength=net.VOCAB)
@@ -273,7 +275,8 @@ def train_run(data_dir, out, name, args):
     common = np.zeros(net.VOCAB, bool)
     common[by_count[: int(np.searchsorted(np.cumsum(count[by_count]), count.sum() / 2)) + 1]] = True  # the pieces that make half the text
     megabytes, madds = model.bill()
-    row = dict(name=name, **c, megabytes=round(megabytes, 3), madds_per_token=int(madds), weights=sum(p.numel() for p in params), seconds=round(seconds), device=dev)
+    row = dict(name=name, **c, megabytes=round(megabytes, 3), madds_per_token=int(madds), weights=sum(p.numel() for p in params), seconds=round(seconds), device=dev,
+               pieces=int(near["pieces"]), hold=hold, memory_megabytes=round(hold * 12 / 8e6, 1))  # the memory: its text at 12 bits a piece (its search keys are not counted)
     for part in ("valid", "test", "fresh"):
         s, n = near[f"{part}_starts"], near[f"{part}_near"]
         bits, right, what = score(model, train, texts[part], s, n, c["memory"], dev)

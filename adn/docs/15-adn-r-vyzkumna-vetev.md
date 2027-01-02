@@ -3788,7 +3788,7 @@ nic neříkají.
 - *Hledání* je pro všechny sítě stejné a neučí se: úsek je součet náhodných vektorů svých kousků a dvojic kousků
   vážených vzácností; 16 nejbližších úseků se pak seřadí přesným váženým překryvem kousků s dotazem. Při učení se
   oknu nedává soused z jeho vlastního okolí (4 096 kousků na obě strany), aby síť neopisovala vlastní článek.
-- *Sítě:* tři velikosti (asi 12, 39 a 100 milionů vah); váhy přesné (16 bitů), tři hodnoty, 1 bit (jedna společná
+- *Sítě:* tři velikosti (12, 42 a 105 milionů vah: šířka 384 a 6 vrstev, šířka 640 a 8 vrstev, šířka 1 024 a 8 vrstev; rychlost učení 0,001 / 0,0006 / 0,0004, stejná pro všechny podoby jedné velikosti, určená předem); váhy přesné (16 bitů), tři hodnoty, 1 bit (jedna společná
   tabulka s měřítkem řádku od prvního kroku, stejná podoba jako v první vlně G12); každá s pamětí a bez ní.
   První vlna: dvě menší velikosti (12 běhů), jedno pořadí učení; třetí velikost a další pořadí podle výsledku
   a kreditu. Učení: jeden průchod textem (asi 150 milionů cílů), křivka na zkušebním textu po 2,5 až 80 milionech.
@@ -3819,7 +3819,7 @@ a stejné podoby (s pamětí, nebo bez ní), počítáno na stejných oknech.
 - **L6 menší a hrubá proti větší a přesné:** hrubá síť s pamětí je aspoň tak dobrá jako přesná síť bez paměti,
   která má aspoň dvakrát víc vah (čte se, až bude víc velikostí).
 
-Když L1 nevyjde, zavírá se jen tato konfigurace: sítě s 12 a 39 miliony vah, WikiText-103, paměť dvou dohledaných
+Když L1 nevyjde, zavírá se jen tato konfigurace: sítě s 12 a 42 miliony vah, WikiText-103, paměť dvou dohledaných
 úseků ve vstupu, tři hodnoty váhy z jedné společné tabulky od prvního kroku, jeden průchod textem. Jiná podoba
 paměti (sousedé přimíchaní do výstupu, naučené hledání), větší sítě a delší učení tím zavřené nejsou.
 
