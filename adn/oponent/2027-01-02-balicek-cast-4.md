@@ -1,0 +1,134 @@
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 02:55 UTC)
+
+> **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
+> nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
+> jsou nejlevnější před prvním během.
+
+Navazuje na [balíček části 3](2027-01-02-balicek-cast-3.md). Úplné tabulky, meze a výklad:
+[deník 15](../docs/15-adn-r-vyzkumna-vetev.md).
+
+Pravidla čtení: každé číslo říká, co měří. „Převzato“ = ověřil to někdo jiný a neměříme to znovu. „Nové“ = rešerše
+nenašla, že by to někdo změřil. Závěry platí až po kontrole.
+
+| Část | Co | Stav | Deník 15 |
+|---|---|---|---|
+| 1 | Návrh G12b: jazykový model na skutečném textu, paměť × hrubé váhy | **návrh k posouzení před prvním během** | kap. 20, druhý stupeň |
+| 2 | G12: paměť × hrubé váhy ve světě pravidel | průběžné | kap. 20 |
+| 3 | G1d: proč síť bez paměti hůř odvozuje | průběžné | kap. 19 |
+| 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
+| 5 | G3b: šachovnice jako součet políček | průběžné | kap. 11 |
+| 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
+
+## 1. Návrh G12b (k posouzení před prvním během)
+
+**Otázka (díra B-1, nové):** snese síť, která má potřebná fakta v paměti při učení i v provozu, hrubší váhy než
+stejná síť bez paměti? Hlavní číslo je **cena hrubých vah** (o kolik bitů na kousek textu je hrubá síť horší než
+přesná síť stejné velikosti) s pamětí proti téže ceně bez paměti.
+
+**Co je převzaté a neměří se znovu:** síť učená s dohledaným textem ve vstupu (A18), hrubé váhy učené od prvního
+kroku (B11). Rešerše 2. 1. 2027 (tři hledání, pět abstraktů): práci, která by měřila cenu hrubých vah s pamětí
+proti stejné síti bez paměti, jsme nenašli.
+
+**Stavba** (program `experiments/vetev/memtext.py`, skript `gpu/run12b.sh`):
+
+- Text: WikiText-103 ve 4 096 slovních kouscích, 153 milionů kousků, bloky po 512 kouscích. Každý šestnáctý blok
+  je **držený** (nikdy se neučí, není v paměti). Poslední 2 miliony kousků jsou čerstvý text (zápis bez učení).
+- Paměť: ostatní text po úsecích 32 kousků (asi 4,4 milionu úseků, asi 500 MB na disku; do megabajtů sítě se
+  nepočítá a uvádí se zvlášť). Drží tedy ostatní části každého článku.
+- Okno: 96 cílů; před nimi 32 kousků dotazu a 128 kousků vlastního předchozího textu (obě podoby stejně). Prvních
+  128 míst vstupu vyplní buď dva dohledané úseky paměti s pokračováním (2 × 64), nebo ještě starší vlastní text.
+  Stejný výpočet (384 kousků).
+- Hledání není naučené a je pro všechny sítě stejné (náhodné průměty vážených součtů slov a dvojic slov, 48
+  kandidátů přeřazených přesným váženým překryvem). Soused nikdy neleží blíž než 512 kousků od okna, při učení
+  i ve všech zkouškách. Program si rozložení sám kontroluje.
+- Sítě: 12 a 42 milionů vah (třetí velikost 105 milionů podle výsledku); váhy přesné, tři hodnoty, 1 bit (jedna
+  společná tabulka s měřítkem řádku od prvního kroku); každá s pamětí a bez ní; jeden průchod textem (134 milionů
+  cílů); rychlost učení pro každou velikost určená předem a stejná pro všechny podoby.
+- Zkoušené texty: **známé články** (držené bloky, meze se čtou tady), nové články (zkušební text, v paměti nejsou;
+  bez mezí), čerstvý text před zápisem a po zápisu do paměti, vzorek učeného textu.
+
+**Meze L0 až L6** (zapsané 2. 1. 2027 ve 02:24 UTC; znění od té doby beze změny):
+
+- L0 platnost: přesná síť s pamětí má aspoň o 2 % méně bitů než bez paměti. Jinak se ostatní nečtou.
+- L1 hlavní: u tří hodnot váhy je cena hrubých vah s pamětí nejvýš 70 % ceny bez paměti, u obou velikostí. Nad
+  90 % = paměť cenu hrubých vah v této konfiguraci nesnižuje.
+- L2: síť se třemi hodnotami váhy a s pamětí má nejvýš tolik bitů jako přesná síť stejné velikosti bez paměti.
+- L3: L1 i na oknech bez překryvu se sousedy (nejvýš 85 %).
+- L4: u hrubé sítě ušetří paměť na vzácných kouscích aspoň dvakrát víc bitů než na běžných.
+- L5: zápis nikdy neviděného textu do paměti sníží bity na sousedních blocích aspoň o 3 %, bez učení.
+- L6: hrubá síť s pamětí je aspoň tak dobrá jako přesná síť bez paměti s aspoň dvojnásobkem vah.
+
+**Co jsme změnili po zapsání mezí a před prvním během (02:38 až 02:50 UTC), přiznaně:** první znění dávalo do
+paměti jen cizí články (vlastní článek okna se vynechával) a meze se měly číst na zkušebním textu nových článků;
+paměť také nahrazovala celý vlastní předchozí text okna. Změnili jsme (a) paměť drží zbytek téhož článku a meze se
+čtou na drženém textu známých článků; (b) obě podoby čtou stejných 128 předchozích kousků. Důvod: otázka je o síti,
+která fakta v paměti **má**; a rozdíl mezi podobami nemá míchat přínos paměti se ztrátou vlastního kontextu. Čísla
+pro nové články (případ prvního znění) se uvádějí vedle. Zkouška prvního znění v malém (jen kontrola chodu, síť
+šířky 96, paměť 20 milionů kousků): po 2,5 / 5 / 10 milionech cílů s pamětí 7,33 / 6,83 / 6,43 bitu, bez paměti
+7,35 / 6,82 / 6,40 bitu.
+
+**Slabá místa, která vidíme sami:** hledání je prosté; jeden průchod textem (přesná síť si do vah o jednotlivých
+článcích uloží málo, cena hrubých vah je pak hlavně cena dovedností); hledá se jednou za okno; vložená slova jsou
+u hrubých sítí také hrubá; paměť ukazuje i pozdější části téhož článku (cíle okna nikdy); jedno pořadí učení.
+
+**Otázky k návrhu:**
+
+1. Je čtení mezí na drženém textu známých článků správná odpověď na otázku B-1, nebo má hlavní zkouška zůstat na
+   nových článcích?
+2. Je vzdálenost 512 kousků dost na to, aby paměť nebyla jen opisování sousedního textu? (Hlídá to i mez L3.)
+3. Má první vlna raději učit text vícekrát (aby přesná síť fakta opravdu držela ve vahách), i když to stojí
+   několikrát víc?
+4. Chybí nějaké srovnání, bez kterého by výsledek nešel číst (například hrubá síť s přesnými vloženými slovy)?
+
+## 2. G12: paměť × hrubé váhy ve světě pravidel (průběžné, dvě losování)
+
+Přesné sítě, 5 000 věcí: síť s pamětí odvodí po prvním bloku (32 milionů otázek) 98,5 % a ustálila se na 99,5 %;
+síť bez paměti 13,4 → 71,8 → 84,5 % po třech blocích a stále roste. Druhé losování po prvním bloku: 95,4 % proti
+17,4 %. Jen ukládání faktů bez paměti: 1 bit 52,1 %, 2 bity 89,6 %, 4 bity 99,0 % (s pamětí se fakta čtou na 100 %).
+Hrubé sítě s pamětí (hlavní otázka, meze Q0 až Q4) ještě počítají.
+
+## 3. G1d: proč síť bez paměti hůř odvozuje (průběžné, první blok, jedno losování)
+
+| běh | fakta | odvodí o krok dál | dva kroky |
+|---|---|---|---|
+| s pamětí (10 000 náhodných věcí v paměti) | 100 % | 99,4 % | 73,8 % |
+| bez paměti, fakta plynou z pravidla (nic k zapamatování) | 100 % | 99,1 % | 46,4 % |
+| bez paměti, 2 000 náhodných věcí | 100 % | 95,8 % | 6,6 % |
+| bez paměti, polovina náhodná | 100 % | 85,9 % | 8,1 % |
+| bez paměti, 5 000 náhodných věcí | 100 % | 56,6 % | 5,8 % |
+| bez paměti, 10 000 náhodných věcí | 100 % | 24,4 % | 6,7 % |
+
+Křivka běhu s 10 000 náhodnými věcmi: odvozování se zvedá až poté, co jsou fakta uložená (7,9 → 6,3 → 10,1 →
+24,4 %). Obrácené pořadí: síť, která odvozovala na 99,4 %, po uložení 10 000 náhodných faktů do vah odvodí 6,0 %.
+Verdikty mezí D0 až D5 až po ustálení.
+
+## 4. G17: váha s koeficientem směru (průběžné, první blok, jedno losování)
+
+| síť | megabajty | výpočet na kousek | odvodí | dva kroky |
+|---|---|---|---|---|
+| běžná, šířka 24 | 0,069 | 32 tisíc násobení | 60,5 % | 9,1 % |
+| běžná, šířka 32 | 0,111 | 56,4 tisíce | 69,1 % | 34,0 % |
+| šířka 32 + koeficient směru, sadu vybírá políčko paměti (8 sad) | 0,118 | 56,9 tisíce | 74,3 % | 41,2 % |
+| běžná, šířka 40 | 0,161 | 82,1 tisíce | 89,2 % | 41,8 % |
+| běžná, šířka 48 | 0,221 | 112 tisíc | 98,9 % | 50,8 % |
+
+Při stejných megabajtech (přímka mezi šířkou 32 a 40) je náskok zatím asi 2 body; mez S4 chce 10. Běhy s naučeným
+výběrem sady ještě počítají. Verdikty mezí S1 až S7 až po ustálení.
+
+## 5. G3b: šachovnice jako součet políček (průběžné)
+
+Soupeř (hotová síť převedená na 4 bity a doučená 5 %): 87,4 % při 0,205 MB; na 2 bity 27,3 % při 0,110 MB. Vlastní
+podoby po prvním bloku: součet 2 políček 22,0 % (0,062 MB), 4 políček 34,9 % (0,111 MB), 6 políček 32,1 %
+(0,159 MB; křivka skoro stojí; učení 7× pomalejší než u přesné sítě). Součet 8 políček (stejné megabajty jako
+soupeř na 4 bity) ještě počítá.
+
+## 6. Nově převzaté cizí výsledky (z abstraktů, práce nečteny celé)
+
+- B16, [2608.28809](https://arxiv.org/abs/2608.28809): převod hotového modelu se 752 mil. vah na tři hodnoty ztrácí
+  hlavně odborná fakta (43,8 → 26,2 %), dovednosti drží na 77 až 96 %.
+- A20, [2607.27919](https://arxiv.org/abs/2607.27919) a [2508.01832](https://arxiv.org/abs/2508.01832): paměť jako
+  samostatná naučená síť; malý model s ní dorovná model s více vahami (39 % méně vah celkem).
+
+## Otázky na oponenta (doplní se s konečnými čísly)
+
+Zatím jen čtyři otázky k návrhu G12b v části 1.
