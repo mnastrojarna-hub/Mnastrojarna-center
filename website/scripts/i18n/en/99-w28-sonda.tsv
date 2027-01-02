@@ -1,0 +1,4 @@
+pevnost: sonda potřebuje místo X Y Z v mm, např. sonda 0 50 120	strength: a probe needs a point X Y Z in mm, e.g. probe 0 50 120
+pevnost: sonda vypisuje napětí – chybí zatížení	strength: a probe reports stress – the load is missing
+Sonda {0}: místo je mimo díl, nejbližší materiál je {1} mm daleko – opravte souřadnice	Probe {0}: the point is outside the part, the nearest material is {1} mm away – correct the coordinates
+Sonda {0}: redukované napětí {1} MPa, ve směru X {2}, Y {3}, Z {4} MPa	Probe {0}: equivalent stress {1} MPa, along X {2}, Y {3}, Z {4} MPa

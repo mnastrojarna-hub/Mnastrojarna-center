@@ -79,6 +79,12 @@ export function strengthKv(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdict |
     ["u.radial", num(s?.grow?.v, 5, "mm")],
     ["u.radial.at", vec(s?.grow?.p, 2)],
     ["reaction", vec(s?.reaction, 2)],
+    ...(s?.probes ?? []).flatMap((q, i): [string, string | undefined][] => [
+      [`probe${i + 1}.at`, vec(q.p, 2)],
+      [`probe${i + 1}.vm`, q.out ? undefined : num(q.vm, 2, "MPa")],
+      [`probe${i + 1}.s`, q.out ? undefined : vec(q.s, 2)],
+      [`probe${i + 1}.out`, q.out ? num(q.out, 2, "mm") : undefined],
+    ]),
     ["safety", num(v?.safety, 2)],
     ["trend", v?.trend === undefined ? undefined : `${fmtNum(100 * v.trend, 1)}%`],
     ["sector", r.parts ? `1/${r.parts}` : undefined],
@@ -108,6 +114,12 @@ export function strengthLines(r: StrengthOut, m: Mech, c: StrengthCmd, v: Verdic
     if (s.grow) out.push(tr("Zvětšení poloměru za otáčení: {0} mm – {1}", n3(s.grow.v), at(s.grow)));
     out.push(tr("Síla v podporách: {0} N", s.reaction.map((q) => n(q, 1)).join("; ")));
     if (v.safety !== undefined) out.push(m.brittle ? tr("Bezpečnost k mezi pevnosti: {0}", n(v.safety, 2)) : tr("Bezpečnost k mezi kluzu: {0}", n(v.safety, 2)));
+    for (const q of s.probes ?? [])
+      out.push(
+        q.out
+          ? tr("Sonda {0}: místo je mimo díl, nejbližší materiál je {1} mm daleko – opravte souřadnice", q.p.map((c) => n(c)).join("; "), n(q.out, 1))
+          : tr("Sonda {0}: redukované napětí {1} MPa, ve směru X {2}, Y {3}, Z {4} MPa", q.p.map((c) => n(c)).join("; "), n3(q.vm), ...q.s.slice(0, 3).map(n3)),
+      );
     const f = v.fatigue;
     if (f) {
       const life = f.cycles === Infinity ? (f.endless ? tr("trvalá únosnost (nad {0} cyklů)", f.at.toLocaleString(cadLocale())) : tr("nad {0} cyklů", f.at.toLocaleString(cadLocale()))) : tr("asi {0} cyklů", Number(f.cycles.toPrecision(2)).toLocaleString(cadLocale()));

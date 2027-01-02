@@ -352,6 +352,14 @@ function missingViewsAlong(c: Ctx, dir: Vec3, keys = false): string[] {
   const list = VIEW_KEYS.filter((k) => !c.views.some((v) => v.key === k) && Math.abs(Math.abs(dot(camOf(k, c.rot).d, dir)) - 1) < 1e-6);
   return keys ? list : list.map((k) => tr(VIEW_NAME[k]));
 }
+/**
+ * Díra, kterou v pohledu podél její osy zakrývá jiná část dílu (oka závěsů uvnitř rámu): rada „zapněte pohled pravý“ po zapnutí
+ * chtěla levý a po něm zase pravý – kryjí ji obě strany. Řekne se proto i řez, ve kterém vidět bude.
+ */
+export function buriedHole(label: string, dir: Vec3, want: string[]): string {
+  const k = dir.findIndex((x) => Math.abs(x) > 0.999);
+  return tr("{0}: v pohledu podél osy díry ji zakrývá jiná část dílu – přidejte řez vedený přes díru (výkres řez {1} odsazení <poloha díry>), nebo pohled z druhé strany ({2})", label, ["YZ", "XZ", "XY"][k] ?? "XY", want.join(" / "));
+}
 const byOrder = (a: PV, b: PV) => VIEW_ORDER.indexOf(a.key) - VIEW_ORDER.indexOf(b.key);
 
 /** KT28-10: vynechaná kóta, jejíž rozměr mohou udávat jiné kóty – nepostrádá-li kontrola hotového tělesa nic, hlášení odpadne (skipCovered) */
@@ -1333,7 +1341,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       // pohledy ve směru osy díry, které na listu nejsou; šikmá díra (osa mimo směry pohledů) → pomocný pohled
       const want = missingViewsAlong(c, grp.dir);
       const toViewer = mul(grp.dir, -1).map((x) => fmtDim(Math.round(x * 1000) / 1000)).join(" ");
-      const text = want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer);
+      const text = want.length && fvs.length ? buriedHole(label[0], grp.dir, want) : want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer);
       c.skipped.push(text);
       if (!want.length) (c.angSkipped ??= []).push({ kind: "hole", dir: grp.dir, text });
       continue;

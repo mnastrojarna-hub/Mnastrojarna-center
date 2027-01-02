@@ -1,0 +1,4 @@
+pevnost: sonda potřebuje místo X Y Z v mm, např. sonda 0 50 120	Festigkeit: Der Messpunkt braucht X Y Z in mm, z. B. messpunkt 0 50 120
+pevnost: sonda vypisuje napětí – chybí zatížení	Festigkeit: Der Messpunkt gibt die Spannung aus – die Last fehlt
+Sonda {0}: místo je mimo díl, nejbližší materiál je {1} mm daleko – opravte souřadnice	Messpunkt {0}: liegt außerhalb des Teils, das nächste Material ist {1} mm entfernt – Koordinaten korrigieren
+Sonda {0}: redukované napětí {1} MPa, ve směru X {2}, Y {3}, Z {4} MPa	Messpunkt {0}: Vergleichsspannung {1} MPa, in Richtung X {2}, Y {3}, Z {4} MPa

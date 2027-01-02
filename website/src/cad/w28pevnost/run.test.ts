@@ -42,6 +42,19 @@ describe("příkaz pevnost", { timeout: 180_000 }, () => {
     expect(t).toMatch(/reaction=-?0(\.0+)?,-?0(\.0+)?,400/);
   });
 
+  it("sonda: napětí v zadaném místě podle ohybového vzorce; mimo díl řekne, jak daleko", async () => {
+    const r = await runReal(`nový díl "Nosník"\nkvádr 100 20 10\nmateriál S355\npevnost podpora -X síla +X 0 0 -400 sonda 50 10 9 sonda 50 10 5 sonda 50 10 60\npevnost podpora -X síla +X 0 0 -400 sonda 1 2`, {}, new MemoryWorkspace());
+    const t = lines(r);
+    const sx = (k: string) => parseFloat(data(t, k).split(",")[0]);
+    // σ = M·y/I = 400·50·4 / (20·10³/12) = 48 MPa; v ose zbude smyk 1,5·F/A = 3 MPa, uprostřed
+    // šířky b = 2h je ho 0,856násobek (Timoshenko) → Mises √3·2,57 = 4,45
+    expect(Math.abs(sx("probe1.s")) / 48).toBeCloseTo(1, 1);
+    expect(Math.abs(sx("probe2.s"))).toBeLessThan(1.5);
+    expect(parseFloat(data(t, "probe2.vm"))).toBeCloseTo(4.45, 0);
+    expect(parseFloat(data(t, "probe3.out"))).toBeCloseTo(50, 0);
+    expect(t).toMatch(/sonda potřebuje místo X Y Z/);
+  });
+
   it("přetížený díl a díl bez podpory: srozumitelná odpověď, ne číslo navíc", async () => {
     const r = lines(await runReal(`nový díl "K"\nkvádr 100 20 10\nmateriál S355\npevnost podpora -X síla +X 0 0 -4000 síť 5\npevnost posuvná -X síla +X 0 0 -400\npevnost kmity 2 podpora -X`, {}, new MemoryWorkspace()));
     expect(r).toMatch(/strength\.overload/);

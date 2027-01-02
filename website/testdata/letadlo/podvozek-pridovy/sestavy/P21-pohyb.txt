@@ -9,13 +9,27 @@ sestava vazba souosost "Píst" Ø69.8 "Válec" Ø90@"Zatahovací válec příďo
 sestava vazba závěs "Hák" Ø30 "Trup" Ø30@"Čep háku" název "HÁK"
 sestava vazba souosost "Zámek" Ø19.9 "Vzpěra horní" Ø20@"Těleso zámku vzpěry" název "ZÁMEK V TĚLESE"
 sestava vazba rovnoběžně "Zámek" -Y "Vzpěra horní" -Y@"Těleso zámku vzpěry"
+sestava vazba závěs "Pastorek" Ø60@"Pastorek řízení" "Noha" Ø95@"Konzola pohonu řízení" název "PASTOREK"
+sestava vazba ozubení "Pastorek" "Kola" zuby 14 48 název "OZUBENÍ ŘÍZENÍ"
+sestava vazba závěs "Dveře levé" Ø12,1 "Šachta" Ø12@"Čep dveří levý" název "DVEŘE LEVÉ"
+sestava vazba závěs "Válec dveří levý" Ø16,2 "Šachta" Ø16@"Čep válce levý" název "VÁLEC DVEŘÍ LEVÝ"
+sestava vazba závěs "Píst dveří levý" Ø16,2 "Dveře levé" Ø16@"Čep páky" název "PÍSTNICE DVEŘÍ LEVÝ"
+sestava vazba souosost "Píst dveří levý" Ø20 "Válec dveří levý" Ø40@"Válec dveří" název "PÍST DVEŘÍ LEVÝ"
+sestava vazba závěs "Dveře pravé" Ø12,1 "Šachta" Ø12@"Čep dveří pravý" název "DVEŘE PRAVÉ"
+sestava vazba závěs "Válec dveří pravý" Ø16,2 "Šachta" Ø16@"Čep válce pravý" název "VÁLEC DVEŘÍ PRAVÝ"
+sestava vazba závěs "Píst dveří pravý" Ø16,2 "Dveře pravé" Ø16@"Čep páky" název "PÍSTNICE DVEŘÍ PRAVÝ"
+sestava vazba souosost "Píst dveří pravý" Ø20 "Válec dveří pravý" Ø40@"Válec dveří" název "PÍST DVEŘÍ PRAVÝ"
 sestava volnosti
 pohyb motor rotační "Kola" 0..60..0 okno 0..0,8
 pohyb motor lineární "Zámek" 0..50 okno 0,8..1
 pohyb motor rotační "Noha" 0..-90 okno 1..3,6
 pohyb motor rotační "Hák" 0..50 okno 3,6..4
-pohyb kroky 40 čas 4
+pohyb motor rotační "Dveře levé" 0..-90 okno 4..5
+pohyb motor rotační "Dveře pravé" 0..90 okno 4..5
+pohyb kroky 50 čas 5
 pohyb kritérium "Noha" natočení 90 ±0,1
 pohyb kritérium "Hák" natočení 50 ±0,1
+pohyb kritérium "Dveře levé" natočení 90 ±0,1
+pohyb kritérium "Dveře pravé" natočení 90 ±0,1
 pohyb kolize
 pohyb ověřit

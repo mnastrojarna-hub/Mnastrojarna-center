@@ -1,0 +1,55 @@
+nový díl "Rám příďové šachty"
+číslo "PP-080"
+materiál EN AW-7075-T6
+kvádr 2190 880 60 v -400 -440 -16
+kvádr 2080 790 70 v -345 -395 -20 odebrat
+kvádr 20 27 22.5 v -229 370 -11 přidat
+válec 22.5 20 v -229 370 0.25 osa X přidat
+kvádr 20 27 22.5 v -291 370 -11 přidat
+válec 22.5 20 v -291 370 0.25 osa X přidat
+válec 12.1 90 v -295 370 0 osa X odebrat
+kvádr 20 27 22.5 v 391 370 -11 přidat
+válec 22.5 20 v 391 370 0.25 osa X přidat
+kvádr 20 27 22.5 v 329 370 -11 přidat
+válec 22.5 20 v 329 370 0.25 osa X přidat
+válec 12.1 90 v 325 370 0 osa X odebrat
+kvádr 20 27 22.5 v 1031 370 -11 přidat
+válec 22.5 20 v 1031 370 0.25 osa X přidat
+kvádr 20 27 22.5 v 969 370 -11 přidat
+válec 22.5 20 v 969 370 0.25 osa X přidat
+válec 12.1 90 v 965 370 0 osa X odebrat
+kvádr 20 27 22.5 v 1651 370 -11 přidat
+válec 22.5 20 v 1651 370 0.25 osa X přidat
+kvádr 20 27 22.5 v 1589 370 -11 přidat
+válec 22.5 20 v 1589 370 0.25 osa X přidat
+válec 12.1 90 v 1585 370 0 osa X odebrat
+kvádr 20 27 22.5 v -229 -397 -11 přidat
+válec 22.5 20 v -229 -370 0.25 osa X přidat
+kvádr 20 27 22.5 v -291 -397 -11 přidat
+válec 22.5 20 v -291 -370 0.25 osa X přidat
+válec 12.1 90 v -295 -370 0 osa X odebrat
+kvádr 20 27 22.5 v 391 -397 -11 přidat
+válec 22.5 20 v 391 -370 0.25 osa X přidat
+kvádr 20 27 22.5 v 329 -397 -11 přidat
+válec 22.5 20 v 329 -370 0.25 osa X přidat
+válec 12.1 90 v 325 -370 0 osa X odebrat
+kvádr 20 27 22.5 v 1031 -397 -11 přidat
+válec 22.5 20 v 1031 -370 0.25 osa X přidat
+kvádr 20 27 22.5 v 969 -397 -11 přidat
+válec 22.5 20 v 969 -370 0.25 osa X přidat
+válec 12.1 90 v 965 -370 0 osa X odebrat
+kvádr 20 27 22.5 v 1651 -397 -11 přidat
+válec 22.5 20 v 1651 -370 0.25 osa X přidat
+kvádr 20 27 22.5 v 1589 -397 -11 přidat
+válec 22.5 20 v 1589 -370 0.25 osa X přidat
+válec 12.1 90 v 1585 -370 0 osa X odebrat
+díra závit M12 hloubka 25 v -360 420 44
+díra závit M12 hloubka 25 v -220 420 44
+díra závit M12 hloubka 25 v -360 -420 44
+díra závit M12 hloubka 25 v -220 -420 44
+stav
+výkres A1 pohledy horní,přední
+výkres řez YZ odsazení -250
+výkres dokótovat
+výkres stav
+export step

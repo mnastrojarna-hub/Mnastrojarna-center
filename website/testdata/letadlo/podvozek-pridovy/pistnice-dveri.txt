@@ -1,0 +1,11 @@
+nový díl "Píst s pístnicí dveří"
+číslo "PP-087"
+materiál 42CrMo4
+válec 20 334
+válec 39.8 18 v 0 0 333.5 přidat
+válec 40 19 v -9.5 0 0 osa X přidat
+válec 16.2 40 v -20 0 0 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

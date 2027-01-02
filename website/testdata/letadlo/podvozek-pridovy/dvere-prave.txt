@@ -1,0 +1,44 @@
+nový díl "Dveře příďové šachty pravé"
+číslo "PP-082"
+materiál EN AW-7075-T6
+kvádr 2070 379 4 v -340 -10 -16
+kvádr 2070 6 20 v -340 363 -12 přidat
+kvádr 2070 6 20 v -340 40 -12 přidat
+kvádr 6 329 20 v -340 40 -12 přidat
+kvádr 6 329 20 v -25 40 -12 přidat
+kvádr 6 329 20 v 290 40 -12 přidat
+kvádr 6 329 20 v 610 40 -12 přidat
+kvádr 6 329 20 v 930 40 -12 přidat
+kvádr 6 329 20 v 1250 40 -12 přidat
+kvádr 6 329 20 v 1540 40 -12 přidat
+kvádr 6 329 20 v 1724 40 -12 přidat
+kvádr 90 60 8 v -335 70 -12 přidat
+kvádr 40 46 24 v -270 0 -12 přidat
+válec 24 40 v -270 0 0 osa X přidat
+kvádr 25 28 8 v -230 -11 -18 odebrat
+kvádr 25 28 8 v -295 -11 -18 odebrat
+válec 12.1 50 v -275 0 0 osa X odebrat
+kvádr 40 46 24 v 350 0 -12 přidat
+válec 24 40 v 350 0 0 osa X přidat
+kvádr 25 28 8 v 390 -11 -18 odebrat
+kvádr 25 28 8 v 325 -11 -18 odebrat
+válec 12.1 50 v 345 0 0 osa X odebrat
+kvádr 40 46 24 v 990 0 -12 přidat
+válec 24 40 v 990 0 0 osa X přidat
+kvádr 25 28 8 v 1030 -11 -18 odebrat
+kvádr 25 28 8 v 965 -11 -18 odebrat
+válec 12.1 50 v 985 0 0 osa X odebrat
+kvádr 40 46 24 v 1610 0 -12 přidat
+válec 24 40 v 1610 0 0 osa X přidat
+kvádr 25 28 8 v 1650 -11 -18 odebrat
+kvádr 25 28 8 v 1585 -11 -18 odebrat
+válec 12.1 50 v 1605 0 0 osa X odebrat
+díra závit M6 hloubka 11 v -320 120 -4
+díra závit M6 hloubka 11 v -320 80 -4
+díra závit M6 hloubka 11 v -260 120 -4
+díra závit M6 hloubka 11 v -260 80 -4
+stav
+výkres auto
+výkres dokótovat
+výkres stav
+export step

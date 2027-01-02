@@ -1,0 +1,15 @@
+nový díl "Válec dveří"
+číslo "PP-085"
+materiál 42CrMo4
+válec 60 220 v 0 0 -250
+kvádr 23 50 35 v -11.5 -25 -35 přidat
+válec 50 23 v -11.5 0 0 osa X přidat
+válec 40 205 v 0 0 -250 odebrat
+díra závit M48x1.5 hloubka 28 v 0 0 -250 směr 0 0 1
+válec 16.2 40 v -20 0 0 osa X odebrat
+díra závit M12x1.5 hloubka 12 v 30 0 -56 směr -1 0 0
+díra závit M12x1.5 hloubka 12 v 30 0 -212 směr -1 0 0
+stav
+výkres auto
+výkres stav
+export step

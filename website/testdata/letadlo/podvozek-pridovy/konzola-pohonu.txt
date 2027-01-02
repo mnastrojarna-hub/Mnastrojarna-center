@@ -1,0 +1,22 @@
+nový díl "Konzola pohonu řízení"
+číslo "PP-061"
+materiál EN AW-7075-T6
+válec 230 60 v 0 0 85
+kvádr 130 300 70 v -130 -150 80 odebrat
+kvádr 25 280 60 v 0 -140 85 přidat
+kvádr 130 90 60 v 60 -45 85 přidat
+kvádr 90 24 85 v 90 -12 0 přidat
+válec 140 145 v 186 0 0 přidat
+válec 180 147 v 0 0 -1 odebrat
+kvádr 30 40.1 65 v 75.5 -20.05 85 odebrat
+válec 110 24 v 186 0 -1 odebrat
+válec 82 147 v 186 0 -1 odebrat
+válec 95 60 v 186 0 97 odebrat
+díra 13 skrz v 126 115 osa X
+díra 13 skrz v -126 115 osa X
+díra závit M10 hloubka 22 v 244 0 145
+pole kruhové 6 osa Z v 186 0 0
+stav
+výkres auto
+výkres stav
+export step

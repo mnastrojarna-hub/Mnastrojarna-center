@@ -26,5 +26,6 @@ export function strengthReq(cmd: StrengthCmd, m: Mech, faces: (rule: Rule) => nu
       : null,
     ...(cmd.modes ? { modes: cmd.modes } : {}),
     ...(cmd.size ? { size: cmd.size } : {}),
+    ...(cmd.probes ? { probes: cmd.probes } : {}),
   };
 }

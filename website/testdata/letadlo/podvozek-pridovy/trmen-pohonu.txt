@@ -1,0 +1,13 @@
+nový díl "Třmen pohonu řízení"
+číslo "PP-062"
+materiál EN AW-7075-T6
+válec 230 60 v 0 0 85
+kvádr 130 300 70 v 0 -150 80 odebrat
+kvádr 25 280 60 v -25 -140 85 přidat
+válec 180 62 v 0 0 84 odebrat
+díra 13 skrz v 126 115 osa X
+díra 13 skrz v -126 115 osa X
+stav
+výkres auto
+výkres stav
+export step

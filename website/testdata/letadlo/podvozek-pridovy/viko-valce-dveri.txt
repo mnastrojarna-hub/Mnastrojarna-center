@@ -1,0 +1,11 @@
+nový díl "Víko válce dveří"
+číslo "PP-086"
+materiál 42CrMo4
+válec 48 26
+závit M48×1.5 délka 26 v 0 0 0
+válec 60 10 v 0 0 -10 přidat
+válec 20.1 40 v 0 0 -12 odebrat
+stav
+výkres auto
+výkres stav
+export step

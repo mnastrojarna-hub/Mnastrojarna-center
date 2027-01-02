@@ -34,3 +34,19 @@ normálie závlačka 8x63
 uložit
 normálie závlačka 8x50
 uložit
+normálie kuželíkové ložisko 32014X
+uložit
+normálie ISO 4014 M12x70
+uložit
+normálie ISO 4032 M12
+uložit
+normálie podložka 12
+uložit
+normálie pero B 14x9x36
+uložit
+normálie ISO 4014 M12x100
+uložit
+normálie ISO 4014 M16x80
+uložit
+normálie ISO 4014 M16x65
+uložit

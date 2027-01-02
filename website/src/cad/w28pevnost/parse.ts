@@ -38,11 +38,13 @@ export type StrengthCmd = {
   surface: SurfaceKind;
   given: MechGiven;
   picture: boolean;
+  /** místa, kde se má napětí vypsat (mm) – srovnání s ručním výpočtem mimo špičky u hran */
+  probes?: V3[];
 };
 
 const fold = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss");
 const HEAD = new Set(["pevnost", "strength", "festigkeit", "fea", "mkp", "fem"]);
-type Key = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "blades" | "gravity" | "accel" | "heat" | "size" | "modes" | "cycles" | "reversed" | "pulsating" | "surface" | "picture";
+type Key = "fixed" | "slide" | "force" | "pressure" | "moment" | "spin" | "blades" | "gravity" | "accel" | "heat" | "size" | "modes" | "cycles" | "reversed" | "pulsating" | "surface" | "picture" | "probe";
 const KEYS: Record<string, Key> = {};
 const add = (k: Key, ...w: string[]) => w.forEach((x) => (KEYS[fold(x)] = k));
 add("fixed", "podpora", "podpory", "vetknutí", "vetknout", "support", "fixed", "lager", "eingespannt", "fest");
@@ -62,6 +64,7 @@ add("reversed", "střídavé", "střídavě", "reversed", "wechselnd");
 add("pulsating", "míjivé", "míjivě", "pulsating", "schwellend");
 add("surface", "povrch", "surface", "oberfläche");
 add("picture", "obrázek", "picture", "bild");
+add("probe", "sonda", "probe", "messpunkt");
 const SURFACES: Record<string, SurfaceKind> = {};
 const surf = (k: SurfaceKind, ...w: string[]) => w.forEach((x) => (SURFACES[fold(x)] = k));
 surf("polished", "leštěný", "polished", "poliert");
@@ -214,6 +217,11 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
         i++;
         break;
       }
+      case "probe": {
+        const p = [0, 1, 2].map(() => (isNum() ? num(w[i++]) : bad(tr("pevnost: sonda potřebuje místo X Y Z v mm, např. sonda 0 50 120")))) as V3;
+        (c.probes ??= []).push(p);
+        break;
+      }
       case "picture":
         c.picture = true;
         break;
@@ -223,6 +231,7 @@ export function parseStrengthLine(line: string, heat = false): StrengthCmd | nul
   }
   if (c.blades && !c.spin) bad(tr("pevnost: lopatky táhnou jen za otáčení – přidejte otáčky n osa X"));
   const loads = c.force.length + c.pressure.length + c.moment.length + (c.spin ? 1 : 0) + (c.accel ? 1 : 0) + (c.dT ? 1 : 0);
+  if (c.probes && !loads && !heat) bad(tr("pevnost: sonda vypisuje napětí – chybí zatížení"));
   if (!loads && !c.modes && !heat) bad(tr("pevnost: chybí zatížení"));
   // jen otáčky: volný díl drží odstředivé síly samy v rovnováze (MO28-06)
   if ((heat || (loads && !freeSpin(c))) && !c.fixed.length && !c.slide.length) bad(tr("pevnost: chybí podpora – čím je díl držený"));
@@ -235,9 +244,9 @@ export const hasLoads = (c: StrengthCmd): boolean => !!(c.force.length || c.pres
 
 export const STRENGTH_COMMANDS: { cmd: string; en: string; de: string; desc: string }[] = [
   {
-    cmd: "pevnost podpora F1 [část Z 0 40] [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] [lopatky F12;F13 118 0.35 kg poloměr 480] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [obrázek]",
-    en: "strength support F1 [within Z 0 40] [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] [blades F12;F13 118 0.35 kg radius 480] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [picture]",
-    de: "festigkeit lager F1 [teil Z 0 40] [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] [schaufeln F12;F13 118 0.35 kg radius 480] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [bild]",
+    cmd: "pevnost podpora F1 [část Z 0 40] [posuvná F3;F5] síla horní 0 0 -1000 | tlak válcové 5 | moment F2 0 0 20 | otáčky 3000 osa X [bod x y z] [lopatky F12;F13 118 0.35 kg poloměr 480] | tíha -Z | zrychlení x y z | ohřátí 80 [cykly 1e6 [střídavě] [povrch broušený]] [Re=355 Rm=510 E=210] [síť 5] [sonda x y z] [obrázek]",
+    en: "strength support F1 [within Z 0 40] [sliding F3;F5] force top 0 0 -1000 | pressure cylindrical 5 | torque F2 0 0 20 | rpm 3000 axis X [point x y z] [blades F12;F13 118 0.35 kg radius 480] | gravity -Z | acceleration x y z | heating 80 [cycles 1e6 [reversed] [surface ground]] [Re=355 Rm=510 E=210] [mesh 5] [probe x y z] [picture]",
+    de: "festigkeit lager F1 [teil Z 0 40] [verschieblich F3;F5] kraft oben 0 0 -1000 | druck zylindrisch 5 | drehmoment F2 0 0 20 | drehzahl 3000 achse X [punkt x y z] [schaufeln F12;F13 118 0.35 kg radius 480] | schwerkraft -Z | beschleunigung x y z | erwärmung 80 [zyklen 1e6 [wechselnd] [oberfläche geschliffen]] [Re=355 Rm=510 E=210] [netz 5] [messpunkt x y z] [bild]",
     desc: tr("výpočet pevnosti dílu (metoda konečných prvků): největší napětí a posunutí, bezpečnost k mezi kluzu, síly v podporách, únava pro zadaný počet cyklů; síla v N, tlak v MPa, moment v N·m; plochy pravidlem nebo číslem (měřit plocha vše); počítá se dvěma sítěmi, aby bylo vidět, jestli je napětí ustálené; samotné otáčky počítají volně rotující díl bez podpory, souměrný disk na výseku"),
   },
   {

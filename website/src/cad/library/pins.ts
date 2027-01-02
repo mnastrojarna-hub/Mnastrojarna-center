@@ -95,7 +95,10 @@ export const key6885: Family = {
     } else if (dm[0] && keyByWidth(dm[0])) values.b = String(dm[0]);
     const l = length(q);
     if (l) values.l = l;
-    if (has(q, "tvar b", "form b", "rovn")) values.form = "B";
+    // „pero B 14×9×36“, „DIN 6885 – C 14×9×36“, „14×9×36 tvar B“: tvar je samostatné písmeno, dřív se mlčky vložilo A
+    const form = /(?:^|\s|-|–)(?:(?:tvar|forma?)\s*)?([abc])(?=\s|$)/.exec(q)?.[1];
+    if (form) values.form = form.toUpperCase();
+    else if (has(q, "rovn")) values.form = "B";
     return { values, score: score(kw, (values.b ? 0.25 : 0) + (values.l ? 0.15 : 0)) };
   },
   describe: (v) => `DIN 6885 – ${v.form} ${v.b}×${keyByWidth(num(v.b))?.h ?? ""}×${fmt(num(v.l))}`,

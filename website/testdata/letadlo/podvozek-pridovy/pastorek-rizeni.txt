@@ -1,0 +1,15 @@
+nový díl "Pastorek řízení"
+číslo "PP-060"
+materiál 34CrNiMo6
+kolo čelní m 6 z 14 b 62 x 0,2
+válec 78 8 v 0 0 62 přidat
+válec 70 24 v 0 0 70 přidat
+válec 60 113 v 0 0 94 přidat
+závit M60×2 délka 15 v 0 0 192
+válec 48 38 v 0 0 207 přidat
+kvádr 4 8.2 15 v -31 -4.1 192 odebrat
+kvádr 20 14 36 v 18.5 -7 209 odebrat
+stav
+výkres auto
+výkres stav
+export step

@@ -1,0 +1,18 @@
+nový díl "Hydromotor řízení s převodovkou"
+číslo "PP-063"
+materiál 42CrMo4
+válec 140 14
+válec 94,8 10 v 0 0 -10 přidat
+válec 98 60 v 0 0 14 přidat
+válec 88 90 v 0 0 74 přidat
+kvádr 80 44 40 v -40 20 110 přidat
+válec 48,2 38 v 0 0 -10 odebrat
+kvádr 27,8 14 38 v 0 -7 -10 odebrat
+válec 11 20 v 58 0 -3 odebrat
+pole kruhové 6 osa Z
+díra závit M16x1.5 hloubka 14 v -20 64 130 osa Y
+díra závit M16x1.5 hloubka 14 v 20 64 130 osa Y
+stav
+výkres auto
+výkres stav
+export step

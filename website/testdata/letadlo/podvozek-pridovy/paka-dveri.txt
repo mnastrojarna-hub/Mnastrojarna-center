@@ -1,0 +1,17 @@
+nový díl "Páka dveří příďové šachty"
+číslo "PP-083"
+materiál EN AW-7075-T6
+kvádr 80 60 10 v -40 -30 -49
+kvádr 8 40 39 v 10 -20 -39 přidat
+kvádr 8 40 39 v -18 -20 -39 přidat
+válec 40 8 v 10 0 0 osa X přidat
+válec 40 8 v -18 0 0 osa X přidat
+válec 16.2 60 v -30 0 0 osa X odebrat
+díra 6.6 skrz v 30 20 -39
+díra 6.6 skrz v -30 20 -39
+díra 6.6 skrz v 30 -20 -39
+díra 6.6 skrz v -30 -20 -39
+stav
+výkres auto
+výkres stav
+export step

@@ -22,6 +22,7 @@ kvádr 130 25 80 v 10 -185 720 přidat
 válec 80 25 v 140 -120 760 osa Y přidat
 válec 80 25 v 140 -185 760 osa Y přidat
 válec 30 110 v 140 -195 760 osa Y odebrat
+kvádr 20 40 50 v -105 -20 812 přidat
 válec 140 741 v 0 0 499 odebrat
 válec 50 130 v 150 -65 1000 osa Y odebrat
 díra závit M12 hloubka 26 v 28 340 1300 osa Y

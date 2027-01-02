@@ -1,0 +1,16 @@
+nový díl "Konzola válce dveří"
+číslo "PP-084"
+materiál EN AW-7075-T6
+kvádr 180 44 16 v -90 -22 0
+kvádr 60 44 403 v -30 -22 16 přidat
+kvádr 12 68 50 v 12 -90 369 přidat
+kvádr 12 68 50 v -24 -90 369 přidat
+válec 50 12 v 12 -90 394 osa X přidat
+válec 50 12 v -24 -90 394 osa X přidat
+válec 16.2 60 v -30 -90 394 osa X odebrat
+díra 13 skrz v 70 0 16
+díra 13 skrz v -70 0 16
+stav
+výkres auto
+výkres stav
+export step

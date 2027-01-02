@@ -1,0 +1,61 @@
+otevřít "Rám příďové šachty.mcad"
+otevřít "Konzola válce dveří.mcad"
+otevřít "Šroub M12×100 ISO 4014.mcad"
+otevřít "Podložka 12 ISO 7089.mcad"
+otevřít "Matice M12 ISO 4032.mcad"
+otevřít "Šroub M12×30 ISO 4762.mcad"
+otevřít "Šroub M16×80 ISO 4014.mcad"
+otevřít "Podložka 16 ISO 7089.mcad"
+otevřít "Matice M16 ISO 4032.mcad"
+nová sestava "Rám příďové šachty s konzolami"
+vložit "Rám příďové šachty" v 0 0 0 ukotvit
+vložit "Šroub M12×100 ISO 4014" v -293.5 370 0 otočení 0 -90 0 jako "Čep dveří levý"
+vložit "Podložka 12 ISO 7089" v -291 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v -209 370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v -206.5 370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 326.5 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 329 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 411 370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 413.5 370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 966.5 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 969 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1051 370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 1053.5 370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 1586.5 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1589 370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1671 370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 1673.5 370 0 otočení 0 90 0
+vložit "Konzola válce dveří" v -290 420 44 jako "Konzola válce levá"
+vložit "Šroub M12×30 ISO 4762" v -360 420 60
+vložit "Šroub M12×30 ISO 4762" v -220 420 60
+vložit "Šroub M16×80 ISO 4014" v -317 330 438 otočení 0 -90 0 jako "Čep válce levý"
+vložit "Podložka 16 ISO 7089" v -314 330 438 otočení 0 -90 0
+vložit "Podložka 16 ISO 7089" v -266 330 438 otočení 0 90 0
+vložit "Matice M16 ISO 4032" v -263 330 438 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v -293.5 -370 0 otočení 0 -90 0 jako "Čep dveří pravý"
+vložit "Podložka 12 ISO 7089" v -291 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v -209 -370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v -206.5 -370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 326.5 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 329 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 411 -370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 413.5 -370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 966.5 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 969 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1051 -370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 1053.5 -370 0 otočení 0 90 0
+vložit "Šroub M12×100 ISO 4014" v 1586.5 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1589 -370 0 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 1671 -370 0 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 1673.5 -370 0 otočení 0 90 0
+vložit "Konzola válce dveří" v -290 -420 44 otočení 0 0 180 jako "Konzola válce pravá"
+vložit "Šroub M12×30 ISO 4762" v -360 -420 60
+vložit "Šroub M12×30 ISO 4762" v -220 -420 60
+vložit "Šroub M16×80 ISO 4014" v -317 -330 438 otočení 0 -90 0 jako "Čep válce pravý"
+vložit "Podložka 16 ISO 7089" v -314 -330 438 otočení 0 -90 0
+vložit "Podložka 16 ISO 7089" v -266 -330 438 otočení 0 90 0
+vložit "Matice M16 ISO 4032" v -263 -330 438 otočení 0 90 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

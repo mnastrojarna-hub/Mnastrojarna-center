@@ -5149,6 +5149,7 @@ na jednom řádku. Plochy se zadávají pravidlem (\`horní\`, \`-X\`, \`válcov
 | \`posuvná F3;F5\` | plocha se nesmí pohnout kolmo k sobě, klouzat může; hodí se i na rovinu souměrnosti |
 | \`síla horní 0 0 -1000\` | celková síla na plochu v N |
 | \`síla F5 část Z 690 850 0 2000 0\`, \`podpora F5 část Z 690 850\` | jen kus plochy mezi souřadnicemi v mm (ložisko na dlouhém válci); i víc os \`část X 0 20 Z 0 50\`; výslednice jde přesně středem té části |
+| \`sonda 0 120 300\` | vypíše napětí v zadaném místě dílu (redukované a ve směrech X, Y, Z) – pro srovnání s ručním výpočtem; největší napětí bývá špička u hrany; míst může být víc |
 | \`tlak válcové 5\` | MPa, kladný tlačí na plochu |
 | \`moment F2 0 0 20\` | N·m |
 | \`otáčky 3000 osa X [bod x y z]\` | odstředivé zatížení, ot/min; samotné otáčky podporu nepotřebují |

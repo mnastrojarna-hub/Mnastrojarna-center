@@ -1,0 +1,29 @@
+otevřít "Konzola pohonu řízení.mcad"
+otevřít "Třmen pohonu řízení.mcad"
+otevřít "Hydromotor řízení s převodovkou.mcad"
+otevřít "Kuželíkové ložisko 32014X.mcad"
+otevřít "Kuželíkové ložisko 32012X.mcad"
+otevřít "Šroub M12×70 ISO 4014.mcad"
+otevřít "Podložka 12 ISO 7089.mcad"
+otevřít "Matice M12 ISO 4032.mcad"
+otevřít "Šroub M10×30 ISO 4762.mcad"
+nová sestava "Pohon řízení"
+vložit "Konzola pohonu řízení" v 0 0 0 ukotvit
+vložit "Třmen pohonu řízení" v 0 0 0
+vložit "Kuželíkové ložisko 32014X" v 186 0 -2
+vložit "Kuželíkové ložisko 32012X" v 186 0 120 otočení 180 0 0
+vložit "Hydromotor řízení s převodovkou" v 186 0 145
+vložit "Šroub M10×30 ISO 4762" v 244 0 159 jako "Šroub motoru"
+sestava pole "Šroub motoru" kruhové 6 osa Z v 186 0 0
+vložit "Šroub M12×70 ISO 4014" v -27.5 126 115 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v -25 126 115 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 25 126 115 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 27.5 126 115 otočení 0 90 0
+vložit "Šroub M12×70 ISO 4014" v -27.5 -126 115 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v -25 -126 115 otočení 0 -90 0
+vložit "Podložka 12 ISO 7089" v 25 -126 115 otočení 0 90 0
+vložit "Matice M12 ISO 4032" v 27.5 -126 115 otočení 0 90 0
+stav
+kolize
+výkres auto
+výkres stav

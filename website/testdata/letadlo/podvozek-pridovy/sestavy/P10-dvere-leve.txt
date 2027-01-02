@@ -1,0 +1,21 @@
+otevřít "Dveře příďové šachty levé.mcad"
+otevřít "Páka dveří příďové šachty.mcad"
+otevřít "Šroub M6×20 ISO 4762.mcad"
+otevřít "Šroub M16×65 ISO 4014.mcad"
+otevřít "Podložka 16 ISO 7089.mcad"
+otevřít "Matice M16 ISO 4032.mcad"
+nová sestava "Dveře příďové šachty levé s pákou"
+vložit "Dveře příďové šachty levé" v 0 0 0 ukotvit
+vložit "Páka dveří příďové šachty" v -290 -100 45
+vložit "Šroub M6×20 ISO 4762" v -320 -120 6
+vložit "Šroub M6×20 ISO 4762" v -320 -80 6
+vložit "Šroub M6×20 ISO 4762" v -260 -120 6
+vložit "Šroub M6×20 ISO 4762" v -260 -80 6
+vložit "Šroub M16×65 ISO 4014" v -311 -100 45 otočení 0 -90 0 jako "Čep páky"
+vložit "Podložka 16 ISO 7089" v -308 -100 45 otočení 0 -90 0
+vložit "Podložka 16 ISO 7089" v -272 -100 45 otočení 0 90 0
+vložit "Matice M16 ISO 4032" v -269 -100 45 otočení 0 90 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

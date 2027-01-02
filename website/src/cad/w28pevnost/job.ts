@@ -3,6 +3,7 @@
  * bylo vidět, jestli se špička napětí ještě mění), statika, vlastní kmity.
  */
 import { clip, inPart, type Box } from "./face-part";
+import { probeAt, type Probe } from "./probe";
 import { buildDoc } from "../build";
 import type { CadDoc } from "../types";
 import { cutSector } from "./sector-cut";
@@ -15,7 +16,7 @@ import { solveStatic, SolveError, type Loads, type Mat, type Result, type Suppor
 
 /** proč výpočet nevyšel: díl není držený · plocha není v síti · příliš tenký/velký na síť · bez tělesa · síť neodpovídá dílu · otáčky mimo těžiště */
 export type StrengthWhy = "loose" | "face" | "size" | "coarse" | "empty" | "volume" | "modes" | "unbalanced" | "blades";
-export type StrengthReq = { mat: Mat; supports: Support[]; loads: Loads | null; modes?: number; size?: number };
+export type StrengthReq = { mat: Mat; supports: Support[]; loads: Loads | null; modes?: number; size?: number; /** místa, kde se má napětí vypsat */ probes?: V3[] };
 export type Spot = { v: number; p: V3; /** nejbližší plocha (index), −1 = uvnitř */ face: number };
 export type StrengthRun = { h: number; nodes: number; cells: number; max: number; /** největší napětí mimo okolí vetknutí */ clear?: number; error: number };
 export type StrengthOut = {
@@ -42,6 +43,7 @@ export type StrengthOut = {
     /** rotující díl: největší zvětšení poloměru (bez naklopení a posunu podél osy) */
     grow?: Spot;
     reaction: V3;
+    probes?: Probe[];
   };
   modes?: { f: number[]; free: boolean };
   /** povrch pro barevnou mapu: souřadnice, trojúhelníky, napětí a posunutí v uzlech */
@@ -78,7 +80,7 @@ export function principal(s: ArrayLike<number>, o: number): number {
   return m + 2 * p * Math.cos(Math.acos(Math.max(-1, Math.min(1, det / 2))) / 3);
 }
 
-export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">, r: Result): NonNullable<StrengthOut["stat"]> {
+export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads" | "probes">, r: Result): NonNullable<StrengthOut["stat"]> {
   const n = m.x.length / 3;
   // plocha, na které uzel leží
   const face = new Int32Array(n).fill(-1);
@@ -124,6 +126,7 @@ export function statOf(m: TetMesh, req: Pick<StrengthReq, "supports" | "loads">,
     u: spot((i) => Math.hypot(r.u[3 * i], r.u[3 * i + 1], r.u[3 * i + 2]))!,
     ...(spin ? { grow: spot(radial)! } : {}),
     reaction: r.reaction,
+    ...(req.probes ? { probes: req.probes.map((p) => probeAt(m, r.s, p)) } : {}),
   };
 }
 
@@ -310,7 +313,7 @@ function everySlot(s: ReturnType<typeof surfaceOf>, l: Loads): Loads["pull"] | n
 /** MO28-06: rotující díl souměrný kolem osy → půlka jedné rozteče; null = počítá se celý díl */
 function sectorOf(body: NonNullable<Awaited<ReturnType<typeof buildDoc>>["body"]>, whole: ReturnType<typeof surfaceOf>, req: StrengthReq): { s: ReturnType<typeof surfaceOf>; job: SectorJob } | null {
   const l = req.loads;
-  if (!l?.spin || [...req.supports, ...(l.pressure ?? [])].some((q) => q.box) || req.modes || l.accel || l.force?.length || l.moment?.length || l.temp || l.skin) return null;
+  if (!l?.spin || [...req.supports, ...(l.pressure ?? [])].some((q) => q.box) || req.modes || req.probes || l.accel || l.force?.length || l.moment?.length || l.temp || l.skin) return null;
   const { p, d } = l.spin;
   const sym = symmetryOf(whole, p, d);
   if (!sym || ![...req.supports, ...(l.pressure ?? []), ...(l.pull ?? [])].every((q) => symmetricFaces(sym, q.faces))) return null;
