@@ -75,6 +75,10 @@ PLAN["g12bs"] = PLAN["g12bm"] = PLAN["g12bl"] = PLAN["g12b"]
 # g19 does the pairs with 1.7 and 4 billion weights, g19b the pair with 8 billion
 PLAN["g19"] = (["adn/gpu/run19.sh", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19_*.json g19*.csv *.log")
 PLAN["g19b"] = PLAN["g19"]
+# g19c: the same models and memory on all 1,319 test problems with whole replies (run19c.sh; do the coarse models lose arithmetic or only fail to finish?)
+PLAN["g19c"] = (["adn/gpu/run19c.sh", "adn/gpu/g19c.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19c_*.json g19c*.csv *.log")
+# g21: the packed coarse models in their maker's runtime against 4-bit files of the same megabytes (run21.sh; measured megabytes, speed, quality)
+PLAN["g21"] = (["adn/gpu/run21.sh", "adn/gpu/g21.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g21_*.json g21*.csv *.log llama_commit.txt")
 # g19t: the trained form of g19 (a coarse public model trained to read the memory of solved problems; its exact twin the same)
 PLAN["g19t"] = (["adn/gpu/run19t.sh", "adn/gpu/g19t.py", "adn/gpu/g19u.py", "adn/gpu/g19.py", "adn/gpu/g2.py", "adn/gpu/g1.py"], "g19t_*.json g19t*.csv *.log")
 # g20: the first heap on a real model across kinds of tasks (one coarse public model, one added part trained on a mix of
@@ -457,7 +461,7 @@ def export(args):
     for f in sorted(os.listdir(src)):
         if f.endswith(".done") or f == "series.ended": continue
         data = open(f"{src}/{f}", "rb").read()
-        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g4t_", "g4tdata", "g7_", "g13_")) and f.endswith(".json")) else f
+        name = f + ".gz" if f.startswith("res_") or (f.startswith(("g2_", "g4_", "g4data", "g4t_", "g4tdata", "g7_", "g13_", "g19c_", "g21_")) and f.endswith(".json")) else f
         open(f"{args[0]}/{name}", "wb").write(gzip.compress(data, mtime=0) if name.endswith(".gz") else data); total += os.path.getsize(f"{args[0]}/{name}")
     state = load()
     json.dump({k: state.get(k) for k in ("card", "cloud", "price", "commit", "created", "started", "deleted")}, open(f"{args[0]}/machine.json", "w"), indent=1)

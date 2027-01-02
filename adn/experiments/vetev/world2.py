@@ -69,7 +69,8 @@ import torch.nn.functional as F
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import net
 
-V, PIECES, MAXRULES = 16, 256, 256
+# WORLD_MAXRULES: room for more than 256 rules (the breadth run of series G14 with 64 areas has 384); the default layout is unchanged
+V, PIECES, MAXRULES = 16, 256, int(os.environ.get("WORLD_MAXRULES", 256))
 NAME, RULE = V, V + PIECES  # values 0..15, pieces of names, rules
 ATTR = RULE + MAXRULES
 NONE, TIER, ANS, PAD, KIND = ATTR + 2, ATTR + 3, ATTR + 7, ATTR + 8, ATTR + 9
