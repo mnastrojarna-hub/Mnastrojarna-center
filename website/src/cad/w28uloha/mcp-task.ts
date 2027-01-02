@@ -34,6 +34,15 @@ function answer(dir: string, s: TaskState, root: NodeMcpEngine, a: McpArgs, curr
   return { ...r, agent: (agent as AgentState | null) ?? null, ...(images ? { images: images.map((b) => Buffer.from(b, "base64")) } : {}), ...(next ? { next } : {}) };
 }
 
+/** po dobu čekání ukazuje oznámení klientovi průběh úlohy (ZV28-04) */
+async function watched<T>(root: NodeMcpEngine, f: () => Promise<T>): Promise<T> {
+  try {
+    return await f();
+  } finally {
+    root.taskWork = null;
+  }
+}
+
 /** null = proces úlohy tu spustit nejde (zdroje v testech), nástroj se provede na místě */
 export async function startTask(root: NodeMcpEngine, a: McpArgs, tool: OutcomeTool, input: Json, current: McpEngine): Promise<Res | null> {
   if (!canDetach(root.io.entry)) return null;
@@ -44,7 +53,7 @@ export async function startTask(root: NodeMcpEngine, a: McpArgs, tool: OutcomeTo
   if ("busy" in t) return { text: tr("Na této zakázce právě pracuje úloha {0} – nejdřív počkej na její výsledek: nástroj stav, task=\"{0}\" (zrušit: stop=true).", t.busy), isError: true };
   if (on && !t.joined) await cur.release();
   if (!t.joined) usedAt.set(t.state.id, cur.used);
-  const s = await waitTask(t.dir, root.io, a.wait ?? WAIT_SEC);
+  const s = await watched(root, () => waitTask(t.dir, root.io, a.wait ?? WAIT_SEC, (x) => void (root.taskWork = x.work ?? null)));
   return answer(t.dir, s ?? t.state, root, a, current);
 }
 
@@ -55,6 +64,6 @@ export async function askTask(root: NodeMcpEngine, a: McpArgs, q: { task?: strin
   if (!q.task && !dir) return null;
   const s0 = dir && readState(dir);
   if (!dir || !s0) return { text: tr("Úloha „{0}“ ve složce {1} není{2}", q.task ?? "", root.outDir, last ? tr("; poslední je {0}", last.state.id) : ""), isError: true };
-  const s = q.stop ? await stopTask(dir, root.io) : await waitTask(dir, root.io, Math.min(q.wait ?? a.wait ?? WAIT_SEC, 600));
+  const s = q.stop ? await stopTask(dir, root.io) : await watched(root, () => waitTask(dir, root.io, Math.min(q.wait ?? a.wait ?? WAIT_SEC, 600), (x) => void (root.taskWork = x.work ?? null)));
   return answer(dir, s ?? s0, root, a, current);
 }

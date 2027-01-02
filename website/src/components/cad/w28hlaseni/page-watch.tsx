@@ -9,7 +9,7 @@ import { tr } from "@/cad/i18n";
 import { CAD_VERSION } from "@/cad/diagnostics";
 import { kernelIssue, onKernelFail, type KernelFail } from "@/cad/w28hlaseni/kernel-fails";
 import { takeBugsFromWorkers } from "@/cad/w28hlaseni/quiet";
-import { BEAT_MS, deadBeats, pageError, pageIssue, sanePageErrors, type Beat, type PageError, type PageErrorKind } from "@/cad/w28hlaseni/page-error";
+import { BEAT_MS, deadBeats, isMissingChunk, pageError, pageIssue, sanePageErrors, type Beat, type PageError, type PageErrorKind } from "@/cad/w28hlaseni/page-error";
 
 const STASH = "mcad.page-errors.v1";
 const BEATS = "mcad.beats.v1";
@@ -126,10 +126,10 @@ export function PageWatch() {
 }
 
 /** pád vykreslení celé aplikace: místo bílé stránky vysvětlení a tlačítko, chyba se nahlásí sama */
-export class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
+export class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean; stale: boolean }> {
+  state = { failed: false, stale: false };
+  static getDerivedStateFromError(e: unknown) {
+    return { failed: true, stale: isMissingChunk(e) };
   }
   componentDidCatch(error: unknown) {
     reportPageError("render", error);
@@ -139,8 +139,8 @@ export class PageBoundary extends Component<{ children: ReactNode }, { failed: b
     return (
       <div role="alert" data-page-failed className="fixed inset-0 grid place-items-center bg-white p-6 text-center text-[#26303b]">
         <div className="max-w-md space-y-4">
-          <p className="text-lg font-semibold">{tr("MCAD se zastavil kvůli chybě programu.")}</p>
-          <p className="text-sm">{tr("Chyba se nahlásila sama. Po novém načtení nabídneme poslední uloženou práci.")}</p>
+          <p className="text-lg font-semibold">{this.state.stale ? tr("Část programu se nestáhla.") : tr("MCAD se zastavil kvůli chybě programu.")}</p>
+          <p className="text-sm">{this.state.stale ? tr("Mezitím nejspíš vyšla nová verze, nebo vypadlo připojení. Načtěte stránku znovu, nabídneme poslední uloženou práci.") : tr("Chyba se nahlásila sama. Po novém načtení nabídneme poslední uloženou práci.")}</p>
           <button type="button" className="rounded-md bg-brand px-5 py-3 font-medium text-white" onClick={() => window.location.reload()}>
             {tr("Načíst znovu")}
           </button>

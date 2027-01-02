@@ -14,6 +14,7 @@ import type { McpArgs } from "../cli/args";
 import { pidSpace, runAlive } from "../w26pohyb/run-alive";
 import type { OutcomeTool } from "../w28agenti/names";
 import { noteBug } from "../w28hlaseni/quiet";
+import type { WorkState } from "../w28vazba/prubeh";
 
 export const TASKS_DIR = ".ulohy";
 /** tep pracovního procesu a doba, po které se bez tepu bere za mrtvý (i zombie a jiný proces se stejným číslem) */
@@ -45,6 +46,8 @@ export type TaskState = {
   line?: number;
   lines?: number;
   what?: string;
+  /** ZV28-03: průběh právě běžící operace v době `at` (w28vazba/prubeh.ts) */
+  work?: WorkState;
   /** hotové soubory a odkazy, než úloha skončí (AU28-11) */
   ready?: string[];
   /** složka, do které úloha píše (nikdo jiný do ní zatím nesmí) */

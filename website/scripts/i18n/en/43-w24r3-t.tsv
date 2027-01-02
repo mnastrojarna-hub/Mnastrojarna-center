@@ -136,3 +136,22 @@ Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pooto
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	simplified tooth shape – for layout only, not for manufacture
 poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	the last sharing of document “{0}” created no link – there is nothing to hand over or verify; repeat “share”
  (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (the older link {0} shows an earlier state; verify it by giving its address)
+model se od výpočtu změnil – přepočítej	the model has changed since the calculation – recalculate
+platí pro současný model	valid for the current model
+smazané úlohy výpočtu: {0}	deleted calculation tasks: {0}
+Uložené úlohy výpočtu: {0}	Saved calculation tasks: {0}
+V dokumentu není uložená žádná úloha výpočtu.	No calculation task is saved in the document.
+výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	calculations: expected “calculations”, “calculations rerun u2”, “calculations rerun all” or “calculations delete u2”
+výpočty: úloha {0} v dokumentu není – {1}	calculations: task {0} is not in the document – {1}
+žádná uložená	none saved
+výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	calculations: {0} uses faces {1}, which were renumbered after the model change – enter the calculation again with today's numbers (measure face all)
+Uložené s modelem	Saved with the model
+Platí pro současný model	Valid for the current model
+Model se od výpočtu změnil	The model has changed since the calculation
+Spočítat znovu	Calculate again
+úlohy výpočtu uložené s modelem (pevnost, teplo, proudění, obvody a další): výsledek a jestli platí pro současný model; každý povedený výpočet se ukládá sám	calculation tasks saved with the model (strength, heat, flow, circuits and others): the result and whether it is valid for the current model; every successful calculation is saved automatically
+uložené zadání spočítá znovu na současném modelu; přečíslovaná plocha výpočet zastaví	calculates the saved input again on the current model; a renumbered face stops the calculation
+smaže uloženou úlohu výpočtu, model nemění	deletes the saved calculation task, does not change the model
+energie dynamiky nesedí o {0} %, protože mechanismus nedrží vazby ({1} kroků) – výsledek nepoužívejte; menší krok nepomůže, nejdřív opravte vazby (sestava vazby)	dynamics energy is off by {0} % because the mechanism does not hold its mates ({1} steps) – do not use the result; a smaller step will not help, fix the mates first (assembly mates)
+Část programu se nestáhla.	Part of the program did not download.
+Mezitím nejspíš vyšla nová verze, nebo vypadlo připojení. Načtěte stránku znovu, nabídneme poslední uloženou práci.	A new version was probably released in the meantime, or the connection dropped. Reload the page; your last saved work will be offered.

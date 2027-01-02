@@ -22,7 +22,7 @@ type Calc = {
   note: string;
 };
 
-export const REMOTE_CALC = ["analyze_strength_and_heat", "simulate_flow", "simulate_hydraulics_pneumatics", "simulate_circuit", "simulate_control_system", "analyze_rotating_machine", "simulate_aircraft", "check_3d_print", "insert_standard_part"] as const;
+export const REMOTE_CALC = ["analyze_strength_and_heat", "simulate_flow", "simulate_hydraulics_pneumatics", "calculate_belt_drive", "simulate_circuit", "simulate_control_system", "analyze_rotating_machine", "simulate_aircraft", "check_3d_print", "insert_standard_part"] as const;
 export type RemoteCalc = (typeof REMOTE_CALC)[number];
 export const isRemoteCalc = (n: string): n is RemoteCalc => (REMOTE_CALC as readonly string[]).includes(n);
 
@@ -67,6 +67,18 @@ export const CALC: Record<RemoteCalc, Calc> = {
       "pneumatika návrh síla 500 N zdvih 200 čas 0.5 s tlak 6 bar hmotnost 20 sklon 90",
       "pneumatika nádoba 10 l plnění tlak 6 bar do 5 bar tryska 2",
     ],
+  },
+  calculate_belt_drive: {
+    title: { cs: "řemenový pohon", en: "belt drive", de: "Riementrieb" },
+    text: {
+      en: "a drive with two pulleys and V-belts or an HTD timing belt: number of belts or width, pulleys, belt length, pretension, shaft load, e.g. “belts for a 5.5 kW motor, 1450 to 720 rpm”. Lower of two catalogues. No part needed.",
+      cs: "Pohon se dvěma řemenicemi a klínovými řemeny nebo ozubeným řemenem HTD: počet řemenů nebo šířka, řemenice, délka, předpětí, síla na hřídel. Díl není potřeba.",
+      de: "Antrieb mit zwei Scheiben und Keilriemen oder HTD-Zahnriemen: Riemenzahl oder Breite, Scheiben, Riemenlänge, Vorspannung, Wellenkraft. Kein Teil nötig.",
+    },
+    ops: ["belt"],
+    body: false,
+    note: "otáčky driving na driven rpm; profil SPZ–SPC XPZ–XPC Z A B C D or HTD 5M 8M 14M (ask, or say you assumed it); osa = centre distance or délka = belt length, mm; optional řemenice d1/d2 mm, zuby z1/z2, zátěž lehká|střední|těžká|extrémní; řemenů N or šířka mm = check what the user has.",
+    examples: ["řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední", "řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30"],
   },
   simulate_circuit: {
     title: { cs: "elektrický obvod", en: "electric circuit", de: "elektrische Schaltung" },
@@ -159,7 +171,7 @@ const str = (description: string, maxLength: number) => ({ type: "string", descr
 
 export function calcSchema(n: RemoteCalc, lang: Json): Json {
   const c = CALC[n];
-  const commands = str(`řádky příkazů MCADu, jeden na řádek / MCAD command lines, one per line (Czech as below works in every language; more with hledat). ${c.note} ${c.examples.join("  |  ")}`, 20_000);
+  const commands = str(`příkazy MCADu po řádcích / MCAD commands, one per line (Czech works in every language; more: hledat). ${c.note} ${c.examples.join("  |  ")}`, 20_000);
   const model = {
     script: str("díl, pro který se počítá: příkazy MCADu, které ho postaví / the part: MCAD commands that build it, e.g. nový díl \"Konzola\"\\nmateriál S355J2\\nkvádr 120 40 10 (other bodies: koule Ø, válec Ø výška)", 40_000),
     code: str("místo script: odkaz nebo kód dřívějšího modelu (create_3d_cad_model) / instead of script: link or code of an earlier model", 8_000),
@@ -184,7 +196,10 @@ export function calcPlan(n: RemoteCalc, raw: Json): RemotePlan {
   }
   const commands = ((a.commands as string | undefined) ?? "").trim();
   if (!commands) return { missing: [tr("chybí pole „{0}“", "commands"), ...samples] };
-  const ops = parseAgentText(commands).ops.map((o) => o.k as string);
+  const parsed = parseAgentText(commands);
+  const ops = parsed.ops.map((o) => o.k as string);
+  // příkaz výpočtu s chybou zápisu: pravý důvod, ne „není příkaz“ (RE28-04)
+  if (!ops.some((k) => c.ops.includes(k)) && parsed.errors.length) return { missing: [...parsed.errors.slice(0, 5).map((e) => tr("řádek {0}: {1}", e.line, e.message)), ...samples] };
   if (!ops.some((k) => c.ops.includes(k))) return { missing: [tr("v poli commands není příkaz, který {0} počítá", n), ...samples] };
   const body = (a.script as string | undefined)?.trim();
   if (!body && needsBody(c, ops)) return { missing: [tr("výpočet potřebuje díl: pošli script (příkazy, které ho postaví), nebo code (odkaz dřívějšího modelu)")] };

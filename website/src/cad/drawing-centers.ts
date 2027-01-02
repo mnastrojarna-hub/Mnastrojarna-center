@@ -230,6 +230,13 @@ function ringOrbitsOf<T extends { view: PlacedView; a: CenterArc }>(insts: reado
   return out;
 }
 
+/** výseč: oba konce oblouku spojují se středem rovné hrany – střed je roh obrysu, osa ani kříž k němu nepatří */
+function sectorTip(ents: readonly ViewEnt[], a: CenterArc, tol: number): boolean {
+  if (Math.abs(a.da) >= Math.PI - 1e-3) return false;
+  const rim = (t: number): Vec2 => [a.c[0] + a.r * Math.cos(t), a.c[1] + a.r * Math.sin(t)];
+  return [rim(a.a0), rim(a.a0 + a.da)].every((e) => ents.some((l) => l.t === "line" && !l.hidden && ((near(l.a, a.c, tol) && near(l.b, e, tol)) || (near(l.b, a.c, tol) && near(l.a, e, tol)))));
+}
+
 /** `weld` = oblouky svarového kovu pohledu (převýšení housenky – `PlacedView.weld`): určuje je značka svaru, ne značka středu */
 export function markedArcs(ents: readonly ViewEnt[], minR = 0, noFit = false, weld: readonly { c: Vec2; r: number }[] = []): CenterArc[] {
   const out: CenterArc[] = [];
@@ -238,6 +245,7 @@ export function markedArcs(ents: readonly ViewEnt[], minR = 0, noFit = false, we
   for (const a of all) {
     if (pat.has(a)) continue;
     const tol = Math.max(2e-3, 2e-4 * a.r);
+    if (sectorTip(ents, a, tol)) continue;
     if (weld.some((w) => Math.abs(w.r - a.r) <= tol && near(w.c, a.c, tol))) continue;
     if (out.some((x) => Math.abs(x.r - a.r) <= tol && near(x.c, a.c, tol))) continue;
     out.push(a);

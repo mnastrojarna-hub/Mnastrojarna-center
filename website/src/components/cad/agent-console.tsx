@@ -1,5 +1,6 @@
 "use client";
 
+import { SpotList } from "./w28vazba/mista-lista";
 import { agentPolicyInfo } from "@/cad/agent-entry";
 import { getLang, tr } from "@/cad/i18n";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -263,6 +264,13 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
               </span>
             )}
           </p>
+          {running && !!entry?.ready?.length && (
+            <ul data-run-ready={entry.ready.length} role="status" className="mb-1 grid gap-0.5 break-words rounded border border-[#cfe3d6] bg-[#f2faf5] px-2 py-1 text-[11.5px] text-[#176b3a]">
+              {entry.ready.map((x) => (
+                <li key={x}>{tr("✓ hotovo (běh ještě kontroluje a počítá dál): {0}", x)}</li>
+              ))}
+            </ul>
+          )}
           {report && (
             // pohled na běh: souhrn (výchozí) · detail · záznamy s filtrem (vlna 22, bod 15)
             <div className="mb-1 flex flex-wrap items-center gap-1 text-[11.5px]" role="tablist" data-console-views={shownView}>
@@ -290,6 +298,7 @@ export function AgentConsole({ onClose, run, getDocJson, status }: { onClose: ()
               </span>
             </div>
           )}
+          {report && !running && <SpotList entries={report.entries} onShow={onClose} />}
           {report && (
             <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-[#4a5664]" data-console-filter>
               <select aria-label={tr("Filtr úrovně")} data-console-filter-level value={level} onChange={(e) => setLevel(e.target.value as LevelFilter)} className="rounded border border-[#cfd6de] bg-white px-1 py-0.5">

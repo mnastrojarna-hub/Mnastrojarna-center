@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
 import { runReport } from "../engine/run-protocol";
-import { dimLabel } from "../drawing";
+import { dimDetailRef, dimLabel } from "../drawing";
 import type { DrawingAnnotation } from "../types";
 import { dimValue } from "../drawing-marks";
 import { testKit } from "../w26vykres/testkit";
@@ -68,4 +68,17 @@ it("předání .mcad: druhá relace zná zakázku a původ dílu prokáže bez t
   expect(b.r.entries.some((e) => e.code === "origin.unverified")).toBe(false);
   expect(b.r.entries.map((e) => e.text).join(" ")).toMatch(/verdict=native/);
 
+}, 300_000);
+
+it("kóta v detailu se do skriptu zapíše v souřadnicích rodičovského pohledu", async () => {
+  const ws = new MemoryWorkspace();
+  const a = await go(ws, `nový díl "B"\nkvádr 60 40 10\ndíra 20 hloubka 7 v 20 20\nvýkres A4 pohledy přední,horní\nvýkres detail přední v 20 7 poloměr 6\nvýkres kóta svisle pohled detail A 20 3 20 10\nexport skript "b"`);
+  const text = new TextDecoder().decode([...a.files.values()][0].data as Uint8Array);
+  expect(text).toMatch(/výkres kóta svisle pohled detail A 20 3 20 10/);
+  expect(text).not.toMatch(/NENÍ úplná/);
+  const other = new MemoryWorkspace();
+  await go(other, text);
+  const det = (w: MemoryWorkspace) => (w.present().drawings?.[0].annotations ?? []).flatMap((x) => (x.type === "dim" && dimDetailRef(x) ? [[dimDetailRef(x), x.offset]] : []));
+  expect(det(ws)).toHaveLength(1);
+  expect(det(other)).toEqual(det(ws));
 }, 300_000);

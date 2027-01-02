@@ -72,7 +72,7 @@ Místní server \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad m
 
 ${"`export_manufacturing_package`"} celý úkol · ${"`create_3d_cad_model`"} · ${"`create_manufacturing_drawing`"} · ${"`create_assembly`"} · ${"`inspect_step_file`"} (jen místně) · ${"`check_interferences`"} · ${"`simulate_mechanism`"} · ${"`repair_drawing`"}
 
-Výpočty a normálie přes vzdálený server (řádky příkazů v poli \`commands\`, místně nástroj \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
+Výpočty a normálie přes vzdálený server (řádky příkazů v poli \`commands\`, místně nástroj \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`calculate_belt_drive`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
 
 ## 3. Máš jen HTTP
 
@@ -142,7 +142,7 @@ The local server \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad 
 
 ${"`export_manufacturing_package`"} whole job · ${"`create_3d_cad_model`"} · ${"`create_manufacturing_drawing`"} · ${"`create_assembly`"} · ${"`inspect_step_file`"} (local only) · ${"`check_interferences`"} · ${"`simulate_mechanism`"} · ${"`repair_drawing`"}
 
-Calculations and standard parts on the remote server (command lines in \`commands\`; locally use \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
+Calculations and standard parts on the remote server (command lines in \`commands\`; locally use \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`calculate_belt_drive`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
 
 ## 3. You only have HTTP
 
@@ -212,7 +212,7 @@ Der lokale Server \`npx -y --registry=https://www.mnastrojarna.cz/cad/cli/ mncad
 
 ${"`export_manufacturing_package`"} ganze Aufgabe · ${"`create_3d_cad_model`"} · ${"`create_manufacturing_drawing`"} · ${"`create_assembly`"} · ${"`inspect_step_file`"} (nur lokal) · ${"`check_interferences`"} · ${"`simulate_mechanism`"} · ${"`repair_drawing`"}
 
-Berechnungen und Normteile auf dem entfernten Server (Befehlszeilen in \`commands\`; lokal \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
+Berechnungen und Normteile auf dem entfernten Server (Befehlszeilen in \`commands\`; lokal \`run\`): ${"`analyze_strength_and_heat`"} · ${"`simulate_flow`"} · ${"`simulate_hydraulics_pneumatics`"} · ${"`calculate_belt_drive`"} · ${"`simulate_circuit`"} · ${"`simulate_control_system`"} · ${"`analyze_rotating_machine`"} · ${"`simulate_aircraft`"} · ${"`check_3d_print`"} · ${"`insert_standard_part`"}
 
 ## 3. Du hast nur HTTP
 

@@ -2,6 +2,8 @@
 ✓ nový díl „Deska M“ – nová záložka
 → Kvádr 1 (box) přidán – výsledek po výpočtu níže
 → Kvádr 2 (box) přidán – výsledek po výpočtu níže
+„Kvádr 2“ se tělesa jen dotýká ve směru Z, nemá co ubrat
+ oprava ověřená stavbou: upravit "Kvádr 2" position=40;15;7.5
 → Kvádr 3 (box) přidán – výsledek po výpočtu níže
 → Díra 1 (hole) přidán – výsledek po výpočtu níže
 → Zaoblení 1 (fillet) – 9 hran podle pravidla „svisle“ – výsledek po výpočtu níže

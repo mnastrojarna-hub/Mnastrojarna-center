@@ -9,11 +9,14 @@ import { bodyOp } from "./body";
 import { checkOp } from "../check";
 import { compareOp } from "../compare-text";
 import { clashOp } from "./clash";
+import { calcsOp } from "./calcs";
 import { dfmOp } from "./dfm";
 import { strengthOp } from "./strength";
+import { beltOp } from "./belt";
 import { flowOp } from "./flow";
 import { materialOp } from "./material";
 import { heatOp } from "./heat";
+import { showErrorOp } from "./show-error";
 import { channelOp } from "./channel";
 import { hydroOp, pneuOp } from "./pneu";
 import { pneuPartOp } from "./pneu-parts";
@@ -102,9 +105,12 @@ export const ENGINE_OPS: { [K in OpKind]: OpHandler<K> } = {
   handover: handoverOp,
   dfm: dfmOp,
   strength: strengthOp,
+  calcs: calcsOp,
   flow: flowOp,
+  belt: beltOp,
   material: materialOp,
   heat: heatOp,
+  showError: showErrorOp,
   tunnel: tunnelOp,
   couple: coupleOp,
   channel: channelOp,

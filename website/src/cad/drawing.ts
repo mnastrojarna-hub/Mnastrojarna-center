@@ -6,6 +6,7 @@
  * Výstup: geometrie listu (polys/texts) → SVG, DXF (R12, LTYPE/vrstvy) a PDF (src/cad/pdf.ts).
  */
 import { virtualArm } from "./w25pravda18/angle-fallback";
+import { hatchGaps } from "./w28hlaseni/hatch-gap";
 import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
@@ -439,6 +440,8 @@ export const defaultDrawingOptions: DrawingOptions = {
 export type PlacedView = { key: string; /** řez na místě tohoto pohledu (vlna 26, `sectionIn`) */ sec?: boolean; px: number; py: number; s: number; x0: number; y0: number; w: number; h: number; /** hrany a kružnice pohledu (souřadnice pohledu) – výběr při kótování a dohledání geometrie kót */ ents?: ViewEnt[]; /** kamera pohledu (promítnutí bodu modelu: `proj`) */ cam?: Cam; /** přerušení pohledu: souřadnice pohledu zůstávají skutečné, zobrazení je zkrácené (x0…w, h = zobrazený rozsah) */ brk?: Brk[]; /** díl s ozubeným kolem: oblouky proložené obrysem jsou boky zubů – značky středu a kontrola R16 je neberou */ teeth?: true; /** osy válců a kuželů ležící v rovině pohledu (souřadnice pohledu, čerchované osy listu): rameno úhlové kóty – úhel osy šikmé díry / kužele (M1-18) */ axes?: [Vec2, Vec2][]; /** šipky pomocných pohledů v tomto pohledu (hrot → písmeno, souřadnice pohledu) – úhlová kóta se jim vyhne */ arrows?: [Vec2, Vec2][]; /** oblouky svarového kovu v pohledu (střed, poloměr – souřadnice pohledu): určuje je značka svaru, značky středu a kontrola R16 je neberou */ weld?: { c: Vec2; r: number }[]; /** díl s pružinou: oblouky oček / háků určuje tabulka pružiny – kontrola R16 je nebere (REG4-2-2) */ spring?: true };
 
 export type DrawingResult = {
+  /** řez sestavy: kolik směrů šraf list potřebuje, aby se sousední díly odlišily (chybí = stačí jeden) */
+  hatchDirs?: number;
   sheet: { name: SheetName; w: number; h: number };
   /** umístěné pohledy (bez izometrie) */
   views: PlacedView[];
@@ -3249,12 +3252,15 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   for (const p of placed.values()) for (const pl of p.polys) polys.push(polyToSheet(p, pl, pl.layer));
 
   // řez: šrafy + označení
+  let hatchDirs = 0;
   const sec = placed.get(secKey);
   if (section && sec && opts.section) {
     // sestava: šrafy po komponentách (jedna komponenta = jeden vzor, sousední komponenty různé – kolo 7, ISO 128-50); výkres
     // dílu (bez komponent a kusovníku) beze změny jedním vzorem
     const asmSec = !!(meta.components?.length || meta.bom?.length) && section.loopSolid;
-    hatchView(sec, section.loops, polys, asmSec ? sectionHatchPlan(section.loops, section.loopSolid!, solidComponentKeys(section.solidBoxes ?? [], meta.components)) : undefined);
+    const plan = asmSec ? sectionHatchPlan(section.loops, section.loopSolid!, solidComponentKeys(section.solidBoxes ?? [], meta.components)) : undefined;
+    hatchView(sec, section.loops, polys, plan);
+    hatchDirs = new Set(plan?.map((k) => sectionHatch(k).angle)).size;
     // označení nad řezem (nad řadou kót, leží-li nad pohledem)
     const above = Math.max((opts.rowPads?.[secKey]?.t ?? 0) - 4, stacks.filter((q) => q.key === secKey && q.side === "t").reduce((m, q) => Math.max(m, q.base0 + q.items.length * STACK_PITCH + 2), overall.some((q) => q.key === secKey && q.side === "t") ? 10 : 0));
     // jediný pohled v řezu: rovina řezu je zřejmá a není ji kde vyznačit – označení se vynechá (ISO 128-3)
@@ -3697,6 +3703,7 @@ export function makeDrawing(shape: r.Shape3D, meta: DrawingMeta, options: Partia
   return {
     sheet: { name: sheet, w: SW, h: SH },
     views: [...placed.values()].map((p) => ({ key: p.key, ...(p.key === secKey && section && secKey !== "section" ? { sec: true as const } : {}), px: p.px, py: p.py, s: p.s, x0: p.x0, y0: p.y0, w: p.w, h: p.h, ents: p.ents, cam: p.cam, ...(p.brk ? { brk: p.brk } : {}), ...(p.axes?.length ? { axes: p.axes } : {}), ...(p.arrows?.length ? { arrows: p.arrows } : {}), ...(meta.gears?.length ? { teeth: true as const } : {}), ...(weldInView(p.cam, meta.weldArcs).length ? { weld: weldInView(p.cam, meta.weldArcs) } : {}), ...(meta.springPart ? { spring: true as const } : {}) })),
+    ...(hatchDirs > 1 ? { hatchDirs } : {}),
     scale: scaleLabel(scale),
     scaleValue: scale,
     polys,
@@ -7050,7 +7057,7 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
   const ag = { ...ag0, texts: placeDevs(d.texts, ag0) };
   const g = symbolsAsGeometry(ag); // ↧ ⌴ ⌵ jako čáry (písmo Roboto ani DXF/DWG je nemají)
   const base = freeTags(d, g);
-  const polys = [...base.polys, ...g.polys];
+  const polys = [...hatchGaps(base.polys, ag.texts), ...g.polys];
   const texts = [...base.texts, ...g.texts];
   // sloupec Zóna tabulky revizí: zóny trojúhelníků dané revize
   if (d.zones) {

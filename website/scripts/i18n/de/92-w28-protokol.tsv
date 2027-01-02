@@ -226,3 +226,8 @@ zveřejněný příklad stupně	veröffentlichtes Stufenbeispiel
 #!dynamic
 Protokol ověřeného výsledku (= proof …)	Prüfprotokoll des Ergebnisses (= proof …)
 Síť a hlášení (kam MCAD posílá data)	Netz und Meldungen (wohin MCAD Daten sendet)
+úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	Aufgaben {0} wurden an einem älteren Modell berechnet – das Ergebnis gilt nicht mehr
+spočítej úlohy na současném modelu: výpočty přepočítat vše	Aufgaben am aktuellen Modell berechnen: berechnungen neu alle
+úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům	Aufgabe {0} bestimmt die Öffnungen nach Nummer und das Modell wurde geändert – prüfen, ob die Nummern noch zu denselben Öffnungen gehören
+porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou	Einlass und Auslass im Ergebnis mit dem Modell vergleichen; stimmen sie nicht, Strömung neu eingeben und Öffnungen nach Lage bestimmen
+síly a rychlosti nejsou spolehlivé: hlásí-li studie i nesplněné vazby, oprav nejdřív je (sestava vazby); jinak zmenši krok dynamiky a studii spusť znovu	Kräfte und Geschwindigkeiten sind unzuverlässig: meldet die Studie auch nicht erfüllte Verknüpfungen, zuerst diese beheben (baugruppe verknüpfungen); sonst den Dynamikschritt verkleinern und die Studie erneut starten

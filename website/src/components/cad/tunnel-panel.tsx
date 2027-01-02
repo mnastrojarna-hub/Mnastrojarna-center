@@ -15,6 +15,7 @@ import { tunnelLine, type TunnelCmd } from "@/cad/w28tunel/parse";
 import { bodyOf, DESK, mediumOf, paOf, PHONE, runTunnel, TunnelInput, tunnelReq, type Medium } from "@/cad/w28tunel/request";
 import { judge, n3, pascal, tunnelKv, tunnelLimits, tunnelNotes, tunnelRows, tunnelWhy } from "@/cad/w28tunel/text";
 import type { CompareView } from "./compare-dialog";
+import { CalcTasks, type CalcStore } from "./calc-tasks";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { ProofOf, VerdictBox } from "./sim-verdict";
@@ -26,7 +27,7 @@ type Axis = (typeof AXES)[number];
 const vec = (a: Axis): V3 => [0, 1, 2].map((k) => ("XYZ"[k] === a[1] ? (a[0] === "-" ? -1 : 1) : 0)) as V3;
 type Done = { sig: string; r: TunnelOut; cmd: TunnelCmd; m: Medium; names?: string[] };
 
-export function TunnelPanel({ doc, run: say, onView, onFit, onClose }: { doc: CadDoc; run: (line: string) => unknown; onView: (v: CompareView | null) => void; onFit: (center: V3, radius: number) => void; onClose: () => void }) {
+export function TunnelPanel({ doc, store, run: say, onView, onFit, onClose }: { doc: CadDoc; store: CalcStore; run: (line: string) => unknown; onView: (v: CompareView | null) => void; onFit: (center: V3, radius: number) => void; onClose: () => void }) {
   const [kind, setKind] = useState<"air" | "water">("air");
   const [temp, setTemp] = useState(20);
   const [speed, setSpeed] = useState(20);
@@ -222,6 +223,7 @@ export function TunnelPanel({ doc, run: say, onView, onFit, onClose }: { doc: Ca
             <Btn className="mt-2 w-full" disabled={sent} title={tr("Příkaz se spočítá znovu a výsledek se zapíše do protokolu.")} onClick={() => (setSent(true), void say(tunnelLine(res.cmd)))}>{sent ? tr("Zapsáno do protokolu") : tr("Zapsat do protokolu")}</Btn>
           </div>
         )}
+        <CalcTasks kind="tunnel" doc={doc} done={stale ? null : res} kv={res && v ? tunnelKv(res.r, res.cmd, res.m, v) : ""} store={store} />
       </div>
     </FloatPanel>
   );

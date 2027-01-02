@@ -352,6 +352,18 @@ export function mergeTakeovers(entries: readonly Entry[]): Entry[] {
 
 /* ───────────────────────── řádky protokolu ───────────────────────── */
 
+/**
+ * AU28-09: hotový příkaz opravy, který zkrácení textu uřízlo, patří i do stručného protokolu – asistent za odkazem plný protokol
+ * nevidí. U každé kóty první (nejpravděpodobnější) nabídka, nejvýš tři.
+ */
+function keepCommands(t: string, short: string): string {
+  if (short === t) return short;
+  const by = new Map<string, string>();
+  for (const m of t.matchAll(/výkres kóta [^;·:„“]*? místo (a\d+)/g)) if (!by.has(m[1])) by.set(m[1], m[0]);
+  const lost = [...by.values()].filter((c) => !short.includes(c)).slice(0, 3);
+  return lost.length ? `${short} → ${lost.join("; ")}` : short;
+}
+
 /** řádek hlášky ✗/⚠/ℹ (a ✓ v plném protokolu) */
 function msgLine(e: Entry, full: boolean): string {
   const lines = entryLines(e);
@@ -362,7 +374,7 @@ function msgLine(e: Entry, full: boolean): string {
   const code = e.code && CODE_RE.test(e.code) ? e.code : fallbackCode(e.level === "error" ? "error" : e.level === "warn" ? "warn" : "note");
   const doc = e.doc !== undefined && e.doc !== "" ? ` ${quote(e.doc)}` : "";
   const t = doc ? flat : unquoted(flat);
-  const text = full ? t : clip(t, TEXT_MAX);
+  const text = full ? t : keepCommands(t, clip(t, TEXT_MAX));
   if (!text) return `${head} ${code}${doc}`;
   return doc ? `${head} ${code}${doc}: ${text}` : `${head} ${code} ${text}`;
 }

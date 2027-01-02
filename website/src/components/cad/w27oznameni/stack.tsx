@@ -10,7 +10,7 @@ import { cad, type CadProgress } from "@/cad/client";
 import { cadLocale, tr } from "@/cad/i18n";
 import { exportPhaseText } from "@/cad/engine/export-phases";
 import { isFinal, runStateText, type RunEntry } from "@/cad/engine/run-queue";
-import { onOpenProgress, openProgress } from "@/cad/w26vykon/open-progress";
+import { onOpenProgress } from "@/cad/w26vykon/open-progress";
 import { etaMs, isLive, ops, stays, type OpAction, type OpState } from "@/cad/w27oznameni/ops";
 import { stackSpot, type Spot } from "@/cad/w27oznameni/spot";
 import type { Box } from "@/cad/w27okna/place";
@@ -21,6 +21,8 @@ import { progressLabel } from "../compute-chip";
 import { appRuns, outputGate } from "../run-host";
 import { quietExports } from "../run-chip";
 import { exportFiles, exportNotes, forgetExport } from "./export-notes";
+import { kernelNow, windowWork } from "../w28vazba/prubeh-okna";
+import { workText } from "@/cad/w28vazba/prubeh";
 import { slotRef } from "./slot";
 
 const SHOW_AFTER = 300;
@@ -63,7 +65,6 @@ function useQuarter(subscribe: (f: (now?: boolean) => void) => () => void) {
     };
   }, [subscribe]);
 }
-const kernelNow = (): CadProgress | null => openProgress() ?? cad.progress();
 const onKernel = (f: (now?: boolean) => void) => {
   let had = !!kernelNow();
   const tick = () => {
@@ -120,7 +121,9 @@ function kernelView(p: CadProgress, now: number) {
   const done = p.phase === "feature" && p.total > 0 ? Math.min(p.total, Math.max(0, p.index + 1)) : 0;
   const pct = p.phase === "feature" && p.total > 0 ? Math.round((done / p.total) * 100) : undefined;
   const step = Math.max(0, now - p.featureAt);
-  return { total, pct, eta: done >= 2 && done < p.total ? etaMs(pct, total) : null, stall: step > STALL ? step : 0 };
+  // ZV28-03: zbývající čas jen z naměřených posunů (w28vazba), jinak neznámo
+  const work = windowWork(now);
+  return { total, pct, eta: work?.left != null ? work.left * 1000 : null, tip: work ? workText(work) : undefined, stall: step > STALL ? step : 0 };
 }
 const Kernel = ({ p, pct }: { p: CadProgress; pct?: number }) => (
   <span data-compute={p.phase} data-compute-pct={pct}>
@@ -174,7 +177,8 @@ function exportRow(e: RunEntry, now: number, k: CadProgress | null): Row {
     title: e.label,
     text: note && !live ? <div data-export-check={note.level} data-export-format={note.format}>{note.text}</div> : text,
     ...(typeof text === "string" ? { tip: text } : {}),
-    ...(pct !== undefined ? { pct, eta: e.phase === "write" ? null : etaMs(pct, ms) } : {}),
+    // ukazatel jde podle fází exportu; čas se z nich odhadnout nedá, jen z naměřeného kroku jádra
+    ...(pct !== undefined ? { pct, eta: kv?.eta ?? null } : {}),
     ms,
     ...(live ? { cancel: () => void appRuns.cancel(e.id), cancelAttr: "data-export-cancel" } : { close: () => forgetExport(e.id), endedAt: e.endedAt ?? now }),
     ...(file && !live ? { actions: file } : {}),
@@ -212,7 +216,7 @@ function useRows(now: number, onCancel: () => void): Row[] {
   if (k && !owned && now - k.startedAt >= SHOW_AFTER) {
     const v = kernelView(k, now);
     const rev = k.op === "build" ? buildWatchNow()?.state(now)?.rev : undefined;
-    rows.unshift({ id: "compute", at: k.startedAt, state: "run", title: progressLabel(k), text: `${tr("celkem {0} s", secs(v.total))}${v.stall ? ` · ${tr("bez průběhu {0} s", secs(v.stall))}` : ""}`, tip: tr("čas od posledního hlášení průběhu – výpočet dál běží"), ...(v.pct !== undefined ? { pct: v.pct, eta: v.eta } : {}), cancel: onCancel, cancelTip: tr("Ukončí výpočet a vrátí dokument do stavu před ním"), cancelAttr: "data-compute-cancel", attrs: { "data-compute": k.phase, "data-compute-pct": v.pct, "data-compute-rev": rev, "data-compute-stall": v.stall ? Math.round(v.stall / 1000) : undefined } });
+    rows.unshift({ id: "compute", at: k.startedAt, state: "run", title: progressLabel(k), text: `${tr("celkem {0} s", secs(v.total))}${v.stall ? ` · ${tr("bez průběhu {0} s", secs(v.stall))}` : ""}`, tip: v.tip ?? tr("čas od posledního hlášení průběhu – výpočet dál běží"), ...(v.pct !== undefined ? { pct: v.pct, eta: v.eta } : {}), cancel: onCancel, cancelTip: tr("Ukončí výpočet a vrátí dokument do stavu před ním"), cancelAttr: "data-compute-cancel", attrs: { "data-compute": k.phase, "data-compute-pct": v.pct, "data-compute-rev": rev, "data-compute-stall": v.stall ? Math.round(v.stall / 1000) : undefined } });
   }
   return rows;
 }
@@ -234,7 +238,7 @@ function RowView({ r, slot }: { r: Row; /** sbalený zásobník: v témž míst�
     if (at && Date.now() - at < 500 && moved <= at) return;
     f?.();
   };
-  const pc = isLive(r.state) ? [r.pct !== undefined ? `${r.pct} %` : "", r.eta != null ? tr("zbývá ~{0} s", secs(r.eta)) : r.ms !== undefined && r.state === "run" && r.ms > 1000 ? `${secs(r.ms)} s` : ""].filter(Boolean).join(" · ") : "";
+  const pc = isLive(r.state) ? [r.pct !== undefined ? `${r.pct} %` : "", r.eta != null ? tr("zbývá ~{0} s", secs(r.eta)) : r.ms !== undefined && r.state === "run" && r.ms > 1000 ? `${secs(r.ms)} s${r.ms > 10_000 ? `, ${tr("kolik zbývá: neznámo")}` : ""}` : ""].filter(Boolean).join(" · ") : "";
   const long = stays(r.state) && !!r.tip && r.tip.length > 46;
   return (
     <li className={cn("cad-zas-radek", open && "je-cely")} data-stav={r.state} data-slot={slot || undefined} {...r.attrs}>

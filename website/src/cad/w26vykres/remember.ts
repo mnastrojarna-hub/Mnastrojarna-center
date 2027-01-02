@@ -16,3 +16,21 @@ export function portableOptions(o: Partial<DrawingOptions>): Partial<DrawingOpti
   for (const k of MODEL_BOUND) delete r[k];
   return r;
 }
+
+/**
+ * Co si zapamatovat pro další nový výkres: jen volby, které člověk v okně od načtení listu sám změnil. Pohledy, formát a měřítko,
+ * které listu vybral `výkres auto` nebo textový příkaz, patří jeho dílu – deska po hřídeli by dostala jen nárys a bokorys a díry
+ * by nebylo kde okótovat.
+ */
+export function rememberOptions<T extends Partial<DrawingOptions>>(stored: T, loaded: Partial<DrawingOptions>, now: Partial<DrawingOptions>): T | null {
+  const [a, b] = [portableOptions(loaded) as Record<string, unknown>, portableOptions(now) as Record<string, unknown>];
+  const mine = Object.keys({ ...a, ...b }).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+  return mine.length ? { ...stored, ...Object.fromEntries(mine.map((k) => [k, b[k]])) } : null;
+}
+
+/** volby uložené do vlny 28: pohledy, formát a měřítko v nich mohly zůstat z listu, který si je vybral sám */
+export function withoutSheetFit(o: Partial<DrawingOptions>): Partial<DrawingOptions> {
+  const r = { ...o };
+  for (const k of ["views", "sheet", "scale", "orientation", "isoView", "holeTable"] as const) delete r[k];
+  return r;
+}

@@ -222,6 +222,13 @@ export default {
     cmd: "pipe water flow 50 diameter 25 length 12 elbow 3",
     note: "No part is needed. Dimensions can be taken from a bent tube in the part.",
   },
+  belt: {
+    what: "Works out how many V-belts or how wide a timing belt carries the power, plus belt length, pretension and shaft load.",
+    when: "When designing a drive from a motor, or to check whether the existing belts are enough.",
+    steps: ["Choose the belt profile and enter the power and the speed of both shafts.", "Enter the centre distance or belt length; the program can choose the pulleys.", "Enter the number of belts or the width you have – the verdict says whether it is enough and by how much."],
+    cmd: "belt drive 5.5 kW speed 1450 to 720 profile SPA centre 500",
+    note: "No part is needed. Catalogues differ; the more cautious one is used.",
+  },
   hydro: {
     what: "Calculates a hydraulic cylinder over time, a position servo, an accumulator, pressure surge and a sequence of cylinders.",
     when: "When designing a press, clamping or drive: does it meet the cycle, how high are the pressure peaks, power and heat?",

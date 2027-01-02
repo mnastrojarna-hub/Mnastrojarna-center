@@ -79,8 +79,11 @@ const corners = (b: Box): Vec2[] => [[b.x0, b.y0], [b.x1, b.y0], [b.x1, b.y1], [
 const airy = (b: Box, d: number): Box => ({ x0: b.x0 - d, x1: b.x1 + d, y0: b.y0 - d, y1: b.y1 + d });
 const OUTLINE = new Set<Poly["layer"]>(["visible", "center", "thin"]);
 
-/** hodnoty kót `ids`, které leží na ose, obrysu nebo cizím textu, na nejbližší volné místo mezi šipkami */
-export function slideTexts(base: DrawingResult, anns0: readonly DrawingAnnotation[], ids: Iterable<string>): { anns: DrawingAnnotation[]; moved: string[] } {
+/**
+ * hodnoty kót `ids`, které leží na ose, obrysu nebo cizím textu, na nejbližší volné místo mezi šipkami; `touch` = jen hodnoty,
+ * které mají cizí text blíž než tolik mm (dvě čísla těsně nad sebou se čtou jako jedno), a jen na místo úplně volné
+ */
+export function slideTexts(base: DrawingResult, anns0: readonly DrawingAnnotation[], ids: Iterable<string>, touch?: number): { anns: DrawingAnnotation[]; moved: string[] } {
   let anns = [...anns0];
   const moved: string[] = [];
   const lines = base.polys.filter((p) => OUTLINE.has(p.layer)).flatMap(segs);
@@ -98,7 +101,7 @@ export function slideTexts(base: DrawingResult, anns0: readonly DrawingAnnotatio
       return !all.some(([p, q]) => cuts(p, q, c, 0.05)) && !words.some((w) => boxesOverlap(b, w)) && !(strict && dims.some(([p, q]) => cuts(p, q, c, 0.05)));
     });
     const now = own(a.jog ?? 0);
-    if (!now.length || free(now, false, 0)) continue;
+    if (!now.length || (touch === undefined ? free(now, false, 0) : !now.some((b) => words.some((w) => boxesOverlap(airy(b, touch), w))))) continue;
     const v = base.views.find((x) => x.key === a.view);
     const k = a.kind === "horizontal" ? 0 : 1;
     const span = Math.abs(a.b[k] - a.a[k]) * (v?.s ?? 1);
@@ -106,7 +109,7 @@ export function slideTexts(base: DrawingResult, anns0: readonly DrawingAnnotatio
     const [lo, hi] = k ? [Math.min(...zero.map((b) => b.y0)), Math.max(...zero.map((b) => b.y1))] : [Math.min(...zero.map((b) => b.x0)), Math.max(...zero.map((b) => b.x1))];
     const room = (span - (hi - lo)) / 2 - 3.5; // šipky zůstanou vidět
     const tries = [0, ...Array.from({ length: Math.max(0, Math.floor(room / 0.5)) }, (_, i) => (i + 1) / 2).flatMap((d) => [d, -d])];
-    const jog = tries.find((d) => free(own(d), true)) ?? tries.find((d) => free(own(d), false));
+    const jog = tries.find((d) => free(own(d), true, touch)) ?? (touch === undefined ? tries.find((d) => free(own(d), false)) : undefined);
     if (jog === undefined || jog === (a.jog ?? 0)) continue;
     anns = anns.map((x) => (x.id === id ? ({ ...a, jog: jog || undefined } as DrawingAnnotation) : x));
     moved.push(id);

@@ -16,6 +16,7 @@ import { heatLine, type HeatBound, type HeatCmd } from "@/cad/w28teplo/parse";
 import { HeatInput, heatReq, START, type Prepared } from "@/cad/w28teplo/request";
 import { heatChart, heatKv, heatLines, heatWhy, judge, noMechText, noThermText } from "@/cad/w28teplo/text";
 import type { CompareView } from "./compare-dialog";
+import { CalcTasks, type CalcStore } from "./calc-tasks";
 import { reportGuiError } from "./gui-error-report";
 import { Num } from "./props";
 import { ProofOf, VerdictBox } from "./sim-verdict";
@@ -33,7 +34,7 @@ type Unit = "s" | "min" | "h";
 const SEC: Record<Unit, number> = { s: 1, min: 60, h: 3600 };
 type Done = { sig: string; r: HeatOut; cmd: HeatCmd; p: Prepared; th: Therm; mech: Mech | null };
 
-export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: { doc: CadDoc; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
+export function HeatPanel({ doc, store, faces, run: say, onSelect, onView, onClose }: { doc: CadDoc; store: CalcStore; faces: number[]; run: (line: string) => unknown; onSelect: (faces: number[]) => void; onView: (v: CompareView | null) => void; onClose: () => void }) {
   const [rows, setRows] = useState<Row[]>([]);
   const [inTime, setInTime] = useState(false);
   const [time, setTime] = useState(10);
@@ -259,6 +260,7 @@ export function HeatPanel({ doc, faces, run: say, onSelect, onView, onClose }: {
             <Btn className="mt-2 w-full" disabled={sent} onClick={() => (setSent(true), void say(heatLine({ ...res.cmd, chart: !!res.cmd.time })))}>{sent ? tr("Zapsáno do protokolu") : tr("Zapsat do protokolu")}</Btn>
           </div>
         )}
+        <CalcTasks kind="heat" doc={doc} done={stale ? null : res} kv={res && v ? heatKv(res.r, res.cmd, res.th, v) : ""} store={store} />
       </div>
     </FloatPanel>
   );

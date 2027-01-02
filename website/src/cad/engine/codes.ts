@@ -245,6 +245,8 @@ export const CODES = [
   { code: "strength.overload", level: "warn", key: "díl zatížení nevydrží: bezpečnost {0} je pod 1" },
   { code: "strength.fatigue", level: "warn", key: "díl praskne únavou asi po {0} cyklech, požadováno {1}" },
   { code: "strength.no-limit", level: "warn", key: "pro materiál „{0}“ není známá mez kluzu – bezpečnost se neposoudila" },
+  { code: "calc.openings", level: "warn", key: "úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům" },
+  { code: "calc.stale", level: "warn", key: "úlohy {0} byly spočítané na starším modelu – výsledek už neplatí" },
   { code: "strength.mesh", level: "warn", key: "největší napětí ještě není ustálené (rozdíl {0} %) – ostrý vnitřní roh nebo hrubá síť" },
   // vlna 28 (NM28): materiálová knihovna a převody (engine/ops/material.ts)
   { code: "material.no-data", level: "note", key: "materiály a převody: {0}" }, // dotaz bez odpovědi je odpověď, přísný režim nezastaví
@@ -260,6 +262,9 @@ export const CODES = [
   { code: "couple.warn", level: "note", key: "souběh – pozor: {0}" },
   { code: "tunnel.fail", level: "warn", key: "obtékání nevyhovuje: {0}" },
   { code: "tunnel.warn", level: "note", key: "tunel – pozor: {0}" },
+  // vlna 28 (RE28-04): řemenový pohon (engine/ops/belt.ts)
+  { code: "belt.fail", level: "warn", key: "řemenový pohon nevyhovuje: {0}" },
+  { code: "belt.warn", level: "note", key: "řemenový pohon – pozor: {0}" },
   { code: "flow.channel-fail", level: "warn", key: "proudění v dílu nevyhovuje: {0}" },
   { code: "flow.channel-warn", level: "note", key: "proudění v dílu – pozor: {0}" },
   { code: "hydro.fail", level: "warn", key: "hydraulika nevyhovuje: {0}" },
@@ -359,6 +364,7 @@ export const CODES = [
   { code: "drawing.note-not-model", level: "warn", key: "list {0}: popis jen na výkrese, ne v modelu – {1}" },
   { code: "drawing.note-free-leader", level: "error", key: "list {0}: poznámka bez cíle v geometrii – {1}" },
   { code: "drawing.note-to-title", level: "note", key: "list {0}: přesunuto do razítka – {1}" },
+  { code: "drawing.note-replaced", level: "note", short: true, key: "list {0}: {1}" },
   // D3: přesun do buňky razítka, která už nese jinou hodnotu – první zůstane, obě v hlášce
   { code: "drawing.title-conflict", level: "warn", key: "list {0}: rozpor v razítku – {1}" },
   // D1: text ze souboru otevřeného z disku (nezměněný tímto během) porušuje pravidla pro agenty – ne ✗, export povolen, ale ne ✓

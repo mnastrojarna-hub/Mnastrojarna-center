@@ -28,6 +28,8 @@ Prvky:
 ✓ vazba ZDVIH „Razník“ F3 → „Rám“ F6 · 26 mm: ok · poloha beze změny
 kolize: 1 – šroub v závitu 0, skutečné 1
 ⚠ řádek 7: kolize „Plech“ × „Razník“ (78,5 mm³) – místo [30; 30; 11,5] · obálka 10 × 10 × 1 mm
+ nejspíš: v dílu chybí díra pro Ø10 v délce 1 mm · plochy „Plech“ F6 (rovina +Z) × „Razník“ F1 (válec Ø10), F3 (rovina −Z) · nejkratší cesta ven 1 mm
+  rada (vyzkoušená, průnik po ní zmizí): vyvrtej v „Plech“ díru Ø10 do hloubky 1 mm – sestava upravit "Plech" ⏎ díra 10 hloubka 1 dno ploché v 30 30 2 směr 0 0 -1 ⏎ sestava hotovo
 ✓ pravidlo kolizí r1 pracovní kontakt „Razník“ × „Plech“ v krocích 0–2
 kolize po pravidlech: skutečné 1
 ✓ motor 1: lineární motor · ZDVIH „Razník“ → „Rám“ · hodnota vazby 26 → 22 mm ↓ zdvih 4 mm

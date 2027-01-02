@@ -3,7 +3,7 @@
  * na kterém chyběla kóta, a nevěděl která (navíc smazaná zůstala i vygenerovaná kóta, kterou ruční nahradila). Teď se ruční
  * kóta pravoúhlého pohledu zapíše příkazem `výkres kóta …` a všechno, co zapsat nejde, se VYJMENUJE: co, kde, proč a čím doplnit.
  */
-import { dimLabel, isRadialDim, type DimAnn } from "../drawing";
+import { dimDetailRef, dimLabel, isRadialDim, type DimAnn } from "../drawing";
 import { annLabel, annViewName, dimValue } from "../drawing-marks";
 import { parseAgentText } from "../agent";
 import { tr } from "../i18n";
@@ -39,7 +39,7 @@ const W = {
 } as const;
 
 /** údaje kóty, které příkaz nese nebo si je list dopočítá; cokoli navíc je ztráta */
-const CARRIED = new Set(["id", "no", "by", "type", "view", "kind", "a", "b", "a2", "b2", "c", "r", "ang", "offset", "text", "fref", "snap", "covers", "geo", "edge", "slide"]);
+const CARRIED = new Set(["id", "no", "by", "type", "view", "kind", "a", "b", "a2", "b2", "c", "r", "ang", "offset", "text", "fref", "snap", "covers", "geo", "edge", "slide", "det"]);
 const EXTRA = (k: string): string =>
   k === "tolerance" || k === "suffix" ? tr("tolerance") : k === "prefix" ? tr("předpona") : k === "rev" ? tr("revize") : k === "aux" || k === "role" || k === "paren" ? tr("druh kóty") : k === "src" ? tr("zdroj kóty") : k === "places" ? tr("desetinná místa") : k;
 
@@ -57,7 +57,9 @@ const label = (a: DrawingAnnotation): string => {
 
 /** řádek `výkres kóta …`; null = tuhle kótu příkaz nezapíše */
 function line(a: DimAnn, o: Words): string | null {
-  const view = VIEW[a.view];
+  // kóta v detailu je uložená na listu, měřená místa ale nese v souřadnicích rodičovského pohledu
+  const det = "a" in a && a.kind !== "angle" ? dimDetailRef(a) : undefined;
+  const view = det ? ([`detail ${det.label}`, `detail ${det.label}`, `detail ${det.label}`] as const) : VIEW[a.view];
   const kind = KIND[a.kind];
   if (!view || !kind) return null;
   const r = (v: number) => o.n(Math.round(v * 1e6) / 1e6 + 0);
@@ -68,7 +70,9 @@ function line(a: DimAnn, o: Words): string | null {
       ? `${w("center")} ${p(a.c)} r ${r(a.r)}${a.ang !== undefined ? ` ${w("angle")} ${r(-a.ang)}` : ""}`
       : a.kind === "angle"
         ? `${p(a.a)} ${p(a.b)} ${p(a.a2)} ${p(a.b2)}`
-        : `${p(a.a)} ${p(a.b)}`;
+        : det
+          ? `${p(det.p1)} ${p(det.p2)}`
+          : `${p(a.a)} ${p(a.b)}`;
   let text = "";
   if (a.text !== undefined) {
     const q = o.q(a.text, true);
@@ -78,7 +82,7 @@ function line(a: DimAnn, o: Words): string | null {
   const l = `${w("dim")} ${kind[o.li]} ${w("view")} ${view[o.li]} ${body} ${w("offset")} ${r(a.offset)}${text}`;
   const pr = parseAgentText(l);
   const op = pr.ops[0];
-  return !pr.errors.length && pr.ops.length === 1 && op.k === "drawingCmd" && op.cmd.k === "mdim" && op.cmd.dim.view === a.view ? l : null;
+  return !pr.errors.length && pr.ops.length === 1 && op.k === "drawingCmd" && op.cmd.k === "mdim" && op.cmd.dim.view === (det ? `detail:${det.label}` : a.view) ? l : null;
 }
 
 export function manualDims(s: DrawingDoc, o: Words): { lines: string[]; lost: LostItem[] } {

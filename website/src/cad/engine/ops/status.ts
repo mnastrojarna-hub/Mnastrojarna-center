@@ -1,4 +1,5 @@
 /** `stav`: textový stav dokumentu v tom okamžiku; na konci vstupu vypíše stav jen závěrečná stavba (jednou). */
+import * as em from "../../w25pravda19/exact-measure";
 import { docStatusText } from "../../agent";
 import { asmStatus, staleNotes } from "../asm-status";
 import { buildDoc, docKeyOf, runOf } from "../run-doc";
@@ -21,7 +22,6 @@ export const statusOp: OpHandler<"status"> = async (op, ctx) => {
   const stale = staleNotes(ctx.ws, r.doc, docKeyOf(ctx)); // měření / porovnání z dřívější revize dokumentu (engine/result-key.ts)
   const valid = withValidity(ctx.ws, docKeyOf(ctx), r.doc, res); // přesná kontrola téže geometrie (kontrola přesně / export)
   // kolo 19 (pravda, N19-15): přesné měření téže revize má přednost před odhadem ze sítě; metoda a revize veličin (w25pravda19/exact-measure.ts)
-  const em = await import("../../w25pravda19/exact-measure");
   const { res: shown, src } = em.withExactMeasure(ctx.ws, docKeyOf(ctx), r.doc, valid);
   sayKv(ctx, [statusKv(r.doc, shown, asm, stale), em.measureSrcKv(src)].filter(Boolean).join(" "), ...[docStatusText(r.doc, shown, asm, stale), em.measureSrcText(src)].filter(Boolean));
   reportStaleCopies(ctx, r.doc); // kopie dílu starší než díl v záložce – ⚠ s příkazem obnovy (bod 22g)

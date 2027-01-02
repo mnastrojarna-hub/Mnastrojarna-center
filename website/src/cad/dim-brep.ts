@@ -1262,6 +1262,18 @@ export function coaxPcdMatch(reqs: DimReq[], f: Facts, views: readonly CheckView
       delete q.why;
       continue;
     }
+    // a3) šikmá radiální díra (osa kolmo protíná osu obalového Ø, vstup na jeho povrchu): místo na obvodu určuje Ø a úhel osy –
+    // kóta „14,142“ k bodu na oblém povrchu by byla odvozený rozměr bez hrany v pohledu
+    if (q.skew) {
+      const P = q.point;
+      const d = reqs.find((x) => x.featureId === q.featureId && x.ang?.kind === "axis" && x.ang.pts.some((p) => axisDist(P, p, [1, 0, 0]) + axisDist(P, p, [0, 1, 0]) < 0.01))?.ang;
+      const radial = d?.kind === "axis" && shown.some((c) => Math.abs(c.dir[q.axis!]) < 1e-6 && Math.abs(dot(c.dir, d.dir)) < 1e-6 && Math.abs(axisDist(c.p, P, c.dir) - c.r) < 0.01 && axisDist(c.p, sub(P, mul(d.dir, dot(sub(P, c.p), d.dir) / dot(d.dir, d.dir))), c.dir) < 0.01);
+      if (radial) {
+        q.status = "ok";
+        q.why = tr("určuje ji Ø a úhel osy díry");
+        continue;
+      }
+    }
     // a') prvek souměrný k ose obalového Ø (drážka pro pero na hřídeli: šířka souměrně k vykreslené ose – ISO 129-1, jako drážka
     // v náboji k ose díry; R4O1-12 (vd2) – dřív ✗ „poloha … Y -4“, nebo kóta od siluety osazení, které v místě drážky není)
     const sp = q.span;

@@ -17,6 +17,12 @@ const NATIVE = /^(?:TypeError|ReferenceError|RangeError|SyntaxError|URIError|Int
 /** hlášky prohlížeče, které nejsou závadou programu */
 const BENIGN = /^ResizeObserver loop/;
 
+/** kus programu se nestáhl: karta otevřená přes vydání nové verze, nebo výpadek připojení */
+export const isMissingChunk = (e: unknown): boolean => {
+  const o = (e ?? {}) as { name?: unknown; message?: unknown };
+  return o.name === "ChunkLoadError" || /^(?:Loading (?:CSS )?chunk|Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed)/i.test(String(o.message ?? ""));
+};
+
 /** místa v našem kódu: `chunk.js:1:2345` – bez domény, dotazu a cizích rozšíření */
 export function ownFrames(stack: string, max = 6): string[] {
   const out: string[] = [];

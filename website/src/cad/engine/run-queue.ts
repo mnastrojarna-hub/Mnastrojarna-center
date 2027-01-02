@@ -101,6 +101,8 @@ export type RunEntry = {
   progress?: { index: number; total: number; name?: string };
   result?: RunResult;
   error?: string;
+  /** AU28-11: soubory a odkazy hotové, i když běh ještě počítá */
+  ready?: string[];
 };
 
 export type RunSpec = {
@@ -262,6 +264,12 @@ export class RunTracker {
     delete e.progress;
     this.changed();
   }
+  ready(id: string, items: readonly string[]): void {
+    const e = this.get(id);
+    if (!e || isFinal(e.state) || !items.length) return;
+    e.ready = [...new Set([...(e.ready ?? []), ...items])].slice(-20);
+    this.changed();
+  }
   progress(id: string, index: number, total: number, name?: string): void {
     const e = this.get(id);
     if (!e || isFinal(e.state)) return;
@@ -421,6 +429,7 @@ export class RunTracker {
       source: e.source,
       state: e.state,
       label: e.label,
+      ...(e.ready ? { ready: [...e.ready] } : {}),
       ...(e.what !== undefined ? { what: e.what } : {}),
       ...(e.doc !== undefined ? { doc: e.doc } : {}),
       ...(e.inputRev !== undefined ? { inputRev: e.inputRev } : {}),
@@ -438,6 +447,8 @@ export class RunTracker {
 
 /** snímek běhu pro automatizaci (JSON) */
 export type RunSnapshot = {
+  /** AU28-11: hotové soubory a odkazy, i když běh ještě počítá */
+  ready?: string[];
   id: string;
   kind: RunKind;
   source: RunSource;
