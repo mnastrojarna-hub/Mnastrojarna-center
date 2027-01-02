@@ -52,6 +52,7 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
       if (scope.entries[0] !== hit) scope.entries = [hit, ...scope.entries.filter((m) => m !== hit)]; // naposledy použitý list vypadne poslední
       return hit.res;
     }
+    await breathe();
     const res = await kernel.drawing(doc, meta, opts);
     scope.entries = withinPolys([{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))], (m) => m.res.polys?.length ?? 0, scope.limit);
     return res;
@@ -137,7 +138,11 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
       return out;
     }
   }
-  const res = await compute(doc, sheetMeta(doc, s, idx, await extras()), o);
+  const ex = await extras();
+  await breathe();
+  const meta = sheetMeta(doc, s, idx, ex);
+  await breathe();
+  const res = await compute(doc, meta, o);
   const out: SheetIssue[] = issuesOf(res).map((i) => sheetIssue(i, name));
   // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
   // (týž text jde do otevřených bodů výstupu – cad/drawing-openpoints.ts)

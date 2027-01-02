@@ -21,7 +21,7 @@ import type { HeatReq } from "./w28teplo/job";
 import type { StrengthReq } from "./w28pevnost/job";
 import type { SurfQuery } from "./surf-query";
 import type { PlaneDef, Ref } from "./refs";
-import type { CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
+import type { AsmComponent, CadDoc, ComponentSource, ExportFormat, Feature, SketchPlane, Vec3 } from "./types";
 import { blobIdOf, blobOf, blobSize, hasBackedBlobs, blobRefsIn, blobsPending, ensureBlobs, putBlobAs, releaseBlob } from "./blobs";
 import { perfMark, perfPush } from "./perf-log";
 import { fatalKernelText, isKernelLoadError } from "./kernel-errors";
@@ -32,6 +32,8 @@ import { quiet } from "./w28hlaseni/quiet";
 import { sheetShare } from "./w28rychlost/same-sheet";
 import { withTitleRight } from "./w28razitko/right";
 import { lazyFiles } from "./w28rychlost/big-sheet";
+import { breathe } from "./w28rychlost/breathe";
+import { packable, sendParts } from "./w28rychlost/doc-parts";
 import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -227,6 +229,10 @@ export function makeKernelClient(t: KernelTransport) {
   let seriesAt = 0;
 
   /** typovaná operace jádra: `call({ op: "build", doc })` → `Promise<BuildResult>` (mapa `KernelResults`) */
+  /** součásti velké sestavy, které už běžící jádro má (w28rychlost/doc-parts.ts); balíky jdou jeden po druhém */
+  let packed: { to: KernelInstance; comps: readonly AsmComponent[]; pack: number } | null = null;
+  let packNo = 0;
+  let packs: Promise<void> = Promise.resolve();
   function call<K extends KernelReqOp>(msg: KernelArgs<K> & { op: K }): Promise<KernelResults[K]> {
     const id = ++seq;
     return new Promise<KernelResults[K]>((resolve, rejectRaw) => {
@@ -253,6 +259,7 @@ export function makeKernelClient(t: KernelTransport) {
         reject(new Error(tr("Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.", Math.round(need / 1048576), ONE_CALL_MAX / 1048576)));
         return;
       }
+      let wire: object = msg;
       const send = () => {
         if (!pending.has(id)) return; // mezitím zrušeno
         const wk = w();
@@ -276,16 +283,32 @@ export function makeKernelClient(t: KernelTransport) {
           pending.set(id, { ...p, resolve: (v) => (free(), p.resolve(v)), reject: (e) => (free(), p.reject(e)) });
         }
         const tp = performance.now();
-        wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
+        wk.post((blobs ? { id, ...wire, blobs } : { id, ...wire }) as unknown as KernelEnvelope);
         for (const ref of blobs ? refs : []) releaseBlob(ref); // data ze souboru už má jádro – v paměti stránky nezůstanou
         // jádro si data po této dávce nenechá – další požadavek na tentýž soubor je pošle znovu
         if ((msg as { drop?: boolean }).drop) for (const ref of refs) sent.delete(blobIdOf(ref));
         const dt = performance.now() - tp;
         if (bytes || dt > 20) perfMark("ui.postMessage", dt, { op, mb: +(bytes / 1048576).toFixed(2) });
       };
+      // velká sestava na výkres: součásti napřed po kouscích, aby jejich kopie nezastavila okno (VE28-02)
+      const comps = op === "drawing" ? packable((msg as { doc?: CadDoc }).doc) : null;
+      const go = !comps ? send : () => {
+        packs = packs.then(async () => {
+          if (!pending.has(id)) return;
+          const to = w();
+          if (packed?.to !== to || packed.comps !== comps) {
+            packed = null;
+            const pack = ++packNo;
+            if (!(await sendParts(comps, pack, (p) => to.post({ id: 0, op: "docPart", ...p }), () => breathe(12), () => pending.has(id)))) return;
+            packed = { to, comps, pack };
+          }
+          wire = { ...msg, doc: { ...(msg as unknown as { doc: CadDoc }).doc, components: [] }, pack: packed!.pack };
+          send();
+        }).catch((e) => { pending.delete(id); reject(e as Error); });
+      };
       // sestava otevřená z mezipaměti: data dílů se teprve dotahují – požadavek na ně počká
-      if (blobsPending(refs)) void ensureBlobs(refs).then(send, (e) => { pending.delete(id); reject(e as Error); });
-      else send();
+      if (blobsPending(refs)) void ensureBlobs(refs).then(go, (e) => { pending.delete(id); reject(e as Error); });
+      else go();
       if (LONG_OPS.has(op) && !lastProgress) emitProgress({ op, phase: "start", index: -1, total: 0, startedAt: at, featureAt: at });
     });
   }
