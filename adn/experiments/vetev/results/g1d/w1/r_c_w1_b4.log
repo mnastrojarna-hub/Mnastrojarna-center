@@ -454,3 +454,23 @@ step 89400 of 93750 loss 0.8966 right 0.404 seconds 1904
 step 89600 of 93750 loss 0.8486 right 0.434 seconds 1908
 step 89800 of 93750 loss 0.8704 right 0.428 seconds 1912
 step 90000 of 93750 loss 0.8784 right 0.418 seconds 1917
+step 90200 of 93750 loss 0.8531 right 0.410 seconds 1921
+step 90400 of 93750 loss 0.8916 right 0.400 seconds 1924
+step 90600 of 93750 loss 0.8612 right 0.434 seconds 1928
+step 90800 of 93750 loss 0.8644 right 0.424 seconds 1933
+step 91000 of 93750 loss 0.8917 right 0.396 seconds 1937
+step 91200 of 93750 loss 0.9039 right 0.389 seconds 1941
+step 91400 of 93750 loss 0.8839 right 0.398 seconds 1946
+step 91600 of 93750 loss 0.8564 right 0.432 seconds 1950
+step 91800 of 93750 loss 0.8968 right 0.396 seconds 1954
+step 92000 of 93750 loss 0.8771 right 0.412 seconds 1959
+step 92200 of 93750 loss 0.8662 right 0.408 seconds 1963
+step 92400 of 93750 loss 0.8798 right 0.412 seconds 1967
+step 92600 of 93750 loss 0.8378 right 0.443 seconds 1971
+step 92800 of 93750 loss 0.8852 right 0.408 seconds 1976
+step 93000 of 93750 loss 0.8518 right 0.434 seconds 1980
+step 93200 of 93750 loss 0.9190 right 0.387 seconds 1984
+step 93400 of 93750 loss 0.8561 right 0.443 seconds 1988
+step 93600 of 93750 loss 0.9136 right 0.400 seconds 1993
+step 93749 of 93750 loss 0.8642 right 0.426 seconds 1996
+{"share": 1.0, "questions_million": 48.0, "fact": 0.9997, "one_seen": 0.2833, "one_apart": 0.2727, "two_seen": 0.0677, "two_apart": 0.063, "fact_bare": 0.9997, "fact_wrong": 0.9997, "one_apart_bare": 0.2727, "one_apart_wrong": 0.2727, "given_one_seen": 0.2833, "given_one_apart": 0.2727, "given_two_seen": 0.0677, "step2_two_seen": 0.07, "given_two_apart": 0.0627, "step2_two_apart": 0.0753, "given_one_apart_bare": 0.2727, "given_one_apart_wrong": 0.2727, "facts_one_apart": 0.9997}
