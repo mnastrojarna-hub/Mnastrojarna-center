@@ -6748,3 +6748,9 @@ s celými odpověďmi**, 73,0 % s pravidlem „zeptej se znovu, když chybí ř�
 sebou 66,5 % (tedy hůř než bez ní, stejně jako v G19). Mez D0 splněna (prvních 500 úloh: 73,8 % tady, 73,0 % v G2).
 Zisk z celých odpovědí je u tohoto modelu jen 1,9 bodu (u hrubého se 4 mld. vah 6,6 bodu): ořezávání škodilo hlavně
 většímu hrubému modelu, který píše delší postupy. Meze D5 a D6 čekají na přesný model s 1,7 mld. vah (běží od 12:08).
+
+Třetí start G21 (12:23) skončil do dvou minut a asi za 0,05 USD: nový soubor `imports.py` nebyl v seznamu souborů,
+které se kopírují na stroj (`deploy.py`, `PLAN`). Zase moje chyba, tentokrát levná, protože kontrola je první krok.
+Oprava: soubor doplněn do plánu a nový `plan_check.py` ověřuje u každé série, že plán obsahuje každý soubor, který
+spouštěcí skript volá, i každý modul, který jeho programy přibírají (dnes u všech sérií bez chyby); je součástí
+`test_deploy.py`.

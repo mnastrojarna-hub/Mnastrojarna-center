@@ -336,5 +336,7 @@ must(got[:6] == [(0, "series=g4b args=up card=A40"), (0, "series=g1bh3 args=stat
      and got[41:43] == [(0, "series=g20 args=up hours=3"), (0, "series=g20 args=status")],
      "each wrapper addresses the part given as its first argument or by its variable, and refuses an unknown part")
 must(not seen["bad"], f"every request body fits the provider's published schema {seen['bad'][:3]}")
+must(subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "plan_check.py")], capture_output=True).returncode == 0,
+     "every file that a run script calls, and every module its programs import, is in the deploy plan of its series (plan_check.py)")
 print("\nALL PASSED" if not failures else f"\n{len(failures)} FAILED: {failures}")
 sys.exit(1 if failures else 0)
