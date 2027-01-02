@@ -21928,6 +21928,7 @@ export const DE: Record<string, string> = {
  "určeno řetězem kót": "durch eine Maßkette bestimmt",
  "určeno řetězem kót – pomocná ({0}) jen informuje": "durch eine Maßkette bestimmt – das Hilfsmaß ({0}) dient nur zur Information",
  "určeno úhlem kužele a polohou druhého konce": "durch Kegelwinkel und Lage des anderen Endes bestimmt",
+ "určuje ji Ø a úhel osy díry": "ergibt sich aus Ø und Winkel der Bohrungsachse",
  "určuje patní průměr hřídele: protahování d_B − 2,2·m, odvalování d_B − 2,3·m, obrážení d_B − 2,4·m": "bestimmt den Fußkreis der Welle: Räumen d_B − 2,2·m, Wälzfräsen d_B − 2,3·m, Wälzstoßen d_B − 2,4·m",
  "určuje úhel roztečného kužele: tan δ = sin Σ / (z₂/z₁ + cos Σ); stejný počet = převod 1 : 1 (δ = 45°)": "bestimmt den Teilkegelwinkel: tan δ = sin Σ / (z₂/z₁ + cos Σ); gleiche Zähnezahl = Übersetzung 1 : 1 (δ = 45°)",
  "Úroveň": "Ebene",

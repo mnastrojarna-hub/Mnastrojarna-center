@@ -41,6 +41,8 @@ export type DimRuleIssue = {
   ids: string[];
   /** navržená oprava jedním klepnutím (GUI „Udělat pomocnou“ / „Odebrat závorku“): kóta a pomocná ano / ne */
   fix?: { id: string; aux: boolean };
+  /** nadbytečná kóta nebo popis duplicity – GUI ji smaže jedním klepnutím (v textu `výkres smazat aN`) */
+  drop?: string;
 };
 
 /** kóta v závorce = pomocná (ISO 129-1): předpona „(“ (Chytré kóty, `výkres upravit … pomocná=ano`) nebo přepsaný text „(…)“ */
@@ -259,7 +261,7 @@ export function dimRuleIssues(views: PlacedView[], anns: readonly DrawingAnnotat
     // kolo 17 (mcpd, AG17-04): tolerovaná kóta (H7, ±, úchylky) se ke smazání nenavrhuje – w25mcpd17/smart-dup.ts
     const victim = dupVictim(real, rank);
     const fix = !victim ? tr("všechny kóty skupiny nesou toleranci – ponechte jednu a toleranci ostatních do ní přeneste (výkres tolerance aN …), pak nadbytečnou smažte") : victim.type === "dim" ? tr("nadbytečnou kótu smažte (výkres smazat {0}) nebo ji dejte do závorky (výkres upravit {0} pomocná=ano)", id(victim)) : real.some((a) => a !== victim && dupTolerated(a)) ? tr("nadbytečný popis smažte (výkres smazat {0}) – tolerance zůstává na druhé kótě", id(victim)) : tr("nadbytečný popis smažte (výkres smazat {0}) nebo smažte druhou kótu", id(victim));
-    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = ") + where(real, id), fix), ids: real.map((a) => a.id), ...(victim?.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
+    out.push({ code: "drawing.dim-duplicate", level: "warn", text: tr(DIM_DUP_KEY, real.map(show).join(" = ") + where(real, id), fix), ids: real.map((a) => a.id), ...(victim ? { drop: victim.id } : {}), ...(victim?.type === "dim" ? { fix: { id: victim.id, aux: true } } : {}) });
   }
   return out;
 }

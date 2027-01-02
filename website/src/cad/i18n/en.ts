@@ -21928,6 +21928,7 @@ export const EN: Record<string, string> = {
  "určeno řetězem kót": "defined by a chain of dimensions",
  "určeno řetězem kót – pomocná ({0}) jen informuje": "defined by a chain of dimensions – the auxiliary ({0}) is for information only",
  "určeno úhlem kužele a polohou druhého konce": "defined by the cone angle and the position of the other end",
+ "určuje ji Ø a úhel osy díry": "given by the Ø and the hole axis angle",
  "určuje patní průměr hřídele: protahování d_B − 2,2·m, odvalování d_B − 2,3·m, obrážení d_B − 2,4·m": "sets the shaft root diameter: broaching d_B − 2.2·m, hobbing d_B − 2.3·m, shaping d_B − 2.4·m",
  "určuje úhel roztečného kužele: tan δ = sin Σ / (z₂/z₁ + cos Σ); stejný počet = převod 1 : 1 (δ = 45°)": "sets the pitch cone angle: tan δ = sin Σ / (z₂/z₁ + cos Σ); equal numbers = ratio 1 : 1 (δ = 45°)",
  "Úroveň": "Level",

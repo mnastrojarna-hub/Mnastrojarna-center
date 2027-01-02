@@ -1039,7 +1039,11 @@ async function applyCmd(doc0: CadDoc, cmd: DrawingCmd, compute: DrawingCompute, 
       return [tr("✓ poznámka přidána: {0} (řádků {1})", v, String(m.note).split("\n").length)];
     }
     m.note = v;
-    return [old && old !== v ? tr("✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat \"{2}\")", v, old.replace(/\n/g, " / "), old.replace(/\n/g, "\\n").replace(/"/g, "”")) : tr("✓ poznámka: {0}", v)];
+    if (!old || old === v) return [tr("✓ poznámka: {0}", v)];
+    // AU28-25: přepsaný text musí vidět i asistent, který čte jen stručný protokol
+    const line = tr("✓ poznámka: {0} (nahrazuje „{1}“; vrátit původní k nové: výkres poznámka přidat \"{2}\")", v, old.replace(/\n/g, " / "), old.replace(/\n/g, "\\n").replace(/"/g, "”"));
+    issues.push({ level: "note", code: "drawing.note-replaced", kind: "other", text: line.slice(2), sheetId: sheet().id });
+    return [line];
   };
   const extras = env.extras?.(doc);
   // vlna 27 (MG27-06): první list velké sestavy s podsestavami – kusovník a pozice po podsestavách (stejně jako list z okna výkresu)

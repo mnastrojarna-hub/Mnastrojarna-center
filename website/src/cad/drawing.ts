@@ -6,6 +6,7 @@
  * Výstup: geometrie listu (polys/texts) → SVG, DXF (R12, LTYPE/vrstvy) a PDF (src/cad/pdf.ts).
  */
 import { virtualArm } from "./w25pravda18/angle-fallback";
+import { hatchGaps } from "./w28hlaseni/hatch-gap";
 import { markBodies, type MarkBody } from "./w27vykres/spread";
 import { cadLocale, tr } from "./i18n";
 import { bomCsvText, isStrengthClass, kindsIn, supplySection, type BomLine } from "./bom-model";
@@ -7056,7 +7057,7 @@ export function withAnnotations(d: DrawingResult, annotations: DrawingAnnotation
   const ag = { ...ag0, texts: placeDevs(d.texts, ag0) };
   const g = symbolsAsGeometry(ag); // ↧ ⌴ ⌵ jako čáry (písmo Roboto ani DXF/DWG je nemají)
   const base = freeTags(d, g);
-  const polys = [...base.polys, ...g.polys];
+  const polys = [...hatchGaps(base.polys, ag.texts), ...g.polys];
   const texts = [...base.texts, ...g.texts];
   // sloupec Zóna tabulky revizí: zóny trojúhelníků dané revize
   if (d.zones) {

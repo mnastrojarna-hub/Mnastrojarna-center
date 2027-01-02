@@ -26,6 +26,7 @@ import type { CutSectionOpt, ViewBreakOpt } from "../drawing-views";
 import { collisions } from "./collisions";
 import { profileCrowd } from "../w28motor/profile-detail";
 import { yieldDims } from "../w28motor/yield-dims";
+import { slideTexts } from "../w27vykres/neat";
 import { ordinateRows, type OrdinateRows } from "../w28motor/ordinate-rows";
 import { roomForRows } from "../w27vykres/neat";
 import { featureNames } from "../dim-brep";
@@ -183,6 +184,14 @@ async function evalNow(c: AutoCtx, s0: DrawingDoc, opts: Partial<DrawingOptions>
     const h = nearestHoles(res, anns);
     if (h !== anns && overlapsAll(withAnnotations(res, h)) <= overlapsAll(withAnnotations(res, anns))) {
       anns = h;
+      sheet = { ...sheet, annotations: anns };
+    }
+  }
+  // hodnota těsně u cizího čísla (souřadnicová řada sousedního pohledu) se posune po své kótovací čáře
+  if (fill) {
+    const t = slideTexts(res, anns, anns.flatMap((a) => (a.type === "dim" && a.placed !== "user" ? [a.id] : [])), 0.8);
+    if (t.moved.length && overlapsAll(withAnnotations(res, t.anns)) <= overlapsAll(withAnnotations(res, anns))) {
+      anns = t.anns;
       sheet = { ...sheet, annotations: anns };
     }
   }
