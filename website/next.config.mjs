@@ -1,5 +1,6 @@
 import { StartCutsPlugin } from "./scripts/rezy-startu.mjs";
 import { RetryPartsPlugin } from "./scripts/opakuj-casti.mjs";
+import { WorkerIdsPlugin } from "./scripts/cisla-vlaken.mjs";
 import { partsStamp } from "./scripts/rozdel-wasm.mjs";
 import { shapeStamp } from "./scripts/otisk-tvaru.mjs";
 import fs from "node:fs";
@@ -87,6 +88,7 @@ const nextConfig = {
   webpack(config, { isServer, webpack }) {
     if (!isServer) {
       config.plugins.push(new RetryPartsPlugin(webpack)); // výpadek sítě při stahování části programu (VE28-11)
+      config.plugins.push(new WorkerIdsPlugin()); // vlákna se stálým jménem – sestavení z mezipaměti jinak rozbilo jádro (VE28-13)
       config.plugins.push(new StartCutsPlugin(webpack, fileURLToPath(new URL("./src", import.meta.url)))); // co start nepotřebuje (VE28-11)
       config.plugins.push(new webpack.NormalModuleReplacementPlugin(/^node:/, (r) => { r.request = r.request.replace(/^node:/, ""); }));
       // slovníky EN / DE se v prohlížeči stahují, až když jsou potřeba (cad/i18n/dicts.ts, VE28-11)
