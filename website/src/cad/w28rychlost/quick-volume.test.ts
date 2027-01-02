@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { testKit } from "../w26vykres/testkit";
 import { interpolateCurve } from "../spline-occ";
 import type { Vec3 } from "../types";
+import { markOf, splineMass } from "../w28motor/spline-mass";
 import { quickVolume } from "./quick-volume";
 
 it("VE28-13: těleso se měří jednou, řada děr dá přesný objem", async () => {
@@ -37,4 +38,24 @@ it("MO28-02: objem lopatky z hladké křivky je přesný – „Přidat“ se ve
   expect(quickVolume(longer) / quickVolume(blade)).toBeCloseTo(2, 6);
   const drilled = blade.clone().cut(r.makeCylinder(2, 40, [40, 8, -5], [0, 0, 1]));
   expect(quickVolume(blade) - quickVolume(drilled)).toBeCloseTo(Math.PI * 4 * 20, 3);
+}, 60_000);
+
+it("3470b995: deska se stovkou děr si sečtené plochy pamatuje; jiná díra nebo poloha je jiná plocha", async () => {
+  await testKit();
+  const oc = r.getOC() as never;
+  const plate = (n: number, last = 2, x0 = 0) => {
+    let s = r.makeBaseBox(200, 40, 10).translate([x0, 0, 0]) as r.Shape3D;
+    for (let i = 0; i < n; i++) s = s.cut(r.makeCylinder(i === n - 1 ? last : 2, 20, [x0 - 90 + i * 15, 0, -5], [0, 0, 1]) as never) as r.Shape3D;
+    return s;
+  };
+  const marks = (s: r.Shape3D) => s.faces.map((f) => markOf(oc, f.wrapped)).filter((m) => m !== null);
+  const text = (s: r.Shape3D) => marks(s).map((m) => `${m!.key}:${[...m!.mark].join()}`).sort();
+  expect(marks(plate(3))).toHaveLength(0); // pár hran se spočítá rovnou
+  const [a, same, wider, moved] = [plate(12), plate(12), plate(12, 3), plate(12, 2, 5)];
+  expect(text(a)).toHaveLength(2); // horní a dolní plocha
+  expect(text(same)).toEqual(text(a));
+  for (const other of [wider, moved]) expect(text(other).some((t) => text(a).includes(t))).toBe(false);
+  const want = (rest: number) => 200 * 40 * 10 - Math.PI * 10 * (11 * 4 + rest * rest);
+  for (const [s, rest] of [[a, 2], [same, 2], [wider, 3], [moved, 2]] as const) expect(splineMass(s, true)!.volume).toBeCloseTo(want(rest), 6);
+  expect(splineMass(moved, true)!.com[0]).toBeCloseTo(splineMass(a, true)!.com[0] + 5, 8);
 }, 60_000);
