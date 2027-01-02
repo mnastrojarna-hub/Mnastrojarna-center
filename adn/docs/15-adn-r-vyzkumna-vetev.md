@@ -2182,12 +2182,29 @@ na 1 % učení** (320 tisíc otázek), šířka 96, losování 0:
 | převod na 2 bity, bez doučení (`late2`) | 0,110 | 67,3 % | 11,6 % | |
 | převod na 2 bity a 1 % doučení, plná rychlost | 0,110 | 100 % | 16,6 % | 10,1 → 13,4 → 15,2 → 16,6 |
 | převod na 2 bity a 1 % doučení, třetinová rychlost | 0,110 | 100 % | 13,8 % | 9,5 → 10,6 → 14,0 → 13,8 |
+| převod na 2 bity a 5 % doučení, plná rychlost (01:08 UTC) | 0,110 | 100 % | 27,3 % | 15,0 → 20,9 → 25,6 → 27,3 |
 
 - **Krátké doučení po převodu hodně vrací při 4 bitech** (63,7 → 83,3 %) a fakta vrátí i při 2 bitech (67 → 100 %),
   ale odvozování při 2 bitech skoro ne (11,6 → 16,6 %). Všechny čtyři křivky na konci ještě rostly; rozhodne
   doučení na 5 % (běží) a mez P5b se čte proti nejlepšímu z nich.
 - Pro pozorování `late4` proti `s8` (obojí 4 bity) je tím laťka soupeře aspoň 87,4 % (doučení 5 %, křivka ještě
-  roste).
+  roste). Pro mez P5b (2 bity) je laťka soupeře zatím 27,3 % (doučení 5 %, křivka také ještě roste).
+
+**První podoba se součtem políček (01:08 UTC, losování 0, první blok 32 milionů otázek):** `s2` šířky 96, tedy
+skupina 8 vah = součet 2 políček, 1 bit na váhu.
+
+| síť | megabajty | zná fakta | odvodí správně | dva kroky | křivka odvození |
+|---|---|---|---|---|---|
+| součet 2 políček (`s2`), šířka 96 | 0,062 | 100 % | 22,0 % | 14,3 % | 13,4 → 18,9 → 22,3 → 22,0 |
+| pro srovnání: tři hodnoty váhy `t3`, šířka 80 (G3a, známá podoba) | 0,066 | | 38,4 % | 14,8 % | |
+| pro srovnání: přesná síť šířky 24 (G1b) | 0,069 | | 33,7 % | | |
+
+- Na nejhrubším konci škály (1 bit na váhu) je součet 2 políček při stejných megabajtech **pod** úzkou přesnou sítí
+  i pod třemi hodnotami váhy. Je to jeden bod škály po prvním bloku; mez P1 se čte až z celé řady 2 až 20 políček.
+- **Měřidlo zaplnění hlásí plnou tabulku:** síť používá 100 % políček a 96,9 % všech kombinací, adresy jsou
+  rozložené rovnoměrně z 91 %. To je přesně stav, při kterém má podle majitelova pravidla růstu síť říct „je mi
+  to málo, přidejte políčka“. Jestli měřidlo u jemnějších podob (`s8`, `s20`) ukáže volné místo, bude použitelné
+  jako signál růstu (otázka z kapitoly 5d README).
 
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
@@ -2405,8 +2422,9 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
     | losování 2 | 86,3 % | 26,8 % | 42,4 % | 18,2 % | běží |
 
     **Síť s pamětí** stejné šířky při 2 000, 20 000 i 60 000 věcech (losování 0 i 1): fakta 100 %, odvodí 99,9 až
-    100 %, dva kroky 99,9 až 100 %. Síť bez paměti učená na všem naráz od prvního kroku (2 000 věcí, losování 1):
-    odvodí 95,7 % (postup „nejdřív fakta“ dal ve stejném losování 64,2 %), dva kroky 76,6 %.
+    100 %, dva kroky 99,9 až 100 %; při 60 000 věcech i ve třetím losování (100 %, dva kroky 99,7 %), mez C6 tedy
+    vyšla ve všech třech. Síť bez paměti učená na všem naráz od prvního kroku (2 000 věcí): odvodí 99,5 %
+    v losování 0 a 95,7 % v losování 1 (postup „nejdřív fakta“ dal 96,2 a 64,2 %), dva kroky 99,7 a 76,6 %.
     Mez C6 tím vychází (druhý krok se správně podaným prvním výsledkem 100 % ve dvou losováních; mez 80 %).
     Čtení: bez paměti od 20 000 věcí výš odvozování padá ve všech hotových bězích (nejvýš 18 %), i když síť
     fakta zná; pod tím číslo skáče mezi losováními (27 až 99,8 %). S pamětí síť stejné velikosti odvodí všechno
@@ -3142,6 +3160,14 @@ konfigurací. Sady adres do jedné tabulky se měří spolu s G16 (díly se spol
 
 Stav 2. 1. 2027 00:05 UTC: kód běží ve všech podobách a celý skript v malém na procesoru doběhl bez chyby (26 běhů, všechny bloky ustálené; jen kontrola chodu). První losování
 půjde na kartu, až se uvolní místo; další dvě po dobití kreditu.
+
+**Zkouška na kartě, 2. 1. 2027 00:59 UTC: spadla, opraveno.** Stroj `adn-g17w0` pustil šest malých zkušebních
+běhů; pět doběhlo, šestý (srovnávací podoba se skupinami, `trial_u`) spadl na chybě v kódu: jeden řádek v `net.py`
+počítal podíl využití skupin na procesoru, i když síť běžela na kartě. Na procesoru se to neprojeví, proto to
+zkouška v malém neodhalila. Stroj se sám zastavil, nic dalšího nepustil a pomocná relace ho po 8 minutách smazala
+(asi 0,08 USD). Oprava: commit `4a4bc6ea` (řádek počítá na zařízení vstupu a dává stejná čísla jako předtím;
+stejnou věc jsem opravil u kvantilu tabulky a ve skriptu série G14). Série jde na kartu znovu s opraveným kódem.
+Poučení pro další skripty: před odesláním projít všechna místa, kde vzniká nové pole čísel bez udání zařízení.
 
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 

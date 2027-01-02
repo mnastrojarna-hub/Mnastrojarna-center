@@ -117,6 +117,8 @@ První dvě povinná srovnání, šířka 96, losování 0 (podíl správně odv
 | šachovnice 2 bity učená s tabulkou od začátku | 0,112 | 46,3 % |
 | převod na 4 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,205 | 77,5 / 83,3 % |
 | převod na 4 bity a doučení s tabulkou na 5 % učení (plná rychlost učení) | 0,205 | 87,4 % |
+| převod na 2 bity a doučení s tabulkou na 5 % učení (plná rychlost učení) | 0,110 | 27,3 % |
+| **součet 2 políček (`s2`, 1 bit na váhu), šířka 96, první blok** | 0,062 | 22,0 % |
 | převod na 2 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,110 | 16,6 / 13,8 % |
 
 **Dodatek mezí P5b, P6, P7** zapsaný 2. 1. 2027 v 00:25 UTC, dřív než jsme přečetli jediný výsledek součtové
