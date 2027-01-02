@@ -1,3 +1,17 @@
 Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<00:57,  5.33it/s]Loading weights:  12%|█▏        | 36/310 [00:00<00:01, 151.44it/s]Loading weights:  19%|█▊        | 58/310 [00:00<00:01, 175.40it/s]Loading weights:  25%|██▌       | 79/310 [00:00<00:01, 178.84it/s]Loading weights:  32%|███▏      | 99/310 [00:00<00:01, 148.10it/s]Loading weights:  37%|███▋      | 116/310 [00:00<00:01, 149.97it/s]Loading weights:  44%|████▎     | 135/310 [00:00<00:01, 129.65it/s]Loading weights:  48%|████▊     | 150/310 [00:01<00:01, 131.52it/s]Loading weights:  53%|█████▎    | 165/310 [00:01<00:01, 135.48it/s]Loading weights:  58%|█████▊    | 180/310 [00:01<00:01, 110.68it/s]Loading weights:  62%|██████▏   | 193/310 [00:01<00:01, 114.71it/s]Loading weights:  67%|██████▋   | 209/310 [00:01<00:00, 124.96it/s]Loading weights:  72%|███████▏  | 223/310 [00:01<00:00, 104.07it/s]Loading weights:  76%|███████▌  | 235/310 [00:01<00:00, 105.91it/s]Loading weights:  80%|███████▉  | 247/310 [00:02<00:00, 90.01it/s] Loading weights:  83%|████████▎ | 257/310 [00:02<00:00, 91.97it/s]Loading weights:  86%|████████▋ | 268/310 [00:02<00:00, 95.99it/s]Loading weights:  90%|█████████ | 279/310 [00:02<00:00, 98.71it/s]Loading weights:  94%|█████████▍| 291/310 [00:02<00:00, 103.83it/s]Loading weights:  97%|█████████▋| 302/310 [00:02<00:00, 105.41it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 119.31it/s]
 model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
 07:17:49 round 1 step 25 of 1870 loss 0.8896 seconds 44
+07:18:34 round 1 step 50 of 1870 loss 0.6579 seconds 88
+07:19:18 round 1 step 75 of 1870 loss 0.6112 seconds 132
+07:20:02 round 1 step 100 of 1870 loss 0.6383 seconds 177
+07:20:46 round 1 step 125 of 1870 loss 0.6003 seconds 220
+07:21:32 round 1 step 150 of 1870 loss 0.6294 seconds 267
+07:22:15 round 1 step 175 of 1870 loss 0.5907 seconds 309
+07:22:59 round 1 step 200 of 1870 loss 0.5611 seconds 354
+07:23:42 round 1 step 225 of 1870 loss 0.5938 seconds 397
+07:24:27 round 1 step 250 of 1870 loss 0.5776 seconds 442
+07:25:11 round 1 step 275 of 1870 loss 0.5505 seconds 485
+07:25:55 round 1 step 300 of 1870 loss 0.5827 seconds 529
+07:26:40 round 1 step 325 of 1870 loss 0.5727 seconds 575
+07:27:22 round 1 step 350 of 1870 loss 0.5754 seconds 617
+07:28:07 round 1 step 375 of 1870 loss 0.6219 seconds 662
