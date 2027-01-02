@@ -4219,7 +4219,7 @@ Křivka sítě na 1 bit šířky 16 (odvodí po 0,25 / 0,5 / 1 / 2 / 3 / 4 milio
 
 Meze Z0 až Z4 se vyhodnotí, až doběhnou sítě šířky 64 a kontrola bez zákonů v paměti.
 
-### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:37 UTC, před prvním během druhé vlny; první vlna ještě počítá)
+### Druhá vlna: meze (zapsané 2. 1. 2027 ve 03:36 UTC, před prvním během druhé vlny; první vlna ještě počítá)
 
 První body křivek první vlny (čtvrt až dva miliony otázek, průběžně) ukazují, že čtení zákonů z paměti se učí
 rychle i u sítě na 1 bit. Druhá vlna proto zkouší to, co z toho má plynout pro hlavní cíl, a dvě vlastní slabá
@@ -4245,7 +4245,7 @@ Délka učení jako v první vlně (4 miliony otázek; jednou 16 milionů, když
 a mez není splněna). Běhy: `k64` (1 bit, šířka 64, 2 000 pravidel), `s4x` a `s4b` (čtyři řádky; přesná a 1 bit,
 šířka 64), a podle první vlny nejmenší sítě (1 bit šířky 24 a 32, 2 bity šířky 16).
 
-### Třetí vlna: zákon jako postup, ne jako tabulka (meze zapsané 2. 1. 2027 ve 03:54 UTC, před prvním během)
+### Třetí vlna: zákon jako postup, ne jako tabulka (meze zapsané 2. 1. 2027 ve 03:52 UTC, před prvním během)
 
 **Proč.** Největší slabé místo první vlny: zákon je tabulka a síť z ní jen vybere buňku. Skutečný zákon je spíš
 postup složený ze známých úkonů. Tady proto svět dostane 16 základních úkonů (pevná přeházení hodnot 0 až 15,
@@ -4280,4 +4280,28 @@ hlavní běhy mají 2 000 zákonů, z toho 1 600 v učení = 39 % všech 4 096 m
 
 **Co tahle vlna neukáže:** recept má pevný tvar a tři úkony; skutečné postupy jsou různě dlouhé a větvené.
 Adresu zákona dál dává paměť. Jedno losování, procesor.
+
+### Dodatek ke druhé vlně: vydrží čtení zákonů dlouhé učení? (mez Z12, zapsaná 2. 1. 2027 ve 03:57 UTC před během)
+
+**Pozorování z první vlny (bez meze).** Přesné sítě ke konci učení ztrácejí čtení zákonů, které v učení nebyly,
+a na naučených zákonech přitom drží 100 %: šířka 16 dva kroky na nových zákonech 99,8 → 60,2 % (poslední
+měření), šířka 64 po 2 milionech otázek nový zákon 100 → 91,9 % a dva kroky 100 → 88,0 %. Sítě na 1 bit
+(šířka 16 celé učení, šířka 64 a 32 zatím do 2 a 1 milionu otázek) to neudělaly.
+
+**Co už existuje.** Tohle je známý jev: čtení ze zadání se při učení objeví a potom zase slábne, protože síť si
+totéž postupně uloží do vah; pomáhá zastavit učení podle zkoušky na neviděných položkách a tlumení vah
+([Singh a kol., 2023](https://arxiv.org/abs/2311.08360); jen souhrn z hledání). Přebíráme to jako fakt a jde to
+do předpisu učení (U38): zkoušku na neviděných zákonech měřit průběžně a učení podle ní zastavit.
+
+**Co je na tom nové a co zkoušíme.** Síť na 1 bit nemá kam si 200 zákonů uložit (podle G12 udrží asi 15 %),
+takže by jí čtení slábnout nemělo. Kdyby to platilo, je to vlastnost naší kombinace, kterou rešerše nenašla:
+**hrubé váhy drží síť u čtení z paměti.**
+
+- **Z12:** učení 4× delší (16 milionů otázek), šířka 16, stejný svět, jedno losování. Síť na 1 bit má při každém
+  měření od 1 milionu otázek dál (1, 2, 4, 8, 12, 16 milionů) nový zákon aspoň 95 % a dva kroky na nových
+  zákonech aspoň 90 %. Přesná síť se zapisuje vedle; domněnka říká, že jí dva kroky na nových zákonech při
+  některém měření spadnou pod 90 %. Když spadne i síť na 1 bit, je domněnka v této konfiguraci vyvrácená a
+  jedinou ochranou zůstává zastavení podle zkoušky.
+
+Běhy: `L16b` (1 bit) a `L16x` (přesná), `questions=16`.
 
