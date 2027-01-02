@@ -134,3 +134,5 @@ Kola neotáčet	Do not rotate wheels
 sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	assembly chain mate N [links X] [tensioner "wheel" [outside]] [keep phase] · assembly chain "wheel 1" "wheel 2" · assembly chain (status) · assembly chain delete [N]
 Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.	On: wheels keep their rotation (key, timing). Off: wheels turn so the teeth fit the links and the listing says by how much.
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	simplified tooth shape – for layout only, not for manufacture
+poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	the last sharing of document “{0}” created no link – there is nothing to hand over or verify; repeat “share”
+ (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (the older link {0} shows an earlier state; verify it by giving its address)

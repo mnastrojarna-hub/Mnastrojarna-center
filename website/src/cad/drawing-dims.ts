@@ -1846,7 +1846,7 @@ function extrudeDims(c: Ctx) {
         // by s nimi uzavřela řetězec (R18b „60 + 40 = 100“)
         const pe = partExt(c, v);
         positionDims(c, v, [[x0, y1], [x1, y0]], null, null, [Math.abs(x1 - pe.x1) < 1e-3, Math.abs(y0 - pe.y0) < 1e-3]);
-        if (depthTxt) callQ(c, { key: `ext:${f.id}:${e.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [depthTxt.trim()], prefer: [0.7, -0.7] }, `${f.name} ${depthTxt.trim()}`);
+        if (depthTxt) callQ(c, { key: `ext:${f.id}:${e.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [depthTxt.trim()], prefer: [0.7, -0.7], opp: true }, `${f.name} ${depthTxt.trim()}`);
         if (e.type === "rect" && e.r > 0) {
           const arc = findArc(v, [x1 - e.r, y0 + e.r], e.r);
           const lines = [`4× R${fmtDim(e.r)}`];
@@ -1906,7 +1906,7 @@ function generalProfileDims(c: Ctx, f: Extract<Feature, { type: "extrude" }>, sk
   }
   // KT28-10: kapsa skicou přesahující díl – odkaz jen na hranu, která na dílu opravdu je
   const tip = tips.find((q) => onVisibleLine(v, q)) ?? tips.find((q) => (v.ents ?? []).some((e) => e.t === "line" && onVisibleLine({ ...v, ents: [{ ...e, hidden: undefined }] }, q))) ?? tips.find((q) => q[0] >= v.x0 && q[0] <= v.x0 + v.w && q[1] >= v.y0 && q[1] <= v.y0 + v.h);
-  if (depthTxt && tip) callQ(c, { key: `ext:${f.id}:gd`, view: v.key, tip, lines: [depthTxt.trim()], prefer: [0.7, -0.7] }, `${f.name} ${depthTxt.trim()}`);
+  if (depthTxt && tip) callQ(c, { key: `ext:${f.id}:gd`, view: v.key, tip, lines: [depthTxt.trim()], prefer: [0.7, -0.7], opp: true }, `${f.name} ${depthTxt.trim()}`);
 }
 /**
  * Výška výstupku / osazení ze skici (vysunutí s přidáním materiálu na desku – RES-INT4-OSAZENI, vlna 24 kolo 8): délka vysunutí
@@ -2111,7 +2111,7 @@ function boxDims(c: Ctx) {
       // shora v předním pohledu dřív dostala „↧20“ = šířku kapsy v Y se značkou hloubky; ta patří jako délka do horního pohledu
       if (used && f.mode === "cut" && need.has(kd) && opensToward(v.cam.d, kd, lo, hi, blo, bhi, eps)) {
         const depth = hi[kd] - lo[kd];
-        callQ(c, { key: `box:${f.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [`↧${fmtDim(depth)}`], prefer: [0.7, -0.7] }, `${f.name} ↧${fmtDim(depth)}`);
+        callQ(c, { key: `box:${f.id}:d`, view: v.key, tip: [(x0 + x1) / 2, y0], lines: [`↧${fmtDim(depth)}`], prefer: [0.7, -0.7], opp: true }, `${f.name} ↧${fmtDim(depth)}`);
         need.delete(kd);
       }
     }

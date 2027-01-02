@@ -127,5 +127,16 @@ describe("výkres: audit vlny 28", async () => {
     const two = await sheet([...POCKET, "skica XY odsazení 7: obdélník 12 8 roh 25 5", "vysunout 3 odebrat", ...AUTO]);
     clean(two);
     expect(views(two)).toEqual(expect.arrayContaining(["bottom", "top"]));
+    // stejně hluboké kapsy: každá má svou hloubku ve svém pohledu a v řezu nevisí kóta na hraně, kterou řez neukazuje
+    expect(two.anns.filter((x) => x.type === "callout" && x.lines.includes("↧3")).map((x) => x.view).sort()).toEqual(["bottom", "top"]);
+    expect(two.anns.filter((x) => x.type === "dim" && x.view === "front").length).toBe(1);
+  }, 240_000);
+
+  it("dutina uzavřená v dílu: kóty jdou do řezů, kde jsou její hrany vidět", async () => {
+    const x = await sheet([...HEAD("Schránka"), "skica XZ odsazení -45: čára 0 0 70 0 70 50 25 50 0 25 uzavřít", "vysunout 90", "skica XZ odsazení -37: čára 5 5 65 5 65 45 28 45 5 23 uzavřít", "vysunout 74 odebrat", ...AUTO]);
+    clean(x);
+    // délka dutiny (82) a stěna (8) leží v řezu, ne v pohledu zvenku, kde dutina není vidět
+    const at = (n: number) => x.anns.flatMap((a) => (a.type === "dim" && "a" in a && (a.kind === "horizontal" || a.kind === "vertical") && Math.abs(Math.abs(a.kind === "vertical" ? a.a[1] - a.b[1] : a.a[0] - a.b[0]) - n) < 0.01 ? [a.view] : []));
+    for (const n of [8, 82]) expect(at(n).map((v) => /^(cut|section)/.test(v))).toEqual([true]);
   }, 240_000);
 });

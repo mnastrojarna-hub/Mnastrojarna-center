@@ -134,3 +134,5 @@ Kola neotáčet	Räder nicht drehen
 sestava řetěz vazba N [článků X] [napínák "kolo" [zvenku]] [držet fáze] · sestava řetěz "kolo 1" "kolo 2" · sestava řetěz (stav) · sestava řetěz smazat [N]	baugruppe kette verknüpfung N [glieder X] [spanner "rad" [außen]] [phase halten] · baugruppe kette "rad 1" "rad 2" · baugruppe kette (zustand) · baugruppe kette löschen [N]
 Zapnuto: kola zůstanou natočená, jak jsou (pero, časování). Vypnuto: pootočí se zuby do článků a výpis řekne o kolik.	Ein: Räder behalten ihre Drehung (Passfeder, Steuerzeit). Aus: sie drehen sich, bis die Zähne in die Glieder passen, und die Ausgabe nennt den Winkel.
 zjednodušený tvar zubu – jen pro uspořádání, ne pro výrobu	vereinfachte Zahnform – nur für die Anordnung, nicht für die Fertigung
+poslední sdílení dokumentu „{0}“ odkaz nevytvořilo – není co předat ani ověřit; zopakuj „sdílet“	die letzte Freigabe des Dokuments „{0}“ hat keinen Link erzeugt – nichts zu übergeben oder zu prüfen; „freigeben“ wiederholen
+ (starší odkaz {0} ukazuje dřívější stav; ověříš ho zadáním adresy)	 (der ältere Link {0} zeigt einen früheren Stand; zum Prüfen die Adresse angeben)

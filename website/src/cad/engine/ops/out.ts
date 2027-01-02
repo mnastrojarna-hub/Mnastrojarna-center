@@ -30,7 +30,7 @@ import { docKeyOf, runOf } from "../run-doc";
 import { exactBeforeExport } from "../validity-store";
 import { isVolumeFormat, solidVerdict } from "../../solid-export";
 import { modelSolids } from "../solid-check";
-import { lastShareLink, rememberLink, shareInfo, shareWithPolicy, type LastLink } from "../share-out";
+import { failedShareText, lastShareLink, rememberLink, shareInfo, shareStarted, shareWithPolicy, type LastLink } from "../share-out";
 import { asmHooks, coded, type OpCtx, type OpHandler } from "./util";
 import { exportModelRev, runExportJob } from "../export-job";
 import { failedPhaseOf, failText, recordExportFailure } from "../../export-failures";
@@ -629,6 +629,7 @@ async function linkLines(ctx: OpCtx, l: LastLink, head: string, content?: ShareC
 
 async function shareCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "share" }>): Promise<void> {
   const own = runOf(ctx).doc;
+  shareStarted(own.name);
   const project = cmd.whole ? await import("../../w28projekt/whole") : null;
   const full = project?.wholeProject(own, ctx.ws) ?? null;
   if (project && full) {
@@ -709,6 +710,8 @@ async function linkCmd(ctx: OpCtx, e: Emit, cmd: Extract<OutCmd, { kind: "link" 
   if (cmd.verify) return verifyLinkCmd(ctx, e, cmd.verify);
   if (cmd.act === "qr") return qrLinkCmd(ctx, e, (f, what, label) => deliver(ctx, e, f, what, label, "file")); // vlna 25 A09
   const l = lastShareLink();
+  const failed = failedShareText(l?.url);
+  if (failed) throw new Error(failed);
   if (!l) throw new Error(tr("zatím žádný sdílený odkaz – vytvořte ho příkazem „sdílet“"));
   if (cmd.act) return linkActCmd(ctx, e, l, cmd.act);
   reportLink(ctx, l);
@@ -803,8 +806,11 @@ async function staleLinkText(ctx: OpCtx, l: Pick<LastLink, "snap" | "name">, o: 
  * nenalezen / síť). Vždy výpis `= L<n> link url=… ok=1|0 …`. Bez adresy = poslední odkaz („sdílet“ v tomtéž běhu).
  */
 async function verifyLinkCmd(ctx: OpCtx, e: Emit, v: { url?: string; password?: string }): Promise<void> {
+  const last = async () => lastShareLink()?.url ?? (await import("../../w25msg/job-link")).persistedLinkUrl(runOf(ctx).doc);
+  const failed = v.url ? null : failedShareText(await last());
+  if (failed) throw new Error(failed);
   // vlna 25 kolo 9 (msg, ver8 P3): bez adresy i v novém procesu – odkaz zakázky / QR listu (w25msg/job-link.ts)
-  const url = v.url ?? lastShareLink()?.url ?? (await import("../../w25msg/job-link")).persistedLinkUrl(runOf(ctx).doc);
+  const url = v.url ?? (await last());
   if (!url) throw new Error(tr("odkaz ověřit: chybí odkaz – zadejte odkaz nebo kód (odkaz ověřit https://…/s#KÓD), nebo nejdřív „sdílet“"));
   // integrace kola 12: s vypnutým úložištěm (ukázky selftestu, --share-store off, zkoušky) se odkaz mimo tento počítač přes síť neověřuje
   if ((await import("../../w25int12/link-offline")).verifyOffline(ctx.host.share, url)) throw new Error(tr("odkaz ověřit: úložiště odkazů je v tomto běhu vypnuté (--share-store off, zkouška) – odkaz mimo tento počítač se přes síť neověřuje; ověřte ho v běhu s úložištěm (--share-store <URL>)"));
