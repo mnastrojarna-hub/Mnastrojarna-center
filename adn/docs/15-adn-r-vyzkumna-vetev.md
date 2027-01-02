@@ -2320,6 +2320,7 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
 |---|---|---|---|---|---|
 | součet 2 políček (`s2`), šířka 96 | 0,062 | 100 % | 22,0 % | 14,3 % | 13,4 → 18,9 → 22,3 → 22,0 |
 | součet 4 políček (`s4`), šířka 96 (01:25 UTC) | 0,111 | 100 % | 34,9 % | 18,7 % | 16,1 → 26,6 → 30,6 → 34,9 |
+| součet 6 políček (`s6`), šířka 96 (02:29 UTC) | 0,159 | 100 % | 32,1 % | 15,8 % | 16,1 → 24,1 → 31,3 → 32,1 |
 | pro srovnání: šachovnice s jedním políčkem `c2`, šířka 96 (G3a) | 0,112 | 100 % | 46,3 % | 15,5 % | |
 | pro srovnání: přesná síť šířky 32 (G1b) | 0,111 | | 44,0 % | | |
 | pro srovnání: tři hodnoty váhy `t3`, šířka 80 (G3a, známá podoba) | 0,066 | | 38,4 % | 14,8 % | |
@@ -2338,6 +2339,13 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
 - **Měřidlo zaplnění se chová, jak má:** při 2 políčkách síť používá 96,9 % všech kombinací (plno), při 4
   políčkách 27,6 % (volno). Hrubá podoba tedy hlásí „plno“ a jemnější „mám místo“. To je první doklad, že se
   měřidlo dá použít jako signál růstu podle majitelova pravidla; potvrdí nebo vyvrátí to zbylé podoby.
+- **Doplněno 02:29 UTC, součet 6 políček (3 bity na váhu), první blok:** 32,1 % při 0,159 MB; křivka se skoro
+  zastavila (31,3 → 32,1). Šest políček tedy po prvním bloku není nad čtyřmi (34,9 % při 0,111 MB), i když má
+  o 44 % víc megabajtů. Škála po prvním bloku: 2 políčka 22,0 %, 4 políčka 34,9 %, 6 políček 32,1 %; všechna tři
+  čísla jsou pod přesnou sítí stejné velikosti (33,7 až asi 60 %) a hluboko pod převodem hotové sítě na 4 bity
+  s doučením (87,4 % při 0,205 MB). Měřidlo zaplnění: 38,1 % kombinací v užívání (volno). Jeden blok této podoby
+  trval 3 hodiny 47 minut (5 600 odpovědí za sekundu; přesná síť asi 38 000): součet šesti políček je při učení
+  sedmkrát pomalejší. Mez P1 se čte až po ustálení; druhé bloky běží.
   Co je tu známé a co naše (rešerše 2. 1. 2027, plán stavby E28 a díra E-21): měřit využití tabulky je běžné;
   použít ho jako spouštěč růstu tabulky vah u sítě učené od začátku hledání nenašlo.
 
@@ -3450,6 +3458,19 @@ stejnou věc jsem opravil u kvantilu tabulky a ve skriptu série G14). Série jd
 prvního losování jedou.
 Poučení pro další skripty: před odesláním projít všechna místa, kde vzniká nové pole čísel bez udání zařízení.
 
+**První čísla z karty (2. 1. 2027 02:29 UTC, losování 0, první blok 32 milionů otázek; neustáleno):** hotové jsou
+zatím jen srovnávací běžné sítě (bez koeficientu), proti kterým se nová váha měří.
+
+| běžná síť | megabajty | výpočet na kousek | odvodí | dva kroky | křivka odvození |
+|---|---|---|---|---|---|
+| šířka 32 | 0,111 | 56 tisíc násobení | 69,1 % | 34,0 % | 51,6 → 58,0 → 64,2 → 69,1 |
+| šířka 48 | 0,221 | 112 tisíc | 98,9 % | 50,8 % | 63,3 → 79,4 → 93,1 → 98,9 |
+| šířka 64 | 0,369 | 187 tisíc | 99,8 % | 91,0 % | 82,4 → 94,5 → 99,1 → 99,8 |
+
+Tím je vidět, kde běžná síť přestává stačit: při šířce 32 (0,11 MB) je po prvním bloku na 69 % a ještě roste. Síť
+s koeficientem směru stejné šířky má být podle meze S1 nad ní při skoro stejných megabajtech; její běhy (`e`, `f`,
+`c` při šířce 32) jsou ve dvou třetinách prvního bloku. Meze až po ustálení.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3608,6 +3629,7 @@ ustálení, meze se nečtou):*
 | n: bez paměti, náhodná fakta, 2 000 věcí | 2 000 věcí | 100 % | 95,8 % | 58,3 → 77,4 → 89,7 → 95,8 | 6,6 % |
 | b: bez paměti, 10 000 věcí, polovina náhodně (doplněno 02:19 UTC) | 5 000 věcí | 100 % | 85,9 % | 22,0 → 53,9 → 73,1 → 85,7 | 8,1 % |
 | n: bez paměti, náhodná fakta, 5 000 věcí (doplněno 02:19 UTC) | 5 000 věcí | 100 % | 56,6 % | 7,5 → 21,9 → 46,0 → 56,6 | 5,8 % |
+| c: bez paměti, náhodná fakta, 10 000 věcí (doplněno 02:29 UTC) | 10 000 věcí | 100 % | 24,4 % | 7,9 → 6,3 → 10,1 → 24,4 | 6,7 % |
 | x: síť „d“, která už odvozuje, si pak uloží 10 000 náhodných faktů do vah (jen fakta, žádná pravidla) | 10 000 věcí | 99,3 % | **6,0 %** (před uložením 99,4 %) | | |
 
 První čtení (opatrně, jeden blok, jedno losování): síť bez paměti, která si nemusí nic pamatovat (běh a), se
@@ -3621,6 +3643,13 @@ Po stejných 48 milionech otázek: nic k zapamatování 99,1 %, 2 000 věcí 95,
 náhodnými věcmi (c) ještě jede. **Obrácené pořadí (první polovina meze D4):** síť, která s pamětí odvozovala na
 99,4 %, po uložení faktů do vlastních vah (učila se přitom jen fakta) odvozuje na 6,0 %. Ukládání faktů do vah jí
 pravidla přemazalo. Jestli se odvozování při společném učení vrátí, ukáže běh „y“ (druhá polovina D4).
+
+Doplněno 02:29 UTC, běh c (10 000 náhodných věcí bez paměti, první blok): odvodí 24,4 %. Řada podle toho, kolik si
+síť musí pamatovat, je teď po jednom bloku celá: 99,1 % (nic) → 95,8 % (2 000) → 85,9 % (polovina z 10 000) →
+56,6 % (5 000) → 24,4 % (10 000). V běhu c je vidět pořadí: síť napřed dokončí ukládání faktů (v půlce bloku je zná
+na 98 %, ve třech čtvrtinách na 99,9 %) a teprve potom se jí začne zvedat odvozování (6 → 10 → 24 %). Vypadá to
+tedy na „nejdřív fakta, potom pravidla“, ne na trvalou mez; rozhodnou další bloky (mez D3). Losování 1 má zatím
+jen ukládání faktů (fakta 99,0 až 100 %), bloky pravidel v něm běží.
 
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
@@ -3739,7 +3768,7 @@ První čtení: hrubá síť bez paměti fakta neudrží (při 1 bitu polovinu, 
 s pamětí je držet nemusí. To je polovina meze Q1 („síť bez paměti neudrží 99 % faktů“); druhá polovina je, jestli
 hrubá síť s pamětí odvozuje do 5 bodů od přesné. Ty běhy ještě jedou. Pozor: ukládání faktů mělo pevný rozpočet
 a přesná síť se v něm v losování 0 zastavila na 87 %, takže čísla 52 a 90 % mohou být zčásti jen pomalejší
-učení; mez Q1 se čte až po blocích pravidel, kde se fakta učí dál. Druhé losování běží od 01:52 UTC na stroji `adn-g12w1` (pojistka 06:51; karta za 0,59 USD za hodinu, protože
+učení; mez Q1 se čte až po blocích pravidel, kde se fakta učí dál. Losování 1 (02:29 UTC): přesná síť s pamětí má po prvním bloku 95,4 % (losování 0: 98,5 %). Druhé losování běží od 01:52 UTC na stroji `adn-g12w1` (pojistka 06:51; karta za 0,59 USD za hodinu, protože
 levnější nebyla volná).
 
 ### Druhý stupeň: jazykový model na skutečném textu (návrh, 2. 1. 2027 01:48 UTC; meze až před prvním během)
