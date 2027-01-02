@@ -1,0 +1,15 @@
+nový díl "Konzola čepu podvozku"
+číslo "LP-071"
+materiál EN AW-7075
+válec 290 150 osa Y
+kvádr 290 150 200 v -145 0 0 přidat
+kvádr 420 150 30 v -210 0 200 přidat
+válec 200 170 v 0 -10 0 osa Y odebrat
+válec 22 40 v -180 35 195 odebrat
+válec 22 40 v -180 115 195 odebrat
+válec 22 40 v 180 35 195 odebrat
+válec 22 40 v 180 115 195 odebrat
+stav
+výkres auto
+výkres stav
+export step

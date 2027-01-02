@@ -1,0 +1,17 @@
+nový díl "Těleso zámku vzpěry"
+číslo "LP-080"
+materiál 42CrMo4
+válec 62 104 osa Y
+kvádr 86 8 64 v -43 0 -32 přidat
+válec 50 100 v 0 8 0 osa Y odebrat
+válec 53 2.15 v 0 97 0 osa Y odebrat
+válec 20 20 v 0 -5 0 osa Y odebrat
+díra závit M10x1 skrz v 0 13 31 osa Z
+válec 6.6 12 v 36 -2 25 osa Y odebrat
+válec 6.6 12 v -36 -2 25 osa Y odebrat
+válec 6.6 12 v 36 -2 -25 osa Y odebrat
+válec 6.6 12 v -36 -2 -25 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

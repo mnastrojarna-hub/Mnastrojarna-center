@@ -397,7 +397,8 @@ const pathKey = (p: string[]) => p.join("/");
  * Zařazení dvojic kolizí sestavy `doc` (kap. 6.3). Díra se hledá v obou dílech dvojice (nejdřív ve druhém – v pořadí
  * `interference` je deska obvykle dřív než šroub); bez závitového prvku v obou → `clash.real`.
  */
-export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Promise<ClashDetail[]> {
+export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[], /** průběh nejvýš jednou za sekundu */ onProgress?: (done: number, total: number) => void): Promise<ClashDetail[]> {
+  let told = Date.now();
   const leaves = new Map(flattenAssembly(doc).map((f) => [pathKey(f.path), f]));
   const held = new Map<string, Shape | null>();
   const bodyOf = async (key: string, src: Parameters<typeof partEntry>[1]) => {
@@ -410,6 +411,10 @@ export async function clashDetail(doc: CadDoc, pairs: readonly ClashPair[]): Pro
   const out: ClashDetail[] = [];
   try {
     for (const p of pairs) {
+      if (onProgress && out.length && Date.now() - told >= 1000) {
+        told = Date.now();
+        onProgress(out.length, pairs.length);
+      }
       const A = leaves.get(pathKey(p.aPath ?? [p.a]));
       const B = leaves.get(pathKey(p.bPath ?? [p.b]));
       const base: ClashPair = { a: p.a, b: p.b, volume: p.volume, ...(p.aPath ? { aPath: p.aPath } : {}), ...(p.bPath ? { bPath: p.bPath } : {}) };

@@ -3,6 +3,7 @@
 //  soukoli  obrácený smysl otáčení soukolí: varování ve stromu, oprava tlačítkem, druh soukolí a šipky ve 3D (KT28-15)
 //  retez    řetěz po dráze tlačítkem u vazby: počet článků, přebytek, napínání počtem, pohyb, smazání (KT28-18)
 //  overeni  pohyb bez kritéria je neověřený; kritérium zdvihu, ověření, změna motoru a špatný zdvih v panelu studie (KT28-13)
+//  klika    klikový mechanismus jen ze souosostí: zapnutím poslední vazby se složí, otáčka se spojitou kontrolou a pád pístu bez úletu energie
 // Spuštění: E2E_BASE=http://127.0.0.1:<port> node e2e/cad-w28-pohyb.e2e.cjs <složka> (ONLY=tel-pruzina jen část)
 const K = require('./lib/klik.cjs');
 const { S, ok, step } = K.suite('w28-pohyb', process.argv[2]);
@@ -71,6 +72,43 @@ async function soukoli(p, w) {
   await p.locator('[data-gear-sense="ok"]').getByText(/proti sobě/).first().waitFor({ timeout: 20000 });
   if (w === 'tel') { await p.keyboard.press('Escape'); await p.waitForTimeout(600); }
   await shot(p, `04-${w}-soukoli-sipky`);
+}
+
+/** zalomená hřídel, ojnice, čep a píst ve vodítku: poslední souosost uzavírá smyčku (hlášení 8b98baff, 31dc8cf0, fbc56386) */
+async function klika(p, w) {
+  const bad = (t) => (t.match(/^\s*[✗⚠].*|.*(?:v konfliktu|odporují|konflikt v ).*/gm) || []).join(' | ');
+  const n = (x) => `${x} ${w}`;
+  for (const t of [
+    `nový díl "${n('Rám')}"\nkvádr 100 20 60 v -50 20 -40\ndíra 30 skrz v 0 20 0 osa Y`,
+    `nový díl "${n('Klika')}"\nválec 30 40 v 0 0 0 osa Y\nválec 90 15 v 0 -15 0 osa Y\nválec 20 30 v 30 -45 0 osa Y`,
+    `nový díl "${n('Ojnice')}"\nkvádr 20 14 120 v -10 0 0\nválec 40 14 osa Y\nválec 30 14 v 0 0 120 osa Y\ndíra 20 skrz v 0 0 0 osa Y\ndíra 12 skrz v 0 0 120 osa Y`,
+    `nový díl "${n('Čep')}"\nválec 12 40 v 0 -20 0 osa Y`,
+    `nový díl "${n('Píst')}"\nválec 50 50 v 0 0 -20\nkvádr 40 16 45 v -20 -8 -25 odebrat\ndíra 12 skrz v 0 -25 0 osa Y`,
+    `nový díl "${n('Válec')}"\ntrubka 70 50 120`,
+    `nová sestava "${n('Mechanismus')}"\nvložit "${n('Rám')}" v 0 0 0 ukotvit\nvložit "${n('Válec')}" v 0 -32 100 ukotvit\nvložit "${n('Klika')}" v 0 15 0\nvložit "${n('Ojnice')}" v 60 -38 40\nvložit "${n('Čep')}" v 70 -32 160\nvložit "${n('Píst')}" v 90 -32 170`,
+    `sestava vazba souosost "${n('Klika')}" Ø30 "${n('Rám')}" Ø30\nsestava vazba souosost "${n('Ojnice')}" Ø20 "${n('Klika')}" Ø20\nsestava vazba souosost "${n('Čep')}" Ø12 "${n('Ojnice')}" Ø12\nsestava vazba souosost "${n('Píst')}" Ø12 "${n('Čep')}" Ø12\nsestava vazba souosost "${n('Píst')}" Ø50 "${n('Válec')}" Ø50 název "VEDENÍ"\nsestava vazba 5 potlačit`,
+  ]) await K.run(p, t);
+  await tree(p);
+  const row = p.locator('[data-mate-type="concentric"]').filter({ hasText: 'VEDENÍ' }).first();
+  await row.scrollIntoViewIfNeeded();
+  if (w === 'pc') await row.hover();
+  await K.press(p, row.getByTitle('Zapnout'));
+  await p.waitForFunction(() => { const l = [...document.querySelectorAll('[data-mate-type="concentric"]')]; return l.length === 5 && l.every((x) => x.dataset.mateStatus === 'ok'); }, null, { timeout: 20000 }).catch(() => {});
+  const st = await p.locator('[data-mate-type="concentric"]').evaluateAll((l) => l.map((x) => x.dataset.mateStatus));
+  ok(st.length === 5 && st.every((x) => x === 'ok'), `${w}: zapnutá souosost pístu a válce mechanismus složí (${st.join(', ')})`);
+  await shot(p, `09-${w}-klika-slozena`);
+  const o = await K.run(p, `pohyb motor rotační "${n('Klika')}" 0..360\npohyb kroky 24 čas 2\npohyb kolize spojitě\npohyb spustit`);
+  ok(!bad(o) && /Pohybová studie: motorů 1 · kroků 24/.test(o), `${w}: otáčka kliky bez rozporu vazeb ${bad(o)}`);
+  ok(/olize/.test(o) && !/clash\.uncertain|nepotvrzen|neprokáz|neověřen[áý] úsek/i.test(o), `${w}: spojitá kontrola kolizí celou otáčku dokáže (${(o.match(/.*olize.*/g) || []).join(' | ').slice(0, 300)})`);
+  const d = await K.run(p, `pohyb smazat\npohyb dynamika čas 0,25 krok 0,00025 gravitace -Z tlumení 0 odraz 0 snímky 100 kolize vyp`);
+  ok(!bad(d), `${w}: dynamika zadaná ${bad(d)}`);
+  await K.run(p, 'pohyb panel plovoucí').catch(() => {});
+  await hit(p, '[data-motion-run]');
+  await K.idle(p);
+  const z = await K.run(p, 'pohyb spustit');
+  const drift = Number((z.match(/Kontrola energie: odchylka ([\d,]+) %/) || [])[1]?.replace(',', '.'));
+  ok(!bad(z) && drift < 0.1 && /Kontrola energie/.test(z), `${w}: pád pístu bez rozporu a bez úletu energie (${drift} %) ${bad(z)}`);
+  await shot(p, `10-${w}-klika-dynamika`);
 }
 
 async function overeni(p, w) {
@@ -147,7 +185,7 @@ async function retez(p, w) {
 }
 
 (async () => {
-  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli], ['retez', retez], ['overeni', overeni]]) {
+  for (const w of ['pc', 'tel']) for (const [n, fn] of [['pruzina', pruzina], ['soukoli', soukoli], ['retez', retez], ['overeni', overeni], ['klika', klika]]) {
     if (process.env.ONLY && !new RegExp(process.env.ONLY).test(`${w}-${n}`)) continue;
     const b = await K.chromium.launch({ args: K.GL });
     const p = await K.openCad(b, w);

@@ -1,0 +1,10 @@
+otevřít "Příložka čepu podvozku.mcad"
+otevřít "Šroub M12×30 ISO 4762.mcad"
+nová sestava "Příložka se šrouby"
+vložit "Příložka čepu podvozku" v 0 0 0 ukotvit
+vložit "Šroub M12×30 ISO 4762" v 72.5 0 12 jako "Šroub příložky"
+sestava pole "Šroub příložky" kruhové 6 osa Z
+stav
+kolize limit 900
+výkres auto
+výkres stav

@@ -145,6 +145,7 @@ cad-w28-soucinitele
 cad-w28-zatizeni
 cad-soft-pick
 cad-w28-klikani
+cad-w28-podvozek
 cad-w28-pneudily
 cad-w28-protokol
 cad-w28-material
@@ -153,3 +154,4 @@ cad-w28-remen
 cad-w28-vykres-cesty ONLY=plugin
 cad-w28-vykres-cesty ONLY=pc
 cad-w28-vykres-cesty ONLY=tel
+cad-w28-velke-sestavy VELKE_KUSU=2000

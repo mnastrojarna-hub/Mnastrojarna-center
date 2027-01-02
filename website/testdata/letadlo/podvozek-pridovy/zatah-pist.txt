@@ -1,0 +1,12 @@
+nový díl "Píst s pístnicí příďový"
+číslo "PP-052"
+materiál 42CrMo4
+válec 69.8 30
+válec 40 345 v 0 0 30 přidat
+kvádr 34 38 64 v -17 -19 360 přidat
+válec 70 38 v 0 -19 424 osa Y přidat
+válec 30 60 v 0 -30 424 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

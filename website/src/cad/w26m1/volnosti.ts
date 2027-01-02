@@ -12,7 +12,7 @@ import { tr } from "../i18n";
 import { hasFixedMate, kinCluster, kinCtx, mateLost, memoGeo, type GeoProvider } from "../mates";
 import { mul3 } from "../assembly";
 import { dofValue, expRot, initMate, kinResidual, L, pivotOf, poseOf, type Pose } from "../mates-kin";
-import type { CadDoc, Mate, Vec3 } from "../types";
+import type { CadDoc, Mate, Vec3, Placement } from "../types";
 
 /** volný pohyb komponenty: posuv / natočení ve směru osy sestavy, jinak obecný */
 export type FreeMove = { kind: "shift" | "turn"; dir: Vec3; axis?: "X" | "Y" | "Z" } | { kind: "mixed" };
@@ -223,6 +223,21 @@ export const looseComps = (doc: CadDoc, geo: GeoProvider): CompFreedom[] => {
   if (!guided.size) return [];
   return freedomOf(doc, geo, true).comps.filter((c) => guided.has(c.id) && !c.limits.length && c.moves.some((m) => m.kind !== "turn"));
 };
+/**
+ * Volné posuvy platné v celé studii (LT28-19): v mrtvém bodě (rovná lomená vzpěra) je volnost jen v té jedné poloze a díl přitom
+ * řídí motor – opravdu volný díl je volný i ve třetině a dvou třetinách studie.
+ */
+export function looseInStudy(doc: CadDoc, geoOf: (d: CadDoc) => GeoProvider, steps: readonly { place: Record<string, Placement> }[]): CompFreedom[] {
+  let loose = looseComps(doc, geoOf(doc));
+  for (const at of [1 / 3, 2 / 3]) {
+    const place = steps[Math.round((steps.length - 1) * at)]?.place;
+    if (!loose.length || !place) break;
+    const moved: CadDoc = { ...doc, components: doc.components?.map((c) => (place[c.id] ? { ...c, placement: place[c.id] } : c)) };
+    const still = new Set(looseComps(moved, geoOf(moved)).map((c) => c.id));
+    loose = loose.filter((c) => still.has(c.id));
+  }
+  return loose;
+}
 /** „Vedení“ (posuv Z), … */
 export const looseText = (list: CompFreedom[], max = 4): string =>
   list.slice(0, max).map((c) => `„${c.name}“ (${c.moves.filter((m) => m.kind !== "turn").map(moveText).join(", ")})`).join(", ") + (list.length > max ? tr(" a další {0}", list.length - max) : "");

@@ -31,7 +31,7 @@ import type { KernelArgs, KernelEnvelope, KernelMsg, KernelReqOp, KernelResults,
 import { quiet } from "./w28hlaseni/quiet";
 import { sheetShare } from "./w28rychlost/same-sheet";
 import { withTitleRight } from "./w28razitko/right";
-import { lazyFiles } from "./w28rychlost/big-sheet";
+import { lazyFiles, packable } from "./w28rychlost/big-sheet";
 import { askMateFace } from "./w28rychlost/mate-faces";
 
 export type { TopologyResult } from "./kernel-protocol";
@@ -253,6 +253,7 @@ export function makeKernelClient(t: KernelTransport) {
         reject(new Error(tr("Paměť: tato operace potřebuje v jednom CAD jádře přesná tělesa ze {0} MB dat, vejde se nejvýš {1} MB. Udělejte ji nad podsestavou nebo nad vybranými díly.", Math.round(need / 1048576), ONE_CALL_MAX / 1048576)));
         return;
       }
+      let wire: object = msg;
       const send = () => {
         if (!pending.has(id)) return; // mezitím zrušeno
         const wk = w();
@@ -276,16 +277,23 @@ export function makeKernelClient(t: KernelTransport) {
           pending.set(id, { ...p, resolve: (v) => (free(), p.resolve(v)), reject: (e) => (free(), p.reject(e)) });
         }
         const tp = performance.now();
-        wk.post((blobs ? { id, ...msg, blobs } : { id, ...msg }) as unknown as KernelEnvelope);
+        wk.post((blobs ? { id, ...wire, blobs } : { id, ...wire }) as unknown as KernelEnvelope);
         for (const ref of blobs ? refs : []) releaseBlob(ref); // data ze souboru už má jádro – v paměti stránky nezůstanou
         // jádro si data po této dávce nenechá – další požadavek na tentýž soubor je pošle znovu
         if ((msg as { drop?: boolean }).drop) for (const ref of refs) sent.delete(blobIdOf(ref));
         const dt = performance.now() - tp;
         if (bytes || dt > 20) perfMark("ui.postMessage", dt, { op, mb: +(bytes / 1048576).toFixed(2) });
       };
+      // velká sestava na výkres: součásti napřed po kouscích, aby jejich kopie nezastavila okno (VE28-02)
+      const comps = op === "drawing" ? packable((msg as { doc?: CadDoc }).doc) : null;
+      const fail = (e: unknown) => { pending.delete(id); reject(e as Error); };
+      const go = !comps ? send : () => void import("./w28rychlost/doc-parts").then((d) => d.sendPack(w(), comps, () => pending.has(id), (pack) => {
+        wire = { ...msg, doc: { ...(msg as unknown as { doc: CadDoc }).doc, components: [] }, pack };
+        send();
+      })).catch(fail);
       // sestava otevřená z mezipaměti: data dílů se teprve dotahují – požadavek na ně počká
-      if (blobsPending(refs)) void ensureBlobs(refs).then(send, (e) => { pending.delete(id); reject(e as Error); });
-      else send();
+      if (blobsPending(refs)) void ensureBlobs(refs).then(go, fail);
+      else go();
       if (LONG_OPS.has(op) && !lastProgress) emitProgress({ op, phase: "start", index: -1, total: 0, startedAt: at, featureAt: at });
     });
   }

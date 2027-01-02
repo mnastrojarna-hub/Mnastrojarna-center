@@ -23,7 +23,8 @@ import { missingBlobs } from "../blobs";
 import { DIM_AUX_KEY, DIM_CHAIN_CONFLICT_KEY, DIM_CHAIN_KEY, DIM_DETACHED_KEY, DIM_DUP_KEY, DIM_UNBOUND_KEY, DIMS_INCOMPLETE_KEY, SECTION_MISS_BADGE, isTextOfKey, issuesOf, type DrawingIssue } from "../drawing-issues";
 import { getLang, tr } from "../i18n";
 import type { CadDoc, DrawingAnnotation } from "../types";
-import { withinPolys } from "../w28rychlost/big-sheet";
+import { packable, withinPolys } from "../w28rychlost/big-sheet";
+import { warmDoc } from "../w28rychlost/warm-asm";
 import { contentKey } from "../w28pamet/content-key";
 import { codeDef, codeText, type Code, type CodeLevel } from "./codes";
 import type { KernelApi } from "./kernel";
@@ -45,13 +46,17 @@ export function drawingMemo(kernel: Pick<KernelApi, "drawing">): DrawingCompute 
     // klíč jako mezipaměť tělesa výkresu v jádře (kernel-ops „drawing“) + popis a volby listu: poznámky a kóty listu
     // (annotations) výsledek jádra nemění – vyhodnocení bloku po `kótovat …` tak použije list spočítaný tím příkazem
     if (missingBlobs(doc).length) return kernel.drawing(doc, meta, opts);
-    const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", doc.components, doc.mates, doc.material, meta, opts]);
+    // součásti velké sestavy se v okně otisknou po kouscích (VE28-02)
+    const big = packable(doc);
+    const parts = big ? await (await import("../w28rychlost/doc-parts")).partKeys(big, () => breathe(12)) : doc.components;
+    const key = contentKey([getLang(), doc.features, doc.variables, doc.bindings, doc.configs, doc.activeConfig, doc.bodies, doc.kind ?? "part", parts, doc.mates, doc.material, meta, opts]);
     const matches = (m: MemoEntry) => m.kernel === kernel && m.key === key;
     const hit = scope.entries.find(matches);
     if (hit) {
       if (scope.entries[0] !== hit) scope.entries = [hit, ...scope.entries.filter((m) => m !== hit)]; // naposledy použitý list vypadne poslední
       return hit.res;
     }
+    await breathe();
     const res = await kernel.drawing(doc, meta, opts);
     scope.entries = withinPolys([{ key, kernel, res }, ...scope.entries.filter((m) => !matches(m))], (m) => m.res.polys?.length ?? 0, scope.limit);
     return res;
@@ -137,7 +142,12 @@ export async function evaluateSheet(doc: CadDoc, idx: number, compute: DrawingCo
       return out;
     }
   }
-  const res = await compute(doc, sheetMeta(doc, s, idx, await extras()), o);
+  const ex = await extras();
+  await warmDoc(doc); // razítko nese revizi modelu: u velké sestavy po kouscích (VE28-02)
+  await breathe();
+  const meta = sheetMeta(doc, s, idx, ex);
+  await breathe();
+  const res = await compute(doc, meta, o);
   const out: SheetIssue[] = issuesOf(res).map((i) => sheetIssue(i, name));
   // celkový rozměr, který Chytré kóty neumístily, ale list ho má jako vlastní kótu (výkres doplnit kóty / ruční): ne „vynecháno“
   // (týž text jde do otevřených bodů výstupu – cad/drawing-openpoints.ts)

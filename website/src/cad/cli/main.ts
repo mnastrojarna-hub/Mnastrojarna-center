@@ -221,6 +221,11 @@ async function cmdRun(a: RunArgs, io: Io): Promise<number> {
   if (a.resume !== undefined) {
     try {
       resume = new Uint8Array(fs.readFileSync(path.resolve(io.cwd, a.resume)));
+      if (!a.verifyOnly) {
+        const from = path.dirname(path.resolve(io.cwd, a.resume));
+        (await import("../w26pohyb/pair-store")).adoptPairs(from, outDir); // KT28-21
+        (await import("../w28rychlost/part-store")).adoptParts(from, outDir);
+      }
     } catch (e) {
       io.stderr(tr("mcad: relaci „{0}“ nelze přečíst: {1}", a.resume, (e as Error).message));
       return 3;

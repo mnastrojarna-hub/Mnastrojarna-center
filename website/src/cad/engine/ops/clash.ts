@@ -7,6 +7,7 @@
  * ho na konci běhu přepočítá pro konečný stav (řádek D / Σ nikdy neukáže kolize jiné sestavy, než jaká se odevzdává).
  */
 import { resultId, stampResult } from "../result-key";
+import { resumeDetail } from "../../w27hlaseni31/motion-resume";
 import { classifyClashes, clashKv, clashSig, countClasses, type ClashCounts, type ClashDetail } from "../../clash-class";
 import { applyClashPolicy, isFault, staticRuleCtx, touchTol } from "../../clash-rules";
 import { CLASS_ORDER, className, countsText, entryClashes, fmtVol, groupClashes, groupText, leafLabel, nf, pathA, pathB, ruleText, type ClashGroup } from "../../clash-report";
@@ -105,9 +106,13 @@ export async function checkClashes(ws: Workspace, kernel: KernelApi, d: CadDoc, 
     res = await kernel.interference(d, { ms: Math.max(1, Math.min(SLICE_MS, left())), fresh: !!o.pairs, job });
     if (res.stats?.fresh) o.pairs?.save(res.stats.fresh);
   }
-  if (res.stats) delete res.stats.fresh;
+  const keys = res.stats?.keys;
+  if (res.stats) {
+    delete res.stats.fresh;
+    delete res.stats.keys; // jen pro uložení zařazení, do výsledku nepatří
+  }
   await breathe();
-  const { list } = await classifyClashes(kernel, d, res);
+  const { list } = await classifyClashes(resumeDetail(kernel, o.pairs, keys), d, res);
   await breathe();
   const counts = countClasses(applyClashPolicy(list, d, staticRuleCtx(d)));
   // záznam s razítkem, pro co platí (dokument, revize, počet komponent, poloha z dokumentu) – panel Kolize a `stav` (result-key.ts)

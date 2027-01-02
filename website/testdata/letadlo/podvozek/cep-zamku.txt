@@ -1,0 +1,9 @@
+nový díl "Čep zámku vzpěry"
+číslo "LP-081"
+materiál 34CrNiMo6
+válec 19.9 77 v 0 -69 0 osa Y
+válec 49.8 10 v 0 8 0 osa Y přidat
+stav
+výkres auto
+výkres stav
+export step

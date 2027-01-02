@@ -10,8 +10,9 @@ import { nameOf, planform, type Craft, type Surf } from "@/cad/w28drak/craft";
 import { CYCLE } from "@/cad/w28let/form";
 import { craftText, FIELDS, getAt, previewSvg, setAt, type FieldDef } from "@/cad/w28drak/form";
 import { foilFromPoints, pointsOf } from "@/cad/w28drak/foil";
-import { parseCraft } from "@/cad/w28drak/parse";
+import { craftOfDoc, parseCraft } from "@/cad/w28drak/parse";
 import { airframeKv, airframeLimits, airframeLines, judge, lastReport, outfitLimits, setLastReport, WEIGHT_HEAD, weightRows, type Report } from "@/cad/w28drak/text";
+import type { CadDoc } from "@/cad/types";
 import { Num } from "./props";
 import { ProofOf, VerdictBox } from "./sim-verdict";
 import { raiseSheet } from "./w27okna/sheet-tabs";
@@ -36,8 +37,8 @@ const ADD: [string, () => string, string][] = [
 /** jedna položka seznamu: popis, pole a jak se změna zapíše zpět */
 type Item = { id: string; label: string; sub: string; off: () => Craft; body: React.ReactNode };
 
-export function AirframePanel({ text, assemblies, run, onClose }: { /** zadání otevřeného draku */ text: string | null; /** názvy otevřených sestav: motor z vlastní sestavy */ assemblies: string[]; run: (line: string) => Promise<unknown> | unknown; onClose: () => void }) {
-  const [c, setC] = useState<Craft>(() => parseCraft(text || "ukázka"));
+export function AirframePanel({ open: drawn, assemblies, run, onClose }: { /** otevřená sestava, je-li to drak */ open: CadDoc | null; /** názvy otevřených sestav: motor z vlastní sestavy */ assemblies: string[]; run: (line: string) => Promise<unknown> | unknown; onClose: () => void }) {
+  const [c, setC] = useState<Craft>(() => (drawn ? craftOfDoc(drawn) : parseCraft("ukázka")));
   const [open, setOpen] = useState<string | null>(null);
   const [clash, setClash] = useState(true);
   const [busy, setBusy] = useState(false);

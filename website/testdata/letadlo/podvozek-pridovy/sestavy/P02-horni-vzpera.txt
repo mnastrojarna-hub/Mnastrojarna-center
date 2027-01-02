@@ -1,0 +1,19 @@
+otevřít "Vzpěra příďová horní.mcad"
+otevřít "Těleso zámku vzpěry.mcad"
+otevřít "Víčko zámku vzpěry.mcad"
+otevřít "Pojistný kroužek 50 DIN 472.mcad"
+otevřít "Šroub M6×20 ISO 4762.mcad"
+nová sestava "Horní vzpěra příďová se zámkem"
+vložit "Vzpěra příďová horní" v 0 0 0 ukotvit
+vložit "Těleso zámku vzpěry" v 0 45 315
+vložit "Víčko zámku vzpěry" v 0 137 315
+vložit "Pojistný kroužek 50 DIN 472" v 0 142 315 otočení -90 0 0
+vložit "Šroub M6×20 ISO 4762" v 36 53 290 otočení -90 0 0
+vložit "Šroub M6×20 ISO 4762" v -36 53 290 otočení -90 0 0
+vložit "Šroub M6×20 ISO 4762" v 36 53 340 otočení -90 0 0
+vložit "Šroub M6×20 ISO 4762" v -36 53 340 otočení -90 0 0
+stav
+kolize limit 900
+výkres auto
+výkres řez YZ odsazení 0
+výkres stav

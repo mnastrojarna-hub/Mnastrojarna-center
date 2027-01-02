@@ -1,0 +1,10 @@
+nový díl "Pouzdro čepu příďové"
+číslo "PP-072"
+materiál CuAl10Ni5Fe4
+válec 110 100 osa Y
+válec 130 8 v 0 100 0 osa Y přidat
+válec 90 130 v 0 -10 0 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

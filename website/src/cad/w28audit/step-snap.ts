@@ -15,6 +15,8 @@ const MEET = 4;
 /** mezera, pod kterou se konec nechá být, a nejvyšší mezera, kterou jde ještě zavřít [mm] */
 const GAP_MIN = 2e-9;
 const GAP_MAX = 2e-6;
+/** mezera, kterou čtečka STEP už nesnese (dává vrcholu 1e-7 mm): konec se posadí i tam, kde se průsečnic sešlo méně */
+const GAP_READER = 1e-7;
 /** poměrná přesnost, s jakou jádro objem počítá (jiný zápis téže křivky změní 9. místo) */
 const VOLUME = 1e-7;
 
@@ -89,11 +91,13 @@ export function snapTouchPoints(shape: r.AnyShape, fix = true): { points: TouchP
     const points: TouchPoint[] = [];
     const jobs: (End & { to: XYZ })[] = [];
     for (const [i, list] of ends) {
-      if (new Set(list.map((x) => x.edge)).size < MEET) continue;
+      const touch = new Set(list.map((x) => x.edge)).size >= MEET;
       const to = xyz(keep(o.BRep_Tool.Pnt(verts.list[i])));
       const gaps = list.map((x) => Math.hypot(x.at[0] - to[0], x.at[1] - to[1], x.at[2] - to[2]));
       const gap = Math.max(...gaps);
-      points.push({ at: to, gap });
+      if (touch) points.push({ at: to, gap });
+      // díra, která se zevnitř dotkne stěny jiné díry: dvě průsečnice přejely šev válce o 2e-7 mm a za ním se křížily
+      else if (gap <= GAP_READER) continue;
       if (gap > GAP_MAX) continue;
       list.forEach((x, j) => gaps[j] > GAP_MIN && jobs.push({ ...x, to }));
     }

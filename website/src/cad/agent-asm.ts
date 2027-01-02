@@ -306,7 +306,8 @@ export const F_LINE = W("úsečka", "úsečku", "přímka", "přímku", "line", 
 export const F_POINT = W("vrchol", "vertex", "ecke");
 const KIND_WORDS = [F_PLANE, F_CYL, F_SPHERE, F_CIRCLE, F_LINE, F_POINT];
 const isFaceWord = (tk: Tok | undefined): boolean => {
-  if (!tk || tk.q) return false;
+  if (!tk) return false;
+  if (tk.q) return /^([fev]\d+|[øØ⌀]\d[\d.,]*|r\d[\d.,]*)@./i.test(tk.t); // LT28-19: „"Ø180@Válec"“ = plocha dílu i v jedněch uvozovkách
   const bare = tk.t.replace(/@.+$/, "");
   const w = fold(bare);
   return /^[fev]\d+$/.test(w) || w in SIDE || KIND_WORDS.some((k) => k.has(w)) || F_LARGEST.has(w) || F_SMALLEST.has(w) || F_DIAM.has(w) || /^[øØ⌀]\d/.test(bare) || /^r\d+([.,]\d+)?$/.test(w);
@@ -1291,7 +1292,7 @@ export function insertExtras(doc: CadDoc, op: { fixed: boolean; alias?: string }
 export const insertNote = (op: { fixed: boolean; alias?: string }) => `${op.fixed ? tr(" (ukotvená)") : ""}${op.alias?.trim() ? tr(" · přezdívka „{0}“", op.alias.trim()) : ""}`;
 
 /** Řádek seznamu ploch komponenty ve světových souřadnicích sestavy (`leafId` = list – díl; `part` = cesta dílu uvnitř podsestavy). */
-export type CompFaceRow = FaceRow & { leafId: string; part?: string; /** `part` bez pořadí stejných dílů („Kostka“ u „Kostka#2“) */ base?: string };
+export type CompFaceRow = FaceRow & { leafId: string; part?: string; /** `part` bez pořadí stejných dílů („Kostka“ u „Kostka#2“) */ base?: string; /** přezdívky dílu a vnořených podsestav nad ním */ aliases?: string[] };
 
 /** Odkaz na plochu ve výpisu i ve vazbě: `F12`, u dílu v podsestavě `F3@Díl`. */
 export const faceRefText = (r: CompFaceRow) => `F${r.face + 1}${r.part ? `@${r.part.split(" › ").pop()}` : ""}`;
@@ -1313,7 +1314,13 @@ const unitOf = (a: Vec3): Vec3 => {
 };
 
 /** `@Díl` za plochou: název dílu v podsestavě (u stejných i s pořadím „Kostka#2“), nebo celá cesta „Podsestava › Díl“ */
-export const leafMatch = (r: { part?: string; base?: string }, leaf: string): boolean => [r.part, r.base].some((p) => fold(p?.split(" › ").pop() ?? "") === fold(leaf) || fold(p ?? "") === fold(leaf));
+export const leafMatch = (r: { part?: string; base?: string; aliases?: string[] }, leaf: string): boolean => [r.part, r.base, ...(r.aliases ?? [])].some((p) => fold(p?.split(" › ").pop() ?? "") === fold(leaf) || fold(p ?? "") === fold(leaf));
+
+/** díly podsestavy do hlášky „nemá díl …“: názvy s přezdívkou v hranaté závorce, nejvýš 12 */
+export function leafOffer(rows: readonly { part?: string; aliases?: string[] }[]): string {
+  const names = [...new Set(rows.map((r) => (r.part ? `${r.part.split(" › ").pop()}${r.aliases?.length ? ` [${r.aliases[r.aliases.length - 1]}]` : ""}` : "")).filter(Boolean))];
+  return names.length ? tr("díly podsestavy: {0}", names.slice(0, 12).join(", ") + (names.length > 12 ? tr(" … (celkem {0})", names.length) : "")) : tr("není to podsestava, „@“ vynech");
+}
 
 /**
  * Výběr plochy podle čísla nebo pravidla. `need` = druh, který vazba potřebuje (Souosost / šroub válcovou, ostatní rovinnou).
@@ -1341,7 +1348,7 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
     return { row: hit[0] };
   }
   let list = spec.leaf ? rows.filter((r) => leafMatch(r, spec.leaf!)) : rows;
-  if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf));
+  if (spec.leaf && !list.length) throw new Error(tr("{0}komponenta „{1}“ nemá díl „{2}“ – plocha dílu v podsestavě: +Z@\"Název dílu\"", what, compName, spec.leaf) + "; " + leafOffer(rows));
   let order: "largest" | "smallest" | null = null;
   let side: Vec3 | null = null;
   for (const w of spec.rule) {
@@ -1361,6 +1368,9 @@ export function pickFace(spec: FaceSpec | undefined, rows: CompFaceRow[], need: 
   if (spec.diameter !== undefined || spec.radius !== undefined) {
     const d = spec.diameter ?? 2 * spec.radius!;
     list = list.filter((r) => r.kind === "cylinder" && !r.cone && !r.turned && Math.abs(2 * (r.radius ?? 0) - d) <= Math.max(0.05, d * 0.005));
+    // LT28-19: přesný průměr má přednost před blízkým – „Ø69,8“ je píst, ne oko Ø70 na témž díle
+    const exact = list.filter((r) => Math.abs(2 * (r.radius ?? 0) - d) <= 0.005);
+    if (exact.length) list = exact;
   }
   if (need) list = list.filter((r) => r.kind === need);
   if (!list.length) throw new Error(tr("{0}komponenta „{1}“: žádná {2} plocha neodpovídá „{3}“ – {4}", what, compName, need === "cylinder" ? tr("válcová") : need === "plane" ? tr("rovinná") : tr("použitelná"), spec.raw, offer(rows)));

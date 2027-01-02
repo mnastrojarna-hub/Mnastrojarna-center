@@ -13,12 +13,23 @@ válec 50 130 v 200 195 2000 osa Y odebrat
 válec 110 340 v 0 -501 2200 osa Y odebrat
 válec 110 340 v 0 161 2200 osa Y odebrat
 válec 260 1381 v 0 0 699 odebrat
+díra závit M12 hloubka 28 v 72.5 500 2200 osa Y
+pole kruhové 6 osa Y v 0 0 2200
+díra závit M12 hloubka 28 v 72.5 -500 2200 osa Y
+pole kruhové 6 osa Y v 0 0 2200
 kvádr 110 30 120 v 130 25 1500 přidat
 kvádr 110 30 120 v 130 -55 1500 přidat
 válec 50 140 v 205 -70 1560 osa Y odebrat
 kvádr 30 90 100 v 35 -220 810 přidat
 kvádr 30 90 100 v -65 -220 810 přidat
 válec 40 160 v -80 -190 860 osa X odebrat
+díra závit M8 hloubka 20 v 140 0 700 osa Z
+pole kruhové 12 osa Z
+kvádr 160 25 80 v 130 20 980 přidat
+kvádr 160 25 80 v 130 -45 980 přidat
+válec 80 25 v 290 20 1020 osa Y přidat
+válec 80 25 v 290 -45 1020 osa Y přidat
+válec 30 110 v 290 -55 1020 osa Y odebrat
 stav
 výkres auto
 výkres stav

@@ -75,6 +75,9 @@ describe("rozbor: pohyb …", () => {
     expect(op("pohyb motor smazat 1")).toEqual({ k: "motion", cmd: { op: "removeMotor", n: 1 } });
     expect(op("pohyb smazat")).toEqual({ k: "motion", cmd: { op: "clear" } });
     expect(err('pohyb motor rotační "X" 5..5')).toMatch(/rozsah od–do je nulový/);
+    expect(err('pohyb motor rotační "X" 5..5..5')).toMatch(/rozsah od–do je nulový/);
+    // LT28-19: tam a zpátky přes mezipolohu není nulový rozsah (řízení kol 0 → 60 → 0)
+    expect(op('pohyb motor rotační "X" 0..60..0 okno 0..0,8')).toMatchObject({ k: "motion", cmd: { from: 0, to: 0, points: [60, 0] } });
     expect(err("pohyb tancuj")).toMatch(/neznámý podpříkaz „tancuj“/);
   });
   it("vlna 22 (body 9 a 11): zdvih místo konce, začátek bez konce, rozsah / zdvih + rychlost = ranged; rozpory jsou chyby (CS / EN / DE)", () => {
@@ -157,7 +160,7 @@ describe("provedení: mechanické vazby a pohybová studie textem", () => {
     const g = d.mates!.find((m) => m.type === "gear")!;
     expect(g.a).toMatchObject({ compId: "kolo1", face: 2 }); // osa z vazby Závěs (F3), ne největší válec
     expect(g.value).toBe(1); // poloměry os 5 / 5
-    expect(g.phase).toEqual([0, 0]);
+    expect(g.phase).toEqual([0, 0, 1]); // třetí číslo: obě kola mají uložení, převod se měří od spojnice os
     expect(r.log.join("\n")).toMatch(/hodnota z geometrie: 1 – změna: sestava vazba 3 hodnota=N/);
     r = await run(d, "sestava vazba 3 poměr 2", env);
     d = r.doc;

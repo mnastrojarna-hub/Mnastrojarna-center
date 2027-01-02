@@ -10,6 +10,7 @@ import { makeKernelClient, type KernelClient, type KernelTransport } from "../ke
 import type { KernelEnvelope } from "../kernel-protocol";
 import { gcFunction } from "../w25gui18/mem-relief";
 import type { AsmWorkers } from "../w26vykon/asm-jobs";
+import { freeMemoryMB } from "../w26pohyb/mem-start";
 import { onKernelFail } from "../w28hlaseni/kernel-fails";
 
 export const PART_TAG = "mcad-part";
@@ -21,6 +22,8 @@ const MAIN_MB = 700;
 /** paměť pomocného jádra: prázdné OCCT a na 1 MB dat dílů zhruba 15 MB */
 const EMPTY_MB = 220;
 const PER_MB = 15;
+/** paměť jádra, které staví díly z postupu [MB] */
+const BUILD_MB = 450;
 
 /** do kolika různých modelovaných dílů je počítá hlavní jádro, které je má postavené */
 const OWN_PARTS = 40;
@@ -37,7 +40,7 @@ export function partBudget(maxMemMB: number, cores = availableParallelism()): { 
   return { count, recycle: Math.round(mb * 1048576) };
 }
 
-export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stats?: AsmWorkers["stats"]): AsmWorkers {
+export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stats?: AsmWorkers["stats"], parts?: AsmWorkers["parts"]): AsmWorkers {
   const b = partBudget(maxMemMB);
   /** konec posledních vyměněných jader: nové začne počítat, až staré vrátí paměť – jinak stojí v paměti obě */
   let gone: Promise<unknown> = Promise.resolve();
@@ -70,7 +73,9 @@ export function cliWorkers(entry: string, init: PartInit, maxMemMB: number, stat
     tidy();
     return makeKernelClient(transport);
   };
-  return { own: OWN_PARTS, count: (parts) => (parts <= OWN_PARTS && busy() ? 1 : b.count), get recycle() { return busy() ? Math.min(b.recycle, BUSY_RECYCLE) : b.recycle; }, make, tidy, split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
+  // stavba z postupu: každé další jádro potřebuje volnou paměť počítače i místo pod limitem běhu
+  const builders = (n: number) => Math.min(b.count, n, Math.floor((freeMemoryMB() - MAIN_MB) / BUILD_MB), maxMemMB > 0 ? Math.floor((maxMemMB - process.memoryUsage().rss / 1048576) / BUILD_MB) : Infinity);
+  return { own: OWN_PARTS, builders, ...(parts ? { parts } : {}), count: (parts) => (parts <= OWN_PARTS && busy() ? 1 : b.count), get recycle() { return busy() ? Math.min(b.recycle, BUSY_RECYCLE) : b.recycle; }, make, tidy, split: async (d) => splitStepAssembly(d), open: true, ...(stats ? { stats } : {}) };
 }
 
 /** vstup pomocného vlákna (main.ts) */

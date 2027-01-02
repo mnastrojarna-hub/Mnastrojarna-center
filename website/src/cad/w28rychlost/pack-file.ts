@@ -8,7 +8,7 @@ export const PACK_FROM = 4 * 1048576;
 /** víc rozbaleného textu než tohle už není projekt, ale nastražený soubor */
 const MAX_TEXT = 1536 * 1048576;
 
-const isPacked = (b: Uint8Array) => b[0] === 0x1f && b[1] === 0x8b;
+export const isPacked = (b: Uint8Array) => b[0] === 0x1f && b[1] === 0x8b;
 
 /** bajty souboru projektu; menší než mez beze změny */
 export async function packProject(data: Uint8Array, from = PACK_FROM): Promise<Uint8Array> {

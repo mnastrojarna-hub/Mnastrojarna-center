@@ -1,0 +1,8 @@
+nový díl "Podložka čepu 40"
+číslo "LP-065"
+materiál 42CrMo4
+trubka 65 40.5 5
+stav
+výkres auto
+výkres stav
+export step

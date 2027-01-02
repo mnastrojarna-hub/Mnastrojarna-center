@@ -15,6 +15,7 @@ import { tr } from "../i18n";
 import type { CadDoc } from "../types";
 import type { DrawingCompute, DrawingExtras } from "../drawing-agent";
 import { NO_TRIALS } from "../w28rychlost/big-sheet";
+import { warmDoc } from "../w28rychlost/warm-asm";
 import { noteBug, quiet } from "../w28hlaseni/quiet";
 
 const FORMATS = ["A4", "A3", "A2", "A1", "A0"] as const;
@@ -48,6 +49,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
   if (!s || before <= 0 || busy || doc.kind === "draft") return null;
   const [{ parseAgentText }, da, { withAnnotations }, { overlapsAll }] = await Promise.all([import("../agent"), import("../drawing-agent"), import("../drawing"), import("../w26vykres/frame-gap")]);
   const asIs = () => compute(doc, da.sheetMeta(doc, s, idx, extras), da.sheetOptions(s));
+  await warmDoc(doc); // razítko nese revizi modelu: u velké sestavy po kouscích (VE28-02)
   const res0 = await asIs();
   const cands = layoutCandidates(res0.sheet.name, res0.scaleValue);
   if (!cands.length) return null;
@@ -74,6 +76,7 @@ export async function layoutFix(doc: CadDoc, idx: number, compute: DrawingComput
       const s2 = doc2.drawings?.[idx];
       if (!s2) continue;
       const o2 = da.sheetOptions(s2);
+      await warmDoc(doc2);
       const res = await compute(doc2, da.sheetMeta(doc2, s2, idx, extras), o2);
       const anns = o2.dimensions === "smart" && res.smart ? (da.mergeSmart(s2.annotations, o2, res.smart, false, res.views)?.annotations ?? s2.annotations) : s2.annotations;
       const after = overlapsAll(withAnnotations(res, anns));

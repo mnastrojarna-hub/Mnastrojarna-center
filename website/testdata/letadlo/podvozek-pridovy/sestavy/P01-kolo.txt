@@ -1,0 +1,28 @@
+otevřít "Polovina kola příďová.mcad"
+otevřít "Pneumatika 760x200.mcad"
+otevřít "Kuželíkové ložisko 32012X.mcad"
+otevřít "Podložka MB12 DIN 5406.mcad"
+otevřít "Matice KM12 DIN 981.mcad"
+otevřít "Šroub M10×80 ISO 4014.mcad"
+otevřít "Podložka 10 ISO 7089.mcad"
+otevřít "Matice M10 ISO 4032.mcad"
+nová sestava "Kolo příďové"
+vložit "Polovina kola příďová" v 0 0 0 ukotvit
+vložit "Polovina kola příďová" v 0 0 0 otočení 0 0 180
+vložit "Pneumatika 760x200" v 0 0 0
+vložit "Kuželíkové ložisko 32012X" v -85 0 0 otočení 0 90 0 jako "Ložisko vnitřní"
+vložit "Kuželíkové ložisko 32012X" v 85 0 0 otočení 0 -90 0 jako "Ložisko vnější"
+vložit "Podložka MB12 DIN 5406" v 85 0 0 otočení 0 90 0
+vložit "Matice KM12 DIN 981" v 86.5 0 0 otočení 0 90 0
+vložit "Šroub M10×80 ISO 4014" v -32 0 125 otočení 0 -90 0 jako "Svorník"
+sestava pole "Svorník" kruhové 10 osa X
+vložit "Podložka 10 ISO 7089" v -30 0 125 otočení 0 -90 0 jako "Podložka pod hlavou"
+sestava pole "Podložka pod hlavou" kruhové 10 osa X
+vložit "Podložka 10 ISO 7089" v 30 0 125 otočení 0 90 0 jako "Podložka pod maticí"
+sestava pole "Podložka pod maticí" kruhové 10 osa X
+vložit "Matice M10 ISO 4032" v 32 0 125 otočení 0 90 0 jako "Matice"
+sestava pole "Matice" kruhové 10 osa X
+stav
+kolize limit 900
+výkres auto
+výkres stav

@@ -1,0 +1,8 @@
+nový díl "Vedení brzd přední"
+číslo "LP-104"
+materiál 1.4301
+trubka ohýbaná 12 10 r 30 body 30 -232 1950; 30 -232 870; 30 -320 870
+stav
+výkres auto
+výkres stav
+export step

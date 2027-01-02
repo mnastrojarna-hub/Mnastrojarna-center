@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { clearPartCache, partExact } from "../asm-kernel";
 import { clearBuildCache } from "../build";
 import { projectJson } from "../engine/project-json";
+import { setLang } from "../i18n";
 import { sourceKey } from "../assembly";
 import type { BuildResult, CadDoc } from "../types";
 import { testKit } from "../w26vykres/testkit";
@@ -116,5 +117,31 @@ describe("hotový konec stavby samostatného dílu", () => {
     expect((await fresh(wrong)).status.at(-1)!.ok).toBe(false);
     expect(await partExact(wrong, 0)).toBeNull();
     expect(await partExact(doc)).toBeNull(); // rychlý díl těleso nenese
+  }, 180_000);
+
+  it("3470b995: jediné upozornění u prvku nesmí znamenat stavbu celého dílu po každém otevření", async () => {
+    const { kernel } = await testKit();
+    const doc = plate("Deska E", 3, [{ id: "w", type: "cylinder", name: "Válec uvnitř", radius: 3, height: 5, position: [200, 150, 8], axis: "Z", mode: "add" }]);
+    const built = await fresh(doc);
+    expect(built.status.filter((s) => s.warning).map((s) => s.id)).toEqual(["w"]);
+    const exact = await partExact(doc, 0);
+    expect(exact).not.toBeNull();
+    const ready = readyOf({ ...built, exact: exact! });
+    const open = async () => {
+      clearBuildCache();
+      clearPartCache();
+      await kernel.asmKnow([{ key: sourceKey({ kind: "part", doc }), source: { kind: "part", doc }, ready }]);
+      return kernel.build(doc);
+    };
+    const again = await open();
+    near(again, built); // i s upozorněním
+    expect(again.status.map((s) => s.ms)).toEqual(built.status.map((s) => s.ms));
+    // upozornění je česky – v angličtině se díl postaví a řekne to anglicky
+    setLang("en");
+    try {
+      expect((await open()).status.at(-1)!.warning).not.toBe(built.status.at(-1)!.warning);
+    } finally {
+      setLang("cs");
+    }
   }, 180_000);
 });

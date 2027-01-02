@@ -34,7 +34,7 @@ function before(doc: CadDoc, f: Feature): Feature[] {
 export function PositionField({ label = tr("Poloha"), value, refValue, bind, set }: { label?: string; value: Vec3; refValue: Ref | undefined; bind: string; set: Set }) {
   return (
     <div className="space-y-1.5">
-      <RefField label={`${label} odkazem`} value={refValue} want="point" hint={refValue ? tr("Vymazat = zpět na čísla") : tr("volitelné")} onChange={(r) => set({ positionRef: opt(r) })} />
+      <RefField label={tr("{0} odkazem", label)} value={refValue} want="point" hint={refValue ? tr("Vymazat = zpět na čísla") : tr("volitelné")} onChange={(r) => set({ positionRef: opt(r) })} />
       {refValue ? (
         <button type="button" onClick={() => set({ positionRef: undefined })} className="text-[11.5px] text-brand hover:underline">
           {tr("Zadat čísly (naposledy")}{" "}{fmtVec(value)})

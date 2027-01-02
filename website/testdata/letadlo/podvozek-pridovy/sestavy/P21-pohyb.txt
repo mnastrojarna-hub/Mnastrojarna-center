@@ -1,0 +1,21 @@
+sestava vazba závěs "Noha" Ø90@"Vnější válec příďový" "Trup" Ø90@"Pouzdro levé" název "ČEP NOHY"
+sestava vazba závěs "Kola" Ø139.6@"Vnitřní válec příďový" "Noha" Ø140@"Vnější válec příďový" název "ŘÍZENÍ"
+sestava vazba závěs "Vzpěra horní" Ø100@"Vzpěra příďová horní" "Trup" Ø50@"Čep vzpěry" název "VZPĚRA NAHOŘE"
+sestava vazba závěs "Vzpěra dolní" Ø100@"Vzpěra příďová dolní" "Noha" Ø50@"Čep vzpěry u nohy" název "VZPĚRA DOLE"
+sestava vazba souosost "Vzpěra horní" Ø90@"Vzpěra příďová horní" "Vzpěra dolní" Ø90@"Vzpěra příďová dolní" název "KLOUB VZPĚRY"
+sestava vazba závěs "Válec" Ø30@"Zatahovací válec příďový" "Noha" Ø30@"Čep válce u nohy" název "VÁLEC NA NOZE"
+sestava vazba závěs "Píst" Ø30 "Trup" Ø30@"Čep válce" název "PÍSTNICE V KONZOLE"
+sestava vazba souosost "Píst" Ø69.8 "Válec" Ø90@"Zatahovací válec příďový" název "PÍST VE VÁLCI"
+sestava vazba závěs "Hák" Ø30 "Trup" Ø30@"Čep háku" název "HÁK"
+sestava vazba souosost "Zámek" Ø19.9 "Vzpěra horní" Ø20@"Těleso zámku vzpěry" název "ZÁMEK V TĚLESE"
+sestava vazba rovnoběžně "Zámek" -Y "Vzpěra horní" -Y@"Těleso zámku vzpěry"
+sestava volnosti
+pohyb motor rotační "Kola" 0..60..0 okno 0..0,8
+pohyb motor lineární "Zámek" 0..50 okno 0,8..1
+pohyb motor rotační "Noha" 0..-90 okno 1..3,6
+pohyb motor rotační "Hák" 0..50 okno 3,6..4
+pohyb kroky 40 čas 4
+pohyb kritérium "Noha" natočení 90 ±0,1
+pohyb kritérium "Hák" natočení 50 ±0,1
+pohyb kolize
+pohyb ověřit

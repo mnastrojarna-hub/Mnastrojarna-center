@@ -1,0 +1,15 @@
+nový díl "Zatahovací válec příďový"
+číslo "PP-050"
+materiál 42CrMo4
+válec 70 38 v 0 -19 0 osa Y
+kvádr 50 38 60 v -25 -19 0 přidat
+válec 90 355 v 0 0 45 přidat
+válec 120 30 v 0 0 370 přidat
+válec 70 341 v 0 0 60 odebrat
+válec 30 60 v 0 -30 0 osa Y odebrat
+díra závit M8 hloubka 18 dno ploché v 48 0 400
+pole kruhové 6 osa Z
+stav
+výkres auto
+výkres stav
+export step

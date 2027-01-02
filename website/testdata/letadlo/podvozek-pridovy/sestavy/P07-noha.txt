@@ -1,0 +1,45 @@
+otevřít "Vnější válec příďový.mcad"
+otevřít "Pouzdro ucpávky příďové.mcad"
+otevřít "Vodicí kroužek pouzdra příďový.mcad"
+otevřít "O-kroužek 120×5.mcad"
+otevřít "O-kroužek 130×5.mcad"
+otevřít "Víko ucpávky příďové.mcad"
+otevřít "Šroub M8×30 ISO 4762.mcad"
+otevřít "Dorazová trubka příďová.mcad"
+otevřít "Příložka příďová se šrouby.mcad"
+otevřít "Čep 50x110.mcad"
+otevřít "Podložka čepu 50.mcad"
+otevřít "Závlačka 8×80.mcad"
+otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×50.mcad"
+otevřít "Kladka závěsu.mcad"
+nová sestava "Noha příďová"
+vložit "Vnější válec příďový" v 0 0 0 ukotvit
+vložit "Pouzdro ucpávky příďové" v 0 0 500
+vložit "Vodicí kroužek pouzdra příďový" v 0 0 504
+vložit "O-kroužek 120×5" v 0 0 525.25
+vložit "O-kroužek 120×5" v 0 0 563.25
+vložit "O-kroužek 130×5" v 0 0 545.25
+vložit "Dorazová trubka příďová" v 0 0 580
+vložit "Víko ucpávky příďové" v 0 0 486
+vložit "Šroub M8×30 ISO 4762" v 80 0 486 otočení 180 0 0 jako "Šroub ucpávky"
+sestava pole "Šroub ucpávky" kruhové 8 osa Z
+vložit "Příložka příďová se šrouby" v 0 340 1300 otočení -90 0 0
+vložit "Příložka příďová se šrouby" v 0 -340 1300 otočení 90 0 0
+vložit "Čep 50x110" v 150 -55 1000 otočení -90 0 0 jako "Čep vzpěry u nohy"
+vložit "Podložka čepu 50" v 150 55 1000 otočení -90 0 0
+vložit "Závlačka 8×80" v 97.2 65 1000 otočení 0 90 0
+vložit "Čep 30x90" v 130 110 1170 otočení -90 0 0 jako "Čep válce u nohy"
+vložit "Podložka čepu 30" v 130 200 1170 otočení -90 0 0
+vložit "Závlačka 8×50" v 96.2 210 1170 otočení 0 90 0
+vložit "Čep 30x90" v 140 -185 760 otočení -90 0 0 jako "Čep kladky"
+vložit "Kladka závěsu" v 140 -159 760 otočení -90 0 0
+vložit "Podložka čepu 30" v 140 -95 760 otočení -90 0 0
+vložit "Závlačka 8×50" v 106.2 -85 760 otočení 0 90 0
+stav
+kolize limit 900
+výkres auto
+výkres řez XZ odsazení 0
+výkres pohledy přední,levý,zadní
+výkres stav

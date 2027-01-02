@@ -55,6 +55,26 @@ describe("brepRequirements – položky z výsledného tělesa", () => {
   });
 });
 
+describe("odkud se navrhne poloha konce drážky", () => {
+  type V = [number, number, number];
+  const X: V = [1, 0, 0];
+  const Z: V = [0, 0, 1];
+  const part = (cyls: PartGeom["cyls"], planes: PartGeom["planes"], bbox: PartGeom["bbox"]): PartGeom => ({ bbox, cyls, cones: [], tori: [], planes, otherArea: 0, faces: 9 });
+  const from = (g: PartGeom, value: number) => brepRequirements(g, [], g.bbox).reqs.find((q) => q.entity?.t === "plane" && q.value === value)!.from;
+  it("drážka na hřídeli vedle příčné díry: od kraje dílu, ne od okraje díry", () => {
+    const shaft = { dir: X, p: [0, 0, 0] as V, r: 20, t0: 0, t1: 100, ext: true, area: 12000, face: 0, sweep: 2 * Math.PI };
+    // ústí díry na válci ubírá z pláště, proto není celý
+    const bore = { dir: Z, p: [30, 0, 0] as V, r: 4, t0: 5, t1: 20, ext: false, area: 0.98 * 2 * Math.PI * 4 * 15, face: 1, sweep: 2 * Math.PI };
+    const end = { n: [-1, 0, 0] as V, c: [25, 0, 17] as V, area: 40, face: 2, circles: [] };
+    expect(from(part([shaft, bore], [end], [[0, -20, -20], [100, 20, 20]]), 25)).toBeUndefined();
+  });
+  it("dno drážky v náboji dál od protilehlé površky díry", () => {
+    const bore = { dir: X, p: [0, 0, 0] as V, r: 10, t0: 0, t1: 20, ext: false, area: 0.9 * 2 * Math.PI * 10 * 20, face: 1, sweep: 2 * Math.PI };
+    const floor = { n: [0, 0, -1] as V, c: [10, 0, 12.8] as V, area: 120, face: 2, circles: [] };
+    expect(from(part([bore], [floor], [[0, -30, -30], [20, 30, 30]]), 12.8)).toBe(-10);
+  });
+});
+
 describe("přerušený válec (zuby, drážkování) = průměr, ne n× R", () => {
   it("3 souosé úseky téhož poloměru → „Ø52“ s polohou osy; zaoblení s vlastními osami zůstávají „n× R“", () => {
     const seg = (i: number) => ({ dir: [0, 0, 1] as [number, number, number], p: [0, 0, 0] as [number, number, number], r: 26, t0: 0, t1: 20, ext: true, area: 0.2 * 26 * 20, face: i, sweep: 0.2 });

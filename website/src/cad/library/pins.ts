@@ -148,7 +148,8 @@ const ring = (id: string, std: string, external: boolean): Family => ({
     const outer = external ? r.d2 + 2 * r.b : r.D2;
     const gap = outer * 0.22;
     const earD = r.b * 1.5;
-    const earR = external ? inner / 2 - earD / 2 + 0.2 : outer / 2 + earD / 2 - 0.2;
+    // LT28-19: ouška hřídelového kroužku míří ven, děrového dovnitř (dřív obráceně – kroužek pak v drážce narážel do hřídele / stěny díry)
+    const earR = external ? inner / 2 + earD / 2 : outer / 2 - earD / 2;
     const f: Feature[] = [
       tube(tr("Kroužek"), outer, inner, r.s, 0, "new"),
       box(tr("Rozevření"), [gap, outer, r.s + 2], [0, external ? -outer / 2 + 1 : -outer / 2 + 1, r.s / 2], "cut"),
@@ -190,7 +191,8 @@ export const oRing: Family = {
     const d1 = num(v.d1, 20);
     const d2 = num(v.d2, 3);
     const sk = sketch(tr("Průřez"), { kind: "base", name: "XZ", offset: 0 }, [{ id: uid(), type: "circle", cx: d1 / 2 + d2 / 2, cy: 0, r: d2 / 2 }]);
-    return part(tr("O-kroužek {0}×{1}", fmt(d1), fmt(d2)), "pom", [sk, { id: uid(), name: "O-kroužek", type: "revolve", sketchId: sk.id, angle: 360, axis: "y", mode: "new" }], tr("ISO 3601 – {0}×{1} – {2}", fmt(d1), fmt(d2), v.mat), "#222222");
+    // LT28-19: pryž, ne POM (1,41 místo 1,2 g/cm³) a směs do razítka a kusovníku
+    return { ...part(tr("O-kroužek {0}×{1}", fmt(d1), fmt(d2)), "pryz", [sk, { id: uid(), name: "O-kroužek", type: "revolve", sketchId: sk.id, angle: 360, axis: "y", mode: "new" }], tr("ISO 3601 – {0}×{1} – {2}", fmt(d1), fmt(d2), v.mat), "#222222"), materialName: String(v.mat ?? "NBR 70") };
   },
 };
 

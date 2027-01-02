@@ -31,6 +31,10 @@ it("podvozek letadla: vysokopevné a vytvrditelné oceli a hliníkový bronz pro
   for (const n of ["15-5PH", "17-4PH", "PH13-8Mo", "1.4545", "1.4542", "1.4462"]) expect(rho(n), n).toEqual(["nerez", 7.8]);
   for (const n of ["1.4021", "1.4104", "X20Cr13"]) expect(rho(n)[1], n).toBe(n.startsWith("X") ? 7.85 : 7.7);
   for (const n of ["CuAl10Ni5Fe4", "CuAl10Fe5Ni5", "CW307G", "2.0966"]) expect(rho(n), n).toEqual(["bronz", 7.6]);
+  // těsnění tlumiče a drát pružiny zámku (LT28-19)
+  for (const n of ["PUR", "TPU", "PUR 95A", "polyuretan", "PU"]) expect(materialClass(n), n).toBe("pryz");
+  for (const n of ["DH", "SH", "SM"]) expect(materialClass(n), n).toBe("ocel");
+  for (const n of ["PUR pěna", "S", "D"]) expect(materialClass(n), n).not.toBe("pryz");
   // austenitické nerezy, cínový bronz a čtyřciferná čísla mimo známé řady zůstávají, jak byly
   for (const n of ["1.4301", "1.4404"]) expect(rho(n), n).toEqual(["nerez", 7.95]);
   expect(rho("CuSn8")).toEqual(["bronz", 8.8]);

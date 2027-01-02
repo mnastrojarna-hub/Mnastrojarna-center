@@ -400,7 +400,9 @@ EXPORT(start) void start(F ux, F uy, F uz) {
 EXPORT(collect) void collect(void) {
   for (int k = 0; k < levels; k++) {
     Level *l = &L[k]; F *a = l->a[l->cur]; const long N = l->N;
-    for (long id = 0; id < N; id += 4) {
+    /* kanál: jen řádky s tekutinou (délka úseku je násobek čtyř), plný materiál nese nuly */
+    const long rows = l->span ? N/l->n[0] : 1;
+    for (long o = 0; o < rows; o++) for (long id = l->span ? o*l->n[0] + l->span[2*o] : 0, e = l->span ? o*l->n[0] + l->span[2*o+1] : N; id < e; id += 4) {
       V h[Q]; for (int i = 0; i < Q; i++) h[i] = LD(a + i*N + id);
       V r = h[0], jx = K(0), jy = K(0), jz = K(0);
       for (int i = 1; i < Q; i++) r = A(r,h[i]);

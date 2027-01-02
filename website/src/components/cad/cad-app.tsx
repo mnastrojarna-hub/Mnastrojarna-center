@@ -24,7 +24,7 @@ import { geometryText, treeStatus } from "@/cad/feature-levels";
 import { ValidityChip } from "./validity-chip";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { motionStoreVersion, subscribeMotionStore } from "@/cad/motion-cache";
 import { flushSync } from "react-dom";
 import { classifyClashes, clashSig } from "@/cad/clash-class";
@@ -167,7 +167,6 @@ import { LightInfo, lightMenu } from "./w26vykon-light";
 import { CloudCard, CloudViewBar, showCloudCard } from "./w26-cloud";
 import { LightViewBar, motionFrame, SlowCard, useLightView } from "./w27velke/slow-card";
 import { sameViews } from "./w27velke/same-views";
-import { GpuNote } from "./w27velke/gpu-note";
 import { isStdLeaf, lightLeaves, setLightView } from "@/cad/w26vykon/light-view";
 import { CloudError } from "@/cad/w26cloud/net";
 import { openCloudLink, type CloudView } from "@/cad/w26cloud/browser";
@@ -186,7 +185,7 @@ import { processView, useProcessMeshVer } from "./process-meshes"; // procesní 
 import { coverageText } from "@/cad/w26pohyb/clash-run";
 import { useClearanceGap } from "./motion-clearance-panel"; // úsečka vůle pohybové studie (vlna 22, bod 6)
 import { useSpringBetween } from "./springs/spring-between";
-import { useAsmWeld } from "./asm-weld-dialog";
+import { useAsmWeld } from "./asm-weld-open";
 import { useMateRepick } from "./mate-repick";
 import { editPattern } from "@/cad/w28klikani/comp-pattern";
 import { isKinMode, MECHANICAL, ADVANCED } from "@/cad/mate-spec";
@@ -245,7 +244,7 @@ import { failedPhaseOf, failText, recordExportFailure } from "@/cad/export-failu
 import { exportModelRev } from "@/cad/engine/export-job";
 import type { ExportFormat3d } from "@/cad/engine/export-job";
 import { ExportHistory } from "./run-chip";
-import { projectJson, stripModelRev } from "@/cad/engine/project-json";
+import { projectJson } from "@/cad/engine/project-json";
 import { noteShapes, packOnePart, packShapes, partShape } from "@/cad/w28rychlost/file-shapes";
 import { isRunCancelled, SeqGuard, type RunStamp, type SeqTicket } from "@/cad/engine/run-queue";
 import { modelRev } from "@/cad/engine/result-key";
@@ -254,7 +253,6 @@ import { parseLiveScript, type LiveCmd } from "@/cad/live/live-command";
 import { FILTER_LABEL, KIND_LABEL, measureItemLabel, sameSel, type MeasureGfx, type SelFilter, type SelItem } from "./selection";
 import { applyBoxIdx, applyBoxSel, boxHelpText, featureFacesOf, featureOwnerCache, measureMany, mouseHint, setBoxThrough, useBoxThrough, type BoxMode } from "./box-pick-3d";
 import { FEATURE_TONE, Manager, type ManagerTab } from "./manager";
-import { AsmMassDialog } from "./asm-mass-dialog";
 import { allColored, colorComponents, colorTargets, componentPaint, paintDoc, recolor } from "@/cad/asm-color";
 import { EntityProps, FeatureProps, ParamContext, type FeaturePatch } from "./props";
 import { RefPickContext, selToRef, useRefPickEscape, type RefPickTarget, type Want } from "./ref-field";
@@ -275,9 +273,6 @@ import { Viewport, warmGeo, type AsmView, type Datum, type DatumGfx, type Ghost,
 import { useLive } from "./live/use-live";
 import { isLiveUrl } from "@/cad/w26gui/live-url";
 import { liveCodeFrom } from "@/cad/live/link";
-import { LiveCursors, LiveJoinDialog, LivePanel, LiveTabDots } from "./live/live-panel";
-import { LiveMarks, LivePings } from "./live/live-panel";
-import { LiveViewSel } from "./live/live-panel";
 import { setShareLive } from "./live/share-live";
 import { rebaseHist } from "@/cad/live/workspace";
 import { rebaseDoc } from "@/cad/live/workspace";
@@ -289,7 +284,8 @@ import { useSketchEdges } from "./w28nacrt/model-under"; // NA28-01
 import { rollOpenPoint, setRollIndex, settleRoll } from "@/cad/rollback"; // kolo 18: posuvník stromu prvků
 import { featureOpenPoints } from "@/cad/w25shdx17/feature-open";
 import { ownExt } from "@/cad/w28jmeno/old-name";
-import { packProject, readProjectText } from "@/cad/w28rychlost/pack-file";
+import { packProject } from "@/cad/w28rychlost/pack-file";
+import { sameRows } from "@/cad/w28rychlost/same-rows";
 import { closeUpdate, useUpdateOpen } from "./w28provazani/open";
 import { EXACT_AUTO_FACES } from "@/cad/validity";
 import { noteBug, quiet } from "@/cad/w28hlaseni/quiet"; // vlna 25 kolo 17 (S17-14): vložit otevřený díl do sestavy
@@ -316,6 +312,10 @@ const SystemPanel = lazyPanel("system-panel", () => import("./system-panel").the
 const FlightPanel = lazyPanel("flight-panel", () => import("./flight-panel").then((m) => m.FlightPanel)); // vlna 28 (LT28-09): let letadla
 const WingLoadPanel = lazyPanel("wingload-panel", () => import("./wingload-panel").then((m) => m.WingLoadPanel)); // vlna 28 (LT28-13): zatížení křídla
 const AeroPanel = lazyPanel("aero-panel", () => import("./aero-panel").then((m) => m.AeroPanel)); // vlna 28 (LT28-08): součinitele letounu
+const GpuNote = lazyPanel("gpu-note", () => import("./w27velke/gpu-note").then((m) => m.GpuNote)); // jen velká sestava
+const LiveLayer = lazyPanel("live-panel", () => import("./live/live-panel").then((m) => m.LiveLayer)); // živá relace: panel, kurzory, výběry
+const LiveTabDots = lazyPanel("live-panel", () => import("./live/live-panel").then((m) => m.LiveTabDots));
+const AsmMassDialog = lazyPanel("asm-mass-dialog", () => import("./asm-mass-dialog").then((m) => m.AsmMassDialog));
 const AirframePanel = lazyPanel("airframe-panel", () => import("./airframe-panel").then((m) => m.AirframePanel)); // vlna 28 (LT28-07): drak letadla
 const CockpitPanel = lazyPanel("cockpit-panel", () => import("./cockpit-panel").then((m) => m.CockpitPanel)); // vlna 28 (LT28-11): kabina a přístroje
 const PrintPanel = lazyPanel("print-panel", () => import("./print-panel").then((m) => m.PrintPanel)); // vlna 28 (3T28-01): příprava 3D tisku
@@ -1606,9 +1606,11 @@ export function CadApp() {
     void vaultSet(TABS_KEY, JSON.stringify({ active: tabId, tabs: docTabs.map(({ id, kind, title, docId: did, srcTabId }) => ({ id, kind, title: id === tabId ? doc.name : title, docId: id === docEntryId(docTabs, tabId) ? docId.current : did, srcTabId })) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [docTabs, tabId]);
-  const tabStrip: DocTab[] = (docTabs.length ? docTabs : fallbackTabs()).map((t) =>
+  // beze změny záložek totéž pole: podle něj se pozná, že není co přepočítat (starší kopie dílů velké sestavy)
+  const stripRef = useRef<DocTab[]>([]);
+  const tabStrip = (stripRef.current = sameRows(stripRef.current, (docTabs.length ? docTabs : fallbackTabs()).map((t): DocTab =>
     t.id === tabId ? { ...t, title: t.kind === "drawing" ? tr("Výkres – {0}", doc.name) : doc.name } : t,
-  );
+  )));
 
   // ---------- načtení / autosave ----------
   useEffect(() => {
@@ -1625,6 +1627,7 @@ export function CadApp() {
       setTimeout(() => {
         const step = (p: Promise<unknown>) => p.catch((bug0) => quiet(bug0, "cad-app.rest", undefined));
         // stroj příkazů dřív než panely: po výpadku sítě se pracuje textem dál a nečeká se na připojení (ZV28-03)
+        guiAdvice(" "); // tabulka rad se staví při první hlášce – ta přijde zrovna při otevření souboru
         void step(loadAllLangs()).then(() => step(loadTextEngine())).then(preloadPanels).then(() => step(loadTips())).then(() => step(import("@/cad/job-gui").then((m) => (jobGui.current = m)))).then(() => step(loadGuide()));
       }, 2000);
     };
@@ -2228,7 +2231,12 @@ export function CadApp() {
   const viewLeaves = useMemo(() => lightLeaves(leaves, light, lightDoc), [leaves, light, lightDoc]);
   const lightHidden = useMemo(() => (viewLeaves === leaves ? 0 : viewLeaves.reduce((n, l, i) => n + Number(l.hidden && !leaves[i].hidden), 0)), [viewLeaves, leaves]);
   const bigAsm = isAsm && leaves.length >= 100;
-  const stdCount = useMemo(() => (bigAsm || light.std ? leaves.filter((l) => !l.hidden && isStdLeaf(l)).length : 0), [bigAsm, light.std, leaves]);
+  // velká sestava: kusovník, starší kopie a počty se dopočítají v druhém překreslení, ať se obraz ukáže hned (VE28-13)
+  const lateDoc = useDeferredValue(doc);
+  const calmDoc = bigAsm ? lateDoc : doc;
+  const lateLeaves = useDeferredValue(leaves);
+  const calmLeaves = bigAsm ? lateLeaves : leaves;
+  const stdCount = useMemo(() => (bigAsm || light.std ? calmLeaves.filter((l) => !l.hidden && isStdLeaf(l)).length : 0), [bigAsm, light.std, calmLeaves]);
   // Sestava › Pružina mezi díly: výběr dosedacích ploch a tabulka (components/cad/springs/spring-between.tsx)
   const springPick = useSpringBetween({ doc, isAsm, leaves, faceInfo: (k, i) => cad.mateFace(k, i), faceRows: async (id) => (await (await import("@/cad/asm-agent")).compFaces(histRef.current.present, id, asmEnvRef.current())).rows, run: (t) => runAgentRef.current(t), flash: (t) => flash(t) });
   // U12: značka svaru ISO 2553 v sestavě – klik na hranu spoje a druhou komponentu → `sestava svar …` (asm-weld-dialog.tsx)
@@ -2340,20 +2348,25 @@ export function CadApp() {
     return doc.kind === "draft" ? [] : staleResults(engineRef.current!.ws, docKeyNow, doc);
   }, [doc, docKeyNow, clashEntry, mateRec, resVer, motionVer]);
   const asmCnt = useMemo(() => asmOccurrences(doc), [doc]);
+  // dokud díly přibývají, `asmVer` se mění s každou dávkou, starší kopie ale ne – prohlédnou se jednou, ne po každé dávce
+  const copiesVer = asmLoading ? -1 : asmVer;
+  const olderCopies = useMemo(() => {
+    void copiesVer;
+    return isAsm && engineRef.current ? staleIn(calmDoc, engineRef.current.ws) : [];
+  }, [isAsm, calmDoc, copiesVer]);
   const copiesNow = useMemo(() => {
-    void asmVer;
-    return isAsm ? (engineRef.current ? staleIn(doc, engineRef.current.ws) : []).map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) })) : [];
-  }, [isAsm, doc, asmVer]);
+    return olderCopies.map((c) => ({ name: c.comp.alias ?? c.comp.name, why: staleCopyText(c, true) }));
+  }, [olderCopies]);
   /**
    * pro výkres sestavy (DrawingExtras): starší kopie, jejíž díl v záložce výkres má – R22 ji nepočítá jako „bez výkresu“;
    * texty zastaralých kopií – otevřený bod stavu výstupu (window.mcad.exportDrawing jako textová cesta)
    */
   const asmStaleNow = useMemo(() => {
-    void asmVer;
+    void copiesVer;
     if (!isAsm) return { partDrawings: [] as string[], staleCopies: [] as string[] };
     const partOf: PartLookup = (n, w) => engineRef.current?.ws.findPart(n, w) ?? null; // otisk kopie – stejnojmenné díly (sa)
-    return { partDrawings: [...staleHints(doc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: (engineRef.current ? staleIn(doc, engineRef.current.ws) : []).map((c) => staleCopyText(c)) };
-  }, [isAsm, doc, asmVer]);
+    return { partDrawings: [...staleHints(calmDoc, partOf)].filter(([, h]) => h.drawing).map(([k]) => k), staleCopies: olderCopies.map((c) => staleCopyText(c)) };
+  }, [isAsm, calmDoc, copiesVer, olderCopies]);
   const mateState: ResultState = mateRec ? resultState(mateRec, { doc: docKeyNow, sig: mateSigNow }) : "unchecked";
   const mateStatus = mateState === "ok" && mateRec ? mateRec : NO_MATES;
   /** otisk toho, co je teď v 3D okně k měření / mapě / dělicí rovině: díl = naposledy postavená geometrie, sestava = listy a polohy */
@@ -2497,11 +2510,11 @@ export function CadApp() {
   const bomLive = asmLoading === 0;
   const bomPrev = useRef<ReturnType<typeof bomOf>>([]);
   const bom = useMemo(() => {
-    if (!isAsm) return (bomPrev.current = []);
+    if (!isAsm || calmDoc.kind !== "assembly") return (bomPrev.current = []);
     if (!bomLive && bomPrev.current.length) return bomPrev.current;
-    return (bomPrev.current = bomOf(doc, bomFlat, asmPartInfo));
+    return (bomPrev.current = bomOf(calmDoc, bomFlat, asmPartInfo));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isAsm, doc, asmPartInfo, bomFlat, bomLive]);
+  }, [isAsm, calmDoc, asmPartInfo, bomFlat, bomLive]);
 
   const setComp = (id: string, patch: Partial<AsmComponent>) => commit({ ...doc, components: (doc.components ?? []).map((c) => (c.id === id ? { ...c, ...patch } : c)) });
   const insertComponent = (c0: AsmComponent) => {
@@ -3028,8 +3041,12 @@ export function CadApp() {
   const inspComp = inspect?.item.kind === "component" ? inspect.item : null;
   const inspCompDoc = inspComp ? doc.components?.find((c) => c.id === (inspComp.topId ?? inspComp.compId)) : undefined;
   const inspSig = inspCompDoc ? JSON.stringify([inspCompDoc.name, inspCompDoc.number, inspCompDoc.placement, inspCompDoc.material, inspCompDoc.source.kind === "part" ? inspCompDoc.source.doc.material : ""]) : "";
+  const inspSeen = useRef({ id: "", sig: "" });
   useEffect(() => {
-    if (inspSig && inspComp) runInspectRef.current?.(inspComp);
+    // po výběru je karta čerstvá; obnovuje se, až se komponenta opravdu změní (dřív se počítala a kreslila podruhé hned)
+    const was = inspSeen.current;
+    inspSeen.current = { id: inspComp?.compId ?? "", sig: inspSig };
+    if (inspSig && inspComp && was.id === inspComp.compId && was.sig) runInspectRef.current?.(inspComp);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inspSig]);
   const runMeasure = async (items: SelItem[], waited = false) => {
@@ -4331,10 +4348,7 @@ export function CadApp() {
     }
     if (ext === "mcad" || ext === "json") {
       try {
-        const raw = JSON.parse(await readProjectText(file)) as CadDoc;
-        const d = internBlobs(stripModelRev(raw)); // data importů → úložiště (odkazy mnblob:); revize modelu patří souboru
-        if (d.app !== "mnastrojarna-cad") throw new Error();
-        noteShapes(raw); // hotové tvary dílů ze souboru – sestava se ukáže hned (VE28-08)
+        const { raw, doc: d } = await (await import("@/cad/w28rychlost/open-again")).openProject(file); // stejný soubor podruhé v relaci se znovu nečte (VE28-13)
         offerUnsent(raw); // vlna 28: hlášení, která agent neodeslal
         if (toAsm && d.kind !== "assembly" && d.kind !== "draft") {
           insertPart(d, tr("Díly"));
@@ -5499,7 +5513,7 @@ export function CadApp() {
     record: (k, fn) => (k === docId.current ? recordOutput(fn) : setDocTabs((l) => l.map((t) => (t.docId === k && t.kind !== "drawing" ? { ...t, hist: recordOutsideHistory(t.hist, fn) } : t)))),
     writeDrawings,
     exportModel,
-    dots: (id) => <LiveTabDots ctl={liveCtl} tabId={id} />,
+    dots: (id) => liveCtl.status === "live" && <LiveTabDots ctl={liveCtl} tabId={id} />,
     flash,
   });
   familySaved.current = family.onSaved;
@@ -6125,7 +6139,7 @@ export function CadApp() {
                 onClose={() => setAeroOpen(false)}
               />
             )}
-            {airframeOpen && <AirframePanel text={doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} assemblies={[doc, ...docTabs.filter((t) => t.id !== docEntryId(docTabs, tabIdRef.current)).map((t) => t.hist.present)].filter((d) => d.kind === "assembly" && d.generator?.kind !== "airframe").map((d) => d.name)} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
+            {airframeOpen && <AirframePanel open={doc.generator?.kind === "airframe" ? doc : null} assemblies={[doc, ...docTabs.filter((t) => t.id !== docEntryId(docTabs, tabIdRef.current)).map((t) => t.hist.present)].filter((d) => d.kind === "assembly" && d.generator?.kind !== "airframe").map((d) => d.name)} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
@@ -6556,12 +6570,7 @@ export function CadApp() {
         {updateOpen && <UpdateDialog run={(t) => runAgentRef.current(t).then(String)} onClose={closeUpdate} />}
         {shareOpen && <ShareDialog doc={doc} tabs={engineRef.current?.ws} shapes={shapesFor} limitOf={limitOf} view={drawingOpen ? "drawing" : "model"} onClose={() => setShareOpen(false)} onFlash={flash} onQrSheet={(u, pos) => void runAgentRef.current(`výkres qr odkaz "${u}"${pos ? ` ${pos}` : ""}`, { protocol: "short" })} />}
         <JobMenuHost doc={doc} tabs={engineRef.current?.ws} run={(t, signal) => runAgentRef.current(t, { protocol: "json", ...(signal ? { signal } : {}) })} />
-        <LivePanel ctl={liveCtl} onFlash={flash} />
-        <LiveJoinDialog ctl={liveCtl} onFlash={flash} />
-        <LiveCursors ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
-        <LiveMarks ctl={liveCtl} tabId={tabId} />
-        <LiveViewSel ctl={liveCtl} tabId={tabId} target={() => vp.current} />
-        <LivePings ctl={liveCtl} tabId={tabId} screenOf={(p) => vp.current?.screenOfPoint?.(p) ?? null} />
+        {liveCtl.status !== "off" && <LiveLayer ctl={liveCtl} tabId={tabId} onFlash={flash} target={() => vp.current} />}
         {shareAsk && <ShareCodeDialog key={`${shareAsk.value}|${shareAsk.error ?? ""}`} initial={shareAsk.value} error={shareAsk.error} onOpen={openShareInput} onClose={() => setShareAsk(null)} />}
         {agentOpen && <AgentConsole onClose={() => setAgentOpen(false)} run={(t, o) => runAgentRef.current(t, o)} getDocJson={() => JSON.stringify(histRef.current.present, null, 1)} status={agentStatus} />}
         {scriptLink && <ScriptLinkDialog key={"code" in scriptLink ? scriptLink.code : scriptLink.data} link={scriptLink} onClose={() => setScriptLink(null)} deps={{ kernel: cad, onProgress: cad.onProgress, cancelKernel: () => cancelRef.current(), idle: () => buildIdleRef.current(), open: async (d) => void (await engineRef.current!.ws.openInTab(d)), restoreKernel: () => restoreKernelRef.current() }} />}
