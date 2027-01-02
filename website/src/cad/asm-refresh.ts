@@ -101,6 +101,17 @@ export type StaleCopy = { comp: AsmComponent; index: number; part: string } & Co
 
 /** co už jeden průchod zjistil: stejná podsestava vložená stokrát se prohlíží jednou (VE28-02) */
 type Pass = { subs: Map<CadDoc, boolean>; tabs: Map<string, CadDoc | null | undefined>; parts: Map<string, CadDoc | null | undefined> };
+
+/** týž otisk vložení; kopie dokumentu má u každého kusu vlastní objekt, rozhoduje proto obsah (30 000 kusů = jinak 30 000 záznamů) */
+function alike(a: CopyOrigin | undefined, b: CopyOrigin | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const [x, y] = [a, b] as Record<string, unknown>[];
+  for (const k in x) if (x[k] !== y[k] && String(x[k]) !== String(y[k])) return false; // turn je pole čísel
+  for (const k in y) if (y[k] !== undefined && x[k] === undefined) return false;
+  return true;
+}
+
 /**
  * Komponenty nejvyšší úrovně, jejichž díl v záložce se od vložení změnil (kopie je starší než díl). Díl, který není
  * otevřený, se nehodnotí (`partOf` vrátí null) – nic se nehlásí, ale ani netvrdí, že kopie odpovídá.
@@ -124,7 +135,7 @@ export function staleCopies(asm: CadDoc, partOf: PartLookup | undefined, asmOf?:
     if (!name) return;
     const doc = (c.source as Extract<AsmComponent["source"], { kind: "part" }>).doc; // název mají jen kopie dílů
     const known = seen.get(doc) ?? [];
-    let hit = known.find((x) => x.origin === c.origin && x.name === name);
+    let hit = known.find((x) => x.name === name && alike(x.origin, c.origin));
     if (!hit) {
       hit = { origin: c.origin, name, st: copyState(c, part(name, c.origin)) };
       known.push(hit);

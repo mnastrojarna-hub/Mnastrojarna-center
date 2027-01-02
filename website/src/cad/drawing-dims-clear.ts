@@ -273,6 +273,7 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
   const moved: ClearMove[] = [];
   const want = new Set(ids);
   const F = base.frameRect;
+  let sheetDims: Seg[] | undefined;
   for (const id of anns0.map((a) => a.id).filter((x) => want.has(x))) {
     const i = anns.findIndex((a) => a.id === id);
     const a = anns[i];
@@ -285,8 +286,8 @@ export function clearDims(base: DrawingResult, anns0: readonly DrawingAnnotation
     const ctxTexts: DText[] = [...base.texts, ...agO.texts];
     // čáry ostatních poznámek v sondě jako v kontrole listu: kóty (text kóty přes cizí kótu je překryv – R4O1-12) i tenké
     // čáry poznámek (osy, značky středů), přes které by přesunutý text jinak padl
-    const probe = new OverlapProbe({ polys: [...base.polys, ...agO.polys], texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect });
-    const ctxDims: Seg[] = [...dimSegs(base.polys), ...dimSegs(agO.polys)];
+    const probe = new OverlapProbe({ polys: base.polys, texts: ctxTexts, balloons: base.balloons, tables: base.tables, frameRect: base.frameRect }, agO.polys);
+    const ctxDims: Seg[] = [...(sheetDims ??= dimSegs(base.polys)), ...dimSegs(agO.polys)];
     const rows = others.flatMap((o) => rowOf(base, o) ?? []);
     const score = (c: Movable): [number, number, number] => {
       const g0 = annotationGeometry(base, [c]);

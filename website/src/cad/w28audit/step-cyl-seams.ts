@@ -120,6 +120,8 @@ export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void): r
       const g = face.body[0].trim().split(/\s+/);
       const sTok = g[3] === "0" ? surfs[Number(g[2]) - 1] : undefined;
       if (!sTok || sTok[0] !== "2" || sTok.length !== 14) return null;
+      // jádro nechá v bodě dotyku volný vrchol uvnitř plochy; okraj to není a soubor STEP ho nenese
+      face.refs = face.refs.filter((w) => w.to.kind !== "Ve" || w.o !== "i");
       if (face.refs.some((w) => w.l !== "0" || w.to.kind !== "Wi" || w.to.refs.some((e) => e.l !== "0" || e.to.kind !== "Ed" || !"+-".includes(e.o)))) return null;
       const uses: Use[] = [];
       for (const w of face.refs)

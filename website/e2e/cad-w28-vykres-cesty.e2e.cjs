@@ -24,6 +24,8 @@ const OKO = PART('Oko', ['kvádr 70 90 20', 'válec 70 20 v 35 90 0', 'díra 20 
 const KOLIK = PART('Kolík', ['válec 8 25', 'závit M8 délka 25']);
 const PRIRUBA = PART('Příruba', ['válec 80 30', 'díra 30 skrz v 0 0 30', 'díra závit M6 hloubka 14 v 28 0 30', 'pole kruhové 6 osa Z', 'zkosit 1 hrany horní']);
 const DESKA = PART('Deska', ['kvádr 80 60 30', 'díra 10 skrz v 20 20 v 60 40']);
+const SIKMY = PART('Kostka', ['kvádr 90 60 40', 'díra závit M14x1.25 hloubka 19 v 45 30 40 směr 0.5 0 -0.8660254']);
+const DRAZKA = PART('Hřídel', ['válec 40 120 osa X', 'díra 8 hloubka 15 v 40 0 20', 'kvádr 30 8 8 v 5 -4 14 odebrat']);
 const KOULE = PART('Koule', ['koule 5.2']);
 const PLATE = PART('Plech', ['kvádr 80 60 20', 'díra 10 skrz v 20 20', 'díra 6 skrz v 60 40']);
 const OWN = [STAMP, 'výkres A3 měřítko 1:1 pohledy přední,horní', 'výkres kóta průměr pohled horní střed 20 20', 'výkres tolerance a10 H7', 'výkres kóta vodorovně pohled horní 0 0 20 20'];
@@ -75,6 +77,13 @@ async function plugin() {
     await part(null, 'plugin 07', async () => { const r = await job('priruba', [...PRIRUBA, ...AUTO]); fine(r, '07 závity u sraženého čela'); ok(calls(r).some((t) => /^6× M6/.test(t)), `plugin 07: popis 6× M6 (${calls(r).join(' | ')})`); });
     await part(null, 'plugin 08', async () => fine(await job('koule', [...KOULE, STAMP, 'výkres auto', 'výkres poznámka "Pracovní návrh"', 'výkres nový A4', 'výkres auto', 'výkres stav vše', 'výkres export pdf']), '08 a 22: malá koule, dva listy a věta o návrhu'));
     await part(null, 'plugin 21', async () => { const r = await job('deska', [...DESKA, STAMP, 'výkres A3 měřítko 1:1 pohledy přední,horní,spodní', 'výkres dokótovat', 'výkres stav vše', 'výkres export pdf']); fine(r, '21 průchozí díry ve dvou pohledech'); ok(calls(r).filter((t) => /Ø10/.test(t)).join() === '2× Ø10 skrz', `plugin 21: jeden popis 2× Ø10 (${calls(r).join(' | ')})`); });
+    await part(null, 'plugin 06 šikmý', async () => {
+      const r = await job('sikmy', [...SIKMY, ...AUTO]);
+      fine(r, '06 šikmý závit');
+      const m = r.anns.filter((a) => a.type === 'callout' && /^M14×1,25/.test(a.lines[0]));
+      ok(m.length === 1 && /^aux/.test(m[0].view) && !calls(r).some((t) => /Ø14/.test(t)), `plugin 06: M14×1,25 jednou v pomocném pohledu (${m.map((a) => `${a.view}: ${a.lines[0]}`).join(' | ')})`);
+    });
+    await part(null, 'plugin drážka', async () => fine(await job('drazka', [...DRAZKA, ...AUTO]), 'drážka vedle příčné díry'));
     await part(null, 'plugin 09', async () => {
       const base = [...PLATE, ...OWN, 'výkres smazat a5', 'smazat "Díra 1"', 'díra 14 skrz v 24 22', 'výkres přepočítat'];
       const r = await job('kota-pred', base);
@@ -136,7 +145,28 @@ async function windowPath(b, name, opts, tap) {
   await part(p, `${name} 05`, () => draw('05-oko', OKO));
   await part(p, `${name} 06`, async () => { await draw('06-zavit', KOLIK, true); ok((await texts(p)).some((t) => /^M8/.test(t)), `${name} 06: na listu je M8`); });
   await part(p, `${name} 07`, async () => { await draw('07-priruba', PRIRUBA, true); ok((await texts(p)).some((t) => /^6× M6/.test(t)), `${name} 07: na listu je 6× M6`); });
-  await part(p, `${name} 21`, async () => { await draw('21-deska', DESKA); const t = (await texts(p)).filter((x) => /Ø10/.test(x)); ok(t.length === 1 && /^2×/.test(t[0]), `${name} 21: jeden popis 2× Ø10 (${t.join(' | ')})`); });
+  await part(p, `${name} 06 šikmý`, async () => {
+    await draw('06-sikmy', SIKMY, true);
+    const m = (await sheetAnns(p)).filter((a) => a.type === 'callout' && /^M14×1,25/.test(a.lines[0]));
+    ok(m.length === 1 && /^aux/.test(m[0].view) && !(await texts(p)).some((t) => /Ø14/.test(t)), `${name} 06: M14×1,25 jednou v pomocném pohledu (${m.map((a) => `${a.view}: ${a.lines[0]}`).join(' | ')})`);
+  });
+  await part(p, `${name} drážka`, () => draw('drazka', DRAZKA, true));
+  await part(p, `${name} 21`, async () => {
+    await draw('21-deska', DESKA);
+    const one = async (n) => { const t = (await texts(p)).filter((x) => /Ø10/.test(x)); ok(t.length === 1 && /^2×/.test(t[0]), `${name} 21${n}: jeden popis 2× Ø10 (${t.join(' | ')})`); };
+    await one('');
+    // přidaný pohled zespodu ukazuje tytéž průchozí díry – popis se nezdvojí a nic nezačne chybět
+    await panel(p, tap);
+    const v = p.locator('[data-view-toggle="bottom"]').first();
+    await v.scrollIntoViewIfNeeded();
+    await (tap ? v.tap() : v.click());
+    await calc(p);
+    await check();
+    for (let i = 0; i < 3 && (await miss()) === '1'; i++) { await btn(p, /^Doplnit vše/, tap); await calc(p); }
+    ok((await p.evaluate(() => window.mcad.getDocument().drawings.at(-1).options.views?.bottom)) === true && (await miss()) === '0', `${name} 21 zespodu: pohled přidaný, nic nechybí`);
+    await one(' zespodu');
+    await V.shot(p, `${name}-21-zespodu`);
+  });
   // 08, 22: malá koule s poznámkou napsanou do pole v panelu
   const noteField = () => p.locator('[data-drawing-panel] input[placeholder^="např. Nekótované"]').first();
   const note = async (t) => { await panel(p, tap); await noteField().scrollIntoViewIfNeeded(); await noteField().fill(t); await noteField().press('Enter'); await noteField().blur(); await calc(p); };

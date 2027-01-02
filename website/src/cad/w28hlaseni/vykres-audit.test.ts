@@ -175,6 +175,12 @@ describe("výkres: audit vlny 28", async () => {
     expect(len.some((v) => Math.abs(v - 12.728) < 0.01)).toBe(false);
   }, 240_000);
 
+  it("drážka na hřídeli s příčnými dírami: poloha jejího konce se doplní sama", async () => {
+    const x = await sheet([...HEAD("Hřídel"), "válec 40 120 osa X", "díra 8 hloubka 15 v 40 0 20", "díra 6 skrz v 80 20 0 směr 0 -1 0", "kvádr 30 8 8 v 5 -4 14 odebrat", ...AUTO]);
+    clean(x);
+    expect(x.all).not.toMatch(/navržená kóta položku nesplnila/);
+  }, 240_000);
+
   it("výseč: střed oblouku je roh obrysu – žádná osa navíc; oblouk mimo roh značku má", () => {
     const L = (a: [number, number], b: [number, number]) => ({ t: "line" as const, a, b });
     const arc = { t: "arc" as const, c: [0, 0] as [number, number], r: 40, a0: -Math.PI / 3, da: Math.PI / 3 };

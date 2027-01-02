@@ -6,6 +6,7 @@
  */
 import { preciseVolume } from "./w28motor/volume";
 import { packSheet } from "./w28rychlost/big-pack";
+import { partsOf, takePart } from "./w28rychlost/doc-parts";
 import { ownHandles } from "./w28rychlost/owned-handles";
 import { loadLang, setLang, tr } from "./i18n";
 import * as r from "replicad";
@@ -213,9 +214,11 @@ export async function handleKernel(m: KernelEnvelope, post: KernelPost): Promise
   let offStep: (() => void) | undefined;
   // data importovaných souborů posílá klient jen poprvé (odkazy mnblob: v dokumentu)
   if (m.blobs) for (const [k, v] of Object.entries(m.blobs)) putBlobAs(k, v);
+  if (m.op === "docPart") return takePart(m);
   if (fatal) return post({ id: m.id, ok: false, error: fatal, fatal: true });
   active++;
   try {
+    if (m.op === "drawing" && m.pack !== undefined) m.doc.components = partsOf(m.pack); // hned, než přijde další balík
     if (active === 1 && RENEW_OPS.has(m.op) && renewal.due(kernelHeapMB())) await renewKernel();
     await init();
     const more = !late && !firstProgramOnly(m);

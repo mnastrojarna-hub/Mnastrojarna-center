@@ -17,7 +17,7 @@ import { noteBug } from "./w28hlaseni/quiet";
 
 type Shape = r.Shape3D;
 type ExactBoolOpts = { nonDestructive?: boolean; useOBB?: boolean };
-type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean; /** ověření výsledku přímo z tvaru (w28rychlost/half-cut.ts) */ sure?: (out: Shape) => boolean };
+type BoolOpts = ExactBoolOpts & { optimisation?: "none" | "commonFace" | "sameFace"; simplify?: boolean; /** ověření výsledku přímo z tvaru (w28rychlost/half-cut.ts) */ sure?: (out: Shape) => boolean; /** objem a platnost výsledku si ověří volající – sjednocení ploch je podruhé neměří (MO28-105) */ checked?: boolean };
 type OC = any;
 
 /** od kolika ploch se těleso před operací síťuje (malá tělesa problém s obálkami nemají) */
@@ -384,7 +384,7 @@ function seamBroken(simple: Shape, out: Shape): boolean {
  * – průnik i rozdíl ztratily „čočku“ koulí (objem nesedí, plocha přesně neplatná). Proto se u výsledku do
  * SIMPLIFY_CHECK_FACES ploch porovná objem před a po sjednocení; při nesouladu platí výsledek bez sjednocení.
  */
-function unifySafe(out: Shape, fuzzy: number): Shape {
+function unifySafe(out: Shape, fuzzy: number, checked = false): Shape {
   const oc: OC = r.getOC();
   const small = faceCount(out, SIMPLIFY_CHECK_FACES) <= SIMPLIFY_CHECK_FACES;
   let u: { SetSafeInputMode(b: boolean): void; SetAngularTolerance(t: number): void; SetLinearTolerance(t: number): void; KeepShape(s: unknown): void; Build(): void; Shape(): unknown; delete(): void } | null = null;
@@ -444,7 +444,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
     const moved = (a: number, b: number) => Math.abs(a - b) > 1e-7 * Math.max(1, Math.abs(b));
     // … a tam jádro samo váhá, proto sjednocený tvar musí projít i přesnou kontrolou (drážka rotací kružnice v kotouči neprošla)
     // Stejný počet ploch i hran = nic se nesloučilo a objem se změnit nemohl (běžná díra) – měřit netřeba (VE28-13).
-    const merged = small && (faceCount(simple, Infinity) !== faceCount(out, Infinity) || edgeCount(simple) !== edgeCount(out));
+    const merged = small && !checked && (faceCount(simple, Infinity) !== faceCount(out, Infinity) || edgeCount(simple) !== edgeCount(out));
     if (merged && moved(kernelVolume(simple), kernelVolume(out)) && (moved(volumeOf(simple), volumeOf(out)) || !exactCheck(simple).valid)) return out;
     // REG-2-2: sjednocení nesmí vyrobit plochu bez hranic (anuloid) – zapisovač STEP by těleso vynechal
     if (wirelessFaces(simple) > wirelessFaces(out)) return out;
@@ -462,7 +462,7 @@ function unifySafe(out: Shape, fuzzy: number): Shape {
   }
 }
 
-function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false }: BoolOpts = {}, fuzzy = 0): Shape {
+function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = "none", simplify = true, nonDestructive = false, useOBB = false, checked = false }: BoolOpts = {}, fuzzy = 0): Shape {
   const oc: OC = r.getOC();
   const list = Array.isArray(b) ? b : [b];
   premesh(a, list);
@@ -499,7 +499,7 @@ function runOnce(kind: BoolKind, a: Shape, b: Shape | Shape[], { optimisation = 
     tools.delete();
   }
   if (simplify) {
-    const simple = unifySafe(out, fuzzy);
+    const simple = unifySafe(out, fuzzy, checked);
     if (simple !== out) out.delete();
     out = simple;
   }
