@@ -6754,3 +6754,23 @@ které se kopírují na stroj (`deploy.py`, `PLAN`). Zase moje chyba, tentokrát
 Oprava: soubor doplněn do plánu a nový `plan_check.py` ověřuje u každé série, že plán obsahuje každý soubor, který
 spouštěcí skript volá, i každý modul, který jeho programy přibírají (dnes u všech sérií bez chyby); je součástí
 `test_deploy.py`.
+
+### 32.3 Myšlenka majitele pro finální spuštění: velitel a odborné kopie (2. 1. 2027, 12:33 UTC)
+
+Majitel: finální model má běžet jako malá firma. Šest až deset kopií téhož modelu, každá odborník na něco, a nad
+nimi jednoduchý velitel, který se ptá správných odborníků a skládá výslednou odpověď. Platí až pro finální spuštění.
+
+Co o tom víme (fakta, ne domněnky):
+
+- **Princip je známý, přebíráme ho:** kopie jednoho modelu doučené každá na svůj obor a spojené naučeným výběrem
+  (Branch-Train-MiX, [2403.07816](https://arxiv.org/abs/2403.07816): kopie modelu Llama-2 se 7 mld. vah doučené
+  na matematiku, kód a encyklopedii). Velitel nad pracovníky je běžný způsob stavby systémů z více agentů.
+- **Co máme změřeno my:** jeden malý doučený díl nad hrubým základem zvedl znalostní úlohy a počty zhoršil (G20,
+  kap. 24); doučení na úzký druh úloh umí jinde uškodit (U42). To mluví pro oddělené odborníky s výběrem, ne pro
+  jeden díl na všechno. Výběr části podle jistoty dnes šetří 1,36× (G13, obecné patro).
+- **Co by na tom bylo naše:** (1) odborník není celá kopie, ale malý díl nad společným hrubým základem, takže deset
+  odborníků stojí v megabajtech skoro jako jeden model; (2) velitel vybírá odborníka stejnou adresou oboru, jakou se
+  vybírá buňka paměti (společná adresa, S7); (3) všichni odborníci čtou jednu společnou paměť s vrstvami jistoty.
+
+Zařazeno do zásobníku myšlenek (`adn/README.md`, kap. 5d) a k směru S7; samostatný pokus teď ne (majitel: až pro
+finální spuštění). První měření přijde v rámci S7 na skutečných modelech.
