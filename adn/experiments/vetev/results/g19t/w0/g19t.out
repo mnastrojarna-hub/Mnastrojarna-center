@@ -3,3 +3,9 @@ runs here: t17m t17p q17m q17p
 07:16 skip data (done)
 07:16 skip near (done)
 07:16 start train_t17m   [0 min since the start]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+07:48:45 asked near4 500 right 57.0 | pieces per second 189.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "makes 9 * 2 = $18 per day at the farmers' market.\nAnswer: 18", "18"]
+08:19:24 asked near4 500 right 59.2 | pieces per second 246.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ers' market for $2 per egg so she makes 9*2 = $18\nAnswer: 18", "18"]
+08:22:21 asked plain 500 right 57.8 | pieces per second 283.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "t the farmers' market * $2 per egg = $26 per day.\nAnswer: 26", "18"]
+08:22 skip train_t17p (done)
+08:22 start train_q17m   [65 min since the start]

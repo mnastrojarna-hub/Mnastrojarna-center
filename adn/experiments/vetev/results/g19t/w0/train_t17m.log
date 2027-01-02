@@ -72,3 +72,9 @@ model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | 
 08:12:06 round 2 step 1725 of 1870 loss 0.4617 seconds 3300
 08:12:48 round 2 step 1750 of 1870 loss 0.4485 seconds 3342
 08:13:34 round 2 step 1775 of 1870 loss 0.4388 seconds 3389
+08:14:18 round 2 step 1800 of 1870 loss 0.4461 seconds 3432
+08:15:01 round 2 step 1825 of 1870 loss 0.4617 seconds 3475
+08:15:48 round 2 step 1850 of 1870 loss 0.4619 seconds 3523
+08:16:24 round 2 step 1870 of 1870 loss 0.4343 seconds 3558
+08:19:24 asked near4 500 right 59.2 | pieces per second 246.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ers' market for $2 per egg so she makes 9*2 = $18\nAnswer: 18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " of white fiber.\nSo it takes 2+1=3 bolts in total.\nAnswer: 3", "3"]]
+08:22:21 asked plain 500 right 57.8 | pieces per second 283.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "t the farmers' market * $2 per egg = $26 per day.\nAnswer: 26", "18"], ["A robe takes 2 bolts of blue fiber and half that m", ".\nIn total, a robe takes 2 + 1 = 3 bolts of fiber.\nAnswer: 3", "3"]]
