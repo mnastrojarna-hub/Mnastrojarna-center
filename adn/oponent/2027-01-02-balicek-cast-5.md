@@ -40,6 +40,20 @@ oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), 
 | G20 | První hromada dílů na skutečném modelu | připraveno, čeká na kredit | **návrh a meze H0 až H4 k posouzení před prvním během** | tady, oddíl 5 |
 | G12b | Paměť × hrubé váhy u jazykového modelu na skutečném textu | připraveno, čeká na kredit | návrh a meze L0 až L6 | část 4, oddíl 1 |
 
+**Zužující se seznam.** Na žádost majitele je od 2. 1. 2027 každý směr výzkumu právě v jednom koši:
+20 rozhodnuto (jde do modelu; 10 převzatých, 10 s naším měřením), 25 zavřeno, 3 se rozhodují, 12 nehotovo. Úplné
+znění s konfiguracemi: [dokument 18](../docs/18-soupis-pokusu-a-rozhodnuti.md). Prosíme o kontrolu hlavně toho,
+jestli něco není v koši „rozhodnuto“ předčasně a jestli je každá slepá cesta zavřená se správnou konfigurací.
+
+**Co už oponentem prošlo a co ne** (výsledek po oponentuře u nás váží víc):
+
+| Stav | Co |
+|---|---|
+| prošlo a je opraveno podle posudků z 1. 1. 2027 | měření na hotových modelech (deník 14); svět faktů: rušená paměť, jistota z oprav a strop 97 %; G1 (vrstvy jistoty na skutečných otázkách); G4; dvojčata; pyramida G7 a pyramida na cizích záznamech; svět pravidel a G1c (námitka vedla ke G1d) |
+| prošel jen návrh nebo průběžný stav | G3a, G3b, G13, G4t, G2, návrhy G14 až G16 |
+| čeká na posudek (části 3 a 4, předané 2. 1. 2027) | konečné výsledky G13, G1c, G4t, G3a, G3b, G1d, G19, G18 vlny 1 až 4 |
+| čeká na posudek (tato část) | G12, G18 mez Z5 a pátá vlna, G17, G19t, návrh G20, nově převzaté díly |
+
 **Hlavní poučení, které z noci vyvozujeme (prosíme o kritiku):** hrubé váhy stačí tam, kde síť jen čte z paměti
 (G18: 1 bit, 100 %); stojí body tam, kde musí něco držet sama (G12: pravidla ve vahách, ztráta 12 až 77 bodů).
 Do paměti proto patří fakta, pravidla i postupy a ve vahách má zůstat dovednost číst a skládat. Na skutečném

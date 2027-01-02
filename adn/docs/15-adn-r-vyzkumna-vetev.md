@@ -5146,6 +5146,8 @@ s jistotou pod 50 %: přesná síť si nechá 68,8 % otázek a z nich má 77,6 %
 - **Prodloužení.** Křivka sítě na 1 bit na konci ještě klesala k mezi (rozdíl mimo učení 43,6 → 14,6 → 13,8 → 9,7
   bodu při 1/4, 1/2, 3/4 a celém učení; mez 9). Podle pravidla zapsaného před během se jednou prodlužuje na
   16 milionů otázek (asi 5 hodin na procesoru). Do té doby: K2 až K5 pro 1 bit nesplněny.
+  Prodloužení je nový běh `v64b16` od začátku se stejným losováním a 16 miliony otázek (rozvrh rychlosti učení
+  závisí na délce běhu, proto se nepokračuje ze starého stavu); spuštěn 08:21 UTC, je to jediné povolené prodloužení.
 
 **Co z toho jde do stavby (předběžně, před oponentem):** jistotu z více zdrojů počítá část s jemnějšími vahami
 (malá hlava nad čtenářem; megabajty skoro nestojí), nebo program z uložených značek tam, kde je původ záznamů
