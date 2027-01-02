@@ -852,6 +852,8 @@ Pravidlo pro celý program: kdo čeká nebo narazí, dostane odpověď od MCADu 
 | ZV28-08 | Označení místa chyby ve 3D a na výkrese jedním klikem z hlášky; textem a v pluginu obrázek s kroužkem | `ukázat chybu`, smoke v prohlížeči i na mobilu | **hotovo**: `ukázat chybu`, okno i telefon, obrázek v `mcad mcp` i ve vzdáleném `stav` |
 | ZV28-09 | Stavba prvku (zaoblení, skořepina, průnik): která hrana, největší hodnota, která ještě projde | rada se spočítá a ověří stavbou | **hotovo**: největší hodnota, hrany, které neprojdou nebo se kříží, posun nástroje mimo těleso; vše ověřené stavbou |
 | ZV28-10 | Přehrání se skutečným agentem bez znalosti programu | u každé z 20 nastražených chyb ji najde a opraví na první pokus | nezačato: potřebuje agenta, který program nezná |
+| ZV28-11 | Nevyhovující výpočet je výsledek, ne chyba programu: řádek `P` radí změnit návrh a nehlásit, sám se nehlásí | jednotkově všechny kódy `*.fail` / `*.warn`; CLI, okno i plugin | **hotovo** (`w28vazba/zaver-vypoctu.ts`, `cad-w27-mcp` oddíl V) |
+| ZV28-12 | Nástroj `stav` a dialog rozliší neprošel / prošel s otevřenými body / prošel (`verdict`) | cs/en/de, starší stránka bez údaje, okno i plugin | **hotovo** (`cad-w27-mcp` oddíl V) |
 
 ## Omezení sdíleného odkazu (SO28, zadání majitele 1. 1. 2027)
 
