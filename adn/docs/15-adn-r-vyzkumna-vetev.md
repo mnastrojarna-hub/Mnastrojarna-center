@@ -6166,6 +6166,32 @@ a příliš mnoho pravidel teď skončí jasnou hláškou. Zkouška v malém (64
 Meze R0 až R10 se nemění. Mez R7 (šíře) se přečte, až běh se 64 obory doběhne; jeho slovník je o 256 řádků větší
 než u ostatních běhů a megabajty se proto hlásí zvlášť.
 
+### Dodatek po posudku oponenta, část 6 (zapsáno 2. 1. 2027, 11:09 UTC)
+
+**Co bylo při zápisu známo z výsledků G19c:** jen první řádek běhu hrubého modelu se 4 mld. vah (prostý dotaz, všech
+1 319 úloh: 88,8 % s celými odpověďmi, 82,6 % pod starým stropem). Z přesného dvojčete, z menší dvojice a z dotazů
+s ukázkami nic. **Původní meze D0 až D6 se nemění**; vše níže je dodatek a ve výsledcích bude tak označeno.
+
+- **D2b (oprava výkladu D2):** D2 sama neříká, jestli se rozdíl mezi modely zmenšil. Hlásí se
+  Δ = (hrubý celé − hrubý uříznuté) − (přesný celé − přesný uříznuté) na 819 nových úlohách, párově s intervalem.
+  „Uříznutí škodilo hrubému modelu víc“ platí při Δ aspoň +2,0 bodu.
+- **D7 (je k dotazu „znovu“ potřeba paměť podobných řešení?):** oponent přepočetl ze souborů G19, že dotaz znovu
+  s náhodnými ukázkami dá skoro totéž co s nejpodobnějšími (hrubý 4 mld.: 87,6 proti 88,0 % z 500). Nový krok
+  `again`: jen u úloh, kde odpověď pod starým stropem nemá závěrečný řádek, se model zeptá znovu (starý strop)
+  čtyřmi způsoby: čtyři nejpodobnější řešení, čtyři náhodná, **stejná čtyři pevná řešení pro všechny** a **bez
+  ukázek, jen s pokynem psát stručně**. Mez: pravidlo s nejpodobnějšími minus pravidlo s náhodnými aspoň +1,0 bodu
+  u hrubého modelu se 4 mld. vah na 819 nových úlohách. Nesplněno → vyhledávač podobných řešení k tomuto kroku
+  potřeba není a první příčkou žebříku jsou pevné ukázky nebo krátký pokyn (bez paměti a bez vyhledávače).
+- **D8 (hlášení bez meze):** pevné ukázky proti pokynu bez ukázek proti celé odpovědi se stropem 1 024: která
+  cesta dá stejnou přesnost za nejméně přečtených a napsaných dílků.
+- **Platnost měření:** (a) „dopsal“ se počítá přísně: za `Answer:` musí stát číslo; hlásí se i počet odpovědí,
+  kde se uznalo číslo bez závěrečného řádku; (b) kolik odpovědí vyčerpalo i strop 1 024; (c) u znovu ptaných úloh
+  se krátká odpověď napíše ještě jednou a uloží celá, aby šlo ověřit, že dlouhá odpověď začíná stejně; (d) D0 se
+  doplní o shodu po jednotlivých úlohách (kolik z prvních 500 má stejný výsledek správně / špatně jako v G19).
+- **Verdikt ve dvou stupních:** „splněno bodově“ (jak bylo zapsáno předem, z nezaokrouhlených čísel) a „potvrzeno“
+  jen když mezi vyhoví i krajní hodnota 95% intervalu. Oponent spočítal, že 819 úloh rozliší zhruba ±2,4 bodu;
+  rozdíl blízko meze tedy bude „splněno bodově, nepotvrzeno“.
+
 ## 28. Série G21: hrubý model ve sbaleném tvaru, změřený, proti běžnému 4bitovému stejné velikosti (směr S4; návrh a meze 2. 1. 2027, 10:31 UTC, před prvním během)
 
 **Proč.** Megabajty modelů se třemi hodnotami váhy jsme dosud jen počítali z počtu vah; modely běžely rozbalené
@@ -6227,3 +6253,29 @@ formát na kartě a tvar zadání ověřuje až zkouška na kartě: nejmenší m
 nic dalšího se nespustí. Do každého výsledku se zapisuje, z které verze prostředí byl postaven.
 
 **Odhad.** Jedna karta s aspoň 24 GB, 2 až 3 hodiny, asi 1,5 až 2 USD; automatické vypnutí po 5 hodinách.
+
+### Dodatek po posudku oponenta, část 6 (zapsáno 2. 1. 2027, 11:09 UTC, před prvním výsledkem G21)
+
+**Co bylo při zápisu známo z výsledků G21:** nic (stroj stavěl běhové prostředí). **Původní meze E0 až E6 se
+nemění**; vše níže je dodatek a ve výsledcích bude tak označeno.
+
+- **E7 (spojení dvou dodaných faktů):** na sadě dvou daných odstavců (přísné hodnocení) smí hrubý model ztratit
+  proti 4bitovému stejných megabajtů nejvýš 2,0 bodu. Dvojice „prošla“ jen když splní svou hlavní mez (E2, E3
+  nebo E6) **a** E7. Důvod: v G2 tam hrubé modely ztrácely 9,7 a 10,1 bodu proti přesným dvojčatům.
+- **Platnost E1:** měření paměti karty je neplatné, když vyjde nula nebo méně než 0,8násobek souboru (pak část
+  modelu neběží na kartě, nebo měření selhalo). Jednotky se sjednotí (karta hlásí MiB, soubor je v MB). Z výpisu
+  běhového prostředí se ověří, že na kartě jsou všechny vrstvy. Zvlášť se hlásí paměť s jednou krátkou odpovědí
+  (váhy a malý stůl) a se 16 odpověďmi vedle sebe (váhy a 16 stolů).
+- **E0** se vyhodnotí až společným přepočtem obou sérií v repozitáři (stroj G21 výsledky G19c nemá). Pokrývá jen
+  modely s 1,7 a 4 mld. vah; pro 8 mld. rozbalený běh nemáme (omezení).
+- **Každá velikost se posuzuje zvlášť** (oprava pravidla „co se stane podle výsledku“): základem cesty A je
+  největší velikost, jejíž vlastní dvojice prošla (hlavní mez, E7 a E4). Dvojice s 27 mld. vah (E6) je průzkumná:
+  jiná řada modelů, soubor o 19 % větší; hlásí se odděleně od potvrzovacího výsledku.
+- **E8 (hlášení bez meze): cena tří hodnot váhy u téhož modelu.** Týž model se třemi hodnotami váhy proti jeho
+  běžnému 4bitovému souboru (1,7 / 4 / 8 mld. vah; všechny tyto běhy v sérii jsou): rozdíl kvality na každé sadě
+  a poměr megabajtů. Odděluje „větší model“ od „hrubší váhy“.
+- **Ekonomika (hlášení bez meze):** správně vyřešené úlohy za hodinu při 16 odpovědích vedle sebe a cena za
+  1 000 správných odpovědí při ceně stroje 0,59 USD za hodinu, zvlášť pro každou sadu. Omezení, která zůstávají:
+  rychlost jedné odpovědi je z osmi úloh po nejvýš 256 dílcích; čas do prvního dílku a spotřeba energie se
+  neměří; běžný 4bitový model neběží ve svém obvyklém prostředí, ale v prostředí výrobce hrubých modelů.
+- **Verdikt ve dvou stupních** jako u G19c: „splněno bodově“ a „potvrzeno“ (vyhoví i krajní hodnota intervalu).
