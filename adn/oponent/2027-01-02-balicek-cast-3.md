@@ -1,0 +1,201 @@
+# Balíček pro oponenta, část 3: co přibylo od posudku části 2 (rozpracováno, stav 2. 1. 2027, 00:50 UTC)
+
+> **Rozpracováno.** Balíček se předá, až doběhnou série G13 (část b), G1c, G4t a první bloky G3b. Části označené
+> „průběžné“ se do té doby doplňují; čísla v nich nejsou konečná.
+
+Navazuje na [balíček části 2](2027-01-01-balicek-cast-2.md) a na [posudek části 2](2027-01-01-posudek-cast-2.md).
+Tady je jen to, co oponent ještě neviděl. Úplné tabulky, meze a výklad: [deník 15](../docs/15-adn-r-vyzkumna-vetev.md).
+
+Pravidla čtení: každé číslo říká, co měří. „Převzato“ = ověřil to někdo jiný a neměříme to znovu. „Nové“ = rešerše
+nenašla, že by to někdo změřil. „Neupravený“ = cizí veřejný model tak, jak je. Závěry platí až po kontrole.
+
+| Část | Co | Stav | Deník 15 |
+|---|---|---|---|
+| 1 | Co jsme změnili podle posudku části 2 | zapsáno | kap. 19 |
+| 2 | Pyramida s naučeným „vím / nevím“ (G13), patro se 14 mld. vah | konečné | kap. 15 |
+| 3 | Pyramida s naučeným „vím / nevím“ (G13), patra 0,5 až 7 mld. vah | průběžné | kap. 15 |
+| 4 | Paměť minulých výsledků jako rozhodovač předání | pohled bez meze | kap. 15 |
+| 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | průběžné, 13 běhů ze 44 | kap. 11 |
+| 6 | Součet políček (G3b): první srovnání, dodatek mezí, učení po blocích | průběžné | kap. 11, oddíl G3b |
+| 7 | Fakta, nebo odvozování? (G1c): čtyřikrát větší síť, tři losování, křivky | průběžné, 95 běhů ze 114 | kap. 13 |
+| 8 | Provoz do paměti, nebo do vah (G4t): čtenář paměti u dvou studentů | průběžné | kap. 10 |
+| 9 | Série připravené po posudku: G1d, G12 (návrhy oponenta), G17, G14 | meze před prvním během | kap. 16, 18, 19, 20 |
+| 10 | Změny plánu, pravidel, předpisu učení; nově převzaté díly a díry | zapsáno | README, dok. 16 a 17 |
+
+## 1. Co jsme změnili podle posudku části 2
+
+Úplně v deníku, kapitola 19. Hlavní body:
+
+- Závěr G1c jsme zúžili na: „při stejném rozpočtu učení je naučit pravidla tím těžší, čím víc faktů síť drží ve
+  vahách“. Jestli je to trvalá mez, má rozhodnout série G1d (navrhl oponent): stejná pravidla, učení do ustálení,
+  fakta podle pravidla proti náhodným, obrácené pořadí.
+- Hlavní osu „přesnost vah × paměť“ jsme rozepsali jako sérii G12 s mezemi Q0 až Q4.
+- Do G3b jsme přidali soupeře, kterého oponent chtěl: hotová přesná síť převedená na hrubé váhy a **doučená
+  s tabulkou** (1 % a 5 % učení, plná a třetinová rychlost učení); mez P5b.
+- Všechny nové série se učí **po blocích do ustálení** (hlavní číslo se mezi dvěma bloky pohne o méně než
+  2 body); neustálený běh nedostane verdikt.
+- Pravidlo 15: každou půlhodinu revize seznamů (co jde do modelu, slepé cesty s konfigurací, co se zkoumá),
+  každou hodinu nové čtení zadání.
+
+## 2. Pyramida s naučeným „vím / nevím“ (G13), patro se 14 mld. vah (konečné)
+
+Patro je veřejný model Qwen1.5 se 14 mld. vah, **námi doučený** malými přídavnými váhami na 7 300 otázkách
+s výběrem ze čtyř možností, aby říkal „jsem si jistý / nejsem“ (převzatý recept). Vrcholy (32, 72, 110 mld. vah)
+jsou **neupravené**, z veřejných záznamů. 14 042 otázek; každá polovina se měří modelem, který ji při doučení
+neviděl; prahy se volí na jedné polovině a čtou z druhé. Data: větev `claude/adn-g1b-karta`, složka
+`adn/experiments/vetev/results/g13`.
+
+| vrchol | neupravené patro, prostá jistota | doučené patro, naučené znamení | strop (patro by přesně vědělo, kdy má pravdu) |
+|---|---|---|---|
+| 32 mld. vah | 0,97× | 1,11× | 1,7× |
+| 72 mld. vah | 1,27× | 1,28× | 2,7× až 2,8× |
+| 110 mld. vah | 1,35× | 1,40× | 3,1× až 3,2× |
+
+Číslo je, kolikrát méně výpočtu stojí průměrná otázka proti tomu, kdyby všechno počítal vrchol, při ztrátě
+nejvýš 1 bod správných odpovědí.
+
+- **V1 nevyšla:** doučené patro si nechá 41,2 % otázek, neupravené 38,9 % (mez byla +10 bodů, vyšlo +2,3).
+- **V7 vyšla:** doučení odpovědi nezhoršilo (+1,65 bodu, ±0,46).
+- Křivka učení: třídění naučeným znamením vyrostlo z 0,52 na 0,80 v první třetině učení a dál se nehnulo; závěr
+  je z ustáleného stavu.
+
+**Co tvrdím:** naučené „vím / nevím“ doučené do hotového modelu přidává proti prostému odstupu dvou nejlepších
+odpovědí skoro nic; mezi skutečností (1,4×) a stropem (3,1×) zůstává víc než dvojnásobek. Zavírám to jen pro tuto
+konfiguraci: hotové modely učené zvlášť, doučení malými přídavnými váhami, otázky s výběrem ze čtyř možností,
+znamení učené na vlastní správnosti. **Slabá místa:** vrcholy odpovídaly s pěti příklady v zadání, naše patra bez;
+doučený model viděl otázky stejného druhu (odtud +1,65 bodu); jedna rodina modelů; jeden druh úlohy.
+
+## 3. Menší patra (G13 část b, průběžné)
+
+| patro | neupravené: správně | neupravené: jak jistota třídí | doučené: správně | naučené znamení třídí |
+|---|---|---|---|---|
+| 0,5 mld. vah | 38,2 % | 0,64 | 40,0 a 41,1 % | 0,67 |
+| 1,8 mld. vah | 45,1 % | 0,68 | 48,0 a 47,1 % | 0,72 |
+| 4 mld. vah | 54,2 % | 0,74 | běží | běží |
+| 7 mld. vah | běží | běží | běží | běží |
+
+„Třídí“ = jak dobře číslo odliší správné odpovědi od špatných (0,5 = náhoda, 1 = dokonale). Meze V2 až V6 (víc
+pater, šíře oborů) se přečtou skriptem `pyramid_trained.py`, až budou všechna patra. *Doplní se.*
+
+## 4. Paměť minulých výsledků jako rozhodovač předání (pohled bez meze)
+
+Na stejných datech (patro 14 mld., vrchol 110 mld. vah): prostá jistota 1,35×; jistota a úspěšnost v oboru 1,35×;
+jistota a výsledek 20 nejpodobnějších dřívějších otázek 1,34×; vše dohromady 1,36×; strop 3,1×. Skript
+`pyramid_outcomes.py`. Cizí práce říkají totéž (rozhodovače končí v úzkém pásmu hluboko pod dokonalým výběrem;
+dokument 16, díl E26 a slepá cesta E18).
+
+**Co z toho dělám:** hlavní váhu pyramidy přesouvám z „pyramidy podle velikosti“ (malý model → velký model) na
+**pyramidu po oborech** (G14, G16), která na znalosti vlastní chyby nestojí. Pyramida podle velikosti zůstává jako
+doplněk s 1,35× až 1,5×. Nová díra E-20: předání podle toho, jestli odpověď potvrdí paměť.
+
+## 5. Šachovnice s jedním políčkem (G3a): oprava výkladu
+
+V balíčku části 2 stálo, že mez K2 nevyšla. Z křivek učení je vidět, že **sítě se šachovnicí se na konci
+32 milionů otázek ještě učily** (šířka 128: 23,7 → 42,7 → 56,5 → 62,5 % po čtvrtinách učení; šířka 192: 17,4 →
+50,3 → 68,3 → 74,6 %). Přesná síť stejné šířky po 96 milionech otázek odvodí 99,9 %. Výrok „K1 až K3 nevyšly“
+proto platí jen pro rozpočet 32 milionů otázek; ustálená síť se šachovnicí změřená není.
+
+**Co tvrdím:** hrubé tabulkové váhy se učí několikrát pomaleji než přesné; každé srovnání musí být po ustálení.
+**Slabé místo:** jedno losování, 13 běhů ze 44.
+
+## 6. Součet políček (G3b, průběžné)
+
+První dvě povinná srovnání, šířka 96, losování 0 (podíl správně odvozených odpovědí na neviděných dvojicích):
+
+| síť | megabajty | odvodí |
+|---|---|---|
+| přesná síť převedená na konci učení na 4 bity | 0,205 | 63,7 % |
+| přesná síť převedená na konci učení na 2 bity | 0,110 | 11,6 % |
+| šachovnice 2 bity učená s tabulkou od začátku | 0,112 | 46,3 % |
+
+**Dodatek mezí P5b, P6, P7** zapsaný 2. 1. 2027 v 00:25 UTC, dřív než jsme přečetli jediný výsledek součtové
+podoby: P5b (součet 4 políček aspoň o 10 bodů nad nejlepším z „převod a doučení s tabulkou“), P6 (tabulka
+zapnutá až v půlce učení aspoň o 5 bodů nad tabulkou od začátku), P7 (verdikt jen po ustálení). Série byla
+v 00:36 UTC znovu spuštěna na stejném stroji z nové verze skriptu; rozjeté běhy navázaly od uloženého kroku.
+*Výsledky se doplní.*
+
+## 7. Fakta, nebo odvozování? (G1c, průběžné)
+
+Šířka 128 (čtyřikrát větší síť), síť bez paměti, 48 milionů otázek. Číslo je podíl správně odvozených odpovědí
+na neviděných dvojicích, když síť dostane správné vlastnosti; fakta zná na 99,9 až 100 %.
+
+| počet věcí | 2 000 | 5 000 | 10 000 | 20 000 | 40 000 |
+|---|---|---|---|---|---|
+| losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | běží |
+| losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % |
+| losování 2 | 86,4 % | 26,8 % | 42,4 % | běží | běží |
+
+Síť **s pamětí** stejné šířky při 60 000 věcech (losování 0): odvodí 100 %, i dva kroky za sebou.
+
+Křivky učení (skript `g1c_limits.py`, 42 hotových běhů druhé fáze): čím víc faktů síť bez paměti drží, tím později se
+odvozování „chytí“: při 2 000 věcech po čtvrtině učení, při 5 000 po polovině až třech čtvrtinách, při 10 000 na
+konci nebo ne, od 20 000 věcí do 48 milionů otázek vůbec. Podle meze C5 je ustálených jen 6 z 29 běhů bez paměti,
+takže C2 a C3 verdikt nedostanou.
+
+**Co tvrdím:** jen to, co připustil posudek části 2: při stejném rozpočtu učení stojí fakta ve vahách síť
+schopnost odvozovat; síť s pamětí ji má hned. Větší síť zlom neposunula dřív. **Slabá místa:** neustáleno;
+s počtem věcí se v G1c mění i pravidla; losování se při šířce 128 silně rozcházejí (22,6 až 99,8 % při 10 000
+věcech). *Úplná tabulka a meze C1 až C6 se doplní.*
+
+## 8. Provoz do paměti, nebo do vah (G4t, průběžné)
+
+Student = veřejný model Qwen3 s 1,7 mld. vah, **neupravený**, plus naše malé přídavné váhy. Větší model
+(neupravený Qwen3 se 14,8 mld. vah) odpověděl na 10 000 otázek provozu; odpovědi jdou buď do paměti, nebo se
+jimi student doučí. Podíl správných odpovědí na zkušebních otázkách (dva proudy: otázky z vyhledávače / kvíz):
+
+| student 1,7 mld. vah | otázky | kvíz |
+|---|---|---|
+| neupravený, bez paměti | 10,3 % | 21,0 % |
+| neupravený, s pamětí 10 000 záznamů | 13,9 % | 26,2 % |
+| doučený číst paměť, s pamětí | 15,4 % | 31,1 % |
+| doučený číst paměť, bez paměti | 13,2 % | 27,3 % |
+| doučený číst paměť, s náhodnými záznamy | 13,2 % | 27,1 % |
+| doučený číst paměť, se správným záznamem podstrčeným | 17,9 % | 32,1 % |
+
+Druhý student (veřejný model se třemi hodnotami váhy, 4 mld. vah): s pamětí 16,4 / 31,5 %, bez paměti
+14,3 / 28,0 %, s náhodnými záznamy 14,3 / 28,3 %, se správným záznamem 18,5 / 32,2 %.
+
+Průběžné čtení mezí: T1 (naučený čtenář aspoň o 5 bodů nad nenaučeným se stejnou pamětí, oba proudy): +1,5
+a +4,9, tedy pod mezí. Hlavní mez T2 (paměť proti vahám) čeká na studenta doučeného „do vah“. *Doplní se.*
+
+## 9. Série připravené po posudku (meze zapsané před prvním během)
+
+- **G1d** (návrh oponenta; deník kap. 19): meze D0 až D5. Čeká na volný stroj.
+- **G12** (hlavní osa podle oponenta; kap. 20): meze Q0 až Q4. Čeká na kredit.
+- **G17** (původní myšlenka majitele: váha s více hodnotami podle dotazu, koeficient směru, sadu může určit
+  paměť; kap. 18): meze S1 až S7; díry E-18 a E-19. Čeká na volný stroj.
+- **G14** (pyramida po oborech, která roste podle zaplnění; kap. 16): meze R0 až R10, zkouška skriptu v malém
+  prošla celá (23 běhů). Čeká na kredit.
+
+## 10. Změny plánu, pravidel a předpisu učení
+
+- Předpis učení ([dokument 17](../docs/17-predpis-uceni.md)): 37 pokynů (8 platí, 15 předběžně, 14 otevřených).
+  Nově: U29 (učit po blocích do ustálení), U32 (počet sčítaných políček; hrubé váhy nikdy převodem bez doučení).
+- Plán stavby ([dokument 16](../docs/16-plan-stavby.md)): převzato A18 (model učený od začátku s dohledáváním je
+  srovnatelný s modelem s 25× více vahami), E26, E27; slepé cesty A12 (zisk z překryvu databáze a testu), E18;
+  díry E-18, E-19, E-20.
+- [README](../README.md), kap. 6 G: hlavní sázka je malé jádro s pamětí; pyramida po oborech; šachovnice jako
+  součet políček.
+
+## Souhrn: co je vyloučené, co potvrzené a kam jdeme hlouběji
+
+- **Vyloučeno (jen pro uvedenou konfiguraci):** naučené „vím / nevím“ doučené do hotového modelu jako zdroj
+  velké úspory pyramidy podle velikosti (G13 část a); paměť minulých výsledků jako rozhodovač předání.
+- **Opraveno:** šachovnice s jedním políčkem není zavřená obecně, jen při rozpočtu 32 milionů otázek.
+- **Podpořeno, neustáleno:** fakta ve vahách zdržují odvozování; síť s pamětí odvozuje hned (G1c).
+- **Kam jdeme hlouběji:** G1d a G12 (malé jádro s pamětí a hrubými vahami), G3b (součet políček do ustálení),
+  G14 a G16 (pyramida po oborech), G17 (koeficient směru), G4t (provoz do paměti).
+
+## Otázky na oponenta
+
+1. G13: je zavření správně zúžené na konfiguraci? Která podoba „vím / nevím“ má největší šanci dostat se ke
+   stropu 3,1× (patra učená společně od začátku, znamení z paměti, shoda s vrcholem)?
+2. G3a a G3b: je pravidlo ustálení (méně než 2 body mezi dvěma bloky, nejvýš tři bloky) dost přísné, když se
+   křivky hrubých sítí zvedají skokem po dlouhé rovině?
+3. G3b: je „převod a doučení s tabulkou“ (1 % a 5 % učení) už dost silný soupeř, nebo chybí delší doučení?
+4. G1c: losování se při šířce 128 rozcházejí od 22,6 do 99,8 %. Je to vlastnost úlohy (zlom přichází náhodně),
+   nebo chyba návrhu? Stačí G1d, aby to rozhodla?
+5. G4t: mez T1 vychází těsně pod (+1,5 a +4,9 bodu). Byla mez 5 bodů nastavená rozumně vzhledem ke stropu
+   (správný záznam podstrčený: 17,9 a 32,1 %)?
+6. G14: jdou meze R1 až R10 nesplnit? Co chybí, aby výsledek z malého světa říkal něco o velkém modelu?
+7. G17: existuje koeficient směru vybíraný dotazem u sítě učené od začátku pod jiným jménem?
