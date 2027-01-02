@@ -7,8 +7,9 @@
 //   Přítomnost se jmény a barvami, panel (4 tlačítka, sbalení šipkou, tažení), zneplatnění pozvánky k nahlížení (B odpojen,
 //   ostatní pokračují s novými klíči), ukončení relace (C dostane místní kopii).
 // Spuštění: E2E_BASE=http://localhost:3791 node e2e/cad-w24r5-live.e2e.cjs <složka>
-//   (server next dev / next start – kvůli přesměrování /l → /cad?zive=1; prohlížeč potřebuje přístup na wss://…supabase.co)
+//   (server next dev / next start – kvůli přesměrování /l → /cad?zive=1; živé sdílení obstará e2e/lib/mistni-sit.cjs, na internet se nic nepřipojí)
 const { chromium, devices } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -45,7 +46,7 @@ async function openCad(ctx, url) {
 const sizeIn = (p) => p.evaluate(() => { try { return window.mcad.getDocument().features.find((f) => f.id === 'b1')?.size ?? null; } catch { return null; } });
 
 (async () => {
-  const b = await chromium.launch({ args: GL });
+  const b = mistniSit(await chromium.launch({ args: GL }));
   // ── A: zakladatel ──
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');

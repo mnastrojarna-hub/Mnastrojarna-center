@@ -12,6 +12,7 @@
 //   L9   zakladatelka odebere Evu (C skončí s místní kopií); L6 Petr se odloučí (kopie + klasický odkaz), relace běží dál; konec.
 // Spuštění: E2E_BASE=http://localhost:3792 node e2e/cad-w24r5-live2.e2e.cjs <složka>
 const { chromium, devices } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const fs = require('fs');
 
 const S = (process.argv[2] || '/tmp/e2e').replace(/\/?$/, '/');
@@ -83,7 +84,7 @@ const camNear = (a, c) => !!a && !!c && Math.abs(c.height - a.height) < 1e-6 * M
 const canvasCenter = async (p) => { const b = await p.locator('main[data-doc-key] canvas').first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 
 (async () => {
-  const b = await chromium.launch({ args: GL });
+  const b = mistniSit(await chromium.launch({ args: GL }));
   // ── A: zakladatelka – díl se dvěma kvádry a výkresem, Sdílet → Živě ──
   const ctxA = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const { p: A, errs: errA } = await openCad(ctxA, BASE + '/cad');

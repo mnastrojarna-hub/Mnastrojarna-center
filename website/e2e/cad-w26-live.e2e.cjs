@@ -9,6 +9,7 @@
 //   NEXT_PUBLIC_CAD_LIVE_URL=http://127.0.0.1:3961 NEXT_PUBLIC_CAD_LIVE_KEY=e2e scripts/zkouska.sh npx next dev -p 3962   (nebo build + start)
 //   scripts/zkouska.sh node e2e/cad-w26-live.e2e.cjs <složka> [1,2,3,4]
 const { chromium, devices } = require('./lib/ribbon.cjs');
+const { mistniSit } = require('./lib/mistni-sit.cjs'); // nic neodejde z tohoto počítače, živé sdílení jen v paměti zkoušky
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -52,7 +53,7 @@ const until = async (f, ms = 30000) => { const t0 = Date.now(); for (;;) { const
     return { tool: async (name, args = {}) => (await rpc('tools/call', { name, arguments: args })).result, close: () => new Promise((r) => (c.on('exit', r), c.stdin.end())) };
   };
 
-  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const b = mistniSit(await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }));
   const errs = [];
   const ctxOf = (o) => b.newContext({ ...o, permissions: ['clipboard-read', 'clipboard-write'] });
   const PC = { viewport: { width: 1440, height: 900 } };
