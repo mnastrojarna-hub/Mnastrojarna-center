@@ -40,8 +40,9 @@ import type { Overlay } from "./w28tunel/flow-layer";
 import { LoadTuner, MotionTuner } from "@/cad/w26vykon/draw-levels";
 import { PickIndex } from "./w26vykon-pick";
 import { lightEdges, lightMesh } from "./w28rychlost/proxy";
+import { SkipProxies } from "./w28rychlost/skip-proxies";
 import { SliceJob, type Work } from "./w28rychlost/slice-job";
-import { enableBvhRaycast } from "./ray-bvh";
+import { BvhWarm, enableBvhRaycast } from "./ray-bvh";
 import { sideOf } from "@/cad/w27okna/cube";
 import { cubeCam, setCamUp } from "./w27okna/cube-cam";
 import { ViewCube, type ViewCubeHandle } from "./w27okna/view-cube";
@@ -656,9 +657,9 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     scene.add(batch.group);
     // zástupné objekty dávek (až 60 000) se nehýbou: matice dostanou při stavbě scény, dál se počítají jen u kreslených zvlášť
     // `force` posílá scéna v každém snímku (její matice se přepočítává vždy) – skupina sestavy leží pevně v počátku
-    asmGroup.updateMatrixWorld = () => {
-      for (const o of asmGroup.children) if (o.layers.mask !== 1 << PROXY_LAYER) o.updateMatrixWorld();
-    };
+    const skip = new SkipProxies(asmGroup, 1 << PROXY_LAYER);
+    asmGroup.updateMatrixWorld = () => skip.matrices();
+    scene.onAfterRender = () => skip.restore();
     // kolo 7: obrysy čel řezu se přepočítají před každým snímkem (i snímek / video studie), jen když se rovina vůči
     // komponentě pohnula (section-cap-gl `updateCapOutline`, mezipaměť v section-contour)
     const outlineSize = new THREE.Vector2();
@@ -670,6 +671,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
         if (S.current) hideUncut(asmGroup.children, S.current.clip);
       }
       for (const o of model.children) if (o.userData.fatEdges) ((o as unknown as { material: { resolution: THREE.Vector2 } }).material.resolution.copy(outlineSize));
+      skip.hide();
     };
 
     const axes = new THREE.Group();
@@ -747,7 +749,10 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     // spojená geometrie na všech zařízeních; když kreslí vlákna procesoru, nemá co zrychlit
     batch.bakeOn = !cpu;
     const memory = (navigator as { deviceMemory?: number }).deviceMemory ?? 4;
-    batch.packMaxV = window.matchMedia("(pointer: coarse)").matches ? (memory >= 8 ? 2_000_000 : memory >= 4 ? 1_500_000 : 800_000) : memory >= 8 ? 6_000_000 : 3_000_000;
+    const coarse = window.matchMedia("(pointer: coarse)").matches;
+    const pickWarm = new BvhWarm();
+    let warmFor = -1;
+    batch.packMaxV = coarse ? (memory >= 8 ? 2_000_000 : memory >= 4 ? 1_500_000 : 800_000) : memory >= 8 ? 6_000_000 : 3_000_000;
     batch.packRuns = renderer.extensions.has("WEBGL_multi_draw") ? 6 : 3;
     let glStaleAt = 0;
     let cpuShown = 0;
@@ -820,6 +825,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
     };
     const loop = () => {
       raf = requestAnimationFrame(loop);
+      skip.restore(); // kreslení, které skončilo chybou
       if (dpr !== window.devicePixelRatio) resize();
       const now = performance.now();
       const moved = inertia.step(now);
@@ -856,7 +862,17 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       else if (batch.changedAt && !moving && !dirty && now - batch.changedAt > 10_000) perfMark("ui.batch.compact", 0, { mb: Math.round(batch.compact() / 1048576) });
       // v klidu po kouscích spojit geometrii, otáčení je pak jen pár volání karty (w27velke/asm-pack.ts)
       batch.bakeOn = !cpu || cpu.dead;
-      if (!batch.busy && batch.bakePending && !moving && !interacting && !propsRef.current.loading && batch.bakeStep(now, 8)) dirty = true;
+      const calm = !batch.busy && !moving && !interacting && !propsRef.current.loading;
+      if (calm && batch.bakePending) {
+        if (batch.bakeStep(now, 8)) dirty = true;
+      } else if (calm && !dirty && asmGroup.children.length) {
+        // hledání pod kurzorem připravit předem, ať první najetí nečeká (ray-bvh.ts)
+        if (warmFor !== batch.changedAt) {
+          warmFor = batch.changedAt;
+          pickWarm.plan(asmGroup.children, coarse ? 600_000 : Infinity);
+        }
+        if (pickWarm.pending) pickWarm.run(8);
+      }
       // díl = plochy + hrany; při načítání od prvního dílu, ať se kvůli pár dílům nepřipravuje WebGL
       const cpuOn = !!cpu && !cpu.dead && !!S.current && asmGroup.children.length >= (propsRef.current.loading ? 2 : 2 * ASYNC_PARTS) && !loupeAt;
       if (cpuOn && (moved || dirty) && side?.pending) side.cancel();
@@ -966,8 +982,7 @@ export const Viewport = forwardRef<ViewportHandle, Props>(function Viewport(prop
       const box = labelsRef.current;
       const labels = propsRef.current.measure?.labels ?? [];
       if (!box) return;
-      const w = el.clientWidth;
-      const h = el.clientHeight;
+      const { w, h } = size;
       labels.forEach((l, i) => {
         const d = box.children[i] as HTMLElement | undefined;
         if (!d) return;

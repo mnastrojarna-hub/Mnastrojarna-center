@@ -1625,6 +1625,7 @@ export function CadApp() {
       setTimeout(() => {
         const step = (p: Promise<unknown>) => p.catch((bug0) => quiet(bug0, "cad-app.rest", undefined));
         // stroj příkazů dřív než panely: po výpadku sítě se pracuje textem dál a nečeká se na připojení (ZV28-03)
+        guiAdvice(" "); // tabulka rad se staví při první hlášce – ta přijde zrovna při otevření souboru
         void step(loadAllLangs()).then(() => step(loadTextEngine())).then(preloadPanels).then(() => step(loadTips())).then(() => step(import("@/cad/job-gui").then((m) => (jobGui.current = m)))).then(() => step(loadGuide()));
       }, 2000);
     };
@@ -6125,7 +6126,7 @@ export function CadApp() {
                 onClose={() => setAeroOpen(false)}
               />
             )}
-            {airframeOpen && <AirframePanel text={doc.generator?.kind === "airframe" ? String(doc.generator.params.text ?? "") : null} assemblies={[doc, ...docTabs.filter((t) => t.id !== docEntryId(docTabs, tabIdRef.current)).map((t) => t.hist.present)].filter((d) => d.kind === "assembly" && d.generator?.kind !== "airframe").map((d) => d.name)} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
+            {airframeOpen && <AirframePanel open={doc.generator?.kind === "airframe" ? doc : null} assemblies={[doc, ...docTabs.filter((t) => t.id !== docEntryId(docTabs, tabIdRef.current)).map((t) => t.hist.present)].filter((d) => d.kind === "assembly" && d.generator?.kind !== "airframe").map((d) => d.name)} run={(t) => runAgentRef.current(t)} onClose={() => setAirframeOpen(false)} />}
             {circuitOpen && <CircuitPanel run={(t) => runAgentRef.current(t)} onClose={() => setCircuitOpen(false)} />}
             {systemOpen && <SystemPanel key={`system:${docKeyNow}`} run={(t) => runAgentRef.current(t)} fill={systemFill} onClose={() => setSystemOpen(false)} />}
             {flightOpen && <FlightPanel craft={isAsm && doc.generator?.kind === "airframe" ? doc : null} run={(t) => runAgentRef.current(t)} onClose={() => setFlightOpen(false)} />}
