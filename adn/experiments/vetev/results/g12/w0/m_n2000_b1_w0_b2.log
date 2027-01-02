@@ -310,3 +310,13 @@ step 60200 of 62500 loss 0.8772 right 0.396 seconds 5050
 step 60400 of 62500 loss 0.8698 right 0.443 seconds 5068
 step 60600 of 62500 loss 0.9053 right 0.389 seconds 5085
 step 60800 of 62500 loss 0.9094 right 0.416 seconds 5102
+step 61000 of 62500 loss 0.8569 right 0.422 seconds 5120
+step 61200 of 62500 loss 0.8618 right 0.418 seconds 5137
+step 61400 of 62500 loss 0.8539 right 0.445 seconds 5154
+step 61600 of 62500 loss 0.8802 right 0.412 seconds 5172
+step 61800 of 62500 loss 0.8533 right 0.443 seconds 5189
+step 62000 of 62500 loss 0.8831 right 0.432 seconds 5207
+step 62200 of 62500 loss 0.9040 right 0.383 seconds 5224
+step 62400 of 62500 loss 0.8814 right 0.430 seconds 5242
+step 62499 of 62500 loss 0.8762 right 0.396 seconds 5250
+{"share": 1.0, "questions_million": 32.0, "fact": 1.0, "one_seen": 0.244, "one_apart": 0.2177, "two_seen": 0.109, "two_apart": 0.118, "fact_bare": 0.0623, "fact_wrong": 0.0, "one_apart_bare": 0.0763, "one_apart_wrong": 0.08, "given_one_seen": 0.244, "given_one_apart": 0.2177, "given_two_seen": 0.109, "step2_two_seen": 0.1967, "given_two_apart": 0.118, "step2_two_apart": 0.1863, "given_one_apart_bare": 0.083, "given_one_apart_wrong": 0.095, "facts_one_apart": 1.0}

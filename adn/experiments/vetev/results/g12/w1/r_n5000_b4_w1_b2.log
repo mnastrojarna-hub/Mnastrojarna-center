@@ -74,3 +74,27 @@ step 14000 of 62500 loss 0.9352 right 0.398 seconds 1713
 step 14200 of 62500 loss 0.9194 right 0.412 seconds 1737
 step 14400 of 62500 loss 0.9127 right 0.420 seconds 1761
 step 14600 of 62500 loss 0.9642 right 0.375 seconds 1785
+step 14800 of 62500 loss 0.9380 right 0.385 seconds 1809
+step 15000 of 62500 loss 0.9014 right 0.404 seconds 1833
+step 15200 of 62500 loss 0.9073 right 0.398 seconds 1857
+step 15400 of 62500 loss 0.9484 right 0.371 seconds 1881
+step 15600 of 62500 loss 0.9093 right 0.385 seconds 1905
+{"share": 0.25, "questions_million": 8.0, "fact": 0.977, "one_seen": 0.2747, "one_apart": 0.256, "two_seen": 0.071, "two_apart": 0.066, "fact_bare": 0.977, "fact_wrong": 0.977, "one_apart_bare": 0.256, "one_apart_wrong": 0.256, "given_one_seen": 0.2777, "given_one_apart": 0.257, "given_two_seen": 0.0713, "step2_two_seen": 0.0767, "given_two_apart": 0.0663, "step2_two_apart": 0.0763, "given_one_apart_bare": 0.257, "given_one_apart_wrong": 0.257, "facts_one_apart": 0.99}
+step 15800 of 62500 loss 0.8708 right 0.441 seconds 1934
+step 16000 of 62500 loss 0.9268 right 0.406 seconds 1958
+step 16200 of 62500 loss 0.9246 right 0.391 seconds 1982
+step 16400 of 62500 loss 0.8834 right 0.436 seconds 2006
+step 16600 of 62500 loss 0.9016 right 0.428 seconds 2031
+step 16800 of 62500 loss 0.9291 right 0.389 seconds 2055
+step 17000 of 62500 loss 0.9308 right 0.406 seconds 2080
+step 17200 of 62500 loss 0.9144 right 0.375 seconds 2104
+step 17400 of 62500 loss 0.8874 right 0.447 seconds 2129
+step 17600 of 62500 loss 0.9008 right 0.414 seconds 2153
+step 17800 of 62500 loss 0.9565 right 0.373 seconds 2178
+step 18000 of 62500 loss 0.8890 right 0.412 seconds 2202
+step 18200 of 62500 loss 0.9051 right 0.406 seconds 2226
+step 18400 of 62500 loss 0.8677 right 0.439 seconds 2251
+step 18600 of 62500 loss 0.9223 right 0.420 seconds 2275
+step 18800 of 62500 loss 0.9255 right 0.414 seconds 2300
+step 19000 of 62500 loss 0.9035 right 0.428 seconds 2325
+step 19200 of 62500 loss 0.9130 right 0.428 seconds 2349

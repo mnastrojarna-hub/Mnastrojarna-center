@@ -464,3 +464,13 @@ step 91400 of 93750 loss 0.3598 right 0.703 seconds 2039
 step 91600 of 93750 loss 0.3331 right 0.725 seconds 2044
 step 91800 of 93750 loss 0.3367 right 0.713 seconds 2048
 step 92000 of 93750 loss 0.3377 right 0.709 seconds 2053
+step 92200 of 93750 loss 0.3620 right 0.695 seconds 2057
+step 92400 of 93750 loss 0.3560 right 0.686 seconds 2062
+step 92600 of 93750 loss 0.3668 right 0.703 seconds 2067
+step 92800 of 93750 loss 0.3729 right 0.691 seconds 2071
+step 93000 of 93750 loss 0.3296 right 0.730 seconds 2076
+step 93200 of 93750 loss 0.3631 right 0.678 seconds 2080
+step 93400 of 93750 loss 0.3406 right 0.719 seconds 2084
+step 93600 of 93750 loss 0.3595 right 0.691 seconds 2089
+step 93749 of 93750 loss 0.3384 right 0.729 seconds 2092
+{"share": 1.0, "questions_million": 48.0, "fact": 1.0, "one_seen": 0.9477, "one_apart": 0.9487, "two_seen": 0.078, "two_apart": 0.087, "fact_bare": 1.0, "fact_wrong": 1.0, "one_apart_bare": 0.9487, "one_apart_wrong": 0.9487, "given_one_seen": 0.9477, "given_one_apart": 0.949, "given_two_seen": 0.078, "step2_two_seen": 0.08, "given_two_apart": 0.087, "step2_two_apart": 0.089, "given_one_apart_bare": 0.949, "given_one_apart_wrong": 0.949, "facts_one_apart": 0.9997}
