@@ -2616,6 +2616,17 @@ Pět losování světa; jedno losování je jen předběžné.
   síti) nejvýš poloviční podíl výpočtu než při 4 oborech.
 - **R8 víc oborů, víc dílů:** úlohy na dva obory berou v průměru aspoň o čtvrtinu víc dílů než úlohy na jeden.
 
+- **R9 růst v síti, která je na svůj svět malá** (druhá část skriptu; zapsáno 2. 1. 2027 v 00:20 UTC, stále před
+  prvním během): po přidání stejného počtu dílů je růst podle pravidla na všech otázkách aspoň o 3 body nad
+  náhodným přidáním a aspoň o 2 body nad růstem jen podle provozu; rovnoměrné zdvojení je kontrola bez meze.
+- **R10 platnost podle křivky učení** (poučení ze série G3a): verdikt R1 až R3 a R9 se vynese jen u běhů, jejichž
+  hlavní číslo se mezi posledními dvěma body křivky změnilo o méně než 2 body; jinak se zapíše „nedoučeno“
+  a učení se prodlouží.
+
+Které běhy skriptu `run14.sh` se k mezím čtou: R1 až R4 z běhů `n_ruler`, `n_usager`, `n_randomr` (růst s opakováním
+starých otázek); R5 z běhů `n_rule` a `n_random` proti `n_base`; R6 z `n_ruler` proti `n_whole`; R7 a R8 z běhů
+`b_a4`, `b_a16`, `b_a64`; R9 z běhů `c_rule`, `c_usage`, `c_random`, `c_double`.
+
 Když R1 i R2 nevyjdou, majitelovo pravidlo růstu nemá **v této konfiguraci** (svět pravidel, 16 oborů, díly po
 16 neuronech, síť tří vrstev šířky 64, nový díl jako kopie nebo průměr sousedů) výhodu proti prostému přidání
 kapacity. Jiná měřidla zaplnění (střet gradientů, zapomínání, přínos zkušebně přidané kapacity) zůstávají

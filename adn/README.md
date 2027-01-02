@@ -476,7 +476,9 @@ každém výsledku):
 **G. Kam jdeme hlouběji** (stav 2. 1. 2027, 00:05 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
 
 1. **Malé jádro s pamětí místo velké sítě.** Tři měření ukazují stejným směrem (svět pravidel, G1c,
-   dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Další krok: série G1d (stejná pravidla,
+   dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Cizí doklad pro předpověď textu: model učený
+   od začátku s pamětí má stejný výsledek s 25× méně vahami (dokument 16, A18), zisk je ale hlavně z překryvu
+   s pamětí (A12); jestli paměť uvolní místo na odvozování, neměřil nikdo (díra A-2) a to je naše otázka. Další krok: série G1d (stejná pravidla,
    učení do ustálení, fakta podle pravidla proti náhodným; 30 % rozpočtu), potom osa „přesnost vah × paměť“
    (G12; 25 %; první vlna připravená) a vlastní jazykový model učený od nuly s pamětí.
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených
@@ -534,7 +536,7 @@ naučená podoba každého návrhu:
 |---|---|
 | Šachovnice: váhy s málo hodnotami učené při tréninku | ověřené jinde a převzaté: model se třemi hodnotami váhy je 7,5× menší (tvrdí výrobce; dokument 16, oblast B). Kontrola těch čísel a otázka „co s pamětí“: série G2. Vlastní učení: série G3. **Přesná podoba „váha = součet čísel z adresované tabulky“** existuje jen jako převod hotového modelu s doučením (kolem 2 bitů na váhu; dokument 16, B14); jedna tabulka pro celou síť existuje při 3 bitech, také jen jako převod (B15). Učená od začátku se sítí a spolu s pamětí nalezena nebyla (díra B-7): jde do série G3 vedle tří hodnot. Vlastní učení zatím jen jako zkouška stavebnice: malá síť (1,3 mil. vah) učená od nuly s tabulkou 16 hodnot, každá váha s vlastní adresou, vyšla o 1,9 % hůř při 3,6× menší paměti (dokument 15, kap. 2; série zastavena, tahle podoba je známá). Zavřená je jen tabulka přidaná na hotový model bez učení. |
 | Výběr části sítě podle otázky; skupiny vah pro obory | ověřené jinde a převzaté: směs odborníků učená od začátku, počítá se pětina vah (dokument 16, C1 a B9) |
-| Paměť, se kterou se síť učí | ověřené jinde u 382 mil. vah (přesnost faktů jako model s 18× více vahami; A5). Naše měření: vložený odstavec 31,6 %, po doučení s pamětí 57 až 58 % (série G1). Od 1 mld. vah od nuly neměřeno (díra A-1). |
+| Paměť, se kterou se síť učí | ověřené jinde u 382 mil. vah (přesnost faktů jako model s 18× více vahami; A5) a u modelu učeného od začátku s obří pamětí textu (stejná předpověď textu s 25× méně vahami; A18; zisk je ale hlavně z překryvu s pamětí, A12). Naše měření: vložený odstavec 31,6 %, po doučení s pamětí 57 až 58 % (série G1). Od 1 mld. vah od nuly neměřeno (díra A-1). |
 | Vrstvy jistoty v paměti, zamčená vrstva | nové, učené: 93 % proti 45 % (série G1, předběžně) |
 | Pyramida malý → velký učená společně | **ověřené jinde a převzaté** (dokument 16, E1 až E5): menší model jako část většího, učené společně, dorovná model učený zvlášť; uložených vah 1,6× méně; s odborníky a 4 bity paměť 3,1×. Vnořená malá část sama je o 5 až 10 bodů slabší. **Nezměřeno:** lehké otázky malá část, těžké celek, při kvalitě celku (díra E-4) → série G7. Malý model, který se za provozu učí od velkého: série G4. |
 | Žebřík při nejistotě: nejdřív dohledat, potom se zeptat staršího bráchy, až nakonec „nevím“ (1. 1. 2027) | **kusy ověřené jinde a převzaté** (A8, D16, E5; odpovědi silnějšího modelu v paměti měří série G4 a G4t). **Nezměřeno:** celý žebřík uvnitř vnořené pyramidy se spočítanou cenou každého kroku (díra E-9) → série G7b. Série G7 ukázala, proč na tom záleží: malá část dnes posílá výš 62 až 72 % otázek. |
