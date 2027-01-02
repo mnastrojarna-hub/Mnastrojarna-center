@@ -165,7 +165,7 @@ class Mat(nn.Module):
     def fit(self, rounds=25):
         """table values fitted to the current weights (the smallest squared error, found by alternating)"""
         x = self.weight.reshape(self.tables, -1)
-        c = t.quantile(x, (t.arange(self.k) + 0.5) / self.k, dim=1).T.contiguous()
+        c = t.quantile(x, (t.arange(self.k, device=x.device) + 0.5) / self.k, dim=1).T.contiguous()
         for _ in range(rounds):
             idx = self.where(x, c)
             total = t.zeros_like(c).scatter_add_(1, idx, x)
@@ -259,7 +259,7 @@ class Block(nn.Module):
             if len(rows):
                 h = F.gelu(x[rows] @ w1[i * size : (i + 1) * size].T + self.b1[i * size : (i + 1) * size])
                 out = out.index_add(0, rows, (h @ w2[:, i * size : (i + 1) * size].T) * (gate * hit)[rows].sum(1, keepdim=True))
-        used = t.zeros(g).scatter_add_(0, top.indices.reshape(-1), t.ones(top.indices.numel())) / top.indices.numel()
+        used = t.bincount(top.indices.reshape(-1), minlength=g).to(x.dtype) / top.indices.numel()  # on the device of x (a card)
         self.extra = g * (used * F.softmax(scores, dim=1).mean(0)).sum()
         return out
 

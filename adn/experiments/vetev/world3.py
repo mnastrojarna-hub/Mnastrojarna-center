@@ -227,7 +227,7 @@ def place(pointer, traffic, wrong, add, how, limit, rng):
         return [("down", i, -1) for i in range(g)]
     mass = np.array(traffic) * (1.0 if how == "usage" else np.array(wrong)) + 1e-9  # the wrong answers a part is the first choice for (usage: all of them)
     p = F.normalize(pointer, dim=1)
-    near = (p @ p.T - 2 * t.eye(g)).argmax(1).tolist()
+    near = (p @ p.T - 2 * t.eye(g, device=p.device)).argmax(1).tolist()
     plan = []
     for _ in range(add):
         i = int(mass.argmax())
