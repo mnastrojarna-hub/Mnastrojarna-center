@@ -126,10 +126,10 @@ export function writeStepFile(shape: r.AnyShape, onStage?: StepStageFn, opts: { 
   const first = writeOnce(shape, onStage, opts, 0);
   if (!first.reseamed) return first.bytes;
   // KT28-24: který okraj příjemce po přesunu švu nepřijme, z tvaru v paměti poznat nejde – soubor se proto načte zpět a při vadě
-  // se zkusí jiná poloha švu. Když nevyjde žádná, zůstane první zápis.
+  // se zkusí jiná poloha švu a nakonec zápis bez přesunu. Když nevyjde nic, zůstane první zápis.
   for (let k = 0, now: StepBytes = first; ; now = writeOnce(shape, undefined, opts, k)) {
     if (readsBack(now.bytes)) return now.bytes;
-    if (++k >= SEAM_TRIES) return first.bytes;
+    if (++k > SEAM_TRIES) return first.bytes;
   }
 }
 
@@ -173,7 +173,7 @@ function writeOnce(shape: r.AnyShape, onStage: StepStageFn | undefined, opts: { 
     }
     // AU28-27: dotyk dvou ploch v jednom bodě – konce průsečnic přesně do společného vrcholu
     // KT28-24: průsečnice tečná ke švu válce – šev jinam, než se cokoli zpřesňuje
-    cyl = reseamCylinders(tori?.shape ?? surf?.shape ?? shape, undefined, attempt);
+    cyl = attempt < SEAM_TRIES ? reseamCylinders(tori?.shape ?? surf?.shape ?? shape, undefined, attempt) : null;
     snap = snapTouchPoints(cyl ?? tori?.shape ?? surf?.shape ?? shape).shape;
     const base = snap ?? cyl ?? tori?.shape ?? surf?.shape ?? shape;
     try {

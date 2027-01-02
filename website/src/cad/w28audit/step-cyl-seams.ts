@@ -31,8 +31,8 @@ const MAX_SPOTS = 8;
  * čtečka hranu u švu posune. První dvojice je výchozí, další se zkusí, když se soubor po načtení ukáže vadný.
  */
 const SHIFTS = [[0.137, 0.05], [-0.05, -0.05], [0.25, 0.12], [-0.3, -0.12], [0.4, 0.2]] as const;
-/** kolik různých poloh nového švu umí `reseamCylinders` nabídnout */
-export const SEAM_TRIES = SHIFTS.length;
+/** kolik pokusů umí `reseamCylinders` nabídnout: polohy nového švu a nakonec výchozí poloha bez ploch se sdílenou hranou švu */
+export const SEAM_TRIES = SHIFTS.length + 1;
 
 type Use = { o: string; ed: Rec; rep: PRep };
 type Flat = { c2: number; f: number; l: number };
@@ -93,16 +93,17 @@ function tangentAtSeam(shape: r.AnyShape): boolean {
   }
 }
 
-/** Tvar se švy válců mimo tečné průsečnice, nebo null (není co měnit / nejde to bezpečně). Výsledek patří volajícímu. `attempt` = kolikátá poloha švu (`SEAM_TRIES`) */
+/** Tvar se švy válců mimo tečné průsečnice, nebo null (není co měnit / nejde to bezpečně). Výsledek patří volajícímu. `attempt` = kolikátý pokus (`SEAM_TRIES`) */
 export function reseamCylinders(shape: r.AnyShape, dbg?: (m: string) => void, attempt = 0): r.AnyShape | null {
   // plocha s hranou švu sdílenou s jinou plochou výsledek pokazila: ostatní válce se přesunou bez ní
+  if (attempt >= SHIFTS.length) return reseam(shape, dbg, 0, false).shape;
   const all = reseam(shape, dbg, attempt, true);
   return all.shape ?? (all.shared ? reseam(shape, dbg, attempt, false).shape : null);
 }
 
 /** `share` = přesouvat i plochy, jejichž hranu švu má z druhé strany jiná plocha; `shared` = taková plocha se opravdu přesunula */
 function reseam(shape: r.AnyShape, dbg: ((m: string) => void) | undefined, attempt: number, share: boolean): { shape: r.AnyShape | null; shared: boolean } {
-  const [free, over] = SHIFTS[attempt % SEAM_TRIES];
+  const [free, over] = SHIFTS[attempt];
   const o = r.getOC() as any;
   const none = { shape: null, shared: false };
   let shared = false;
