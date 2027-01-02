@@ -1,0 +1,8 @@
+T1 (the trained reader uses the memory better than the untrained one): NOT met. nq: 1.8 points (interval 0.6 to 2.95); trivia: 5.0 points (interval 3.45 to 6.65)
+T2 (the same traffic is worth more in a memory with a trained reader than in the weights): NOT met. nq: reader with memory minus weights without: 1.45 points (interval 0.4 to 2.5); trivia: reader with memory minus weights without: 3.35 points (interval 2.0 to 4.7)
+T3 (the reader's answers get better as the traffic grows): NOT met. nq: size 10000 minus size 1000: 2.55 points (interval 1.35 to 3.85); trivia: size 10000 minus size 1000: 4.2 points (interval 2.5 to 5.95)
+T4 (the trained reader takes over part of the traffic at the quality of the larger model): NOT met. nq: takes 0.0 % of the questions, the whole minus the larger model alone 0.0 (interval from 0.0); untrained with the same memory: 21.3 %; trivia: takes 0.0 % of the questions, the whole minus the larger model alone 0.0 (interval from 0.0); untrained with the same memory: 0.0 %
+T5 (the reader reads: records drawn at random are worth less than the nearest ones, and do not harm): NOT met. nq: nearest minus random 1.95 points, random minus no memory -0.15 points; trivia: nearest minus random 3.75 points, random minus no memory -0.25 points
+to see, no limit - reader with memory minus weights-trained student with the same memory: nq: 0.75 points; trivia: 0.6 points
+to see, no limit - what right answers in the records would add to the reader: nq: 3.0 points; trivia: 0.9 points
+t4: not run

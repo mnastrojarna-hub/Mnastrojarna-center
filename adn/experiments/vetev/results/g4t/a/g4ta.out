@@ -53,3 +53,80 @@ disk: used 469T of 693T
 00:19:47 nq trained (read, size 10000), right on probe and gate questions: memory 15.4 plain 13.2 random 13.2 gold 17.9
 00:19:48 trivia trained (read, size 10000), right on probe and gate questions: memory 31.1 plain 27.3 random 27.1 gold 32.1
 00:19 start tune_q17_weights_10000   [184 min since the start]
+00:20:31 examples 20000 | mean length of a prompt in pieces 50.4 | batch 32 | trained numbers 17432576
+00:27:08 after pass 1 right on the gate questions: {'passes': 1, 'nq': 12.8, 'trivia': 29.3}
+00:33:43 after pass 2 right on the gate questions: {'passes': 2, 'nq': 14.3, 'trivia': 28.8}
+00:46:03 nq trained (weights, size 10000), right on probe and gate questions: plain 13.9 memory 15.1
+00:46:04 trivia trained (weights, size 10000), right on probe and gate questions: plain 27.9 memory 30.8
+disk: used 469T of 693T
+student  megabytes stream  size  training memory_shown  right   low  high  larger_model_right  gate  share_taken  right_on_taken  larger_on_taken  whole_minus_larger  diff_low  diff_high
+    q17     3441.1     nq  1000      read         gold  13.50 12.10 15.10                27.8  0.87         10.0            30.0             30.5               -0.05     -0.70       0.70
+    q17     3441.1     nq  1000      read       memory  12.40 10.85 13.80                27.8  0.89          6.0            19.2             26.7               -0.45     -0.90      -0.05
+    q17     3441.1     nq  1000      read        plain  11.25  9.80 12.70                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  1000      read       random  11.55 10.15 12.95                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  1000 untrained       memory  10.75  9.35 12.15                27.8  0.89          6.0            16.7             26.7               -0.60     -1.05      -0.20
+    q17     3441.1     nq  1000 untrained        plain  10.50  9.15 11.85                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  1000   weights       memory  11.85 10.50 13.25                27.8  0.89          6.0            17.5             26.7               -0.55     -0.95      -0.15
+    q17     3441.1     nq  1000   weights        plain  11.65 10.30 13.05                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  3000      read         gold  14.15 12.65 15.70                27.8  0.89         14.6            30.1             29.5                0.10     -0.70       0.90
+    q17     3441.1     nq  3000      read       memory  12.35 10.95 13.80                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  3000      read        plain  12.35 10.90 13.85                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  3000      read       random  11.70 10.30 13.10                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  3000 untrained       memory  10.85  9.45 12.35                27.8  0.94          5.7            21.2             28.3               -0.40     -0.75      -0.10
+    q17     3441.1     nq  3000 untrained        plain  10.50  9.30 11.85                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq  3000   weights       memory  13.00 11.55 14.45                27.8  0.92          8.8            22.3             29.1               -0.60     -1.05      -0.15
+    q17     3441.1     nq  3000   weights        plain  12.25 10.85 13.75                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000      read         gold  17.95 16.30 19.65                27.8  0.87         44.7            24.2             29.0               -2.15     -3.45      -0.85
+    q17     3441.1     nq 10000      read       memory  14.95 13.40 16.55                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000      read        plain  13.15 11.70 14.70                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000      read       random  13.00 11.50 14.50                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000 untrained         gold  20.60 18.80 22.40                27.8  0.84         70.7            25.7             29.3               -2.55     -4.60      -0.55
+    q17     3441.1     nq 10000 untrained       memory  13.15 11.75 14.65                27.8  0.92         21.3            22.5             29.3               -1.45     -2.15      -0.75
+    q17     3441.1     nq 10000 untrained        plain  10.50  9.20 11.85                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000 untrained       random   9.30  8.05 10.55                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1     nq 10000   weights       memory  14.20 12.70 15.70                27.8  0.92         21.3            22.7             29.3               -1.40     -2.10      -0.75
+    q17     3441.1     nq 10000   weights        plain  13.50 11.95 15.00                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000      read         gold  26.85 24.85 28.85                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000      read       memory  26.45 24.65 28.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000      read        plain  25.40 23.45 27.30                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000      read       random  25.25 23.45 27.00                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000 untrained       memory  22.90 21.25 24.75                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000 untrained        plain  20.75 18.95 22.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000   weights       memory  26.50 24.65 28.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  1000   weights        plain  26.20 24.25 28.20                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000      read         gold  27.45 25.50 29.40                53.6  0.90          4.0            62.0             62.0                0.00     -0.45       0.45
+    q17     3441.1 trivia  3000      read       memory  27.55 25.65 29.55                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000      read        plain  25.30 23.45 27.10                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000      read       random  25.10 23.30 26.95                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000 untrained       memory  22.90 21.00 24.70                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000 untrained        plain  20.75 18.95 22.60                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000   weights       memory  26.45 24.60 28.35                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia  3000   weights        plain  25.65 23.75 27.60                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000      read         gold  31.55 29.55 33.60                53.6  0.93          4.1            76.8             65.9                0.45      0.05       0.85
+    q17     3441.1 trivia 10000      read       memory  30.65 28.70 32.65                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000      read        plain  27.15 25.20 29.05                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000      read       random  26.90 24.95 28.85                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000 untrained         gold  26.60 24.70 28.50                53.6  0.89         12.3            58.3             62.3               -0.50     -1.40       0.35
+    q17     3441.1 trivia 10000 untrained       memory  25.65 23.65 27.60                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000 untrained        plain  20.75 19.00 22.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000 untrained       random  20.90 19.15 22.70                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000   weights       memory  30.05 28.05 32.10                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+    q17     3441.1 trivia 10000   weights        plain  27.30 25.40 29.30                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+
+learning curves (right on the gate questions after each pass over the traffic):
+  q17 read {'nq': 1000, 'trivia': 1000} | examples 2000 | passes 2.99 of 3.0 | [{'passes': 1, 'nq': 12.3, 'trivia': 27.2}, {'passes': 2, 'nq': 12.1, 'trivia': 27.0}, {'passes': 2.99, 'nq': 11.9, 'trivia': 26.2}] | minutes 21.0
+  q17 read {'nq': 10000, 'trivia': 10000} | examples 20000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 15.3, 'trivia': 33.6}, {'passes': 2, 'nq': 17.1, 'trivia': 33.2}, {'passes': 3.0, 'nq': 16.2, 'trivia': 31.9}] | minutes 64.3
+  q17 read {'nq': 3000, 'trivia': 3000} | examples 6000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 14.5, 'trivia': 28.9}, {'passes': 2, 'nq': 14.0, 'trivia': 28.8}, {'passes': 3.0, 'nq': 13.1, 'trivia': 27.1}] | minutes 34.8
+  q17 weights {'nq': 1000, 'trivia': 1000} | examples 2000 | passes 2.99 of 3.0 | [{'passes': 1, 'nq': 10.9, 'trivia': 26.4}, {'passes': 2, 'nq': 11.1, 'trivia': 25.2}, {'passes': 2.99, 'nq': 10.2, 'trivia': 25.4}] | minutes 10.6
+  q17 weights {'nq': 10000, 'trivia': 10000} | examples 20000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 12.8, 'trivia': 29.3}, {'passes': 2, 'nq': 14.3, 'trivia': 28.8}, {'passes': 3.0, 'nq': 14.6, 'trivia': 29.0}] | minutes 26.1
+  q17 weights {'nq': 3000, 'trivia': 3000} | examples 6000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 12.0, 'trivia': 27.2}, {'passes': 2, 'nq': 13.1, 'trivia': 26.7}, {'passes': 3.0, 'nq': 13.2, 'trivia': 25.9}] | minutes 14.0
+T1 (the trained reader uses the memory better than the untrained one): NOT met. nq: 1.8 points (interval 0.6 to 2.95); trivia: 5.0 points (interval 3.45 to 6.65)
+T2 (the same traffic is worth more in a memory with a trained reader than in the weights): NOT met. nq: reader with memory minus weights without: 1.45 points (interval 0.4 to 2.5); trivia: reader with memory minus weights without: 3.35 points (interval 2.0 to 4.7)
+T3 (the reader's answers get better as the traffic grows): NOT met. nq: size 10000 minus size 1000: 2.55 points (interval 1.35 to 3.85); trivia: size 10000 minus size 1000: 4.2 points (interval 2.5 to 5.95)
+T4 (the trained reader takes over part of the traffic at the quality of the larger model): NOT met. nq: takes 0.0 % of the questions, the whole minus the larger model alone 0.0 (interval from 0.0); untrained with the same memory: 21.3 %; trivia: takes 0.0 % of the questions, the whole minus the larger model alone 0.0 (interval from 0.0); untrained with the same memory: 0.0 %
+T5 (the reader reads: records drawn at random are worth less than the nearest ones, and do not harm): NOT met. nq: nearest minus random 1.95 points, random minus no memory -0.15 points; trivia: nearest minus random 3.75 points, random minus no memory -0.25 points
+to see, no limit - reader with memory minus weights-trained student with the same memory: nq: 0.75 points; trivia: 0.6 points
+to see, no limit - what right answers in the records would add to the reader: nq: 3.0 points; trivia: 0.9 points
+t4: not run
+00:48 all done in 212 min. Results: /workspace/g4ta/g4t.csv
+run4t.sh ended with 0
