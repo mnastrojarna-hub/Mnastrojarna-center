@@ -4296,7 +4296,7 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   const d = p.cam.d;
   const s = p.s;
   const ext = 2.5;
-  const faceOn = new Map<string, { c: Vec2; r: number }>();
+  const faceOn = new Map<string, { c: Vec2; r: number; /** všechny poloměry na té ose */ all: number[] }>();
   const axes = new Map<string, { a: Vec3; base: Vec3; ts: number[]; rmax: number }>();
   for (const c of circles) {
     const ad = Math.abs(dot(c.a, d));
@@ -4306,7 +4306,11 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
       const q = at(p, c.c);
       const key = `${q[0].toFixed(2)},${q[1].toFixed(2)}`;
       const prev = faceOn.get(key);
-      if (!prev || prev.r < c.r) faceOn.set(key, { c: q, r: c.r });
+      if (!prev) faceOn.set(key, { c: q, r: c.r, all: [c.r] });
+      else {
+        prev.r = Math.max(prev.r, c.r);
+        prev.all.push(c.r);
+      }
     } else if (ad < 1e-3) {
       // osa leží v rovině pohledu → kreslí se osa válce
       // vlna 26: jednotná orientace osy – šum 1e-17 v první složce dal kružnicím jedné šikmé díry opačné směry a osa se nenakreslila
@@ -4324,11 +4328,15 @@ function centerLines(p: Placed, circles: Circle[], polys: Poly[], frame?: { x: n
   }
   // sestava (vlna 27, MO28-96): kříž jen u kružnice, která je v pohledu vidět – ne u děr skrytých za plechem nebo za kuželem
   // totéž v řezu dílu: díra před rovinou řezu (ústí z odříznuté strany) v řezu není, kříž by ležel v plném materiálu
-  const arcs = big || sectioned ? p.ents.flatMap((e) => (e.t === "arc" && !e.hidden ? [toSheet(p, e.c)] : [])) : null;
-  for (const { c, r: rad } of faceOn.values()) {
+  const cut = big || sectioned;
+  const arcs = p.ents.flatMap((e) => (e.t === "arc" && !(cut && e.hidden) ? [toSheet(p, e.c)] : []));
+  // v obyčejném pohledu stačí i křivka proložená body kružnice (ústí díry na válci) nebo čárkovaná kružnice; díra otevřená jen
+  // z druhé strany dílu nemá v pohledu nic a kříž by ukazoval na prázdnou plochu
+  const drawn = (c: Vec2, all: readonly number[]) => p.polys.some((l) => l.pts.filter((q) => ((t) => all.some((x) => Math.abs(Math.hypot(t[0] - c[0], t[1] - c[1]) - x * s) < 0.05))(toSheet(p, q))).length > 2);
+  for (const { c, r: rad, all } of faceOn.values()) {
     const L = rad * s + ext;
     if (rad * s < 1) continue;
-    if (arcs && !arcs.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.05)) continue;
+    if (!arcs.some((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 0.05) && (cut || !drawn(c, all))) continue;
     polys.push({ layer: "center", pts: [[c[0] - L, c[1]], [c[0] + L, c[1]]] }, { layer: "center", pts: [[c[0], c[1] - L], [c[0], c[1] + L]] });
   }
   // MO28-61: osy paprskového pole děr končí u děr, střed pláště zůstane volný (w28vykresy2/radial-axes.ts)
