@@ -94,3 +94,12 @@ training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
 10:55:07 round 1 step 2075 of 2278 loss 0.1849 seconds 7043
 10:56:25 round 1 step 2100 of 2278 loss 0.2034 seconds 7121
 10:57:26 round 1 step 2125 of 2278 loss 0.2711 seconds 7182
+10:58:30 round 1 step 2150 of 2278 loss 0.2287 seconds 7247
+10:59:41 round 1 step 2175 of 2278 loss 0.2096 seconds 7317
+11:00:54 round 1 step 2200 of 2278 loss 0.2237 seconds 7390
+11:02:06 round 1 step 2225 of 2278 loss 0.1699 seconds 7462
+11:03:13 round 1 step 2250 of 2278 loss 0.1792 seconds 7530
+11:04:21 round 1 step 2275 of 2278 loss 0.2597 seconds 7597
+11:04:28 round 1 step 2278 of 2278 loss 0.2526 seconds 7604
+11:05:10 asked nq_closed 2000 right 7.2 | pieces per second 202.4 | e.g. [["when was womens water polo added to the olympics", "1992", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The Beatles", "Iron Maiden"]]
+11:06:46 asked nq_word 2000 right 29.5 | pieces per second 101.7 | e.g. [["when was womens water polo added to the olympics", "2000", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "Revelation 13:18", "Iron Maiden"]]
