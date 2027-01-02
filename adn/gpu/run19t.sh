@@ -8,6 +8,10 @@
 # ("GSM_TEST_PARQUET GSM_TRAIN_PARQUET") and G2_DENSE (folder with the address model) point to files already here.
 WORK=${1:-/workspace/g19t}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
 export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false
+# The library would otherwise fetch a speed-up package from the hub at every loading of a model (same computation, only
+# faster).  The hub limits requests from the shared address of the data centre, and one such refusal stopped the first
+# start of this series (2 Jan 2027).  Without the package the usual path of the library is used.
+export USE_HUB_KERNELS=NO
 command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
 NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub'
 have() { python -c "import transformers, pandas, pyarrow, huggingface_hub; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
@@ -28,6 +32,8 @@ else
   # unpacked copy, the same numbers).  q: the unmodified Qwen3 it was made from.  m: trained and asked with the memory
   # of solved problems.  p: trained and asked on the problem alone.  The coarse model goes first (the main question).
   RUNS="t17m|$T|memory=1,weight_bits=2.125 t17p|$T|memory=0,weight_bits=2.125 q17m|$Q|memory=1 q17p|$Q|memory=0"
+  # G19T_ARMS="t17m q17m": only these arms (in the order above), e.g. when the paid time is short
+  [ -z "${G19T_ARMS:-}" ] || RUNS=$(for r in $RUNS; do case " $G19T_ARMS " in *" ${r%%|*} "*) echo -n "$r ";; esac; done)
   echo "runs here: $(for r in $RUNS; do echo -n "${r%%|*} "; done)"
 fi
 
@@ -37,6 +43,18 @@ step() {  # step NAME PROGRAM arguments...
   echo "$(date -u +%H:%M) start $name   [$(( ($(date +%s) - BEGAN) / 60 )) min since the start]"
   if python -u "$HERE/$prog" "$@" > "$WORK/$name.log" 2>&1; then touch "$WORK/$name.done"; grep -h "right\|problems\|megabytes" "$WORK/$name.log" | cut -c1-200
   else echo "FAILED $name: last lines of $WORK/$name.log"; tail -5 "$WORK/$name.log"; return 1; fi
+}
+
+# A model that has already been loaded once in this folder is loaded from the disk without asking the hub (fewer requests
+# to a hub that limits them).  If that loading fails, the step is tried once more with the hub.
+mark() { echo "$WORK/.loaded_$(echo "$1" | tr '/' '_')"; }
+arm() {  # arm NAME MODEL keys...
+  name=$1; model=$2; shift 2
+  if [ -z "${G19_SMALL:-}" ] && [ -f "$(mark "$model")" ] && [ ! -f "$WORK/train_$name.done" ]; then
+    HF_HUB_OFFLINE=1 step train_$name g19t.py train "$WORK" $name $model "$@" && return 0
+    echo "$(date -u +%H:%M) $name: the start without the hub failed, once more with the hub"
+  fi
+  step train_$name g19t.py train "$WORK" $name $model "$@" && touch "$(mark "$model")"
 }
 
 step data g19.py data "$WORK" ${G19_DATA:-} $DATA_KEYS || { echo "THE DATA STEP FAILED - nothing else was started"; exit 1; }
@@ -50,10 +68,11 @@ if [ -n "$TRIAL" ] && [ ! -f "$WORK/trial.done" ]; then
   done
   grep -h "right\|megabytes\|loss" "$WORK/trial.log" | tail -8 | cut -c1-300
   if [ $bad = 0 ] && [ "$(ls "$WORK"/trial/g19t_*.json 2> /dev/null | wc -l)" = 1 ]; then touch "$WORK/trial.done"; rm -f "$WORK"/trial/*.pt; echo "$(date -u +%H:%M) trial passed"
+    for r in $TRIAL; do IFS='|' read -r name model keys <<< "$r"; touch "$(mark "$model")"; done
   else echo "TRIAL FAILED - nothing else was started. Last lines of $WORK/trial.log:"; tail -15 "$WORK/trial.log"; exit 1; fi
 fi
 for r in $RUNS; do IFS='|' read -r name model keys <<< "$r"
-  step train_$name g19t.py train "$WORK" $name $model ${keys//,/ } $KEYS
+  arm $name $model ${keys//,/ } $KEYS
 done
 echo "=== G19T RESULTS BEGIN ==="
 python "$HERE/g19t.py" table "$WORK" "$WORK/g19t.csv"
