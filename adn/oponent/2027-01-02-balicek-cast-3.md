@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 3: co přibylo od posudku části 2 (rozpracováno, stav 2. 1. 2027, 00:50 UTC)
+# Balíček pro oponenta, část 3: co přibylo od posudku části 2 (rozpracováno, stav 2. 1. 2027, 01:40 UTC)
 
 > **Rozpracováno.** Balíček se předá, až doběhnou série G13 (část b), G1c, G4t a první bloky G3b. Části označené
 > „průběžné“ se do té doby doplňují; čísla v nich nejsou konečná.
@@ -216,29 +216,34 @@ paměti 70,2 / 10,6 a 66,7 / 22,8 %. U tohoto studenta tedy váhy opakovaná fak
 
 ## 9. Série připravené po posudku (meze zapsané před prvním během)
 
-- **G1d** (návrh oponenta; deník kap. 19): meze D0 až D5. Čeká na volný stroj.
-- **G12** (hlavní osa podle oponenta; kap. 20): meze Q0 až Q4. Čeká na kredit.
+- **G1d** (návrh oponenta; deník kap. 19): meze D0 až D5. Losování 0 běží na kartě od 2. 1. 2027 01:15 UTC
+  (zkouška na kartě prošla); výsledky až po ustálení.
+- **G12** (hlavní osa podle oponenta; kap. 20): meze Q0 až Q4. Losování 0 běží na kartě od 01:28 UTC.
 - **G17** (původní myšlenka majitele: váha s více hodnotami podle dotazu, koeficient směru, sadu může určit
-  paměť; kap. 18): meze S1 až S7; díry E-18 a E-19. Čeká na volný stroj.
+  paměť; kap. 18): meze S1 až S7; díry E-18 a E-19. První zkouška na kartě spadla na naší chybě v kódu (tenzor
+  vytvořený mimo kartu), opraveno (commit `4a4bc6ea`); losování 0 běží na kartě od 01:28 UTC.
 - **G14** (pyramida po oborech, která roste podle zaplnění; kap. 16): meze R0 až R10, zkouška skriptu v malém
   prošla celá (23 běhů). Čeká na kredit.
 
 ## 10. Změny plánu, pravidel a předpisu učení
 
-- Předpis učení ([dokument 17](../docs/17-predpis-uceni.md)): 37 pokynů (8 platí, 15 předběžně, 14 otevřených).
-  Nově: U29 (učit po blocích do ustálení), U32 (počet sčítaných políček; hrubé váhy nikdy převodem bez doučení).
+- Předpis učení ([dokument 17](../docs/17-predpis-uceni.md)): 37 pokynů (8 platí, 16 předběžně, 13 otevřených).
+  Nově: U29 (učit po blocích do ustálení), U32 (počet sčítaných políček; hrubé váhy nikdy převodem bez doučení);
+  přepsán U19 (provoz hned do paměti, mimo provoz do malých matic; čtení paměti se doučováním nezlepšilo).
 - Plán stavby ([dokument 16](../docs/16-plan-stavby.md)): převzato A18 (model učený od začátku s dohledáváním je
   srovnatelný s modelem s 25× více vahami), E26, E27; slepé cesty A12 (zisk z překryvu databáze a testu), E18;
-  díry E-18, E-19, E-20.
+  díry E-18, E-19, E-20; nově převzato E28 (využití tabulky a podíl zásahů paměti jako běžné míry) a díra E-21
+  (obě míry jako spouštěč růstu sítě: hledání nenašlo).
 - [README](../README.md), kap. 6 G: hlavní sázka je malé jádro s pamětí; pyramida po oborech; šachovnice jako
-  součet políček.
+  součet políček. Kap. 6 H: nová kombinace „dvě měřidla růstu“ (zaplnění tabulky vah a pokrytí paměti).
+- Pravidlo 15 (majitel): půlhodinová revize seznamů a hodinové čtení zadání, dokud běží pokusy.
 
 ## Souhrn: co je vyloučené, co potvrzené a kam jdeme hlouběji
 
 - **Vyloučeno (jen pro uvedenou konfiguraci):** naučené „vím / nevím“ doučené do hotového modelu jako zdroj
   velké úspory pyramidy podle velikosti (G13 část a); paměť minulých výsledků jako rozhodovač předání; předání
   podle potvrzení odpovědi pamětí podobných otázek (E-20); naučené čtení paměti podobných otázek jako cesta,
-  jak z provozu dohnat větší model (G4t, část a).
+  jak z provozu dohnat větší model (G4t, oba studenti).
 - **Opraveno:** šachovnice s jedním políčkem není zavřená obecně, jen při rozpočtu 32 milionů otázek.
 - **Podpořeno, neustáleno:** fakta ve vahách zdržují odvozování; síť s pamětí odvozuje hned (G1c).
 - **Kam jdeme hlouběji:** G1d a G12 (malé jádro s pamětí a hrubými vahami), G3b (součet políček do ustálení),
