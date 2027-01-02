@@ -185,3 +185,11 @@ step 35800 of 62500 loss 1.7752 right 0.166 seconds 2720
 step 36000 of 62500 loss 1.8528 right 0.168 seconds 2733
 step 36200 of 62500 loss 1.7829 right 0.199 seconds 2745
 step 36400 of 62500 loss 1.9399 right 0.162 seconds 2758
+step 36600 of 62500 loss 1.7404 right 0.197 seconds 2770
+step 36800 of 62500 loss 1.8280 right 0.180 seconds 2783
+step 37000 of 62500 loss 1.8227 right 0.164 seconds 2795
+step 37200 of 62500 loss 1.8218 right 0.174 seconds 2808
+step 37400 of 62500 loss 1.8165 right 0.186 seconds 2820
+step 37600 of 62500 loss 1.7316 right 0.191 seconds 2833
+step 37800 of 62500 loss 1.7456 right 0.180 seconds 2845
+step 38000 of 62500 loss 1.7596 right 0.123 seconds 2858

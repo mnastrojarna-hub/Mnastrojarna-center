@@ -130,3 +130,12 @@ step 25000 of 62500 loss 0.9394 right 0.381 seconds 1852
 step 25200 of 62500 loss 0.9246 right 0.387 seconds 1864
 step 25400 of 62500 loss 0.8989 right 0.422 seconds 1876
 step 25600 of 62500 loss 0.9195 right 0.418 seconds 1889
+step 25800 of 62500 loss 0.9268 right 0.377 seconds 1901
+step 26000 of 62500 loss 0.9411 right 0.355 seconds 1913
+step 26200 of 62500 loss 0.9417 right 0.383 seconds 1925
+step 26400 of 62500 loss 0.8860 right 0.416 seconds 1937
+step 26600 of 62500 loss 0.9043 right 0.416 seconds 1949
+step 26800 of 62500 loss 0.9107 right 0.379 seconds 1961
+step 27000 of 62500 loss 0.8894 right 0.422 seconds 1974
+step 27200 of 62500 loss 0.9441 right 0.369 seconds 1986
+step 27400 of 62500 loss 0.9504 right 0.371 seconds 1999
