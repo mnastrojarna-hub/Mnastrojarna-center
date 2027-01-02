@@ -11,3 +11,16 @@ training examples {'nq': 6000, 'hotpot': 6000, 'gsm': 6217}
 09:24:04 asked near4 500 right 68.6 | pieces per second 277.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "ext{ dozen} \\times \\$2/\\text{dozen} = \\$1.50 $\n\nAnswer: 1.50", "18"], ["A robe takes 2 bolts of blue fiber and half that m", " 1 \\text{ (white)} = 3 \\text{ bolts}\n$$\n\n**Answer:** 3 bolts", "3"]]
 09:25:12 round 1 step 25 of 2278 loss 0.4708 seconds 1648
 09:26:15 round 1 step 50 of 2278 loss 0.3671 seconds 1711
+09:27:27 round 1 step 75 of 2278 loss 0.2779 seconds 1783
+09:28:27 round 1 step 100 of 2278 loss 0.4359 seconds 1843
+09:29:32 round 1 step 125 of 2278 loss 0.2834 seconds 1908
+09:30:25 round 1 step 150 of 2278 loss 0.2933 seconds 1961
+09:31:23 round 1 step 175 of 2278 loss 0.3311 seconds 2019
+09:32:30 round 1 step 200 of 2278 loss 0.2472 seconds 2086
+09:33:46 round 1 step 225 of 2278 loss 0.2675 seconds 2162
+09:34:49 round 1 step 250 of 2278 loss 0.2770 seconds 2225
+09:35:55 round 1 step 275 of 2278 loss 0.2609 seconds 2291
+09:36:57 round 1 step 300 of 2278 loss 0.3348 seconds 2353
+09:38:12 round 1 step 325 of 2278 loss 0.2953 seconds 2428
+09:39:13 round 1 step 350 of 2278 loss 0.3206 seconds 2489
+09:40:23 round 1 step 375 of 2278 loss 0.2612 seconds 2559
