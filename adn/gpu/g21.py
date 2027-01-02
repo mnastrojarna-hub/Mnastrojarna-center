@@ -238,5 +238,67 @@ def limits(folder, g19c=None):
                                                          f"{ratio:.2f} times (limit: at least 0.7); side by side {runs[coarse]['speed_many']} and {runs[exact]['speed_many']}")
 
 
+TWINS = (("t17", "q17k"), ("t4", "q4k"), ("t8", "q8k"))  # the same model: three values of a weight against its usual 4-bit file
+PRICE = 0.59  # dollars an hour for the rented card of this series
+
+
+def addendum(folder, g19c=None):
+    """Lines added after the opponent's review, part 6 (chapter 28, addendum of 2 Jan 2027 11:09 UTC, written before the
+    first result).  The limits E0-E6 above stay as written; these lines are an addendum and say so."""
+    runs, rng = finished(folder), np.random.default_rng(0)
+    m = {name: marks(r) for name, r in runs.items()}
+
+    def say(limit, verdict, text):
+        print(f"{limit:4s} {verdict:22s} {text}", flush=True)
+
+    def exact(x, least=None, most=None):  # unrounded mean and interval; 'confirmed' when the far end of the interval keeps the limit too
+        means = x[rng.integers(0, len(x), (4000, len(x)))].mean(1)
+        mean, low, high = 100 * x.mean(), 100 * np.quantile(means, 0.025), 100 * np.quantile(means, 0.975)
+        point = (least is None or mean >= least) and (most is None or mean <= most)
+        sure = (least is None or low >= least) and (most is None or high <= most)
+        return mean, low, ("confirmed" if sure else "met in the point only" if point else "NOT met"), f"{mean:+.2f} points [{low:+.2f}, {high:+.2f}]"
+
+    valid = {}
+    for name in [n for n in ORDER if n in runs]:  # E1 again: the card reports MiB, the file is in MB; a reading of nothing is no reading
+        r = runs[name]
+        on_card, busy = r["card_megabytes_model"] * 1.048576, r["card_megabytes_busy"] * 1.048576
+        size = max(r["megabytes"], 1e-9)
+        valid[name] = on_card > 0 and on_card >= 0.8 * r["megabytes"]
+        say("E1+", "INVALID reading" if not valid[name] else "met" if on_card <= 1.5 * r["megabytes"] else "NOT met",
+            f"{name}: file {r['megabytes']:.0f} MB | on the card with one short reply {on_card:.0f} MB = {on_card / size:.2f} times the file | with {r['slots']} replies side by side "
+            f"{busy:.0f} MB = {busy / size:.2f} times | in the computer {r['computer_megabytes']} MB | layers asked on the card {r['layers_on_card']} "
+            f"(addendum: valid only from 0.8 times the file; limit 1.5 times)")
+        failed = sum(x.get("failed", False) for rows in r["sets"].values() for x in rows)
+        cut = sum(x.get("cut", False) for x in r["sets"]["gsm"])
+        say("V", "reported", f"{name}: failed requests {failed} | arithmetic replies that used up the cap {cut} of {len(r['sets']['gsm'])} | "
+                             f"answer line present {sum(x['ended'] for x in r['sets']['gsm'])}")
+    for limit, (coarse, four) in zip(("E2", "E3", "E6"), (SAME[1], SAME[0], SAME[2])):
+        if coarse not in runs or four not in runs or not len(m[coarse]["gsm"]):
+            say("E7", "not run", f"{coarse} and {four}")
+            continue
+        sums, _, v_sums, t_sums = exact(m[coarse]["gsm"] - m[four]["gsm"], 2.0)
+        read, _, v_read, t_read = exact(m[coarse]["nq_dense"] - m[four]["nq_dense"], -1.0)
+        hot, _, v_hot, t_hot = exact(m[coarse]["hotpot_given"] - m[four]["hotpot_given"], -2.0)
+        speed = runs[coarse]["speed_single"] / max(runs[four]["speed_single"], 1e-9)
+        say(limit + "+", "two stages", f"{coarse} minus {four}: arithmetic {t_sums} -> {v_sums} | knowledge read from the memory {t_read} -> {v_read}")
+        say("E7", v_hot, f"{coarse} minus {four}, two given paragraphs, strict: {t_hot} (addendum; limit: at least -2)")
+        passed = sums >= 2 and read >= -1 and hot >= -2 and speed >= 0.7 and valid.get(coarse, False)
+        say("PAIR", "passed" if passed else "did NOT pass", f"{coarse} against {four}: its main limit, E7, E4 (speed {speed:.2f} times) and a valid E1 together"
+                                                            + (" - exploratory pair: another family of models, a file 19 % larger" if limit == "E6" else ""))
+    for coarse, four in TWINS:  # E8: what three values of a weight cost on the SAME model
+        if coarse in runs and four in runs and len(m[coarse]["gsm"]):
+            parts = [f"{cond} {exact(m[coarse][cond] - m[four][cond])[3]}" for cond in ("gsm",) + KNOW]
+            say("E8", "reported", f"{coarse} ({runs[coarse]['megabytes']:.0f} MB) minus the same model in 4 bits {four} ({runs[four]['megabytes']:.0f} MB, "
+                                  f"{runs[four]['megabytes'] / max(runs[coarse]['megabytes'], 1e-9):.2f} times larger): " + " | ".join(parts) + " (addendum, no limit)")
+    for name in [n for n in ORDER if n in runs]:  # what a right answer costs with the replies side by side
+        r, parts = runs[name], []
+        for cond in ("gsm",) + KNOW:
+            rows = r["sets"][cond]
+            seconds = sum(x["pieces"] for x in rows) / max(r["speed"][cond], 1e-9)
+            score = sum(x["ok"] for x in rows) if cond == "gsm" else sum(x["f1"] for x in rows)
+            parts.append(f"{cond} {3600 * score / max(seconds, 1e-9):.0f} right an hour, {1000 * PRICE * seconds / 3600 / max(score, 1e-9):.3f} dollars a thousand right")
+        say("COST", "reported", f"{name}, {r['slots']} replies side by side, card at {PRICE} dollars an hour: " + " | ".join(parts) + " (addendum, no limit)")
+
+
 if __name__ == "__main__":
-    dict(run=lambda a: run(a[0], a[1], a[2], a[3], a[4], a[5:]), table=lambda a: table(a[0], a[1]), limits=lambda a: limits(a[0], *a[1:2]))[sys.argv[1]](sys.argv[2:])
+    dict(run=lambda a: run(a[0], a[1], a[2], a[3], a[4], a[5:]), table=lambda a: table(a[0], a[1]), limits=lambda a: (limits(a[0], *a[1:2]), addendum(a[0], *a[1:2])))[sys.argv[1]](sys.argv[2:])

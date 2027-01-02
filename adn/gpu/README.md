@@ -32,6 +32,13 @@ stačí pustit stejný příkaz znovu. Výsledky jsou ve složce `/workspace/g1`
 Vyzkoušeno na procesoru v malém (nejmenší Qwen, desítky otázek, i v číselném formátu karty): všechny kroky
 proběhly. Na kartě samotné to vyzkoušené není.
 
+## Pravidlo pro každý nový spouštěcí skript (po dvou spadlých strojích G21, 2. 1. 2027)
+
+1. Hned po instalaci balíčků zavolat `python imports.py PROGRAMY…`: projde programy série i moduly, které si
+   přibírají, a zkusí načíst každý cizí modul. Když něco chybí, skript skončí za pár vteřin.
+2. Levné kroky (data, kontrola karty) dát **před** dlouhé kroky (stavba běhového prostředí, stahování modelů).
+3. Zkouška v malém na našem stroji chybějící balíček na pronajatém stroji neodhalí: náš stroj je má.
+
 ## Ovládání stroje na dálku (`deploy.py`)
 
 Majitel udělá jen tři věci: založí účet u poskytovatele, dobije kredit a vytvoří klíč, který uloží do

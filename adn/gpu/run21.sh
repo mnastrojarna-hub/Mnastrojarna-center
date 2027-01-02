@@ -8,13 +8,28 @@
 WORK=${1:-/workspace/g21}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
 export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false USE_HUB_KERNELS=NO
 command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
-NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub scipy'  # scipy: the word index of the memory (g1.Index)
-have() { python -c "import transformers, pandas, pyarrow, huggingface_hub, scipy; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
+NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub scipy scikit-learn'  # scipy, scikit-learn: the word index of the memory (g1.Index)
+have() { python -c "import transformers, pandas, pyarrow, huggingface_hub, scipy, sklearn; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
 have || python -m pip install -q -U $NEED 2>&1 | tail -1
 have || python -m pip install -q -U --break-system-packages $NEED 2>&1 | tail -1
 python -c "import torch; torch.zeros(1).cuda(); print('card:', torch.cuda.get_device_name(0))" 2> /dev/null || { echo "NO CARD - nothing was started"; exit 1; }
+# every module that the programs of this series import must load here: seconds, before anything that costs time
+python "$HERE/imports.py" g2.py g19.py g21.py || { echo "A PACKAGE IS MISSING - nothing was started"; exit 1; }
 
-# 1. the runtime: the maker's fork of llama.cpp (its README: branch prism runs the packed files on the card), built here
+step() {  # step NAME PROGRAM arguments...
+  name=$1; program=$2; shift 2
+  if [ -f "$WORK/$name.done" ]; then echo "$(date -u +%H:%M) skip $name (done)"; return 0; fi
+  echo "$(date -u +%H:%M) start $name   [$(( ($(date +%s) - BEGAN) / 60 )) min since the start]"
+  if python -u "$HERE/$program" "$@" > "$WORK/$name.log" 2>&1; then touch "$WORK/$name.done"; grep -h "right\|problems\|MB\|nq " "$WORK/$name.log" | cut -c1-260
+  else echo "FAILED $name: last lines of $WORK/$name.log"; tail -5 "$WORK/$name.log"; return 1; fi
+}
+
+# 1. the questions (before the long build of the runtime, so a fault in the data step costs a minute): the knowledge sets of series G2 and all 1,319 arithmetic problems (as in series G19c)
+step data2 g2.py data "$WORK" || { echo "THE DATA STEP FAILED - nothing else was started"; exit 1; }
+step data19 g19.py data "$WORK" limit=1319 || { echo "THE DATA STEP FAILED - nothing else was started"; exit 1; }
+
+
+# 2. the runtime: the maker's fork of llama.cpp (its README: branch prism runs the packed files on the card), built here
 SERVER=$WORK/llama.cpp/build/bin/llama-server
 if [ ! -x "$SERVER" ]; then
   echo "$(date -u +%H:%M) start build of the runtime"
@@ -25,18 +40,6 @@ if [ ! -x "$SERVER" ]; then
   [ -x "$SERVER" ] || { echo "THE BUILD OF THE RUNTIME FOR THE CARD FAILED - nothing else was started. Last lines of $WORK/build.log:"; tail -15 "$WORK/build.log"; exit 1; }
   echo "$(date -u +%H:%M) runtime built from commit $(cat "$WORK/llama_commit.txt")   [$(( ($(date +%s) - BEGAN) / 60 )) min since the start]"
 fi
-
-step() {  # step NAME PROGRAM arguments...
-  name=$1; program=$2; shift 2
-  if [ -f "$WORK/$name.done" ]; then echo "$(date -u +%H:%M) skip $name (done)"; return 0; fi
-  echo "$(date -u +%H:%M) start $name   [$(( ($(date +%s) - BEGAN) / 60 )) min since the start]"
-  if python -u "$HERE/$program" "$@" > "$WORK/$name.log" 2>&1; then touch "$WORK/$name.done"; grep -h "right\|problems\|MB\|nq " "$WORK/$name.log" | cut -c1-260
-  else echo "FAILED $name: last lines of $WORK/$name.log"; tail -5 "$WORK/$name.log"; return 1; fi
-}
-
-# 2. the questions: the knowledge sets of series G2 and all 1,319 arithmetic problems (as in series G19c)
-step data2 g2.py data "$WORK" || { echo "THE DATA STEP FAILED - nothing else was started"; exit 1; }
-step data19 g19.py data "$WORK" limit=1319 || { echo "THE DATA STEP FAILED - nothing else was started"; exit 1; }
 
 # 3. a trial of a few minutes on the smallest packed model: eight questions of every set.  The runtime, the packed
 # format on the card and the form of the prompt all show here, and nothing long starts when one of them is wrong.
