@@ -2232,6 +2232,8 @@ na 1 % učení** (320 tisíc otázek), šířka 96, losování 0:
 | převod na 2 bity a 1 % doučení, plná rychlost | 0,110 | 100 % | 16,6 % | 10,1 → 13,4 → 15,2 → 16,6 |
 | převod na 2 bity a 1 % doučení, třetinová rychlost | 0,110 | 100 % | 13,8 % | 9,5 → 10,6 → 14,0 → 13,8 |
 | převod na 2 bity a 5 % doučení, plná rychlost (01:05 UTC) | 0,110 | 100 % | 27,3 % | 15,0 → 20,9 → 25,6 → 27,3 |
+| převod na 4 bity a 5 % doučení, třetinová rychlost (01:17 UTC) | 0,205 | 100 % | 85,8 % | 70,3 → 81,0 → 83,2 → 85,8 |
+| převod na 2 bity a 5 % doučení, třetinová rychlost (01:17 UTC) | 0,110 | 100 % | 23,0 % | 17,5 → 20,1 → 22,6 → 23,0 |
 
 - **Krátké doučení po převodu hodně vrací při 4 bitech** (63,7 → 83,3 %) a fakta vrátí i při 2 bitech (67 → 100 %),
   ale odvozování při 2 bitech skoro ne (11,6 → 16,6 %). Všechny čtyři křivky na konci ještě rostly; rozhodne
@@ -2245,6 +2247,9 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
 | síť | megabajty | zná fakta | odvodí správně | dva kroky | křivka odvození |
 |---|---|---|---|---|---|
 | součet 2 políček (`s2`), šířka 96 | 0,062 | 100 % | 22,0 % | 14,3 % | 13,4 → 18,9 → 22,3 → 22,0 |
+| součet 4 políček (`s4`), šířka 96 (01:25 UTC) | 0,111 | 100 % | 34,9 % | 18,7 % | 16,1 → 26,6 → 30,6 → 34,9 |
+| pro srovnání: šachovnice s jedním políčkem `c2`, šířka 96 (G3a) | 0,112 | 100 % | 46,3 % | 15,5 % | |
+| pro srovnání: přesná síť šířky 32 (G1b) | 0,111 | | 44,0 % | | |
 | pro srovnání: tři hodnoty váhy `t3`, šířka 80 (G3a, známá podoba) | 0,066 | | 38,4 % | 14,8 % | |
 | pro srovnání: přesná síť šířky 24 (G1b) | 0,069 | | 33,7 % | | |
 
@@ -2254,6 +2259,13 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
   rozložené rovnoměrně z 91 %. To je přesně stav, při kterém má podle majitelova pravidla růstu síť říct „je mi
   to málo, přidejte políčka“. Jestli měřidlo u jemnějších podob (`s8`, `s20`) ukáže volné místo, bude použitelné
   jako signál růstu (otázka z kapitoly 5d README).
+- **Doplněno 01:25 UTC, součet 4 políček (2 bity na váhu), první blok:** 34,9 % při 0,111 MB a křivka ještě roste
+  (30,6 → 34,9), takže běh pokračuje druhým blokem. Zatím je nad převodem hotové sítě s doučením (27,3 %; mez P5b
+  chce +10 bodů, teď +7,6) a pod přesnou sítí stejné velikosti (44,0 %) i pod šachovnicí s jedním políčkem
+  (46,3 %). Škála zatím roste: 2 políčka 22,0 %, 4 políčka 34,9 %.
+- **Měřidlo zaplnění se chová, jak má:** při 2 políčkách síť používá 96,9 % všech kombinací (plno), při 4
+  políčkách 27,6 % (volno). Hrubá podoba tedy hlásí „plno“ a jemnější „mám místo“. To je první doklad, že se
+  měřidlo dá použít jako signál růstu podle majitelova pravidla; potvrdí nebo vyvrátí to zbylé podoby.
 
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
@@ -2858,9 +2870,11 @@ odpovědích 0,67 a 0,69). Obraz je stejný jako u patra se 14 mld. vah: doučen
 jen kolem 0,03. Patro 1,8 mld. vah (00:20 UTC, první polovina): neupravené 45,1 % správně, jistota třídí na 0,68;
 doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědích 0,73); druhá polovina: 47,1 % (neupravené
 44,9 %), znamení 0,72. Patro 4 mld. vah, neupravené: 54,2 % správně, jistota třídí na 0,74; doučené (první polovina,
-00:54 UTC): 56,2 % správně (neupravené 54,1 %), naučené znamení 0,75 (na neupravených odpovědích 0,77). Na všech
-čtyřech patrech je tedy obraz stejný: doučení přidá kolem 2 bodů správných odpovědí a znamení třídí o 0,01 až
-0,03 lépe než prostý odstup. Zbývá druhá polovina patra 4 mld. a patro 7 mld. vah (konec kolem 01:55 UTC).
+00:54 UTC): 56,2 % správně (neupravené 54,1 %), naučené znamení 0,75 (na neupravených odpovědích 0,77); druhá
+polovina (01:06 UTC): 57,7 % správně (neupravené 54,3 %), naučené znamení 0,76 (prostý odstup doučeného modelu
+0,75; na neupravených odpovědích 0,79). Patro 7 mld. vah, neupravené (01:17 UTC): 59,7 % správně, jistota třídí
+na 0,77. Na všech patrech je tedy obraz stejný: doučení přidá 2 až 3 body správných odpovědí a znamení třídí
+o 0,01 až 0,03 lépe než prostý odstup. Zbývá doučení patra 7 mld. vah (konec kolem 01:52 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 

@@ -444,10 +444,10 @@ na sítích do 5 milionů vah učených minuty (kola R01 až R09); podobu učeno
 | Otázka | Proč na ní záleží | Kdo rozhodne |
 |---|---|---|
 | Uvolní paměť síti místo na uvažování? | hlavní sázka: malé jádro s pamětí místo velké sítě | série G1c (dvě losování ze tří celá, třetí do 02:10) a G1d (běží od 01:15, meze D0 až D5). Při stejném rozpočtu učení ano (viz B). Čtyřikrát větší síť bez paměti: od 20 000 věcí výš odvodí jen 7 až 20 % (při 60 000 věcech 19,5 a 7,1 %), i když fakta zná. Síť s pamětí odvodí 99 až 100 % při každém počtu věcí, v každém losování a při obou šířkách. Mez C1 číselně vyšla v obou hotových losováních (rozdíl 80 a 93 bodů), C6 ve všech třech; C2 a C3 verdikt nedostaly, protože sítě bez paměti nebyly ustálené. Jestli je to trvalé, rozhodne G1d: stejná pravidla, učení do ustálení, fakta podle pravidla proti náhodným, obrácené pořadí |
-| Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti; podle oponenta hlavní osa | série G12: první vlna připravená (váhy na 16, 4, 2, 1 bit učené od začátku, s pamětí a bez ní; meze Q0 až Q4); losování 0 zařazeno do fronty na kartu jako třetí (po G17 a G1d), spustí se při zůstatku aspoň 15 USD |
-| Váha s více hodnotami podle dotazu: koeficient směru; nastavení vah podle rozsvícené oblasti paměti | majitel: stejný počet uložených vah, víc účinných hodnot; u velkého modelu stojí sada pod setinu procenta souboru | série G17: první vlna připravená (meze S1 až S7), první losování hned po uvolnění karty |
+| Kolik bitů na váhu stačí, když fakta drží paměť? | každý bit dolů je přímá úspora paměti; podle oponenta hlavní osa | série G12: první vlna připravená (váhy na 16, 4, 2, 1 bit učené od začátku, s pamětí a bez ní; meze Q0 až Q4); losování 0 je ve frontě na kartu (po G17), spustí se při zůstatku aspoň 15 USD |
+| Váha s více hodnotami podle dotazu: koeficient směru; nastavení vah podle rozsvícené oblasti paměti | majitel: stejný počet uložených vah, víc účinných hodnot; u velkého modelu stojí sada pod setinu procenta souboru | série G17: první vlna připravená (meze S1 až S7). Zkouška na kartě 2. 1. 2027 v 00:59 spadla na chybě v kódu (počítání na procesoru místo na kartě), opraveno (commit 4a4bc6ea), jde na kartu znovu |
 | Šachovnice učená se sítí | majitelova podoba hrubých vah | série G3a, losování 0 (dobíhá). Podoba s jednou položkou: meze K1, K2 a K3 při 32 milionech otázek nevyšly (šířka 128 odvodí 62,5 %, mez 95 %; viz kap. 7), ale síť se na konci ještě učila. Dobíhá: šířka 192, vlastní tabulka, součet dvou položek, tři hodnoty váhy šířky 128. Malý svět (K7) se nepouští, otázku přebírá G12. O majitelově podobě (součet více políček) rozhoduje G3b |
-| Kolik políček tabulky sčítat do váhy (2 až 20) | majitel: klíčová osa škálování šachovnice | série G3b (meze P1 až P5 a dodatek P5b až P7; losování 0 běží na kartě od 22:34 UTC). Hotová jsou dvě povinná srovnání: přesná síť převedená po učení na 4 bity odvodí 63,7 %, na 2 bity 11,6 %; s doučením s tabulkou 87,4 % (5 % učení) a 16,6 % (1 % učení; křivky ještě rostly). Podoby se součtem políček běží; každá se doučí po blocích do ustálení, přibylo doučení po převodu (dodatek oponenta) a tabulka zapnutá v půlce učení |
+| Kolik políček tabulky sčítat do váhy (2 až 20) | majitel: klíčová osa škálování šachovnice | série G3b (meze P1 až P5 a dodatek P5b až P7; losování 0 běží na kartě od 22:34 UTC). Hotová jsou dvě povinná srovnání: přesná síť převedená po učení na 4 bity odvodí 63,7 %, na 2 bity 11,6 %; s doučením s tabulkou na 5 % učení 87,4 % a 27,3 % (křivky ještě rostly). **První vlastní podoby, první blok učení, šířka 96:** součet 2 políček (1 bit na váhu, 0,062 MB) odvodí 22,0 %, součet 4 políček (2 bity, 0,111 MB) 34,9 % a ještě roste; přesná síť stejné velikosti má 33,7 a 44,0 %, šachovnice s jedním políčkem 46,3 %. Měřidlo zaplnění: při 2 políčkách je využito 96,9 % kombinací (plno), při 4 políčkách 27,6 % (volno). Podoby se součtem políček běží; každá se doučí po blocích do ustálení, přibylo doučení po převodu (dodatek oponenta) a tabulka zapnutá v půlce učení |
 | Šachovnice uvnitř dílů pyramidy | majitel: i když šachovnice sama megabajty nešetří, v pyramidě může dát víc dílů za stejné megabajty | série G16 (návrh; po G3b, G13, G14) |
 | Pyramida paměti v naučené podobě; stejné pravidlo růstu pro paměť i síť | stará zkouška byla bez učení | série G15 (návrh) |
 | Růst pyramidy podle zaplnění dílů | bez něj se nové učení přepisuje přes staré | série G14 (pravidlo zapsané). Zkouška kódu v malém: zamčení starých dílů nestačí, musí se chránit i staré směrování (staré obory jinak spadly z 34 % na 7 až 11 %); kód proto při růstu opakuje staré otázky (U37) a má kontrolu „růst jen podle provozu“. Meze R0 až R8 zapsané (deník 15, kap. 16), pět losování; čeká na kartu a kredit |
@@ -471,18 +471,19 @@ každém výsledku):
 | Skládání dvou kroků se objeví až po 3× delším učení, skokem (25 → 99,9 %, první losování) | stavba zůstává stejná | U16, U29: úlohy na víc kroků v datech a učení nekončit, dokud se jejich křivka nezvedne |
 | Šachovnice s jednou položkou na skupinu vah nedává velký přínos v měřené konfiguraci (tabulka 256 položek, 2 bity na váhu, šířka 96, 32 mil. otázek; při stejných megabajtech +2,3 bodu proti přesné síti, mez byla 15; známé tři hodnoty váhy jsou na megabajt lepší) | tahle podoba do stavby nejde; jádro zatím dostává převzaté hrubé váhy (tři hodnoty nebo 4 bity); o součtu více políček rozhodne série G3b, o kombinaci s pyramidou G16 | U14, U32, U35 (otevřené) |
 | Pyramida: strop 7,6× až 11× u vrcholu 110 mld. vah; vybraná dvojice neučených modelů dává 1,5×, všech šest pater zvlášť 0,92× (dražší než vrchol). Doučení „vím / nevím“ do hotového patra se 14 mld. vah dalo 1,40× místo 1,35× (G13, první část) | „vím / nevím“ se musí učit od začátku spolu s odpověďmi a opřít o paměť; doučení hotového modelu nestačí | U18, U24 |
-| Pravidlo růstu podle zaplnění (návrh majitele, zatím neměřeno); pro paměť je dělení plné buňky známé a převzaté | díly sítě i buňky paměti pod jednou adresou, s měřidlem zaplnění; nový díl do strany nebo dolů; nový obor = nová buňka paměti + nový díl sítě | U21, U33, U34 (otevřené) |
+| Pravidlo růstu podle zaplnění (návrh majitele). První měření měřidla (G3b, 2. 1. 2027): hrubá podoba hlásí plno (96,9 % kombinací v užívání), jemnější volno (27,6 %); růst sám zatím neměřen. Pro paměť je dělení plné buňky známé a převzaté; měřidlem paměti je pokrytí (G4t) | díly sítě i buňky paměti pod jednou adresou, s měřidlem zaplnění; nový díl do strany nebo dolů; nový obor = nová buňka paměti + nový díl sítě | U21, U33, U34 (otevřené) |
 
-**G. Kam jdeme hlouběji** (stav 2. 1. 2027, 01:00 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
+**G. Kam jdeme hlouběji** (stav 2. 1. 2027, 01:30 UTC; pořadí podle toho, kde může být největší úspora; podíly rozpočtu podle oponenta):
 
 1. **Malé jádro s pamětí místo velké sítě.** Tři měření ukazují stejným směrem (svět pravidel, G1c,
    dvojčata na 3 a 4 kroky); příčina prokázaná není (oponent, část 2). Cizí doklad pro předpověď textu: model učený
    od začátku s pamětí má stejný výsledek s 25× méně vahami (dokument 16, A18), zisk je ale hlavně z překryvu
-   s pamětí (A12); jestli paměť uvolní místo na odvozování, neměřil nikdo (díra A-2) a to je naše otázka. G1c, čtyřikrát
-   větší síť bez paměti: od 20 000 věcí fakta zná, ale odvodí jen 9 až 18 %; pod tím se losování rozcházejí
-   (27 až 99,8 %), takže ustálené to není. Síť s pamětí stejné šířky odvodí při 60 000 věcech 100 %, i dva kroky. Další krok: série G1d (stejná pravidla,
+   s pamětí (A12); jestli paměť uvolní místo na odvozování, neměřil nikdo (díra A-2) a to je naše otázka. G1c (dvě
+   losování ze tří celá): síť s pamětí odvodí 99 až 100 % při každém počtu věcí a obou šířkách; síť bez paměti od
+   20 000 věcí 7 až 20 %, i čtyřikrát větší; rozdíl při 60 000 věcech 80 a 93 bodů. Sítě bez paměti nebyly ustálené,
+   takže příčina (místo, nebo pomalé učení) rozhodnutá není. Rozhoduje série G1d (běží od 01:15 UTC: stejná pravidla,
    učení do ustálení, fakta podle pravidla proti náhodným; 30 % rozpočtu), potom osa „přesnost vah × paměť“
-   (G12; 25 %; první vlna připravená, losování 0 ve frontě na kartu) a vlastní jazykový model učený od nuly s pamětí.
+   (G12; 25 %; losování 0 ve frontě na kartu) a vlastní jazykový model učený od nuly s pamětí.
 2. **Pyramida s naučeným „vím / nevím“.** Strop je u velkého modelu 7,6× až 11×; vybraná dvojice neučených
    modelů dává 1,5×. G13 (15 % rozpočtu), první patro: doučení „vím / nevím“ do hotového modelu
    dalo jen 1,40× místo 1,35× (strop 3,1×); kvalitu nezhoršilo. Ani paměť minulých výsledků
@@ -494,11 +495,13 @@ každém výsledku):
 3. **Šachovnice jako součet více políček** (G3b běží) **a šachovnice uvnitř dílů pyramidy** (G16). Podoba s jednou
    položkou při 32 milionech otázek nevyšla (meze K1 až K3, kap. 7), ale síť se na konci ještě učila: hrubé váhy
    z tabulky se učí několikrát pomaleji než přesné. Proto se v G3b každá podoba doučuje po blocích do ustálení
-   (dodatek mezí P5b až P7). První srovnání G3b: převod hotové sítě na 2 bity bez doučení ji rozbije (11,6 %),
-   tabulka učená od začátku dá 46,3 %. Do jádra zatím jdou převzaté hrubé váhy. K tomu **váha s více hodnotami podle dotazu a
+   (dodatek mezí P5b až P7). Soupeř (převod hotové sítě a doučení 5 %): 87,4 % při 4 bitech, 27,3 % při 2 bitech.
+   První vlastní podoby po prvním bloku: součet 2 políček 22,0 %, součet 4 políček 34,9 % a roste (přesná síť stejné
+   velikosti 33,7 a 44,0 %); měřidlo zaplnění rozlišuje plnou tabulku (96,9 %) od volné (27,6 %). Do jádra zatím
+   jdou převzaté hrubé váhy. K tomu **váha s více hodnotami podle dotazu a
    koeficient směru** (G17): původní myšlenka majitele, kdysi zkoušená jen v maličkém. První vlna je připravená
-   (koeficient vybíraný každou vrstvou, první vrstvou, nebo buňkou paměti; meze S1 až S7) a jde na kartu hned,
-   jak se uvolní místo (majitel: ověřit).
+   (koeficient vybíraný každou vrstvou, první vrstvou, nebo buňkou paměti; meze S1 až S7); zkouška na kartě spadla
+   na chybě v kódu, je opravená a série jde na kartu znovu (majitel: ověřit).
 4. **Učení z provozu:** do paměti, nebo do vah. G4t, část a (hotová): provoz 10 000 odpovědí většího modelu zvedne
    studenta z 10,5 na 15,0 % a z 20,8 na 30,7 % (větší model 27,8 a 53,6 %); paměť je o 1,45 a 3,35 bodu nad vahami,
    žádná z mezí T1 až T5 nevyšla na obou proudech. Důvod je **malé pokrytí**, ne slabé čtení: paměť odpověď
@@ -520,6 +523,7 @@ každém výsledku):
 | pyramida × „vím / nevím“ × žebřík | patro, které neví, napřed dohledá v paměti a teprve pak předá výš | G13, potom G7b |
 | pyramida × „vím / nevím“ z paměti (nové po G13) | patro předá otázku výš, když k ní paměť nic nevrátí nebo vrátí záznam s nízkou jistotou; síť se to učí od začátku (v sérii G1 se to naučit dalo) | umělý svět s pamětí a díly po oborech (G14, druhá vlna), potom G7b. Na hotových modelech a otázkách s výběrem odpovědi paměť minulých výsledků nepomohla (deník 15, kap. 15); s pamětí podobných otázek nepomohlo ani potvrzení odpovědi pamětí (deník 15, kap. 10, meze E1 až E3). Měřit se proto bude jen tam, kde paměť drží přímo potřebný fakt, a napřed se změří pokrytí |
 | růst × paměť | nový obor = nová buňka paměti a nový díl sítě pod jednou adresou | G14 + G15 |
+| dvě měřidla růstu: zaplnění tabulky vah × pokrytí paměti (nové 2. 1. 2027) | systém sám pozná, co mu chybí: plná tabulka = přidat políčka nebo díl; nízké pokrytí = přidat paměť nebo ji předvyplnit. Obě čísla si měří za provozu bez člověka | zaplnění: G3b (první doklad), G14; pokrytí: pohled na datech G4t, dál provoz s opakováním |
 | rušená paměť × vrstvy jistoty × chybný ověřovatel | model ví, kdy neví, i když je mylný záznam označený jako ověřený | pokračování G1 |
 | všechno dohromady | násobí se zisky vrstev, nebo se požírají? | G6 |
 

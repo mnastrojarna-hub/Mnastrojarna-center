@@ -71,8 +71,8 @@ doučený model viděl otázky stejného druhu (odtud +1,65 bodu); jedna rodina 
 |---|---|---|---|---|
 | 0,5 mld. vah | 38,2 % | 0,64 | 40,0 a 41,1 % | 0,67 |
 | 1,8 mld. vah | 45,1 % | 0,68 | 48,0 a 47,1 % | 0,72 |
-| 4 mld. vah | 54,2 % | 0,74 | 56,2 % (první polovina) | 0,75 |
-| 7 mld. vah | běží | běží | běží | běží |
+| 4 mld. vah | 54,2 % | 0,74 | 56,2 a 57,7 % | 0,75 a 0,76 |
+| 7 mld. vah | 59,7 % | 0,77 | běží | běží |
 
 „Třídí“ = jak dobře číslo odliší správné odpovědi od špatných (0,5 = náhoda, 1 = dokonale). Meze V2 až V6 (víc
 pater, šíře oborů) se přečtou skriptem `pyramid_trained.py`, až budou všechna patra. *Doplní se.*
@@ -118,7 +118,9 @@ První dvě povinná srovnání, šířka 96, losování 0 (podíl správně odv
 | převod na 4 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,205 | 77,5 / 83,3 % |
 | převod na 4 bity a doučení s tabulkou na 5 % učení (plná rychlost učení) | 0,205 | 87,4 % |
 | převod na 2 bity a doučení s tabulkou na 5 % učení (plná rychlost učení) | 0,110 | 27,3 % |
+| převod na 4 / 2 bity a doučení 5 % třetinovou rychlostí | 0,205 / 0,110 | 85,8 / 23,0 % |
 | **součet 2 políček (`s2`, 1 bit na váhu), šířka 96, první blok** | 0,062 | 22,0 % |
+| **součet 4 políček (`s4`, 2 bity na váhu), šířka 96, první blok (křivka ještě roste)** | 0,111 | 34,9 % |
 | převod na 2 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,110 | 16,6 / 13,8 % |
 
 **Dodatek mezí P5b, P6, P7** zapsaný 2. 1. 2027 v 00:25 UTC, dřív než jsme přečetli jediný výsledek součtové
