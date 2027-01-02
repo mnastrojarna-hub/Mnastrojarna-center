@@ -4,6 +4,11 @@
 > dílů a slepých cest jsou tam; tady jsou jen pokusy. Autor: Claude Code.
 > Skripty a tabulky: [`experiments/vetev/`](../experiments/vetev/).
 
+> **Pozor (2. 1. 2027): zpětná kontrola.** Všechny série z karet prošly kontrolou nad surovými soubory
+> ([dokument 19](19-zpetna-kontrola-vysledku.md)). Tabulky s čísly v tomto deníku sedí; **řada vět o tom, co čísla
+> znamenají, neplatí** a je opravená tam a v kapitole 26 na konci. Kde se text deníku liší od dokumentu 19, platí
+> dokument 19. Historie se nepřepisuje, opravuje se dodatkem.
+
 U každého pokusu stojí, jestli měří **převzatý** díl (jedna zkouška, že na našem stroji běží, a výchozí čísla),
 nebo **nový** prvek.
 
@@ -6018,4 +6023,40 @@ na sítích do 5 milionů vah učených minuty (kola R01 až R09); podobu učeno
 | Pyramida u velké sítě a širokého záběru | jestli může být úspora řádová | zadarmo prověřeno na cizích záznamech (deník 15, kap. 14): strop roste s velikostí (2,4× u 14 mld., 7,6× až 11× u 110 mld.), meze W1 až W4 nevyšly: všech šest pater zvlášť je dražších než vrchol (0,92×), vybraná dvojice dává 1,5×, vložená rodina podle odhadu 2,0×. **Série G13, celá (pět pater s 0,5 až 14 mld. vah, vrcholy 14 až 110 mld., 2. 1. 2027 02:10 UTC; čeká na oponenta):** ze sedmi mezí vyšla jen pojistka V7 (doučení odpovědi nezhorší). Naučené „vím / nevím“ doučené do hotových modelů dá 1,40× místo 1,35× (vrchol 110 mld. vah, ztráta do 1 bodu); strop je 7,3× až 8,0×. Víc pater škodí (dvě patra 1,26×, všech pět 0,91× až 0,97×). Úspora i strop rostou s vrcholem (1,03× → 1,09× → 1,27× → 1,35×; strop 3,5× → 4,7× → 6,7× → 7,3×), ale ne dvojnásobně (mez V3). Pohled bez mezí po oborech: v nejlehčí pětině oborů úspora 2,06×, v nejtěžší 1,07×; modely do 7 mld. vah by při dokonalém znamení vyřídily 69 % otázek. Pohled bez meze: paměť minulých výsledků (obor, podobné otázky) nad prostou jistotu nepřidá nic (1,35×); cizí práce totéž (E18). Dál: pyramida po oborech (G14), „vím / nevím“ tam, kde odpověď nese paměť (druhá vlna G14, G7b), a patra učená jako pyramida od začátku |
 | Skládání kroků za sebou | bez něj jádro neodvozuje do hloubky | delší běh (N3b): v prvním losování po 3× delším učení 99,9 % (předtím 25 %); další dvě losování neběžela (série G3a uzavřena po losování 0). G1d a G12 zapisují skládání dvou kroků u každého běhu (pozorování bez meze, první bloky): síť s pamětí 74 a 49 %, sítě bez paměti 6 až 46 % |
 | Násobí se zisky vrstev? | součet celé stavby | série G6 |
+
+## 26. Zpětná kontrola všech sérií a posudek oponenta, část 5 (2. 1. 2027, 08:44 až 09:50 UTC)
+
+**Proč.** Majitel (2. 1. 2027): „děláme spoustu testů a odflákáváme analýzu těch výsledků“; další pokusy až po
+roztřídění všeho na potvrzené, slibné, stojící za pohled a zavřené. Posudek oponenta k části 5
+([`oponent/2027-01-02-posudek-cast-5.md`](../oponent/2027-01-02-posudek-cast-5.md)) přišel zároveň.
+
+**Co se udělalo.** Sedm nezávislých kontrol nad surovými soubory, jen čtení, žádný nový běh. Zprávy:
+[`kontrola/`](kontrola/). Souhrn, tabulka oprav a verdikty po sériích:
+[dokument 19](19-zpetna-kontrola-vysledku.md). Roztřídění: [dokument 18](18-soupis-pokusu-a-rozhodnuti.md)
+(21 potvrzeno, 10 slibných, 13 stojí za pohled, 25 zavřeno).
+
+**Opravy k jednotlivým kapitolám tohoto deníku** (úplný seznam s řádky je ve zprávách):
+
+| Kapitola | Co v ní neplatí | Co platí |
+|---|---|---|
+| 5 (G1) | „31,6 → 57 až 58 % u 3 mld. vah“; „4,7×“ | čísla modelu s 1,5 mld. vah, míchají doučení s jiným odstavcem; doučení samo +12,1 bodu; 4,93× |
+| 7 (G2) | „znalosti stejné“, „68 % ztráty zpět“, „soubor 7,5× menší“ | jen shovívavé hodnocení; megabajty vypočtené; přehlédnuto: větší hrubý model nad menším přesným (+4,6 bodu) |
+| 8, 10 (G4, G4t) | „jen s potvrzenými záznamy“; „hrubý čte stejně dobře“ | artefakt pravidla brány; hrubý o 1,7 až 4,6 bodu níž; celý přínos v pokrytých otázkách (17 a 36 %) |
+| 9, 14, 15 (pyramida) | stropy 7 až 11×; „leží mezi nimi jen znamení“; „roste s vrcholem a šíří“; „1,40× místo 1,35×“ | poctivý strop 2,1 až 4,4×; roste jen poměr cen; šíře neměřena; při stejné ztrátě 1,36× proti 1,39× |
+| 11 (G3a, G3b) | „od prvního kroku stejná nebo horší“; „zapnutá v půli: slepá cesta“; „90,6 %“; „13 běhů“ | tabulka 3 čísel od prvního kroku je lepší o 4,7 až 12,3 bodu; součet 8 v půli +39,6 bodu (uříznuto); 87,4 % proti 67,1 / 79,6 / 75,4 %; 15 běhů |
+| 13, 19 (G1c, G1d) | „17 sítí ze 17“; „aspoň 2×“; „99 až 100 % ve všech 18 bězích“ | staženo; pořadí učení rozhoduje (vše naráz skládá, fakta napřed ne); 1,3 až 7× podle cíle |
+| 18 (G17) | „+1,5 až +4,3“; „0,7 % na sadu“; „podle čtené buňky paměti“; „44 běhů“ | až +8,4 bodu při stejné šířce; 0,87 až 1,04 %; adresou byla značka od programu; 17 podob ve 48 blocích |
+| 20 (G12) | „paměť zmírňuje cenu hrubých vah“; „89 výsledků“ | neplatí; 54 bloků; přehlédnuto: paměť pomáhá při každé hrubosti o 12 až 85 bodů |
+| 21 (G18) | „odpovídá správně (99,7 %)“; „Z0 až Z4 splněny“; „čtou nové zákony spolehlivěji“; „57×“, „10× víc zákonů stejná síť“ | věcně správně 62,9 %; Z4 společně nesplněna; staženo; 57× jen čtenář, celek asi 10× při 200 zákonech |
+| 22, 23 (G19, G19t) | „zavřeno“ pro obě velikosti; „dvě kola po 1 870 krocích“; „škodí to, na čem se učilo“ | u 4 mld. vah znaménko kladné; 2 × 935 kroků; příčina neurčena; přehlédnuto: 32 z 35 ztracených úloh jsou nedopsané odpovědi |
+
+**Průběžné výsledky běžících sérií k 09:16 UTC** (z hlášení pomocné relace; meze se čtou až na konci):
+G19t, druhá vlna: rameno učené na vlastních ověřených řešeních přesného modelu bez paměti má 75,2 % proti 73,0 %
+u nedoučeného (mez W4 splněna); nedoučený se čtyřmi nejbližšími ukázkami 68,6 % (mez W1 nesplněna); rameno
+s pamětí (mez W2: aspoň 78,6 %) běží. G20, měření bez doučení: otázky bez paměti 9,0 %, s hledáním podle slov
+29,4 %, se správným odstavcem 72,0 %; dva fakty bez paměti 12,0 %, s dodanými odstavci 44,4 %. G14: běh `b_a64`
+spadl na chybě kódu (index mimo tabulku); mez R7 nejde přečíst, dokud se neopraví. G17: 48 bloků, žádný nespadl.
+
+**Co dál** (pořadí podle dokumentu 18): S3 (nedopsané odpovědi, strop 1 024, všech 1 319 úloh), S4 (sbalený
+provoz a největší hrubý základ), oprava `b_a64`, potom S5, S6, S9, S10.
 
