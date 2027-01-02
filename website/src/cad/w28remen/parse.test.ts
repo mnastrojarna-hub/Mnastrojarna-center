@@ -19,7 +19,7 @@ describe("řemenový pohon – zápis", () => {
       expect({ ...q, n1: Math.round(q.n1), n2: Math.round(q.n2!) }, l).toEqual(want);
       expect(parseAgentText(l)).toMatchObject({ errors: [], ops: [{ k: "belt" }] });
     }
-    expect(parseBeltLine("řemenový převod 5M")).toBeNull();
+    for (const l of ["řemenový", "belt", "řemenový převod 5M"]) expect(() => parseBeltLine(l), l).toThrow(/^řemenový pohon 5\.5 kW/);
     expect(parseBeltLine("normálie řemen SPA 1250")).toBeNull();
   });
   it("jednotky, průměry, zuby, převod", () => {
