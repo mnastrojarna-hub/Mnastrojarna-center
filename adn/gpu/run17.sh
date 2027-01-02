@@ -29,11 +29,12 @@ say() { echo "$(date -u +%H:%M) $*"; }
 run() { local name=$1; shift; [ -f $name.json ] || python $CODE/world2.py train $W $name "$@" > $name.out 2>&1 || echo "$(date -u +%H:%M) FAILED $name: $(tail -n 1 $name.out | cut -c1-200)"; }
 slot() { while [ "$(jobs -rp | wc -l)" -ge "$JOBS" ]; do wait -n; done; }
 last() { python -c "import json,sys; print(json.load(open(sys.argv[1] + '.json')).get('given_one_apart', -1))" $1 2> /dev/null || echo -1; }
-settle() { local name=$1; shift; local before=-1 now b from=""
+FLOOR=12.5  # addendum 2 Jan 2027 04:15 UTC: deriving under twice the guessing level (16 values: 6.25 %) is 'not begun', never 'settled'
+settle() { local name=$1; shift; local before=-1 now b from=""; rm -f $name.settled
   for b in $(seq 1 $BLOCKS); do
     run ${name}_b$b ${from:+init=$from} questions=$Q "$@"; [ -f ${name}_b$b.json ] || { echo "$name: block $b failed" > $name.settled; return; }
     now=$(last ${name}_b$b); from=${name}_b$b
-    if [ $b -gt 1 ] && python -c "import sys; sys.exit(0 if abs($now - $before) < 2 else 1)"; then echo "$name: settled after block $b ($before -> $now)" > $name.settled; return; fi
+    if [ $b -gt 1 ] && python -c "import sys; sys.exit(0 if abs($now - $before) < 2 and $now >= $FLOOR else 1)"; then echo "$name: settled after block $b ($before -> $now)" > $name.settled; return; fi
     before=$now
   done; echo "$name: NOT settled after $BLOCKS blocks (last $now)" > $name.settled; }
 # 0. a trial of a few minutes: one tiny run of every form

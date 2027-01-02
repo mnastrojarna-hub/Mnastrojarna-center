@@ -3801,6 +3801,24 @@ přemazání (běh „y“) po prvním bloku 66,9 %. Obě losování tedy říka
 blíží, jen potřebují dvakrát až třikrát víc učení. Skládání dvou kroků zůstává mezi losováními nevyzpytatelné
 (síť s pamětí 86 % v jednom a 16 % ve druhém; síť bez čehokoli k zapamatování 59 % a 94 %).
 
+**Dodatek k pravidlu ustálení (zapsáno 2. 1. 2027 ve 04:15 UTC, po přečtení běhu `r_c_w1`; platí pro G1d, G12
+i G17).** V losování 1 běh bez paměti s 10 000 náhodnými fakty skončil druhý blok na 7,0 % (křivka 6,0 / 7,1 / 6,4 /
+7,0 %; hádání je 6,25 %) a skript ho podle pravidla „mezi dvěma bloky méně než 2 body“ zavřel jako ustálený. Tentýž
+běh v losování 0 začal růst až na konci prvního bloku (6,3 → 10,1 → 24,4 %) a pokračoval 72,1 → 85,2 %. Běh na
+úrovni hádání tedy není ustálený, jen ještě nezačal odvozovat. **Dodatek: odvozování pod dvojnásobkem hádání
+(pod 12,5 %) se nikdy nepočítá jako ustálené; běh pokračuje dalšími bloky až do stropu (4 bloky) a potom se zapíše
+jako neustálený.** Původní meze D0 až D5 se nemění. Dodatek jde proti naší sázce: číslo 7,0 % by vypadalo jako
+velká výhoda paměti (99,8 % proti 7 %), a právě proto ho jako konečné nebereme. Pravidlo samotné je vyzkoušené bez
+učení na šesti řadách čísel (skripty `run1d.sh`, `run12.sh`, `run17.sh`). Stroj `adn-g1dw1` se kvůli tomu spouští
+znovu z nové verze; rozjeté běhy navazují z uloženého stavu (ukládá se každých 1 000 kroků).
+
+**Pozorování bez meze (04:15 UTC): nový blok síť nejdřív shodí.** Každý blok má vlastní plán rychlosti učení
+(rozjezd a plná rychlost). První bod křivky nového bloku je proto hluboko pod koncem bloku před ním: běh s 10 000
+fakty skončil druhý blok na 72,1 % a třetí začal na 35,6 % (konec 85,2 %); přesná síť bez paměti v G12 skončila
+třetí blok na 84,5 % a čtvrtý začala na 53,7 % (konec 90,9 %). Část „pomalého učení“ sítí bez paměti je tedy daň
+za nové rozjezdy, ne vlastnost sítě. Známý jev (plán rychlosti učení s restarty, [SGDR](https://arxiv.org/abs/1608.03983)).
+Do předpisu učení (U29): pokračování učení nezačíná znovu plnou rychlostí.
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
