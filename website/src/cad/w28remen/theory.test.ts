@@ -55,7 +55,7 @@ describe("klínové řemeny", () => {
     expect(bad.checks.find((c) => c.id === "power")).toMatchObject({ state: "bad", text: expect.stringMatching(/chybí .* kW – stačilo by 5 řemenů/) });
     const auto = solveBelt({ profile: "SPA", p: 5.5, n1: 1450, n2: 720, a: 500 });
     expect(auto.auto).toMatchObject({ w1: true, w2: true });
-    expect(auto.n).toBeLessThanOrEqual(4);
+    expect(auto.n).toBeLessThanOrEqual(3);
     expect(auto.checks.some((c) => c.state === "bad")).toBe(false);
     expect(off(auto.n2, 720)).toBeLessThan(5);
   });

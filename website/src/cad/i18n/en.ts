@@ -17665,6 +17665,7 @@ export const EN: Record<string, string> = {
  "Řemenový pohon": "Belt drive calculation",
  "Řemenový pohon – {0} kW při {1} ot/min": "Belt drive – {0} kW at {1} rpm",
  "řemenový pohon – pozor: {0}": "belt drive – caution: {0}",
+ "Řemenový pohon (řemenový pohon …)": "Belt drive (belt drive …)",
  "řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 [řemenice 125/250 | zuby 32/64] [délka 1600] [zátěž lehká|střední|těžká|extrémní] [hodin 16] [rozběh těžký] [c2 1.3] [řemenů 3 | šířka 50]": "belt drive 5.5 kW speed 1450 to 720 profile SPA centre 500 [pulleys 125/250 | teeth 32/64] [length 1600] [load light|medium|heavy|extreme] [hours 16] [start heavy] [c2 1.3] [belts 3 | width 50]",
  "řemenový pohon nevyhovuje: {0}": "the belt drive is not adequate: {0}",
  "Řemenový převod": "Belt drive",

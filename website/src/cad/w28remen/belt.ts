@@ -191,7 +191,7 @@ export function solveBelt(c: BeltIn): BeltOut {
   };
   type Run = Extract<ReturnType<typeof run>, { d1: number }>;
 
-  // řemenice: co chybí, dopočítá se z převodu; když chybí obě, nejmenší, se kterou stačí 4 řemeny nebo druhá nejširší řada HTD
+  // řemenice: co chybí, dopočítá se z převodu; když chybí obě, nejmenší, se kterou stačí 3 řemeny nebo druhá nejširší řada HTD
   const auto: BeltOut["auto"] = {};
   let r: ReturnType<typeof run>;
   if (c.w1 || c.w2) {
@@ -202,7 +202,7 @@ export function solveBelt(c: BeltIn): BeltOut {
     auto.w1 = auto.w2 = true;
     const all = steps.map((s) => run(...pair(s)));
     const good = all.filter((q): q is Run => !("err" in q) && !!q.one && q.v <= (V?.vmax ?? Infinity) && (1000 * q.v * 2) / q.L <= (V?.fmax ?? Infinity));
-    const limit = T ? T.widths[Math.max(0, T.widths.length - 2)][0] : 4;
+    const limit = T ? T.widths[Math.max(0, T.widths.length - 2)][0] : 3;
     const size = (q: Run) => (T ? q.width! : q.n);
     const ok = (q: Run) => q.cap >= q.full * (1 - 1e-9);
     r = good.find((q) => ok(q) && size(q) <= limit) ?? good.filter(ok).sort((p, q) => size(p) - size(q))[0] ?? good.sort((p, q) => q.cap - p.cap)[0] ?? all[0];

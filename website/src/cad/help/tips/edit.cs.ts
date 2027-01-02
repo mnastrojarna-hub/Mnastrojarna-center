@@ -223,7 +223,7 @@ export default {
     note: "Díl k výpočtu není potřeba. Rozměry umí převzít z ohýbané trubky v dílu.",
   },
   belt: {
-    what: "Spočítá, kolik klínových řemenů nebo jak široký ozubený řemen přenese výkon, a k tomu délku řemene, předpětí a sílu na hřídel.",
+    what: "Spočítá počet klínových řemenů nebo šířku ozubeného, délku, předpětí a sílu na hřídel.",
     when: "Při návrhu pohonu od motoru, nebo když chcete ověřit, jestli stávající řemeny stačí.",
     steps: ["Zvolte profil řemene a zadejte výkon a otáčky obou hřídelů.", "Zadejte osovou vzdálenost nebo délku řemene; řemenice můžete nechat zvolit program.", "Zadejte počet řemenů nebo šířku, které máte – závěr řekne, jestli stačí a o kolik."],
     cmd: "řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500",

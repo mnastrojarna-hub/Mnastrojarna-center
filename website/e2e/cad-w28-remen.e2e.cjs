@@ -103,7 +103,7 @@ async function belt(b, name, opts, tap) {
   await p.locator('[data-belt-verdict]').scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${S}${name}-ozubeny.png` });
   const t = await run(p, 'řemenový pohon 50 kW otáčky 2400 na 1500 profil XPB řemenice 140/224 délka 1600 c2 1.3');
-  ok(/belts=5 /.test(t) && /VYHOVUJE/.test(t) && !/^✗/m.test(t), `${name}: totéž textem`);
+  ok(/(^|[^E])VYHOVUJE: 5 × řemen XPB/m.test(t) && !/^✗/m.test(t), `${name}: totéž textem (${t.replace(/\s+/g, ' ').slice(0, 160)})`);
   ok(!p.errs.length, `${name}: bez chyb stránky ${p.errs.join(' | ')}`);
   await p.context().close();
 }

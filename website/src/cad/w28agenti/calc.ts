@@ -71,14 +71,14 @@ export const CALC: Record<RemoteCalc, Calc> = {
   calculate_belt_drive: {
     title: { cs: "řemenový pohon", en: "belt drive", de: "Riementrieb" },
     text: {
-      en: "a drive with two pulleys and V-belts or an HTD timing belt: number of belts or width, pulleys, belt length, pretension, shaft load, e.g. “belts for a 5.5 kW motor, 1450 to 720 rpm”, “are two belts enough”. Ratings are the lower of two catalogues. No part needed.",
-      cs: "Pohon se dvěma řemenicemi a klínovými řemeny nebo ozubeným řemenem HTD: počet řemenů nebo šířka, řemenice, délka, předpětí, síla na hřídel, např. „řemeny k motoru 5,5 kW z 1450 na 720“. Díl není potřeba.",
+      en: "a drive with two pulleys and V-belts or an HTD timing belt: number of belts or width, pulleys, belt length, pretension, shaft load, e.g. “belts for a 5.5 kW motor, 1450 to 720 rpm”. Lower of two catalogues. No part needed.",
+      cs: "Pohon se dvěma řemenicemi a klínovými řemeny nebo ozubeným řemenem HTD: počet řemenů nebo šířka, řemenice, délka, předpětí, síla na hřídel. Díl není potřeba.",
       de: "Antrieb mit zwei Scheiben und Keilriemen oder HTD-Zahnriemen: Riemenzahl oder Breite, Scheiben, Riemenlänge, Vorspannung, Wellenkraft. Kein Teil nötig.",
     },
     ops: ["belt"],
     body: false,
-    note: "otáčky driving na driven rpm; profil SPZ SPA SPB SPC XPZ XPA XPB XPC Z A B C D or 5M 8M 14M (ask, or say you assumed it); osa = centre distance mm or délka = belt length mm; optional řemenice d1/d2 mm or zuby z1/z2, zátěž lehká|střední|těžká|extrémní, hodin per day, řemenů N or šířka mm to check what the user has.",
-    examples: ["řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední hodin 16", "řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30"],
+    note: "otáčky driving na driven rpm; profil SPZ–SPC XPZ–XPC Z A B C D or HTD 5M 8M 14M (ask, or say you assumed it); osa = centre distance or délka = belt length, mm; optional řemenice d1/d2 mm, zuby z1/z2, zátěž lehká|střední|těžká|extrémní; řemenů N or šířka mm = check what the user has.",
+    examples: ["řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 zátěž střední", "řemenový pohon 4 kW otáčky 1450 na 725 profil 8M zuby 32/64 osa 400 šířka 30"],
   },
   simulate_circuit: {
     title: { cs: "elektrický obvod", en: "electric circuit", de: "elektrische Schaltung" },
@@ -171,7 +171,7 @@ const str = (description: string, maxLength: number) => ({ type: "string", descr
 
 export function calcSchema(n: RemoteCalc, lang: Json): Json {
   const c = CALC[n];
-  const commands = str(`řádky příkazů MCADu, jeden na řádek / MCAD command lines, one per line (Czech as below works in every language; more with hledat). ${c.note} ${c.examples.join("  |  ")}`, 20_000);
+  const commands = str(`příkazy MCADu po řádcích / MCAD commands, one per line (Czech works in every language; more: hledat). ${c.note} ${c.examples.join("  |  ")}`, 20_000);
   const model = {
     script: str("díl, pro který se počítá: příkazy MCADu, které ho postaví / the part: MCAD commands that build it, e.g. nový díl \"Konzola\"\\nmateriál S355J2\\nkvádr 120 40 10 (other bodies: koule Ø, válec Ø výška)", 40_000),
     code: str("místo script: odkaz nebo kód dřívějšího modelu (create_3d_cad_model) / instead of script: link or code of an earlier model", 8_000),

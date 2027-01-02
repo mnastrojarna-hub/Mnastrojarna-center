@@ -17665,6 +17665,7 @@ export const DE: Record<string, string> = {
  "Řemenový pohon": "Riementrieb berechnen",
  "Řemenový pohon – {0} kW při {1} ot/min": "Riementrieb – {0} kW bei {1} 1/min",
  "řemenový pohon – pozor: {0}": "Riementrieb – Achtung: {0}",
+ "Řemenový pohon (řemenový pohon …)": "Riementrieb (riementrieb …)",
  "řemenový pohon 5.5 kW otáčky 1450 na 720 profil SPA osa 500 [řemenice 125/250 | zuby 32/64] [délka 1600] [zátěž lehká|střední|těžká|extrémní] [hodin 16] [rozběh těžký] [c2 1.3] [řemenů 3 | šířka 50]": "riementrieb 5.5 kW drehzahl 1450 auf 720 profil SPA achsabstand 500 [scheiben 125/250 | zähne 32/64] [länge 1600] [belastung leicht|mittel|schwer|extrem] [stunden 16] [anlauf schwer] [c2 1.3] [stück 3 | breite 50]",
  "řemenový pohon nevyhovuje: {0}": "der Riementrieb reicht nicht aus: {0}",
  "Řemenový převod": "Riementrieb",

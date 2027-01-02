@@ -4,7 +4,7 @@ Podklady jsou připravené, žádost podáváte vy ze svých účtů. Ověřeno 
 
 Adresa serveru pro oba: `https://www.mnastrojarna.cz/mcp` (bez přihlášení).
 
-Server má 24 nástrojů. Kdo nechal seznam nástrojů načíst před 2. 1. 2027, dá ho ve formuláři načíst znovu.
+Server má 25 nástrojů. Kdo nechal seznam nástrojů načíst před 2. 1. 2027, dá ho ve formuláři načíst znovu.
 
 ## 1. Nejdřív vyzkoušet na svém účtu
 

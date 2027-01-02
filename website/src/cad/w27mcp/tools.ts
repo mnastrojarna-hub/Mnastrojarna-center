@@ -42,12 +42,12 @@ export type ToolDeps = {
 
 /* ───────────────────────── definice ───────────────────────── */
 const str = (description: string, extra: Json = {}) => ({ type: "string", description, ...extra });
-const LANG = { type: "string", enum: [...RLANGS], description: "jazyk odpovědi / answer language (cs, en, de)" };
+const LANG = { type: "string", enum: [...RLANGS], description: "jazyk odpovědi / answer language" };
 const obj = (properties: Json, required: string[] = []): Json => ({ type: "object", properties, ...(required.length ? { required } : {}), additionalProperties: false });
 /** pole, která nese každá strojová odpověď */
 const COMMON = {
-  ok: { type: "boolean", description: "volání splnilo účel / the call did what was asked" },
-  verified: { type: "boolean", const: false, description: "vždy false: tento server model nepočítá / always false: this server does not compute the model" },
+  ok: { type: "boolean", description: "povedlo se / succeeded" },
+  verified: { type: "boolean", const: false, description: "vždy false, tady se nepočítá / always false, not computed here" },
   next: { type: "string", description: "další krok / next step" },
 };
 const out = (p: Json, required: string[] = []): Json => ({ type: "object", properties: { ...COMMON, ...p }, required: ["ok", "verified", "next", ...required] });

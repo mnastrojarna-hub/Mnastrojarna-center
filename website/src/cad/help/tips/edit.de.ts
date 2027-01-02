@@ -226,7 +226,7 @@ export default {
     what: "Berechnet, wie viele Keilriemen oder welche Zahnriemenbreite die Leistung überträgt, dazu Riemenlänge, Vorspannung und Wellenkraft.",
     when: "Beim Auslegen eines Antriebs oder zum Prüfen, ob die vorhandenen Riemen reichen.",
     steps: ["Riemenprofil wählen, Leistung und Drehzahl beider Wellen eingeben.", "Achsabstand oder Riemenlänge eingeben; die Scheiben kann das Programm wählen.", "Vorhandene Riemenzahl oder Breite eingeben – das Ergebnis sagt, ob sie reicht und um wie viel."],
-    cmd: "riementrieb 5.5 kW drehzahl 1450 auf 720 profil SPA achsabstand 500",
+    cmd: "riementrieb 4 kW drehzahl 1450 auf 720 profil SPA länge 1600",
     note: "Ein Teil ist nicht nötig. Kataloge weichen ab; gerechnet wird mit dem vorsichtigeren.",
   },
   hydro: {
