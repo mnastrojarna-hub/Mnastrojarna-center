@@ -1,0 +1,5 @@
+stav
+kolize limit 900
+výkres auto
+výkres stav
+export step

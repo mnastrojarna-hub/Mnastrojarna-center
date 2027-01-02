@@ -1,0 +1,17 @@
+nový díl "Konzola boční vzpěry"
+číslo "LP-073"
+materiál 42CrMo4
+válec 100 30 v 0 25 0 osa Y
+válec 100 30 v 0 -55 0 osa Y přidat
+kvádr 135 30 100 v 0 25 -50 přidat
+kvádr 135 30 100 v 0 -55 -50 přidat
+kvádr 30 200 200 v 130 -100 -100 přidat
+válec 50 130 v 0 -65 0 osa Y odebrat
+válec 17.5 40 v 125 80 80 osa X odebrat
+válec 17.5 40 v 125 -80 80 osa X odebrat
+válec 17.5 40 v 125 80 -80 osa X odebrat
+válec 17.5 40 v 125 -80 -80 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

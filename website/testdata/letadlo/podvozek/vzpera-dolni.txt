@@ -4,6 +4,9 @@ materiál 300M
 válec 100 48 v 0 -24 0 osa Y
 kvádr 50 48 600 v -25 -24 0 přidat
 válec 90 48 v 0 -24 600 osa Y přidat
+kvádr 50 48 85 v -25 -24 600 přidat
+válec 50 48 v 0 -24 685 osa Y přidat
+válec 20 60 v 0 -30 685 osa Y odebrat
 válec 50 120 v 0 -60 0 osa Y odebrat
 válec 50 120 v 0 -60 600 osa Y odebrat
 stav

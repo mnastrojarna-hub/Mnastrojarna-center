@@ -88,6 +88,8 @@ function classOf(designation: string): string | null {
   // vlna 27 (UK27-05)
   if (/^(en)?gj[lsmvn][a-z]*\d*/.test(c) || /^ggg?\d{2}/.test(c) || /^0\.[67]\d{3}$/.test(c) || /^4224\d{2}$/.test(c)) return "litina";
   if (/^(nbr|hnbr|fkm|fpm|epdm|vmq|cr|nr|sbr)(\d{2}(sh(ore)?a?)?)?$/.test(c)) return "pryz";
+  // LT28-19: těsnicí polyuretan (manžety, stírače) – plný, 1,2 g/cm³ jako pryž; pěnu („PUR pěna“) vylučuje třída pěn
+  if (/^(pur?|tpu|hpu|polyurethan?e?|polyuretan|vulkollan)((sh(ore)?a?)?\d{2}(sh(ore)?[ad]?|[ad])?)?$/.test(c)) return "pryz";
   if (/^1\.[0-35-8]\d{3}$/.test(c)) return "ocel";
   // podvozek letadla (LT28-19): oceli AISI / SAE 41xx, 43xx, 300M; vytvrditelné nerezy 15-5PH, 17-4PH, PH13-8Mo; hliníkový bronz
   if (/^(aisi|sae)?(300m|4[13][3-5]0v?)$/.test(c)) return "ocel";
@@ -97,6 +99,7 @@ function classOf(designation: string): string | null {
   if (/^(41)?1\d \d{3}(\.\d+)?$/.test(s) || /^(41)?1\d{4}(\.\d+)?$/.test(c)) return "ocel";
   // kolo 18 (pravda): plech DC01…DC06 / DD11 / DX51D, třída pevnosti šroubu 4.6…12.9, pružinový drát VDSiCr / FDSiCr / TDCrV, A2-70 / A4-80
   if (/^d[cdx]\d{2}[a-z]?(\+\w+)?$/.test(c) || /^(4\.6|4\.8|5\.6|5\.8|6\.8|8\.8|9\.8|10\.9|12\.9)$/.test(c) || /^(vd|fd|td)(si)?(cr|crv|simn|sicrv|sicr)\w*$/.test(c)) return "ocel";
+  if (/^(sl|sm|sh|dm|dh)$/.test(c)) return "ocel"; // třídy patentovaného drátu EN 10270-1 (pružina … materiál DH)
   if (/^(en)?10270/.test(c)) return /^(en)?102703/.test(c) ? "nerez" : "ocel"; // pružinový drát EN 10270-1/-2 ocel, -3 korozivzdorný
   if (/^a[245](50|70|80)$/.test(c)) return "nerez";
   if (c === "c24") return "smrk"; // pevnostní třída řeziva EN 338 (ocel C24 není)

@@ -1,0 +1,13 @@
+nový díl "Půlka objímky"
+číslo "LP-100"
+materiál EN AW-6082
+trubka 330 300 40
+kvádr 360 400 60 v -359 -200 -10 odebrat
+kvádr 14 50 40 v 1 155 0 přidat
+kvádr 14 50 40 v 1 -205 0 přidat
+válec 11 30 v -5 185 20 osa X odebrat
+válec 11 30 v -5 -185 20 osa X odebrat
+stav
+výkres auto
+výkres stav
+export step

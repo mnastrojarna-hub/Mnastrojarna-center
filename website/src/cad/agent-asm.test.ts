@@ -428,6 +428,14 @@ describe("provedení: podsestavy, úprava v kontextu, otevřít, kusovník, rám
     expect(faces.rows.some((x) => x.part === "Čep 2")).toBe(true);
     const r2 = await run(r.doc, 'sestava vazba kontakt "Kolíky" F3@Čep "Deska" horní', env);
     expect(r2.doc.mates![1].a).toMatchObject({ compId: sub.id, leaf: `${sub.id}/${cep.id}`, face: 2 });
+    // LT28-19: dva stejné díly v podsestavě rozliší přezdívka z podsestavy; jedny uvozovky kolem „plocha@díl“ nevadí; cizí díl řekne, co v ní je
+    const inner = sub.source as { kind: "asm"; doc: CadDoc };
+    const named: CadDoc = { ...r.doc, components: [r.doc.components![0], { ...sub, source: { kind: "asm", doc: { ...inner.doc, components: inner.doc.components!.map((c, i) => ({ ...c, name: "Čep", alias: i ? "Čep dolní" : "Čep horní" })) } } }] };
+    for (const q of ['Ø10@"Čep dolní"', '"Ø10@Čep dolní"']) {
+      const byAlias = await run(named, `sestava vazba závěs "Kolíky" ${q} "Deska" Ø10,5`, env);
+      expect(byAlias.doc.mates!.at(-1)!.a, q).toMatchObject({ compId: sub.id, leaf: `${sub.id}/cep2` });
+    }
+    for (const kind of ["závěs", "souosost"]) await expect(run(named, `sestava vazba ${kind} "Kolíky" Ø10@"Čep boční" "Deska" Ø10,5`, env)).rejects.toThrow(/nemá díl „Čep boční“.*díly podsestavy: Čep#1 \[Čep horní\], Čep#2 \[Čep dolní\]/);
     r = await run(r2.doc, 'sestava rozpustit "Kolíky"', env);
     expect(r.doc.components!.map((c) => c.name)).toEqual(["Deska", "Čep", "Čep 2"]);
     const back = r.doc.components![1].id;

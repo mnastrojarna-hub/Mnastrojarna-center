@@ -1,0 +1,14 @@
+otevřít "Pouzdro ucpávky.mcad"
+otevřít "Vodicí kroužek pouzdra.mcad"
+otevřít "Manžeta tlumiče.mcad"
+otevřít "O-kroužek 250×5.mcad"
+nová sestava "Ucpávka tlumiče"
+vložit "Pouzdro ucpávky" v 0 0 0 ukotvit
+vložit "Vodicí kroužek pouzdra" v 0 0 15
+vložit "Vodicí kroužek pouzdra" v 0 0 115
+vložit "Manžeta tlumiče" v 0 0 60
+vložit "Manžeta tlumiče" v 0 0 85
+vložit "O-kroužek 250×5" v 0 0 48.25
+vložit "O-kroužek 250×5" v 0 0 103.25
+stav
+kolize limit 900

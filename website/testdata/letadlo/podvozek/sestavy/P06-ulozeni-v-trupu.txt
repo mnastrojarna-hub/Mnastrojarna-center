@@ -1,0 +1,30 @@
+otevřít "Konzola čepu podvozku.mcad"
+otevřít "Pouzdro čepu podvozku.mcad"
+otevřít "Konzola boční vzpěry.mcad"
+otevřít "Konzola zatahovacího válce.mcad"
+otevřít "Konzola závěsu.mcad"
+otevřít "Čep 50x110.mcad"
+otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 50.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×80.mcad"
+otevřít "Závlačka 8×50.mcad"
+nová sestava "Uložení podvozku v trupu"
+vložit "Konzola čepu podvozku" v 0 340 2200 ukotvit jako "Konzola přední"
+vložit "Konzola čepu podvozku" v 0 -340 2200 otočení 0 0 180 ukotvit jako "Konzola zadní"
+vložit "Pouzdro čepu podvozku" v 0 340 2200 jako "Pouzdro přední"
+vložit "Pouzdro čepu podvozku" v 0 -340 2200 otočení 0 0 180 jako "Pouzdro zadní"
+vložit "Konzola boční vzpěry" v 925 0 2520 ukotvit
+vložit "Čep 50x110" v 925 -55 2520 otočení -90 0 0 jako "Čep vzpěry"
+vložit "Podložka čepu 50" v 925 55 2520 otočení -90 0 0
+vložit "Závlačka 8×80" v 872.2 65 2520 otočení 0 90 0
+vložit "Konzola zatahovacího válce" v 400 260 3100 ukotvit
+vložit "Čep 50x110" v 400 205 3100 otočení -90 0 0 jako "Čep válce"
+vložit "Podložka čepu 50" v 400 315 3100 otočení -90 0 0
+vložit "Závlačka 8×80" v 347.2 325 3100 otočení 0 90 0
+vložit "Konzola závěsu" v 1290 0 2550 ukotvit
+vložit "Čep 30x90" v 1290 -45 2550 otočení -90 0 0 jako "Čep háku"
+vložit "Podložka čepu 30" v 1290 45 2550 otočení -90 0 0
+vložit "Závlačka 8×50" v 1256.2 55 2550 otočení 0 90 0
+stav
+kolize limit 900

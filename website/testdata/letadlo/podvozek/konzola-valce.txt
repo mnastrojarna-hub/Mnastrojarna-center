@@ -1,0 +1,17 @@
+nový díl "Konzola zatahovacího válce"
+číslo "LP-074"
+materiál 42CrMo4
+válec 100 30 v 0 25 0 osa Y
+válec 100 30 v 0 -55 0 osa Y přidat
+kvádr 100 30 135 v -50 25 0 přidat
+kvádr 100 30 135 v -50 -55 0 přidat
+kvádr 200 200 30 v -100 -100 130 přidat
+válec 50 130 v 0 -65 0 osa Y odebrat
+válec 17.5 40 v 80 80 125 odebrat
+válec 17.5 40 v -80 80 125 odebrat
+válec 17.5 40 v 80 -80 125 odebrat
+válec 17.5 40 v -80 -80 125 odebrat
+stav
+výkres auto
+výkres stav
+export step

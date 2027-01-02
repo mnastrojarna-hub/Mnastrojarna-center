@@ -1,0 +1,8 @@
+nový díl "Dorazová trubka tlumiče"
+číslo "LP-038"
+materiál EN AW-7075
+trubka 258 242 490
+stav
+výkres auto
+výkres stav
+export step

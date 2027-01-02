@@ -886,6 +886,9 @@ export function solvePoses(poses: Map<string, Pose>, vars: SolveVar[], resid: ()
     const keep = x.slice();
     const rKeep = r;
     lm(0, Math.max(8, Math.ceil(maxIter / 4)), true, !muZone);
+    // LT28-19: poddajný směr (lomená vzpěra podvozku, malé |J|): tlumení 1e-3 krok zkrátilo, strict skončil hned a splnitelný krok
+    // vyšel jako „motor stojí na mezi“. Nedoladěný zbytek nad mezí se proto zkusí ještě téměř čistým Gaussovým–Newtonovým krokem
+    if (muZone && cost(r) > 1e-7) lm(0, Math.max(8, Math.ceil(maxIter / 4)), true, true);
     const moved = x.reduce((s, a, i) => Math.max(s, Math.abs(a - keep[i])), 0);
     const exact = cost(r) < 1e-14 && moved <= 1e4 * Math.sqrt(c0);
     if (!(cost(r) <= c0) || (muZone ? c0 >= 1e-6 && moved > 1e3 * bias && !exact : !exact)) {

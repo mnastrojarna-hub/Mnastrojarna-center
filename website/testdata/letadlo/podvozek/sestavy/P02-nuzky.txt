@@ -2,11 +2,21 @@ otevřít "Nůžky horní.mcad"
 otevřít "Nůžky dolní.mcad"
 otevřít "Čep 40x130.mcad"
 otevřít "Čep 30x90.mcad"
+otevřít "Podložka čepu 40.mcad"
+otevřít "Podložka čepu 30.mcad"
+otevřít "Závlačka 8×63.mcad"
+otevřít "Závlačka 8×50.mcad"
 nová sestava "Nůžky vzpěry"
 vložit "Nůžky horní" v 0 -190 860 otočení 153.98 0 0 ukotvit
 vložit "Nůžky dolní" v 0 -190 195 otočení 26.02 0 0
 vložit "Čep 40x130" v -65 -190 860 otočení 0 90 0 jako "Čep horní"
 vložit "Čep 40x130" v -65 -190 195 otočení 0 90 0 jako "Čep dolní"
 vložit "Čep 30x90" v -45 -352.3 527.5 otočení 0 90 0 jako "Čep střední"
+vložit "Podložka čepu 40" v 65 -190 860 otočení 0 90 0
+vložit "Podložka čepu 40" v 65 -190 195 otočení 0 90 0
+vložit "Podložka čepu 30" v 45 -352.3 527.5 otočení 0 90 0
+vložit "Závlačka 8×63" v 75 -190 818.2 otočení 0 0 90
+vložit "Závlačka 8×63" v 75 -190 153.2 otočení 0 0 90
+vložit "Závlačka 8×50" v 55 -352.3 493.7 otočení 0 0 90
 stav
 kolize limit 900

@@ -1,0 +1,8 @@
+nový díl "Manžeta tlumiče"
+číslo "LP-037"
+materiál PUR
+trubka 250 240 8
+stav
+výkres auto
+výkres stav
+export step

@@ -10,6 +10,7 @@ import { pairGap } from "./pair-gap";
 import { missedOverlap } from "./pair-overlap";
 import type { CadDoc, ComponentSource, Vec3 } from "./types";
 import { splineMass } from "./w28motor/spline-mass";
+import { innerRel } from "./w28pohyb/inner-rel";
 import { noteBug } from "./w28hlaseni/quiet";
 import { solidArgs } from "./w28jadro/solid-args";
 import { stablePartKey } from "./w26pohyb/part-key";
@@ -90,7 +91,7 @@ let lastStats: InterferenceStats = { pairs: 0, culled: 0, exact: 0, reused: 0, u
  * se hned mažou (replicad `intersect` nechává `BRepAlgoAPI_Common` na úklid GC, nevolá Clear() a staví průnik dvakrát – konstruktor
  * se dvěma tělesy už staví a pak ještě Build()).
  */
-function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit {
+function pairVolumeOnce(a: Shape, b: Shape, m: number[], tolerance: number, fuzzy = 0): PairHit {
   return (
     pairCommon(a, b, m, (res) => {
       const oc = r.getOC() as Oc;
@@ -113,8 +114,36 @@ function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit 
       if (!(v > tolerance) || !c) return { v };
       // místo průniku: obálka a tloušťka (jen u hlášené kolize – dvojice pod prahem se nepočítají)
       return { v, c, ...pieceGeometry(res) };
-    }) ?? { v: NaN }
+    }, fuzzy) ?? { v: NaN }
   );
+}
+
+/** objem těles tvaru (jen pro kontrolu výsledku průniku) */
+function bodyVolume(s: Shape): number {
+  const oc = r.getOC() as Oc;
+  const props = new oc.GProp_GProps();
+  try {
+    oc.BRepGProp.VolumeProperties(s.wrapped, props, false, false, false);
+    return Math.abs(props.Mass() as number);
+  } finally {
+    props.delete();
+  }
+}
+
+/**
+ * Průnik nemůže být větší než menší z obou těles. Jádro u válců ležících na sobě (čep v pouzdru stejného průměru) v některém
+ * natočení vrátí celý čep místo prázdna – takový výsledek se spočítá znovu s volnou tolerancí; když neprojde ani to, je dvojice
+ * přiznaně nerozhodnutá (NaN), ne „průnik 4 046 057 mm³“ (LT28-19, čep nohy podvozku v kroku 27).
+ */
+function pairVolume(a: Shape, b: Shape, m: number[], tolerance = 1e-3): PairHit {
+  let hit = pairVolumeOnce(a, b, m, tolerance);
+  if (!(hit.v > tolerance)) return hit;
+  const cap = Math.min(bodyVolume(a), bodyVolume(b)) * (1 + 1e-6) + tolerance;
+  for (const fuzzy of [1e-6, 1e-5, 1e-4]) {
+    if (!(hit.v > cap)) return hit;
+    hit = pairVolumeOnce(a, b, m, tolerance, fuzzy);
+  }
+  return hit.v > cap ? { v: NaN } : hit;
 }
 
 /**
@@ -195,7 +224,7 @@ export function pairIntersection(a: Shape, b: Shape, m: number[]): Shape | null 
 }
 
 /** A ∩ B (B s polohou `m` v souřadnicích A): `take` dostane výsledek OCCT před úklidem (výsledek se pak smaže); selhání → null */
-function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => T): T | null {
+function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => T, fuzzy = 0): T | null {
   const oc = r.getOC() as Oc;
   const rel = new oc.gp_Trsf();
   rel.SetValues(m[0], m[1], m[2], m[9], m[3], m[4], m[5], m[10], m[6], m[7], m[8], m[11]);
@@ -215,6 +244,7 @@ function pairCommon<T>(a: Shape, b: Shape, m: number[], take: (res: unknown) => 
     op.SetArguments(args);
     op.SetTools(tools);
     op.SetNonDestructive(true);
+    if (fuzzy) op.SetFuzzyValue(fuzzy);
     op.Build();
     if (op.HasErrors() || !op.IsDone()) return null;
     const res = op.Shape();
@@ -304,10 +334,13 @@ export async function interference(doc: CadDoc, tolerance = 1e-3, opts: { full?:
     }
     cand.sort((a, b) => a - b);
     const plan: Plan = kept ?? { job: opts.job ?? "", items, pairs: st.pairs, cands: [], shares: new Map(), units: new Map(), twins: new Map(), tried: new Set() };
+    const inner = kept ? null : innerRel(doc);
     if (!kept) for (const c0 of cand) {
       const i = Math.floor(c0 / n);
       const j = c0 - i * n;
-      const rel = relOf(items[i].m, items[j].m);
+      // díly téže podsestavy: poloha z ní, ne přes svět – v pohybu se nemění ani o zaokrouhlení (w28pohyb/inner-rel.ts)
+      const own = inner!(items[i].path, items[j].path);
+      const rel = own ? relOf(rtOf(own[0]), rtOf(own[1])) : relOf(items[i].m, items[j].m);
       plan.cands.push({ i, j, key: `${items[i].key}|${items[j].key}|${rel.key}`, m: rel.m });
     }
     if (opts.job !== undefined) clashPlan = plan;

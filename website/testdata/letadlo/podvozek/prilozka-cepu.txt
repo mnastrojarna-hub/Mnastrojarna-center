@@ -1,0 +1,11 @@
+nový díl "Příložka čepu podvozku"
+číslo "LP-075"
+materiál 42CrMo4
+válec 225 12
+válec 60 20 v 0 0 -4 odebrat
+válec 13.5 20 v 72.5 0 -4 odebrat
+pole kruhové 6 osa Z
+stav
+výkres auto
+výkres stav
+export step

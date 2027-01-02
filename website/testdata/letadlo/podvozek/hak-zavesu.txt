@@ -1,0 +1,11 @@
+nový díl "Hák závěsu"
+číslo "LP-093"
+materiál 300M
+válec 70 36 v 0 -18 0 osa Y
+kvádr 70 36 142 v -70 -18 -122 přidat
+kvádr 150 36 25 v -150 -18 -122 přidat
+válec 30 50 v 0 -25 0 osa Y odebrat
+stav
+výkres auto
+výkres stav
+export step

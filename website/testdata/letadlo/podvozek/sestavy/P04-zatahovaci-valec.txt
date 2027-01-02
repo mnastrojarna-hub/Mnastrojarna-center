@@ -1,13 +1,9 @@
 otevřít "Zatahovací válec.mcad"
 otevřít "Víko zatahovacího válce.mcad"
-otevřít "Píst s pístnicí.mcad"
-otevřít "Čep 50x110.mcad"
 otevřít "Šroub M12×50 ISO 4762.mcad"
 nová sestava "Zatahovací válec podvozku"
 vložit "Zatahovací válec" v 0 0 0 ukotvit
 vložit "Víko zatahovacího válce" v 0 0 585
-vložit "Píst s pístnicí" v 0 0 490
-vložit "Čep 50x110" v 0 -55 0 otočení -90 0 0
 vložit "Šroub M12×50 ISO 4762" v 95 0 615 jako "Šroub víka"
 sestava pole "Šroub víka" kruhové 12 osa Z
 stav
