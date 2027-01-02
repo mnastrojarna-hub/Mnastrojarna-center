@@ -82,6 +82,8 @@ const MODEL = ['nový díl Tajný', 'proměnná utajena = 12', 'kvádr 80 60 10'
     await A.locator('[data-share-rights]').scrollIntoViewIfNeeded();
     const B = await guest(kind, url);
     await shown(B);
+    // odkaz poslaný z otevřeného výkresu otevře příjemci rovnou list (rozhoduje rychlost stroje majitele) – zavřít a jít dál
+    if (await B.locator('[data-viewer-sheet]').isVisible()) await K.button(B, 'Zavřít');
     ok(await bar(B, 'view').isVisible(), `${kind}: příjemce vidí pruh Jen prohlížení`);
     ok(/objem/.test(await K.status(B)), `${kind}: model se postavil`);
     ok(await B.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${kind}: pruh se vejde na šířku`);
@@ -106,6 +108,7 @@ const MODEL = ['nový díl Tajný', 'proměnná utajena = 12', 'kvádr 80 60 10'
     ok(!/Tajný|brep|utajena/i.test(st.all), `${kind}: v úložišti prohlížeče po modelu nic není (${st.idb})`);
     await B.reload({ waitUntil: 'load' });
     await shown(B);
+    if (await B.locator('[data-viewer-sheet]').isVisible()) await K.button(B, 'Zavřít');
     ok((await bar(B, 'view').isVisible()) && Math.abs((await K.volume(B)) - v0) < 0.01, `${kind}: po obnovení stránky zase původní model, jen prohlížení`);
     // majitel přidá export v seznamu svých odkazů
     await K.press(A, A.locator('[data-sent-links] > button'));

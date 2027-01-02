@@ -220,7 +220,7 @@ import { InfoBars, SharedBar } from "./w27oznameni/info-bars";
 import { ViewerBar, type ViewerDoc } from "./w28omezeni/viewer-bar";
 import { limitFor } from "@/cad/w28omezeni/freeze-env";
 import type { Right } from "@/cad/w28omezeni/rights";
-import { gateOf, setGate } from "@/cad/w28omezeni/gate";
+import { gateOf, permit, setGate } from "@/cad/w28omezeni/gate";
 import { claimViewer, enterViewer, leaveViewer, takeViewerPass, viewerOn } from "@/cad/w28omezeni/viewer";
 import { fileButtons } from "./w27oznameni/save-op";
 import { StackSlot, Toast } from "./w27oznameni/slot";
@@ -4183,7 +4183,7 @@ export function CadApp() {
   };
   const limitOf = useCallback((d: CadDoc, r: readonly Right[]) => (engineRef.current ? limitFor({ ws: engineRef.current.ws, kernel: cad }, d, r) : {}), []);
   /** Sdílet: z dokončeného stavu (rozepsané změny zapsané, fronta a stavba doběhly) – jinak se dialog neotevře */
-  const openShare = () => void waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno."))));
+  const openShare = () => void (permit("share") && waitOutputs(tr("sdílení"), true).then((ok) => (ok ? setShareOpen(true) : flash(tr("Sdílení zrušeno.")))));
   // ---------- živý sdílený odkaz (vlna 24 kolo 5, K13) ----------
   // jedno místo pro všechny zápisy: po každé změně dokumentu / záložek relace sama zjistí rozdíl proti společnému stavu
   const liveCtl = useLive({
