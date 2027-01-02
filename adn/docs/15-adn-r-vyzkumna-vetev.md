@@ -4695,6 +4695,61 @@ jde „paměť zákonů má dvě podoby: tabulka pro hodnoty, postup pro odvozov
 Další krok na procesoru: nejmenší vykonavatel (`w16b`), potom recept, který volá jiný recept z paměti, a hledání
 správného receptu mezi podobnými (návrh a meze před během).
 
+### Čtvrtá vlna: jistota záznamu v procentech a počty s ní přes dva kroky (meze J0 až J5, zapsané 2. 1. 2027 v 05:32 UTC, před prvním během)
+
+**Proč.** Majitel (1. 1. 2027): každý záznam paměti má nést jistotu v procentech, síť jí má rozumět a počítat
+s ní správně (co je potřeba zároveň, se násobí, nesčítá). V předpisu učení jsou to pokyny U26 a U27, oba dosud
+„otevřené“: u jednotlivých faktů sedí jistota sítě do 5 bodů (běh H1), **jistota odvozené odpovědi přes dva a víc
+kroků se neměřila**. Teď, když síť čte z paměti i zákony (postupy s psanými mezikroky fungují), jde to změřit:
+odpověď na dva kroky stojí na třech záznamech (fakt o věci, první zákon, druhý zákon) a každý může být špatně.
+
+**Co je známé a přebíráme (jedno hledání, jen souhrny).** Štítek věrohodnosti u záznamu se musí učit, jen napsaný
+do zadání nefunguje (díl A10). Jistota přes kroky odvození se v hotových systémech počítá z jistot podkladů;
+součin jistot nezávislých kroků je běžný výchozí počet a přenos nejistoty přes kroky pomáhá nejvíc tam, kde se
+nejistota sčítá přes víc kroků ([2607.00972](https://arxiv.org/abs/2607.00972),
+[2601.11956](https://arxiv.org/abs/2601.11956)). **Nenašlo se:** síť, která se jistotu řetězu naučí jen ze zpětné
+vazby „odpověď byla / nebyla správně“ (bez vzorce), ohlásí ji sama a trefí i kombinace jistot, které v učení
+spolu nikdy neviděla; totéž s vahami na 1 bit.
+
+**Návrh** (program `laws.py`, přepínač `sure=1`; svět a síť jako u běhů `w64x`, `w64b`: 2 000 zákonů jako recepty,
+psané mezikroky, 3 vrstvy, šířka 64, 4 mil. otázek):
+
+- Každý ze tří záznamů nese značku jistoty, jednu ze šesti: 100, 95, 85, 70, 50, 30 %. Značka je jen kousek
+  vstupu bez čísla; co znamená, se síť musí naučit. Záznam se značkou 70 % je ve 30 % případů opravdu špatně
+  (u faktu jedna vlastnost jinak, u zákona jeden úkon receptu jinak). Síť to poznat nemůže a počítá podle toho,
+  co jí paměť ukázala.
+- Za odpověď síť napíše ještě jeden kousek: „správně“ nebo „špatně“. Při učení dostane, jak to opravdu dopadlo
+  (zpětná vazba hodnotitele). **Jistota sítě** = pravděpodobnost, kterou dá kousku „správně“.
+- Z 216 kombinací tří značek se 44 (20 %) při učení v otázkách na dva kroky nikdy neobjeví; zkouší se zvlášť.
+- Měří se po kombinacích značek (400 otázek na kombinaci): jistota sítě proti tomu, jak často je její odpověď
+  opravdu správně. Vedle: jak by dopadly jednoduché počty (součin značek, nejmenší značka, průměr značek).
+
+**Meze** (4 mil. otázek; jednou 16 mil., když křivka v poslední čtvrtině ještě klesá k mezi a mez není splněna):
+
+- **J0 platnost:** přesná síť, všechny záznamy se značkou 100 %: dva kroky aspoň 99 % správně, nový zákon
+  v jednom kroku aspoň 90 %.
+- **J1 jistota řetězu sedí (přesná síť, kombinace z učení):** průměrný rozdíl mezi jistotou sítě a skutečnou
+  správností přes kombinace nejvýš 5 bodů (šum měření sám dělá asi 2 body).
+- **J2 totéž síť na 1 bit:** nejvýš 7 bodů.
+- **J3 kombinace, které v učení nebyly (obě sítě):** nejvýš 8 bodů.
+- **J4 násobí, nesčítá:** na kombinacích, které v učení nebyly, je jistota sítě skutečné správnosti aspoň 2× blíž
+  než počet „nejmenší značka“ a aspoň 2× blíž než počet „průměr značek“ (obě sítě).
+- **J5 odvozování zůstává:** odpověď sítě je v aspoň 99 % (přesná) a 98 % (1 bit) případů ta, která plyne
+  z ukázaných záznamů.
+- **Vedle, bez meze:** kdyby systém každou odpověď s jistotou pod 50 % poslal výš („zeptej se staršího
+  bráchy“): kolik odpovědí si nechá a jak přesné jsou; totéž pro otázky na jeden krok.
+
+**Co znamená výsledek.** Vyjdou J1 až J4: pokyny U26 a U27 přejdou z „otevřené“ na „předběžně“; záznamy zákonů
+i faktů ponesou procento a čtenář učený zpětnou vazbou hlásí jistotu celé odvozené odpovědi, i pro kombinace,
+které neviděl; to číslo se uloží s odpovědí a řídí předání výš. Nevyjde J3 nebo J4: jistotu řetězu počítá
+program ze zapsaných kroků (jak U27 říká už teď) a hlášení sítě se bere jen tam, kde kombinaci zná.
+
+**Vlastní slabá místa.** (1) Chyby záznamů jsou nezávislé; skutečné zdroje se opisují (U27 proto chce původ
+u záznamu). (2) Šest značek je málo na zkoušku jemného počítání. (3) Síť fakta ani zákony sama nezná, takže
+nemá s čím záznam porovnat: měří se jen práce se značkou, ne odhalení chyby. (4) Umělý svět, jedno losování.
+
+Běhy: `j64x` (přesná), `j64b` (1 bit).
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
