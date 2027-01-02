@@ -88,7 +88,7 @@ async function measure(b, file, kind) {
   const [cx, cy] = [cv.x + cv.width / 2, cv.y + cv.height / 2];
   const cdp = kind === 'tel' ? await p.context().newCDPSession(p) : null;
   const orbit = async () => {
-    await p.evaluate(() => { window.__mcadRender.reset(); const r = (window.__raf = { on: true, t: [] }); const f = (t) => { r.t.push(t); if (r.on) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await p.evaluate(() => { window.__mcadRender.reset(); const r = (window.__raf = { on: true, t: [], tri: [] }); const f = (t) => { r.t.push(t); r.tri.push(window.__mcadRender.stats().triangles); if (r.on) requestAnimationFrame(f); }; requestAnimationFrame(f); });
     if (cdp) await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
     else { await p.mouse.move(cx, cy); await p.mouse.down({ button: 'middle' }); }
     const t0 = Date.now();
@@ -104,8 +104,9 @@ async function measure(b, file, kind) {
       const r = window.__raf;
       r.on = false;
       const s = window.__mcadRender.stats();
+      // trojúhelníky = prostřední snímek otáčení; poslední už bývá klidový, v plných podrobnostech
       const d = r.t.slice(1).map((t, i) => t - r.t[i]).sort((a, b) => a - b);
-      return { fps: Math.round((1000 * d.length) / d.reduce((a, b) => a + b, 0)), p95: Math.round(d[Math.floor(d.length * 0.95)]), worst: Math.round(d.at(-1)), frames: s.frames, js: +(s.totalMs / Math.max(1, s.frames)).toFixed(1), calls: s.calls, tri: s.triangles };
+      return { fps: Math.round((1000 * d.length) / d.reduce((a, b) => a + b, 0)), p95: Math.round(d[Math.floor(d.length * 0.95)]), worst: Math.round(d.at(-1)), frames: s.frames, js: +(s.totalMs / Math.max(1, s.frames)).toFixed(1), calls: s.calls, tri: r.tri.sort((a, b) => a - b)[r.tri.length >> 1] };
     });
   };
   const r1 = await step('otáčení hned po otevření', orbit);

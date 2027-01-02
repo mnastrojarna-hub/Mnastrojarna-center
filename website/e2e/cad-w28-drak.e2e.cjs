@@ -112,8 +112,9 @@ async function airframe(b, name, opts, tap) {
   ok(Math.abs(sum / mass - 1) < 0.001, `${name}: hmotnost v okně ${mass.toFixed(3)} kg je stejná jako obecné vážení sestavy ${sum} kg`);
   // znovu otevřené okno převezme název otevřené sestavy, i přejmenované
   await run(p, 'název "Zkušební křídlo 7"');
-  await p.locator(`${P} button[aria-label="Zavřít"], ${P} button[title="Zavřít"], button[aria-label="Zavřít"], button[title="Zavřít"]`).last().click().catch(() => {});
-  await p.waitForSelector(P, { state: 'detached', timeout: 10000 }).catch(() => {});
+  await tab(p, 'Nástroje').catch(() => {});
+  await ribbon(p, 'airframe', tap); // totéž tlačítko okno zavírá i otevírá
+  await p.waitForSelector(P, { state: 'detached', timeout: 10000 });
   await tab(p, 'Nástroje').catch(() => {});
   await ribbon(p, 'airframe', tap);
   await p.waitForSelector(P);
