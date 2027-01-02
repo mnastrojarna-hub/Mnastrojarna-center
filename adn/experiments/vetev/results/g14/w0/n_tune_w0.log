@@ -48,3 +48,25 @@ step 8600 of 15625 loss 0.3080 right 0.756 parts 1 seconds 2017
 step 8800 of 15625 loss 0.2594 right 0.785 parts 4 seconds 2063
 step 9000 of 15625 loss 0.2653 right 0.758 parts 2 seconds 2115
 step 9200 of 15625 loss 0.2542 right 0.768 parts 4 seconds 2162
+step 9400 of 15625 loss 0.2913 right 0.744 parts 1 seconds 2210
+step 9600 of 15625 loss 0.2864 right 0.762 parts 1 seconds 2257
+step 9800 of 15625 loss 0.2535 right 0.777 parts 4 seconds 2303
+step 10000 of 15625 loss 0.2779 right 0.777 parts 1 seconds 2344
+step 10200 of 15625 loss 0.2659 right 0.762 parts 2 seconds 2385
+step 10400 of 15625 loss 0.2662 right 0.750 parts 8 seconds 2425
+step 10600 of 15625 loss 0.2101 right 0.816 parts 8 seconds 2467
+step 10800 of 15625 loss 0.2848 right 0.762 parts 1 seconds 2508
+step 11000 of 15625 loss 0.2825 right 0.768 parts 8 seconds 2548
+step 11200 of 15625 loss 0.2376 right 0.781 parts 2 seconds 2589
+step 11400 of 15625 loss 0.2706 right 0.754 parts 2 seconds 2631
+step 11600 of 15625 loss 0.2635 right 0.793 parts 1 seconds 2672
+{"phase": "new", "share": 0.75, "questions_million": 6.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "one_old_1": 0.058, "one_old_2": 0.0585, "one_old_4": 0.065, "one_old_8": 0.0705, "two_same_1": 0.0705, "two_same_2": 0.0725, "two_same_4": 0.0705, "two_same_8": 0.073, "two_cross_1": 0.0585, "two_cross_2": 0.063, "two_cross_4": 0.0625, "two_cross_8": 0.057, "one_new_1": 0.9925, "one_new_2": 0.999, "one_new_4": 1.0, "one_new_8": 0.9995}
+step 11800 of 15625 loss 0.2568 right 0.781 parts 1 seconds 2727
+step 12000 of 15625 loss 0.2527 right 0.775 parts 4 seconds 2768
+step 12200 of 15625 loss 0.2412 right 0.785 parts 2 seconds 2810
+step 12400 of 15625 loss 0.2440 right 0.791 parts 2 seconds 2851
+step 12600 of 15625 loss 0.2565 right 0.779 parts 4 seconds 2892
+step 12800 of 15625 loss 0.2567 right 0.789 parts 1 seconds 2934
+step 13000 of 15625 loss 0.2387 right 0.789 parts 2 seconds 2975
+step 13200 of 15625 loss 0.2647 right 0.758 parts 1 seconds 3016
+step 13400 of 15625 loss 0.2205 right 0.814 parts 4 seconds 3057

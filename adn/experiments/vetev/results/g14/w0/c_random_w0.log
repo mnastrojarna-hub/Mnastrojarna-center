@@ -101,3 +101,26 @@ step 19200 of 31250 loss 0.3978 right 0.697 parts 8 seconds 3401
 step 19400 of 31250 loss 0.5510 right 0.631 parts 1 seconds 3446
 step 19600 of 31250 loss 0.4716 right 0.654 parts 2 seconds 3492
 step 19800 of 31250 loss 0.4697 right 0.660 parts 2 seconds 3540
+step 20000 of 31250 loss 0.4471 right 0.648 parts 2 seconds 3586
+step 20200 of 31250 loss 0.3730 right 0.709 parts 4 seconds 3633
+step 20400 of 31250 loss 0.3859 right 0.695 parts 8 seconds 3676
+step 20600 of 31250 loss 0.4351 right 0.658 parts 2 seconds 3718
+step 20800 of 31250 loss 0.3775 right 0.709 parts 4 seconds 3759
+step 21000 of 31250 loss 0.4043 right 0.682 parts 8 seconds 3800
+step 21200 of 31250 loss 0.4486 right 0.656 parts 2 seconds 3841
+step 21400 of 31250 loss 0.3863 right 0.693 parts 8 seconds 3882
+step 21600 of 31250 loss 0.4921 right 0.611 parts 2 seconds 3923
+step 21800 of 31250 loss 0.3869 right 0.695 parts 4 seconds 3964
+step 22000 of 31250 loss 0.3762 right 0.703 parts 8 seconds 4005
+step 22200 of 31250 loss 0.3689 right 0.701 parts 8 seconds 4046
+step 22400 of 31250 loss 0.4639 right 0.664 parts 2 seconds 4087
+step 22600 of 31250 loss 0.4090 right 0.684 parts 4 seconds 4129
+step 22800 of 31250 loss 0.3662 right 0.707 parts 4 seconds 4170
+step 23000 of 31250 loss 0.3884 right 0.703 parts 4 seconds 4211
+step 23200 of 31250 loss 0.4306 right 0.664 parts 2 seconds 4253
+step 23400 of 31250 loss 0.5413 right 0.619 parts 1 seconds 4294
+{"phase": "old", "share": 0.75, "questions_million": 12.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "one_old_1": 0.6645, "one_old_2": 0.804, "one_old_4": 0.906, "one_old_8": 0.8755, "two_same_1": 0.1065, "two_same_2": 0.118, "two_same_4": 0.133, "two_same_8": 0.138, "two_cross_1": 0.0975, "two_cross_2": 0.107, "two_cross_4": 0.1115, "two_cross_8": 0.1255}
+step 23600 of 31250 loss 0.5904 right 0.564 parts 1 seconds 4347
+step 23800 of 31250 loss 0.4525 right 0.633 parts 2 seconds 4388
+step 24000 of 31250 loss 0.4516 right 0.658 parts 2 seconds 4429
+step 24200 of 31250 loss 0.4576 right 0.674 parts 2 seconds 4470

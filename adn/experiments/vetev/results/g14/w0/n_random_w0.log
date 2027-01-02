@@ -34,3 +34,20 @@ step 6000 of 15625 loss 0.5886 right 0.588 parts 4 seconds 1948
 step 6200 of 15625 loss 0.6775 right 0.539 parts 2 seconds 2013
 step 6400 of 15625 loss 0.5292 right 0.641 parts 12 seconds 2074
 step 6600 of 15625 loss 0.8248 right 0.471 parts 1 seconds 2135
+step 6800 of 15625 loss 0.6176 right 0.555 parts 4 seconds 2200
+step 7000 of 15625 loss 0.8406 right 0.459 parts 1 seconds 2261
+step 7200 of 15625 loss 0.6204 right 0.551 parts 4 seconds 2318
+step 7400 of 15625 loss 0.8825 right 0.426 parts 1 seconds 2374
+step 7600 of 15625 loss 0.5814 right 0.570 parts 4 seconds 2430
+step 7800 of 15625 loss 0.5296 right 0.615 parts 8 seconds 2486
+{"phase": "new", "share": 0.5, "questions_million": 4.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.1955, "one_old_2": 0.139, "one_old_4": 0.1195, "one_old_8": 0.1035, "one_old_12": 0.093, "two_same_1": 0.0715, "two_same_2": 0.07, "two_same_4": 0.0555, "two_same_8": 0.0635, "two_same_12": 0.0615, "two_cross_1": 0.068, "two_cross_2": 0.064, "two_cross_4": 0.0525, "two_cross_8": 0.054, "two_cross_12": 0.058, "one_new_1": 0.3925, "one_new_2": 0.575, "one_new_4": 0.666, "one_new_8": 0.7435, "one_new_12": 0.683}
+step 8000 of 15625 loss 0.8431 right 0.459 parts 1 seconds 2564
+step 8200 of 15625 loss 0.5164 right 0.613 parts 12 seconds 2620
+step 8400 of 15625 loss 0.5857 right 0.586 parts 4 seconds 2675
+step 8600 of 15625 loss 0.8113 right 0.475 parts 1 seconds 2731
+step 8800 of 15625 loss 0.5548 right 0.619 parts 4 seconds 2787
+step 9000 of 15625 loss 0.5638 right 0.611 parts 4 seconds 2844
+step 9200 of 15625 loss 0.5330 right 0.605 parts 4 seconds 2900
+step 9400 of 15625 loss 0.8086 right 0.457 parts 1 seconds 2956
+step 9600 of 15625 loss 0.7866 right 0.502 parts 1 seconds 3012
+step 9800 of 15625 loss 0.4333 right 0.660 parts 8 seconds 3068
