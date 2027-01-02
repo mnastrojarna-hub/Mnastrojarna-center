@@ -107,6 +107,8 @@ První dvě povinná srovnání, šířka 96, losování 0 (podíl správně odv
 | přesná síť převedená na konci učení na 4 bity | 0,205 | 63,7 % |
 | přesná síť převedená na konci učení na 2 bity | 0,110 | 11,6 % |
 | šachovnice 2 bity učená s tabulkou od začátku | 0,112 | 46,3 % |
+| převod na 4 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,205 | 77,5 / 83,3 % |
+| převod na 2 bity a doučení s tabulkou na 1 % učení (plná / třetinová rychlost učení) | 0,110 | 16,6 / 13,8 % |
 
 **Dodatek mezí P5b, P6, P7** zapsaný 2. 1. 2027 v 00:25 UTC, dřív než jsme přečetli jediný výsledek součtové
 podoby: P5b (součet 4 políček aspoň o 10 bodů nad nejlepším z „převod a doučení s tabulkou“), P6 (tabulka
@@ -121,11 +123,12 @@ na neviděných dvojicích, když síť dostane správné vlastnosti; fakta zná
 
 | počet věcí | 2 000 | 5 000 | 10 000 | 20 000 | 40 000 |
 |---|---|---|---|---|---|
-| losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | běží |
+| losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | 8,3 % |
 | losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % |
 | losování 2 | 86,4 % | 26,8 % | 42,4 % | běží | běží |
 
-Síť **s pamětí** stejné šířky při 60 000 věcech (losování 0): odvodí 100 %, i dva kroky za sebou.
+Síť **s pamětí** stejné šířky při 60 000 věcech (losování 0 i 1): odvodí 100 %, i dva kroky za sebou (mez C6
+vychází ve dvou losováních).
 
 Křivky učení (skript `g1c_limits.py`, 42 hotových běhů druhé fáze): čím víc faktů síť bez paměti drží, tím později se
 odvozování „chytí“: při 2 000 věcech po čtvrtině učení, při 5 000 po polovině až třech čtvrtinách, při 10 000 na

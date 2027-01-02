@@ -2035,6 +2035,24 @@ vypnutí 05:34 UTC).
   U každého běhu téhle série se proto čte i křivka; podoba, která vyjde nejlíp, se před závěrem doučí do
   ustálení.
 
+**Po restartu z nové verze (00:36 UTC; kód `caf8d7ec`, 12 běhů vedle sebe):** rozjeté běhy navázaly od uloženého
+kroku, žádný od nuly, žádná chyba. První nové běhy jsou soupeř z dodatku oponenta, **převod a doučení s tabulkou
+na 1 % učení** (320 tisíc otázek), šířka 96, losování 0:
+
+| síť | megabajty | zná fakta | odvodí správně | křivka odvození během doučení |
+|---|---|---|---|---|
+| převod na 4 bity, bez doučení (`late4`) | 0,205 | 99,7 % | 63,7 % | |
+| převod na 4 bity a 1 % doučení, plná rychlost učení | 0,205 | 100 % | 77,5 % | 58,2 → 58,4 → 70,3 → 77,5 |
+| převod na 4 bity a 1 % doučení, třetinová rychlost | 0,205 | 100 % | 83,3 % | 73,2 → 74,9 → 76,5 → 83,3 |
+| převod na 2 bity, bez doučení (`late2`) | 0,110 | 67,3 % | 11,6 % | |
+| převod na 2 bity a 1 % doučení, plná rychlost | 0,110 | 100 % | 16,6 % | 10,1 → 13,4 → 15,2 → 16,6 |
+| převod na 2 bity a 1 % doučení, třetinová rychlost | 0,110 | 100 % | 13,8 % | 9,5 → 10,6 → 14,0 → 13,8 |
+
+- **Krátké doučení po převodu hodně vrací při 4 bitech** (63,7 → 83,3 %) a fakta vrátí i při 2 bitech (67 → 100 %),
+  ale odvozování při 2 bitech skoro ne (11,6 → 16,6 %). Všechny čtyři křivky na konci ještě rostly; rozhodne
+  doučení na 5 % (běží) a mez P5b se čte proti nejlepšímu z nich.
+- Pro pozorování `late4` proti `s8` (obojí 4 bity) je tím laťka soupeře aspoň 83,3 %.
+
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 
@@ -2246,11 +2264,12 @@ neviděla, když dostane správné vlastnosti (`given_one_apart`).
 
     | počet věcí | 2 000 | 5 000 | 10 000 | 20 000 | 40 000 |
     |---|---|---|---|---|---|
-    | losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | běží |
+    | losování 0 | 96,2 % | 79,0 % | 99,8 % | 18,3 % | 8,3 % |
     | losování 1 | 64,2 % | 69,0 % | 22,6 % | 10,4 % | 8,9 % |
     | losování 2 | 86,3 % | 26,8 % | 42,4 % | běží | běží |
 
-    **Síť s pamětí** stejné šířky při 60 000 věcech (losování 0): fakta 100 %, odvodí 100 %, dva kroky 100 %.
+    **Síť s pamětí** stejné šířky při 60 000 věcech (losování 0 i 1): fakta 100 %, odvodí 100 %, dva kroky 100 %.
+    Mez C6 tím vychází (druhý krok se správně podaným prvním výsledkem 100 % ve dvou losováních; mez 80 %).
     Čtení: bez paměti od 20 000 věcí výš odvozování padá ve všech hotových bězích (nejvýš 18 %), i když síť
     fakta zná; pod tím číslo skáče mezi losováními (27 až 99,8 %). S pamětí síť stejné velikosti odvodí všechno
     i při 60 000 věcech. Síť šířky 128 bez paměti se 60 000 faktů naučí až po 109 milionech otázek (losování 0),
