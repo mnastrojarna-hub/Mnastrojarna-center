@@ -4,7 +4,7 @@
  * komponent, jejich polohy a zadání dotazu.
  */
 import { hashPair, rotMatrix } from "../assembly";
-import type { ClrReq, ClrRes } from "../clearance-types";
+import type { ClrReq, ClrRes, ClrSpin } from "../clearance-types";
 import type { AsmComponent, ComponentSource, Placement } from "../types";
 import { stablePartKey } from "../w26pohyb/part-key";
 
@@ -95,6 +95,7 @@ export function storedClearance(ask: Ask, store: ClearanceStore, count: { seeded
     byId("revolve");
     if (req.dist) list(req.dist, (q) => sha(`d|${pair(q)}|${at(q.a, q.pose)}|${at(q.b, q.pose)}|${q.cutoff ?? "-"}`), (q) => (miss.dist = q), (r) => r.dist, (v) => (out.dist = v));
     if (req.sweep) list(req.sweep, (q) => sha(`s|${pair(q)}|${[q.from, q.to].flatMap((p) => [at(q.a, p), at(q.b, p)]).join("|")}|${q.cutoff ?? "-"}|${q.touch ? 1 : 0}${q.locate ? 1 : 0}`), (q) => (miss.sweep = q), (r) => r.sweep, (v) => (out.sweep = v));
+    if (req.spin) list(req.spin, (q) => sha(`o|${pair(q)}|${[q.axis.a, q.axis.ua, q.axis.b, q.axis.ub, [q.at]].flat().map((v) => Math.round(v * 1e5)).join(",")}`), (q) => (miss.spin = q), (r) => r.spin as (ClrSpin & { aPath?: string[]; bPath?: string[] })[] | undefined, (v) => (out.spin = v));
     if (need) {
       const r = await ask(miss);
       for (const f of todo) f(r);

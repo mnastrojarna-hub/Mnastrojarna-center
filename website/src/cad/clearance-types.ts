@@ -6,6 +6,7 @@
  * úrovně – listy podsestav se pohnou s nimi (tuhá podsestava, stejně jako v pohybové studii).
  */
 import type { CadDoc, Placement, Vec3 } from "./types";
+import type { SpinAxis, SpinRange } from "./w28pohyb/spin-proof";
 
 /** umístění komponent nejvyšší úrovně (id → umístění); chybějící komponenta = umístění z dokumentu */
 export type ClrPose = Record<string, Placement>;
@@ -27,6 +28,8 @@ export type ClrReq = {
   hull?: string[];
   /** osa rotačního tělesa komponenty (vlna 27 – w27hlaseni31/revolve-kernel.ts); null = natočení tvar mění */
   revolve?: string[];
+  /** otáčí-li se B vůči A jen kolem osy `axis`: v jakém rozsahu natočení kolem `at` [rad] do sebe nezajedou (w28pohyb/spin-proof.ts) */
+  spin?: (ClrPair & { axis: SpinAxis; at: number })[];
   /** nejmenší vzdálenost dvojice v poloze `pose`; nad `cutoff` stačí dolní mez z obálek (přesně se nepočítá) */
   dist?: (ClrPair & { pose: number; cutoff?: number })[];
   /**
@@ -67,6 +70,8 @@ export type ClrLocal = { box: [Vec3, Vec3]; c: Vec3; r: number } | null;
  */
 export type ClrHull = { pts: number[]; pad: number } | null;
 
-export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[]; hull?: Record<string, ClrHull>; revolve?: Record<string, ClrRevolve> };
+export type ClrRes = { local?: Record<string, ClrLocal>; dist?: ClrDist[]; sweep?: ClrSweep[]; hull?: Record<string, ClrHull>; revolve?: Record<string, ClrRevolve>; spin?: ClrSpin[] };
+/** rozsah natočení bez průniku; null = nelze zaručit ani na začátku */
+export type ClrSpin = { free: SpinRange | null };
 /** osa rotačního tělesa ve vlastních souřadnicích komponenty: bod a jednotkový směr */
 export type ClrRevolve = { c: Vec3; u: Vec3 } | null;

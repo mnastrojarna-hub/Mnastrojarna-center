@@ -23,6 +23,7 @@
  * Sledovaná vůle: vzdálenost dvojice v každé poloze, zjemnění tam, kde by mezi polohami mohla být menší (rychlý pokles, přehození
  * stran), nejmenší hodnota s místem (body), krokem / polohou, časem a motory, polohy pod limitem.
  */
+import { nearTurn, onAxis, spinAngleOf, spinAxis, type SpinAxis, type SpinRange } from "./w28pohyb/spin-proof";
 import { SlideProofs, slideShift, slideSpan } from "./w27hlaseni31/slide";
 import { addOpen, mergeResume, retryable, type OpenSeg } from "./w26pohyb/motion-open";
 import { rotMatrix } from "./assembly";
@@ -753,6 +754,50 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
     }
   };
 
+  /** osy dvojic a rozsah natočení, ve kterém do sebe díly nezajedou (null = nezaručeno) – počítá se jednou, ne pro každý úsek */
+  const spins = new Map<string, { ax: SpinAxis; at: number; free: SpinRange | null }[]>();
+  const spinFrom = new Map<string, Rt>();
+  /** natočení mimo volný rozsah: úsek se půlí nejvýš tolikrát (osmina úseku), pak zůstane nepotvrzený */
+  const SPIN_DEPTH = 3;
+  /** posun pod touto mezí [mm] je zaokrouhlení poloh z řešiče, ne pohyb (díly držené k sobě vazbami) */
+  const STILL = 1e-4;
+  /**
+   * Úsek jako otáčení dvojice kolem stálé osy (čep v díře, klika v rámu) nebo žádný vzájemný pohyb: true = díly do sebe
+   * v celém úseku natočení nezajedou (w28pohyb/spin-proof.ts), false = tímhle se rozhodnout nedá, "out" = úsek vyjede z volného rozsahu natočení
+   * (díl možná něco míjí – hledat polohu půlením).
+   */
+  const spun = async (s0: Sample, s1: Sample, m: Sample | null, a: string, b: string): Promise<boolean | "out"> => {
+    if (springs.has(a) || springs.has(b)) return false;
+    if ((m ? bound(s0, m, a, b) + bound(m, s1, a, b) : bound(s0, s1, a, b)) < STILL) return true;
+    const pk = pairKey(a, b);
+    const reach = (sphere(a)?.r ?? 0) + (sphere(b)?.r ?? 0);
+    const at = [s0, ...(m ? [m] : []), s1].map((s) => rel(s, a, b));
+    const fits = (ax: SpinAxis) => at.every((r) => onAxis(ax, r, reach));
+    const list = spins.get(pk) ?? spins.set(pk, []).get(pk)!;
+    const within = (x: { ax: SpinAxis; free: SpinRange | null }): boolean => {
+      if (!x.free) return false;
+      let was = (Math.max(x.free[0], -1e6) + Math.min(x.free[1], 1e6)) / 2;
+      return at.every((r) => (was = nearTurn(spinAngleOf(x.ax, r), was)) >= x.free![0] && was <= x.free![1]);
+    };
+    const known = list.filter((x) => fits(x.ax));
+    if (known.some(within)) return true;
+    // osu určí nejpřesněji největší natočení – i vůči první poloze dvojice (v obratu ojnice se úsek sám skoro nenatočí)
+    const first = spinFrom.get(pk) ?? spinFrom.set(pk, at[0]).get(pk)!;
+    const ax = [first, ...at.slice(0, -1)]
+      .flatMap((r0) => at.map((r1) => spinAxis(r0, r1)))
+      .filter((x): x is SpinAxis => !!x && fits(x))
+      .sort((x, y) => y.sin - x.sin)[0];
+    if (!ax) return false;
+    const a0 = spinAngleOf(ax, at[0]);
+    const out = known.some((x) => x.free) ? "out" : false;
+    // tatáž osa u téhož natočení už rozhodnutá (nepřesnější osa se zkusí znovu)
+    if (list.length > 40 || known.some((x) => x.ax.sin >= ax.sin / 2 && Math.abs(nearTurn(x.at, a0) - a0) < 0.05)) return out;
+    const free = (await kernel!({ doc, spin: [{ a, b, axis: ax, at: a0 }] })).spin?.[0]?.free ?? null;
+    const x = { ax, at: a0, free };
+    list.push(x);
+    return within(x) || (free ? "out" : out);
+  };
+
   const addBelowBetween = (p: ClearancePair, seg: [number, number]) => {
     const list = (p.belowBetween ??= []);
     if (!list.some((x) => x[0] === seg[0] && x[1] === seg[1])) list.push([seg[0], seg[1]]);
@@ -863,7 +908,10 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
       if (touching) {
         const mm = m ?? (poseAt && slideLeft() ? freeMid(s0, s1, poseAt) : null);
         late = !mm && !!poseAt;
-        if (mm || !poseAt) slid = await slide(s0, s1, mm, x.a, x.b, true);
+        if (mm || !poseAt) {
+          const sp = await spun(s0, s1, mm, x.a, x.b);
+          slid = sp === true ? "ok" : ((await slide(s0, s1, mm, x.a, x.b, true)) ?? (sp && depth < SPIN_DEPTH ? "pass" : null));
+        }
         if (slid === "ok") {
           info.swept++;
           // sledovaná dvojice: menší vůle než 0 na kraji úseku už být nemůže
@@ -890,7 +938,7 @@ export function clearanceTracker(doc: CadDoc, study: Pick<MotionStudy, "clearanc
           continue;
         }
         // vlna 27: těsně u sebe – posuv nebo otáčení rotačního dílu rozhodne dráha hned, bez půlení
-        if (x.cc && !x.clr && (m || !poseAt) && (slid = await slide(s0, s1, m, x.a, x.b, false)) === "ok") {
+        if (x.cc && !x.clr && (m || !poseAt) && (slid = (await spun(s0, s1, m, x.a, x.b)) === true ? "ok" : await slide(s0, s1, m, x.a, x.b, false)) === "ok") {
           info.swept++;
           continue;
         }
