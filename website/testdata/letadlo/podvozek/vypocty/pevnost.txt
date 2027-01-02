@@ -11,3 +11,6 @@ otevřít "Vahadlo podvozku.mcad"
 pevnost síť 18 podpora F7 síla F23 část Z 0 95 0 0 712000 cykly 1e5 sonda 0 -250 119 sonda 0 -250 -119
 otevřít "Náprava kol.mcad"
 pevnost síť 13 posuvná F16 část X -165 165 podpora F16 část X -20 20 síla F8 část X 330 550 0 0 356000 síla F7 část X -550 -330 0 0 356000 cykly 1e5 sonda 250 0 89 sonda 250 0 -89
+# Vnější válec: reakce obou čepů jsou síly z ruční rovnováhy (1 484,8 a 60,8 kN), podpora dole nese nulu.
+otevřít "Vnější válec s čepy.mcad"
+pevnost síť 18 podpora F11 síla F81 část Y -425 -405 0 356000 -1484800 síla F80 část Y 405 425 0 0 60800 síla F75 0 0 1424000 síla F46 část Z 715 835 0 -491400 0 síla F46 část Z 1743 1789 0 135400 0 cykly 1e5 sonda 0 -300 2289 sonda 0 -300 2111

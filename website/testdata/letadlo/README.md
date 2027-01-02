@@ -7,25 +7,25 @@ Postup každé podsestavy: textem přes vzdálené připojení, klikáním v pro
 
 | Díl | Ručně spočtený objem | MCAD textem (MCP na webu) | Klikáním |
 | --- | --- | --- | --- |
-| kolo.txt – polovina kola vnitřní, usazení ložiska Ø210 | 19 391,00 cm³ | 19 391 cm³, STEP i výkres v pořádku | 19 391,00 cm³ – shoda, STEP uložen |
-| kolo-vnejsi.txt – polovina kola vnější | 16 604,62 cm³ | 16 604,62 cm³, STEP i výkres v pořádku | 16 604,62 cm³ – shoda, STEP uložen |
-| naprava.txt – náprava kol, čepy Ø140 | 17 074,18 cm³ | 17 074,18 cm³, STEP i výkres v pořádku | 17 074,18 cm³ – shoda, STEP uložen |
-| pneumatika.txt – pneumatika | 112 788,54 cm³ | 112 788,78 cm³, 135,3 kg | zatím ne |
-| brzda-nosic.txt – nosič brzdy | 10 104,27 cm³ | 10 104,27 cm³, 79,3 kg | zatím ne |
-| brzda-stator.txt – stojící kotouč | 1 826,95 cm³ | 1 826,95 cm³, 14,3 kg | zatím ne |
-| brzda-rotor.txt – točivý kotouč | 2 250,51 cm³ | 2 250,51 cm³, 17,7 kg | zatím ne |
-| brzda-pist.txt – píst brzdy | 38,92 cm³ | 38,92 cm³, 0,31 kg | zatím ne |
-| brzda-lista.txt – unášecí lišta | 31,20 cm³ | 31,20 cm³, 0,25 kg | zatím ne |
-| vahadlo.txt – vahadlo | 59 376,31 cm³ (číselně, mřížka) | 59 379,15 cm³, 466,1 kg | zatím ne |
-| valec-vnitrni.txt – vnitřní válec s oky nůžek | 24 627,63 cm³ (číselně, mřížka 0,5 mm) | 24 630,2 cm³ | zatím ne |
-| valec-vnejsi.txt – vnější válec s čepy a oky | 55 935,69 cm³ (číselně, mřížka) | 55 935,43 cm³, 439,1 kg | zatím ne |
+| kolo.txt – Polovina kola vnitřní | 19 654,98 cm³ | 55,03 kg |
+| kolo-vnejsi.txt – Polovina kola vnější | 16 990,57 cm³ | 47,57 kg |
+| naprava.txt – Náprava kol | 17 056,03 cm³ | 133,89 kg |
+| pneumatika.txt – Pneumatika 1300x480 | 112 788,78 cm³ | 135,35 kg |
+| brzda-nosic.txt – Nosič brzdy | 10 049,79 cm³ | 78,89 kg |
+| brzda-stator.txt – Brzdový kotouč stojící | 1 826,95 cm³ | 14,34 kg |
+| brzda-rotor.txt – Brzdový kotouč točivý | 2 250,51 cm³ | 17,67 kg |
+| brzda-pist.txt – Píst brzdy | 38,92 cm³ | 0,31 kg |
+| brzda-lista.txt – Unášecí lišta kola | 28,92 cm³ | 0,23 kg |
+| vahadlo.txt – Vahadlo podvozku | 59 199,84 cm³ | 464,72 kg |
+| valec-vnitrni.txt – Vnitřní válec s vidlicí | 24 528,38 cm³ | 192,55 kg |
+| valec-vnejsi.txt – Vnější válec s čepy | 57 057,97 cm³ | 447,90 kg |
 | nuzky-horni.txt | 931,68 cm³ | 931,33 cm³ | zatím ne |
 | nuzky-dolni.txt | 723,66 cm³ | 723,31 cm³ | zatím ne |
 | vzpera-horni.txt | 1 921,64 cm³ | 1 921,64 cm³ | zatím ne |
 | vzpera-dolni.txt | 1 716,91 cm³ | 1 716,91 cm³ | zatím ne |
-| zatah-valec.txt – válec zatahování | 5 134,58 cm³ | 5 133,8 cm³ | zatím ne |
+| zatah-valec.txt – Zatahovací válec | 5 133,80 cm³ | 40,30 kg |
 | zatah-viko.txt | 1 449,25 cm³ | 1 449,37 cm³ | zatím ne |
-| zatah-pist.txt – píst s okem | 2 995,53 cm³ | 2 995,81 cm³ | zatím ne |
+| zatah-pist.txt – Píst s pístnicí | 2 969,14 cm³ | 23,31 kg |
 | cep-50-110.txt | 286,01 cm³ | 285,93 cm³ | zatím ne |
 | cep-50-90.txt | 246,71 cm³ | 246,66 cm³ | ano |
 | cep-40-130.txt | 210,08 cm³ | 210,25 cm³ | zatím ne |
@@ -75,14 +75,14 @@ Díly doplněné a změněné ve druhém kole (ucpávky, zámek, závěs, konzol
 | pulka-objimky-kryt.txt – Půlka objímky s patkou | 657,74 cm³ | 1,78 kg |
 | pulka-objimky.txt – Půlka objímky | 338,09 cm³ | 0,91 kg |
 | teleso-zamku.txt – Těleso zámku vzpěry | 140,47 cm³ | 1,10 kg |
-| valec-vnejsi.txt – Vnější válec s čepy | 55 045,38 cm³ | 432,11 kg |
+| valec-vnejsi.txt – Vnější válec s čepy | 57 057,97 cm³ | 447,90 kg |
 | valec-vnitrni.txt – Vnitřní válec s vidlicí | 24 528,38 cm³ | 192,55 kg |
 | vedeni-1.txt – Vedení brzd přední | 39,92 cm³ | 0,32 kg |
 | vedeni-2.txt – Vedení brzd zadní | 38,22 cm³ | 0,30 kg |
 | viko-ucpavky.txt – Víko ucpávky | 293,48 cm³ | 2,30 kg |
 | viko-zamku.txt – Víčko zámku vzpěry | 9,60 cm³ | 0,07 kg |
-| vzpera-dolni.txt – Vzpěra dolní | 1 850,80 cm³ | 14,53 kg |
-| vzpera-horni.txt – Vzpěra horní | 1 907,86 cm³ | 14,98 kg |
+| vzpera-dolni.txt – Vzpěra dolní | 2 616,87 cm³ | 20,54 kg |
+| vzpera-horni.txt – Vzpěra horní | 2 595,98 cm³ | 20,38 kg |
 | zatah-pist.txt – Píst s pístnicí | 2 969,14 cm³ | 23,31 kg |
 
 ### Sestava
@@ -123,11 +123,16 @@ tuhost pneumatik 11,3 MN/m. Meze 300M (1 585 / 1 930 MPa) jsou nejmenší hodnot
 | Vzpěra 80 × 48 v polovině, boční síla | 748,4 MPa | 748,4 MPa | 0,0 % |
 | Vnitřní válec, ohyb v z 520, boční síla | 855 MPa | 852 MPa | 0,4 % |
 | Vnitřní válec, ohyb v z 440, boční síla | 793 MPa | 787 MPa | 0,7 % |
+| Čep vnějšího válce, y 300, průměr dvou míst | 355 MPa | 343 MPa | 3,5 % |
 | Náprava, x 250 | 120 MPa | 127 MPa | 5 % |
 | Vahadlo, y 250 | 417 MPa | 420 MPa | 0,6 % |
 
+**Nejslabší místo celé nohy: vnější válec v ostrém rohu mezi čepem Ø210 a pláštěm, 1 555 MPa, bezpečnost ke kluzu 1,02**, únava asi
+2,0·10⁴ dosednutí (ostrý roh: špička roste s hustotou sítě). Zkouška s přechodem R20: 1 028 MPa, **1,54**, 9,5·10⁴ dosednutí, o 17 kg
+víc. R20 zatím v dílu není, protože MCAD takový tvar nevydá jako STEP (viz Otevřené). Před osazením Ø210 byla špička 1 706 MPa (0,93).
+
 Nejmenší bezpečnost ke kluzu podle místa: čep vzpěry 1,25 (střih, jen ručně), oko vzpěry 1,22 (špička výpočtu), vnitřní válec u ložiska 1,46
-(ručně), vnější válec u oka vzpěry 1,5 (ručně), konzola vzpěry 1,65 (ručně), náprava 1,88, hlavní čepy nohy 1,97 (ručně), vahadlo 2,12.
+(ručně), vnější válec u oka vzpěry 1,5 (ručně, mimo ostrý roh), konzola vzpěry 1,65 (ručně), náprava 1,88, hlavní čepy nohy 1,97 (ručně), vahadlo 2,12.
 Vzpěra 50 × 48 a čepy Ø50 z 34CrNiMo6 nevyhověly (0,90 na vzpěr, 0,63 na střih), proto je vzpěra 80 × 48 a čepy i konzola z 300M.
 Únava (míjivé zatížení, odhad): vzpěra 4,2·10⁴, náprava 4,5·10⁵, vahadlo 2,7·10⁵ dosednutí s plnou silou. Zdvih tlumiče 0 → 440 mm
 je i pohyb (`P30`): 53 poloh, 0 kolizí, prokázáno 71,9 % úseků.
@@ -172,8 +177,12 @@ je i pohyb (`P30`): 53 poloh, 0 kolizí, prokázáno 71,9 % úseků.
 36. Pevnost bez zadané sítě skončila „síť nevystihla tvar dílu“. Síť se nyní zjemní sama; když to nestačí, chyba řekne o kolik a co zadat.
 37. Pevnost velkého dílu stála minuty bez posunu průběhu a hlásila „přestavba modelu, 1/1“. Nyní ukazuje fázi, procenta a zbývající čas.
 38. Posun jednoho pohledu přeskládal kóty v ostatních: v řezu kola se sešly dvě řady na jedné čáře (10 překryvů). Opraveno, `drawing-agent.ts`.
+39. Díra do spodního čela vrtala ven (ubrala 0), když měl díl kdekoli zaoblení nebo sražení. Opraveno, `w28hlaseni/hole-side.ts`.
+40. Průnik ložiska a hřídele za pohybu měl těžiště 20 cm vedle obou dílů. Takový výsledek se nyní počítá znovu, `w28pohyb/phantom.ts`.
+41. Osazení hřídele opřené o ložisko (přesah 0,000003 mm) se hlásilo jako nerozhodnutý „šroub v hladké díře“ a shodilo důkaz pohybu. Opraveno, `clash-rules.ts`.
 
-Otevřené: automatický list kola vejde popisy děr do kót sousedního řezu, i když je na listu místo (v `kolo.txt` posunuté ručně);
+Otevřené: **zaoblený přechod dvou křížených válců nejde vydat jako STEP** (model je platný, kontrola souboru po načtení vytkne odchylku
+hran 0,00002 mm a soubor nezapíše; zkoušeno pět velikostí), proto má vnější válec v tom místě ostrý roh, i když R20 zvedne bezpečnost z 1,02 na 1,54; automatický list kola vejde popisy děr do kót sousedního řezu, i když je na listu místo (v `kolo.txt` posunuté ručně);
 list se po ručním přidání pohledu sám nepřeměří, měřítko je nutné zadat; v knihovně chybí hřídelové těsnění Ø170; podsestava se při pohybu hýbe jako tuhý celek; kontrola mezi polohami skončí po 40 s
 a zbytek přizná jako neprokázaný; materiálová knihovna v okně nemá 300M (označení jde napsat ručně).
 
@@ -201,12 +210,12 @@ mezi polohami prokázáno 69,7 % úseků. Pohyb odhalil žebro ok kladky v dráz
 | naprava.txt – Náprava příďová | 1 539,41 cm³ | 12,08 kg |
 | nuzky-dolni.txt – Nůžky příďové dolní | 330,55 cm³ | 2,60 kg |
 | nuzky-horni.txt – Nůžky příďové horní | 440,19 cm³ | 3,46 kg |
-| objimka-rizeni.txt – Objímka řízení | 1 720,26 cm³ | 13,50 kg |
+| objimka-rizeni.txt – Objímka řízení | 4 442,71 cm³ | 34,88 kg |
 | pneumatika.txt – Pneumatika 760x200 | 15 651,81 cm³ | 18,78 kg |
 | pouzdro-cepu.txt – Pouzdro čepu příďové | 369,45 cm³ | 2,81 kg |
 | pouzdro-ucpavky.txt – Pouzdro ucpávky příďové | 266,14 cm³ | 2,02 kg |
 | prilozka-cepu.txt – Příložka čepu příďová | 140,39 cm³ | 1,10 kg |
-| valec-vnejsi.txt – Vnější válec příďový | 16 062,48 cm³ | 126,09 kg |
+| valec-vnejsi.txt – Vnější válec příďový | 16 293,97 cm³ | 127,91 kg |
 | valec-vnitrni.txt – Vnitřní válec příďový | 6 079,74 cm³ | 47,73 kg |
 | viko-ucpavky.txt – Víko ucpávky příďové | 414,62 cm³ | 3,25 kg |
 | vzpera-dolni.txt – Vzpěra příďová dolní | 1 370,80 cm³ | 10,76 kg |
@@ -214,5 +223,22 @@ mezi polohami prokázáno 69,7 % úseků. Pohyb odhalil žebro ok kladky v dráz
 | zatah-pist.txt – Píst s pístnicí příďový | 689,72 cm³ | 5,41 kg |
 | zatah-valec.txt – Zatahovací válec příďový | 1 239,03 cm³ | 9,73 kg |
 | zatah-viko.txt – Víko zatahovacího válce příďového | 258,22 cm³ | 2,03 kg |
+| dvere-leve.txt – Dveře příďové šachty levé | 4 134,69 cm³ | 11,62 kg |
+| dvere-prave.txt – Dveře příďové šachty pravé | 4 134,69 cm³ | 11,62 kg |
+| hridel-prevodovky.txt – Výstupní hřídel převodovky | 90,15 cm³ | 0,71 kg |
+| hydromotor-rizeni.txt – Hydromotor řízení s převodovkou | 1 196,70 cm³ | 9,39 kg |
+| konzola-pohonu.txt – Konzola pohonu řízení | 1 893,06 cm³ | 5,32 kg |
+| konzola-valce-dveri.txt – Konzola válce dveří | 1 286,61 cm³ | 3,62 kg |
+| konzola-zavesu.txt – Konzola závěsu příďová | 818,02 cm³ | 6,42 kg |
+| paka-dveri.txt – Páka dveří příďové šachty | 78,35 cm³ | 0,22 kg |
+| pastorek-rizeni.txt – Pastorek řízení | 870,87 cm³ | 6,84 kg |
+| pistnice-dveri.txt – Píst s pístnicí dveří | 141,10 cm³ | 1,11 kg |
+| ram-sachty.txt – Rám příďové šachty | 17 238,32 cm³ | 48,44 kg |
+| trmen-pohonu.txt – Třmen pohonu řízení | 554,12 cm³ | 1,56 kg |
+| valec-dveri.txt – Válec dveří | 402,24 cm³ | 3,16 kg |
+| viko-valce-dveri.txt – Víko válce dveří | 63,90 cm³ | 0,50 kg |
 
-Zatím chybí: pohon řízení, dveře šachty, zdvih tlumiče jako pohyb, síly při přistání, napětí a únava, vložení do letadla.
+Pohon řízení: pero přenese u nohy asi 4,0 kNm, otáčení na místě potřebuje asi 21 kNm – **nevyhovuje**, za jízdy neověřeno. Válec dveří dá
+na páce 2,79 kNm (otevírání) a 0,87 kNm (zavírání) proti asi 22 Nm od váhy dveří; síly od vzduchu neověřeny.
+
+Zatím chybí: silnější pohon řízení, zdvih tlumiče jako pohyb, síly při přistání, napětí a únava, vložení do letadla.
