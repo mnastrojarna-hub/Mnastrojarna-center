@@ -203,3 +203,5 @@ step 39400 of 62500 loss 0.7078 right 0.512 seconds 2886
 step 39600 of 62500 loss 0.7386 right 0.516 seconds 2900
 step 39800 of 62500 loss 0.7013 right 0.561 seconds 2914
 step 40000 of 62500 loss 0.7239 right 0.494 seconds 2929
+step 40200 of 62500 loss 0.7250 right 0.531 seconds 2943
+step 40400 of 62500 loss 0.6803 right 0.527 seconds 2957
