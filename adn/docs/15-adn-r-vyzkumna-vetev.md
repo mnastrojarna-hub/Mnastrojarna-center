@@ -3606,11 +3606,21 @@ ustálení, meze se nečtou):*
 | d: paměť, 10 000 věcí | nic (fakta čte z paměti) | 100 % | 99,4 % | 61,9 → 87,0 → 97,6 → 99,4 | 73,8 % |
 | a: bez paměti, fakta podle pravidla, 10 000 věcí | skoro nic (dva malé seznamy) | 100 % | 99,1 % | 65,6 → 85,5 → 97,1 → 99,1 | 46,4 % |
 | n: bez paměti, náhodná fakta, 2 000 věcí | 2 000 věcí | 100 % | 95,8 % | 58,3 → 77,4 → 89,7 → 95,8 | 6,6 % |
+| b: bez paměti, 10 000 věcí, polovina náhodně (doplněno 02:19 UTC) | 5 000 věcí | 100 % | 85,9 % | 22,0 → 53,9 → 73,1 → 85,7 | 8,1 % |
+| n: bez paměti, náhodná fakta, 5 000 věcí (doplněno 02:19 UTC) | 5 000 věcí | 100 % | 56,6 % | 7,5 → 21,9 → 46,0 → 56,6 | 5,8 % |
+| x: síť „d“, která už odvozuje, si pak uloží 10 000 náhodných faktů do vah (jen fakta, žádná pravidla) | 10 000 věcí | 99,3 % | **6,0 %** (před uložením 99,4 %) | | |
 
 První čtení (opatrně, jeden blok, jedno losování): síť bez paměti, která si nemusí nic pamatovat (běh a), se
 odvozovat učí stejně rychle jako síť s pamětí (99,1 proti 99,4 %, stejná křivka). To je první polovina meze D1;
 druhá polovina jsou běhy b a c (náhodná fakta při 10 000 věcech), které ještě běží. Skládání dvou kroků se mezi
 běhy liší hodně (73,8 / 46,4 / 6,6 %); předem na to mez není, zapisuje se to jako pozorování.
+
+Doplněno 02:19 UTC (stále jeden blok, neustáleno): čím víc si síť musí pamatovat, tím pomaleji se učí odvozovat.
+Po stejných 48 milionech otázek: nic k zapamatování 99,1 %, 2 000 věcí 95,8 %, polovina z 10 000 věcí 85,9 %,
+5 000 věcí 56,6 %; všechny křivky ještě rostou, takže o trvalé mezi to neříká nic (to je mez D3). Běh s 10 000
+náhodnými věcmi (c) ještě jede. **Obrácené pořadí (první polovina meze D4):** síť, která s pamětí odvozovala na
+99,4 %, po uložení faktů do vlastních vah (učila se přitom jen fakta) odvozuje na 6,0 %. Ukládání faktů do vah jí
+pravidla přemazalo. Jestli se odvozování při společném učení vrátí, ukáže běh „y“ (druhá polovina D4).
 
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
@@ -3710,6 +3720,10 @@ rozhodne až číslo po učení pravidel). Síť bez paměti se 4 bity na váhu 
 **První blok učení pravidel (02:00 UTC; 5 000 věcí, přesné sítě, losování 0):** síť **s pamětí** odvodí po prvním
 bloku 98,5 %; síť **bez paměti** (fakta zná na 100 %) 13,4 %. To je stejný obraz jako v G1c. Hrubé sítě ještě
 běží. Přesná síť s pamětí se **ustálila po druhém bloku** (98,5 → 99,5 %; dva kroky za sebou 48,7 %).
+Přesná síť **bez paměti** po druhém bloku (02:19 UTC): 71,8 % (po prvním 13,4 %; křivka druhého bloku 24,5 → 44,4
+→ 62,6 → 71,8), ještě roste. Poctivé čtení: při 5 000 věcech se síť bez paměti odvozovat učí také, jen
+několikrát pomaleji; síť s pamětí byla na 98,5 % po prvním bloku. Jestli síť bez paměti dojde až nahoru, ukážou
+další bloky.
 
 **Kolik faktů udrží hrubé váhy bez paměti (02:09 UTC; 5 000 věcí, losování 0, jen ukládání faktů, rozpočet
 10 milionů otázek):**
@@ -3754,4 +3768,62 @@ kreditu; když Q1 v umělém světě nevyjde, zavírá se jen tamní konfigurace
 - **Co říct může a co ne:** řekne, jestli se jev z umělého světa přenáší na skutečný text a jak je velký při
   10 až 100 milionech vah. O modelu s miliardami vah neřekne nic jistého; tam rozhodne až doučení veřejných vah
   (kapitola 5c plánu).
+
+#### Druhý stupeň: program, stavba a meze (zapsáno 2. 1. 2027 ve 02:35 UTC, před prvním během na kartě)
+
+Program: `experiments/vetev/memtext.py` (síť a hrubé váhy bere z `net.py`, text z `prep.py`). Zkouška v malém na
+procesoru doběhla celá (hledání sousedů, učení přesné i hrubé sítě s pamětí i bez ní, tabulka mezí); její čísla
+nic neříkají.
+
+**Stavba pokusu.**
+
+- *Text:* WikiText-103 ve 4 096 slovních kouscích (153 milionů kousků k učení). Poslední 2 miliony kousků se
+  k učení nikdy nepoužijí (zkouška zápisu bez učení).
+- *Paměť:* zbytek učicího textu nasekaný po 32 kouscích (4,7 milionu úseků). Na disku je to asi 540 MB textu;
+  **do megabajtů sítě se nepočítá** a vždy se uvádí zvlášť. Megabajty sítě jsou váhy, které musí ležet na kartě.
+- *Okno:* 128 vlastních kousků; prvních 32 je dotaz (neboduje se), dalších 96 jsou cíle. Před ně se dá
+  buď **paměť** (dva nejpodobnější úseky paměti, každý s 32 kousky, které po něm následují; 2 × 64 kousků),
+  nebo **vlastní předchozí text** (128 kousků před oknem). Obě podoby tedy čtou 256 kousků a počítají stejně;
+  síť bez paměti má místo paměti delší vlastní kontext. Ztráta i všechna měření počítají jen 96 cílů.
+- *Hledání* je pro všechny sítě stejné a neučí se: úsek je součet náhodných vektorů svých kousků a dvojic kousků
+  vážených vzácností; 16 nejbližších úseků se pak seřadí přesným váženým překryvem kousků s dotazem. Při učení se
+  oknu nedává soused z jeho vlastního okolí (4 096 kousků na obě strany), aby síť neopisovala vlastní článek.
+- *Sítě:* tři velikosti (asi 12, 39 a 100 milionů vah); váhy přesné (16 bitů), tři hodnoty, 1 bit (jedna společná
+  tabulka s měřítkem řádku od prvního kroku, stejná podoba jako v první vlně G12); každá s pamětí a bez ní.
+  První vlna: dvě menší velikosti (12 běhů), jedno pořadí učení; třetí velikost a další pořadí podle výsledku
+  a kreditu. Učení: jeden průchod textem (asi 150 milionů cílů), křivka na zkušebním textu po 2,5 až 80 milionech.
+- *Co se měří:* bity na cílový kousek na zkušebním textu (méně je lépe); zvlášť okna, kde cíle sdílejí se sousedy
+  aspoň 8 kousků za sebou (překryv), a ostatní; zvlášť vzácné a běžné kousky (běžné = ty, které tvoří polovinu
+  textu) a podíl správně uhodnutých; totéž s náhodnými sousedy (čte síť paměť?); megabajty sítě; a text nikdy
+  neučený, jednou s pamětí tak, jak byla, a jednou s polovinou toho textu zapsanou do paměti (bloky po 512
+  kouscích střídavě zapsané a zkoušené).
+
+**Co je převzaté a co nové.** Převzaté (neměří se znovu, slouží jen jako kontrola platnosti): síť učená s dohledaným
+textem ve vstupu (A18) a hrubé váhy učené od prvního kroku (B11). Nové (díra B-1): jejich součin, tedy jestli paměť
+sníží cenu hrubých vah.
+
+**Meze.** „Cena hrubých vah“ = o kolik bitů na cílový kousek je hrubá síť horší než přesná síť stejné velikosti
+a stejné podoby (s pamětí, nebo bez ní), počítáno na stejných oknech.
+
+- **L0 platnost:** přesná síť s pamětí potřebuje aspoň o 2 % méně bitů než přesná síť bez paměti. Když ne, paměť
+  tu nefunguje a ostatní meze se nečtou.
+- **L1 paměť snižuje cenu hrubých vah (hlavní):** u tří hodnot váhy je cena s pamětí nejvýš 70 % ceny bez paměti,
+  u obou velikostí první vlny. Když je nad 90 %, paměť cenu hrubých vah v této konfiguraci nesnižuje.
+- **L2 hrubá síť s pamětí dorovná přesnou bez paměti:** síť se třemi hodnotami váhy a s pamětí má nejvýš tolik
+  bitů jako přesná síť stejné velikosti bez paměti (soubor vah na kartě asi 10× menší při stejné kvalitě).
+- **L3 bez překryvu:** L1 platí i na oknech bez překryvu se sousedy, aspoň na 85 % (cena s pamětí nejvýš 85 % ceny
+  bez paměti). Hlídá převzatou výhradu, že zisk paměti je hlavně z opsaných úseků (A12).
+- **L4 paměť nese fakta:** u hrubé sítě ušetří paměť na vzácných kouscích aspoň dvakrát víc bitů než na běžných.
+- **L5 zápis bez učení:** když se do paměti zapíše text, který síť nikdy neviděla, klesnou bity na sousedních
+  blocích téhož textu aspoň o 3 % proti paměti bez něj; nic se přitom neučí.
+- **L6 menší a hrubá proti větší a přesné:** hrubá síť s pamětí je aspoň tak dobrá jako přesná síť bez paměti,
+  která má aspoň dvakrát víc vah (čte se, až bude víc velikostí).
+
+Když L1 nevyjde, zavírá se jen tato konfigurace: sítě s 12 a 39 miliony vah, WikiText-103, paměť dvou dohledaných
+úseků ve vstupu, tři hodnoty váhy z jedné společné tabulky od prvního kroku, jeden průchod textem. Jiná podoba
+paměti (sousedé přimíchaní do výstupu, naučené hledání), větší sítě a delší učení tím zavřené nejsou.
+
+**Co série neřekne:** nic o síti s miliardami vah, o psaném textu ani o otázkách s jednou správnou odpovědí; měří
+předpověď dalšího kousku textu. Zkušební i učicí text jsou z jedné encyklopedie. Odhad ceny první vlny: 4 až
+6 USD (dvě karty, několik hodin); třetí velikost asi 9 USD.
 
