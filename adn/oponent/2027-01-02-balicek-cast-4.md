@@ -1,8 +1,9 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 07:01 UTC)
+# Balíček pro oponenta, část 4: k předání (stav 2. 1. 2027, 07:02 UTC)
 
-> **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
-> nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
-> jsou nejlevnější před prvním během.
+> **K předání teď.** Hotové a s verdikty mezí: **G1d** (část 9), **G3b** (část 5), **G19** (část 8), **G18
+> vlny 1 až 4** (části 7 a 11). Návrhy k posouzení před výsledkem: **G12b** (část 1), **G19t** (část 10, běží
+> na kartě), **G18 pátá vlna** (část 11, běží). Průběžné, verdikty přijdou v části 5: **G12** (část 2) a **G17**
+> (část 4). Pořadí, ve kterém prosíme číst: 9, 8, 11, 10, 1, potom zbytek.
 
 Navazuje na [balíček části 3](2027-01-02-balicek-cast-3.md). Úplné tabulky, meze a výklad:
 [deník 15](../docs/15-adn-r-vyzkumna-vetev.md).
@@ -13,13 +14,15 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole.
 | Část | Co | Stav | Deník 15 |
 |---|---|---|---|
 | 1 | Návrh G12b: jazykový model na skutečném textu, paměť × hrubé váhy | **návrh k posouzení před prvním během** | kap. 20, druhý stupeň |
-| 2 | G12: paměť × hrubé váhy ve světě pravidel | průběžné | kap. 20 |
+| 2 | G12: paměť × hrubé váhy ve světě pravidel | průběžné (verdikty Q0 až Q4 v části 5) | kap. 20 |
 | 3 | G1d: proč síť bez paměti hůř odvozuje | **celá, dvě losování, verdikty D0 až D5** (na konci balíčku) | kap. 19 |
-| 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
+| 4 | G17: váha s koeficientem směru | průběžné (verdikty S1 až S7 v části 5) | kap. 18 |
 | 5 | G3b: šachovnice jako součet políček | **skončeno** (jedno losování, neustáleno) | kap. 11 |
 | 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
-| 7 | G18: zákony v paměti (procesor, bez karty) | **návrh čtyř vln k posouzení hned**; výsledky tří vln | kap. 21 |
-| 8 | G19: paměť řešených postupů u veřejných modelů (karta) | běží, průběžná čísla | kap. 22 |
+| 7 + 11 | G18: zákony v paměti (procesor, bez karty) | **čtyři vlny hotové** (meze Z a J); pátá vlna běží (návrh k posouzení) | kap. 21 |
+| 8 | G19: paměť řešených postupů u veřejných modelů (karta) | **celá, verdikty V0 až V3: nevyšlo, zavřeno v podobě bez učení** | kap. 22 |
+| 9 | G1d: konečné verdikty | **celá** | kap. 19 |
+| 10 | G19t: hrubý veřejný model doučený číst paměť postupů | návrh k posouzení; běží na kartě od 06:37 | kap. 23 |
 
 ## 1. Návrh G12b (k posouzení před prvním během)
 
@@ -115,7 +118,7 @@ přesná síť nejvýš 14,6 (je u stropu). Čteme to jako kapacitu menšího so
 přesné váhy. Shoduje se to se sérií G3a (šachovnice při stejných megabajtech +2,3 bodu proti přesné síti).
 První čtení ve 03:00 UTC („odvozování potřebuje přesnost vah“) jsme ve 03:15 UTC opravili; v deníku je obojí.
 
-## 3. G1d: proč síť bez paměti hůř odvozuje (průběžné, první blok, jedno losování)
+## 3. G1d: proč síť bez paměti hůř odvozuje (průběžný stav po prvním bloku; KONEČNÉ verdikty jsou v části 9)
 
 | běh | fakta | odvodí o krok dál | dva kroky |
 |---|---|---|---|
@@ -182,7 +185,7 @@ podle políčka paměti 80,0 % (0,1184 MB). Při stejných megabajtech +3,2 bodu
 (mez 10 bodů); úspora megabajtů 1,06× (S2 chce 1,5×). Naučený výběr je ve čtyřech podobách pod křivkou běžných
 sítí (71,6 až 73,4 %; neustáleno) a sady obory nesledují (31 až 41 %, mez 50 %).
 
-## 5. G3b: šachovnice jako součet políček (průběžné)
+## 5. G3b: šachovnice jako součet políček (skončeno; jedno losování, neustáleno)
 
 Soupeř (hotová síť převedená na 4 bity a doučená 5 %): 87,4 % při 0,205 MB; na 2 bity 27,3 % při 0,110 MB. Vlastní
 podoby po prvním bloku: součet 2 políček 22,0 % (0,062 MB), 4 políček 34,9 % (0,111 MB), 6 políček 32,1 %
@@ -224,9 +227,24 @@ vlastních podob stojí (34,6 po 34,9 %), soupeřovy rostou, a rozdíl je 40 až
   úlohu je srovnatelný s přesným modelem, až 10× méně paměti, 2,65× rychlejší na procesoru. Důsledek pro nás:
   „hrubý model stejně dobrý na jedné úloze“ je známé; nové je totéž napříč obory s pamětí.
 
-## Otázky na oponenta (doplní se s konečnými čísly)
+## Hlavní otázky na oponenta (07:02; podrobné otázky jsou u každé části)
 
-Zatím jen čtyři otázky k návrhu G12b v části 1.
+1. **G1d (část 9):** souhlasíte se závěrem „ne trvalé vytlačení, ale pomalejší a nespolehlivé učení“ a s tím,
+   že megabajtovou sázku už neopíráme o G1c?
+2. **G19 (část 8):** je správné zavřít „paměť řešených úloh jen přiloženou k hotovému hrubému modelu“ jen pro
+   tuto konfiguraci (bez učení, 1,7 a 4 mld. vah, slovní úlohy, čtyři ukázky)? Smíme z rozdílu velikostí a z toho,
+   že náhodné ukázky byly lepší než podobné, něco vyvozovat?
+3. **G18, čtvrtá vlna (část 11):** rozdíl 2 body při šumu asi 2 body: je 43 kombinací mimo učení dostatečná
+   pojistka proti výkladu „síť se naučila tabulku kombinací“? Je správně vymezeno, co je naše (daná procenta,
+   řetěz, kombinace mimo učení, 1 bit) a co převzaté (učení jistoty ze zpětné vazby)?
+4. **G18, pátá vlna (část 11):** návrh se dvěma svědky; přiznaně slabá mez K3. Co by udělalo výsledek
+   přesvědčivým (závislí svědci, tři svědci, jiná čísla než šest značek)?
+5. **G19t (část 10):** tři otázky u návrhu; navíc zda vadí, že neučená čísla byla měřena se zrychlovacím
+   balíčkem knihovny a učená bez něj.
+6. **G12b (část 1):** čtyři otázky k návrhu před prvním během na kartě.
+7. **Směr:** po G19t chceme první hromadu na skutečném modelu napříč obory (hrubý model + paměť faktů + učené
+   čtení postupů + krátké doučení, proti přesnému dvojčeti). Je to správný další krok k metě „náš Qwen 2× až 3×
+   lepší než standardní“, nebo vidíte levnější rozhodující pokus?
 
 ## 7. Série G18: zákony v paměti (návrh k posouzení; první vlna běží na procesoru od 03:25 UTC, první výsledky níže)
 
