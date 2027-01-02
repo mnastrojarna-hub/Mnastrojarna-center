@@ -2675,8 +2675,10 @@ jistota třídí správné od špatných na 0,64. Doučené: 40,0 a 41,1 % sprá
 odpovědích 0,67 a 0,69). Obraz je stejný jako u patra se 14 mld. vah: doučení odpovědi nezhorší a znamení přidá
 jen kolem 0,03. Patro 1,8 mld. vah (00:20 UTC, první polovina): neupravené 45,1 % správně, jistota třídí na 0,68;
 doučené 48,0 % správně, naučené znamení 0,72 (na neupravených odpovědích 0,73); druhá polovina: 47,1 % (neupravené
-44,9 %), znamení 0,72. Patro 4 mld. vah, neupravené: 54,2 % správně, jistota třídí na 0,74. Zbývá doučení patra
-4 mld. a patro 7 mld. vah (konec kolem 01:55 UTC).
+44,9 %), znamení 0,72. Patro 4 mld. vah, neupravené: 54,2 % správně, jistota třídí na 0,74; doučené (první polovina,
+00:54 UTC): 56,2 % správně (neupravené 54,1 %), naučené znamení 0,75 (na neupravených odpovědích 0,77). Na všech
+čtyřech patrech je tedy obraz stejný: doučení přidá kolem 2 bodů správných odpovědí a znamení třídí o 0,01 až
+0,03 lépe než prostý odstup. Zbývá druhá polovina patra 4 mld. a patro 7 mld. vah (konec kolem 01:55 UTC).
 
 **Rešerše a pohled bez meze k té nové otázce (2. 1. 2027, 00:10 UTC).**
 

@@ -71,7 +71,7 @@ doučený model viděl otázky stejného druhu (odtud +1,65 bodu); jedna rodina 
 |---|---|---|---|---|
 | 0,5 mld. vah | 38,2 % | 0,64 | 40,0 a 41,1 % | 0,67 |
 | 1,8 mld. vah | 45,1 % | 0,68 | 48,0 a 47,1 % | 0,72 |
-| 4 mld. vah | 54,2 % | 0,74 | běží | běží |
+| 4 mld. vah | 54,2 % | 0,74 | 56,2 % (první polovina) | 0,75 |
 | 7 mld. vah | běží | běží | běží | běží |
 
 „Třídí“ = jak dobře číslo odliší správné odpovědi od špatných (0,5 = náhoda, 1 = dokonale). Meze V2 až V6 (víc
