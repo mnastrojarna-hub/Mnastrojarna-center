@@ -159,3 +159,5 @@ step 30600 of 31250 loss 0.6009 right 0.578 parts 1 seconds 5628
 step 30800 of 31250 loss 0.4443 right 0.660 parts 2 seconds 5661
 step 31000 of 31250 loss 0.4857 right 0.643 parts 2 seconds 5693
 step 31200 of 31250 loss 0.4492 right 0.672 parts 2 seconds 5723
+step 31249 of 31250 loss 0.3796 right 0.715 parts 4 seconds 5730
+{"phase": "old", "share": 1.0, "questions_million": 16.0, "fact_1": 1.0, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "one_old_1": 0.637, "one_old_2": 0.7965, "one_old_4": 0.883, "one_old_8": 0.8215, "two_same_1": 0.1, "two_same_2": 0.111, "two_same_4": 0.13, "two_same_8": 0.132, "two_cross_1": 0.097, "two_cross_2": 0.1045, "two_cross_4": 0.109, "two_cross_8": 0.1245}
