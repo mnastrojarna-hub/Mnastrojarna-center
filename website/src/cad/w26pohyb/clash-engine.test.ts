@@ -44,7 +44,7 @@ describe("N22-03 kolize po částech", () => {
     const { r, ws, files, txt } = await run([...ASM, "kolize limit 0,001", 'kolize export "cast.csv"']);
     const inc = r.entries.find((e) => e.code === "clash.incomplete");
     expect(inc, texts(r).join("\n")).toBeTruthy();
-    expect(inc!.text).toMatch(/\d %.*dvojic bez výsledku.*kolize pokračovat/);
+    expect(inc!.text).toMatch(/NENÍ hotová: z \d+ dvojic má výsledek \d+ \(\d+(,\d)? %\), \d+ nemá.*Chybí: .+ × .+kolize pokračovat/);
     expect(txt).toMatch(/pokrytí \d+(,\d)? %/);
     const csv = new TextDecoder().decode([...files.values()].find((f) => f.file.name === "cast.csv")!.data);
     expect(csv).toMatch(/NEVYHODNOCENO/);
