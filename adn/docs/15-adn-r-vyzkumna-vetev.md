@@ -2413,6 +2413,37 @@ světě (soupeř tu byl převod na 16 a 4 hodnoty váhy) a šachovnice uvnitř d
 „doučit, potom převést“).
 
 
+### Oprava zápisu 2. 1. 2027, 08:40 UTC: která podoba šachovnice vyšla (ověřeno v surových souborech)
+
+Majitel se zeptal, jak šachovnice dopadla, a žádal odpověď přísně podle faktů. Prošel jsem znovu soubory obou
+sérií (`experiments/vetev/results/g3a/w0`, `g3b/w0`; do hlavní větve zkopírovány 2. 1. v 08:36, do té doby byly
+jen ve větvi pomocné relace). Stroje: G3a 1. 1. 19:32 až 2. 1. 01:57 UTC (19 velkých běhů), G3b 1. 1. 22:34 až
+2. 1. 03:59 UTC (13 dokončených běhů, další rozběhnuté nedoběhly). Stejný svět (60 000 věcí, 200 pravidel),
+32 milionů otázek na běh. Běžné sítě pro srovnání: série G1b, tři losování, stejný svět a stejný počet otázek.
+
+| Podoba | Megabajty | Odvodí | Běžná síť podobně velkého souboru |
+|---|---:|---:|---|
+| tabulka od prvního kroku, jedno políčko (`c2`, šířka 96) | 0,1115 | 46,3 % | 44,0 až 48,7 % (0,1107 MB) |
+| totéž, šířka 128 | 0,1845 | 62,5 % | 71,0 až 84,8 % (0,22 MB) |
+| totéž, šířka 192 | 0,386 | 74,6 % | 94,1 až 96,5 % (0,37 MB) |
+| součet 4 políček od prvního kroku (`s4`) | 0,1105 | 34,9 % (druhý blok plochý) | 44,0 až 48,7 % |
+| **tabulka 16 čísel zapnutá po naučení a další učení** (`late4`) | 0,2054 | po zapnutí 63,7 %; po 1,6 mil. otázek 87,4 %; v půli druhého bloku **90,6 % a roste** | 71,0 až 84,8 % (0,22 MB) |
+| **tabulka 4 čísel zapnutá po naučení a další učení** (`late2`) | 0,1095 | 11,6 %; 27,3 %; v půli druhého bloku **53,3 % a roste** | 44,0 až 48,7 % |
+
+**Co je v zápisu výše špatně označené:** běhy `late4` a `late2` jsem vedl jako „soupeře, známý postup“. Je to ale
+podoba majitelovy šachovnice: každá váha je adresa do jedné tabulky čísel společné celé síti (16 nebo 4 čísla),
+tabulka i adresy se učí dál. Ve světě je známá jako sdílení vah přes malou tabulku s doučením, takže je převzatá
+a u nás potvrzená. Ostatní čísla v zápisu sedí se soubory.
+
+**Co z toho plyne:** šachovnice vychází, když se zapne až poté, co se síť naučila s běžnými vahami; od prvního
+kroku je u malé sítě stejná jako běžná síť stejně velkého souboru a u větší horší; součet políček od prvního kroku
+nevychází. Slabiny kladného výsledku: běhy nedoběhly (stroj skončil), měly 48 milionů otázek proti 32 milionům
+u srovnávacích sítí, jedno losování, a srovnávací sítě se také ještě učily. Stejná síť s přesnými vahami má
+0,77 MB a 99,6 až 99,9 %: tabulka 16 čísel ji zmenšila 3,75× za cenu asi 9 bodů ve chvíli, kdy stroj skončil.
+
+**Další krok:** série G3c (kap. 26): podoba zapnutá po naučení do ustálení proti běžným sítím stejně velkého
+souboru a stejně dlouhého učení, a sady adres do jedné společné tabulky (viz oprava v kap. 18).
+
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 
 Skript [`gpu/g7b.py`](../gpu/g7b.py). Plán: [README](../README.md), kap. 4, otázka 14. **Stav 1. 1. 2027:** skript
@@ -3633,6 +3664,32 @@ vrstvou při šířce 40 (`e_d40_k16`, 0,1845 MB) po 1. bloku 91,3 % (běžná s
 koeficient podle buňky paměti 94,9 %). Při šířce 32 s 64 sadami (`e_d32_k64`, 0,1844 MB) po 2. bloku 77,1 %;
 za stejné megabajty má běžná síť šířky 40 ustálených 95,4 % při 0,1614 MB. Sady adres do společné tabulky
 (`s_d32_k16`, 0,1292 MB) po 1. bloku 75,7 %. Rovně: víc sad megabajty stojí a body nepřidává; obraz se nemění.
+
+### Verdikty hlavních mezí a oprava zápisu (2. 1. 2027, 08:40 UTC; ze souborů `experiments/vetev/results/g17/w0`)
+
+Meze se čtou při šířce 32 (běžná síť tam po ustálení odvodí 73,5 %, tedy mezi 20 a 90 %). Křivka běžných sítí:
+0,1107 MB 73,5 %; 0,1614 MB 95,4 %; 0,2214 MB 99,6 % (všechny ustálené).
+
+| Mez | Výsledek | Verdikt |
+|---|---|---|
+| S1 koeficient vybíraný dotazem aspoň +10 bodů při stejných megabajtech | nejlepší ustálený běh: 4 sady 75,3 % při 0,1153 MB proti 75,5 % z křivky (−0,2 bodu); 16 sad −2,8 a −4,1 bodu; 64 sad (po 3. bloku) −15 bodů | **nesplněno** (jedno losování) |
+| S2 běžná síť potřebuje aspoň 1,5× víc megabajtů | žádná podoba vybíraná dotazem není nad křivkou | **nesplněno** |
+| S3 výběr z první vrstvy nejvýš 5 bodů pod výběrem v každé vrstvě | 75,0 / 75,3; 77,8 / 77,4; 80,4 / 81,9 | splněno (bez významu, když S1 nevyšla) |
+| S4 sadu určí buňka paměti: aspoň +10 bodů nad křivkou | šířka 32: 80,0 % při 0,1184 MB proti 76,8 % (+3,2 bodu); šířka 40: 98,9 % při 0,1710 MB proti 96,1 % (+2,8 bodu); oboje ustálené | **nesplněno** |
+| S5, S6, S7 | běhy `zp`, `ze`, `u` se ještě učí | po 10:38 |
+
+Podle pravidla zapsaného předem: koeficient směru vybíraný dotazem megabajty nešetří **v této konfiguraci** (síť tří
+vrstev šířky 32 až 40, 200 pravidel v 8 oborech, 20 000 věcí s fakty v paměti, učení do ustálení, jedno losování).
+Vedlejší pohledy bez mezí: při stejné šířce sítě (stejný výpočet) dává koeficient +1,5 až +4,3 bodu a nastavení
+podle buňky paměti +6,5 bodu (šířka 32) a +3,5 bodu (šířka 40); u malé zkušební sítě stojí sada 0,7 % souboru,
+u velkého modelu setinu procenta, takže tohle srovnání zavřené není. Ve dvoukrokových otázkách odpovídá nastavení
+podle buňky paměti běžné síti asi 1,3× většího souboru (44,0 % při 0,1184 MB; 52,7 % při 0,1710 MB).
+
+**Oprava:** druhá půlka díry E-18, **sady adres do jedné společné tabulky, kde další sada stojí jen adresy**
+(majitel ji 2. 1. označil za nejzajímavější: „určitě to ověř“), se v této sérii **neměřila**. V kódu (`net.py`,
+`sets=K`) jsou sady jen jako koeficienty; běh `s` je měkké míchání sad koeficientů, ne sady adres. V soupisu
+(dokument 18) a v balíčku pro oponenta (část 5) byl běh `s` mylně popsán jako „sady adres“; opraveno. Sady adres
+jdou do série G3c (kap. 26).
 
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 

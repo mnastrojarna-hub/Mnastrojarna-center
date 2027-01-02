@@ -30,7 +30,7 @@ oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), 
 | G18, mez Z5 | Desetkrát víc zákonů, stejná síť? | 2 000 zákonů, 0,036 MB, nové zákony 100 % | **splněno** | tady, oddíl 2 |
 | G18, vlna 4 | Umí síť hlásit jistotu v procentech? | rozdíl od skutečnosti mimo učení 1,9 bodu (přesná) a 2,2 bodu (1 bit) | J0 až J5 splněny | část 4, oddíl 11 |
 | G18, vlna 5 | Jistota ze dvou svědků (souhlas, odpor)? | přesná síť: jistota 1,7 bodu od skutečnosti na kombinacích mimo učení (mez 9), souhlas svědků ji zvedne o 27,8 bodu (skutečně 27,2), odpor sníží o 5,4; síť na 1 bit: odpovídá správně (99,7 %), jistota 9,7 bodu, souhlas jen +5,8 | přesná síť K0 až K5 splněny; 1 bit K2 až K5 **nesplněny**, jedno prodloužení učení běží | tady, oddíl 8 |
-| G17 | Váha s více hodnotami podle dotazu (koeficient směru)? | <!--G17a-->průběžně (41 běhů hotových, stroj po dobití kreditu do 10:38): koeficient vybíraný dotazem megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); nastavení podle buňky paměti +2 až +3 body při stejných megabajtech<!--/G17a--> | <!--G17b-->průběžně: hlavní meze nevychází; konečné verdikty S1 až S7 se doplní<!--/G17b--> | tady, oddíl 7 |
+| G17 | Váha s více hodnotami podle dotazu (koeficient směru)? | <!--G17a-->hlavní meze rozhodnuty ze souborů: koeficient vybíraný dotazem megabajty nešetří (nejlepší podoba 0,2 bodu pod běžnou sítí stejně velkého souboru); nastavení podle buňky paměti +3,2 a +2,8 bodu (mez +10); sady adres do jedné tabulky se neměřily<!--/G17a--> | <!--G17b-->S1, S2, S4 **nesplněny**, S3 splněna; S5 až S7 po 10:38; zavřeno v měřené konfiguraci (jedno losování)<!--/G17b--> | tady, oddíl 7 |
 | G3a, G3b | Šachovnice učená se sítí (jedna položka; součet políček)? | +2,3 bodu při stejných megabajtech (mez 15); součet 2 / 4 / 6 / 8 políček odvodí 22,0 / 34,9 / 32,1 / 11,3 % | nevyšlo, zavřeno s konfigurací | části 3 a 4 |
 | G13 | Pyramida z hotových modelů s doučeným „vím / nevím“? | úspora 1,40× proti 1,35× (strop 7,3 až 8,0×) | jen pojistka V7; zavřeno v této podobě | část 3 |
 | G4t | Provoz do paměti, nebo do vah? | čtenář s pamětí 15,0 a 30,7 %, nenaučený 13,2 a 25,7 % | žádná z mezí T1 až T5 na obou proudech | část 3 |
@@ -53,6 +53,15 @@ jestli něco není v koši „rozhodnuto“ předčasně a jestli je každá sle
 | prošel jen návrh nebo průběžný stav | G3a, G3b, G13, G4t, G2, návrhy G14 až G16 |
 | čeká na posudek (části 3 a 4, předané 2. 1. 2027) | konečné výsledky G13, G1c, G4t, G3a, G3b, G1d, G19, G18 vlny 1 až 4 |
 | čeká na posudek (tato část) | G12, G18 mez Z5 a pátá vlna, G17, G19t, návrh G20, nově převzaté díly |
+
+**Oprava po kontrole surových souborů (2. 1. 2027, 08:40 UTC; deník 15, kap. 11, poslední oddíl).** Šachovnice
+(váha = adresa do jedné tabulky čísel) má v našich souborech tři různé výsledky: zapnutá od prvního kroku je u malé
+sítě stejná jako běžná síť stejně velkého souboru a u větší horší; součet políček od prvního kroku nevychází;
+**zapnutá až po naučení sítě a učená dál vychází** (16 čísel: 90,6 % při 0,205 MB a roste, běžná síť stejně velkého
+souboru 71,0 až 84,8 %; 4 čísla: 53,3 % při 0,11 MB a roste, běžná síť 44,0 až 48,7 %). Kladné běhy jsou
+nedokončené, měly o polovinu delší učení než srovnávací sítě a jsou z jednoho losování. V dřívějších zápisech
+byly vedené jako „soupeř, známý postup“. **Otázka na oponenta:** je srovnání použitelné, nebo je celý rozdíl
+v délce učení? Jak má vypadat poctivé dotažení (série G3c: do ustálení, stejné megabajty, stejná délka učení)?
 
 **Hlavní poučení, které z noci vyvozujeme (prosíme o kritiku):** hrubé váhy stačí tam, kde síť jen čte z paměti
 (G18: 1 bit, 100 %); stojí body tam, kde musí něco držet sama (G12: pravidla ve vahách, ztráta 12 až 77 bodů).
@@ -79,7 +88,7 @@ modelu to zatím doložené není; rozhoduje druhá vlna G19t a G20.
 | 4 | G19t druhá vlna: paměť a cíle z vlastních ověřených řešení | **návrh a meze W0 až W4 k posouzení před výsledkem** | kap. 23 |
 | 5 | G20: první hromada dílů na skutečném modelu | **návrh a meze H0 až H4 k posouzení před prvním během** | kap. 24 |
 | 6 | Nově převzaté cizí výsledky (B21, B22) | zapsáno | dok. 16 |
-| 7 | G17: váha s koeficientem směru | <!--G17c-->průběžně; konečné verdikty se doplní<!--/G17c--> | kap. 18 |
+| 7 | G17: váha s koeficientem směru | <!--G17c-->hlavní meze rozhodnuty; S5 až S7 se doplní<!--/G17c--> | kap. 18 |
 | 8 | G18 pátá vlna: dva svědci pro jeden záznam | hotovo: přesná síť splnila, 1 bit ne | kap. 21 |
 
 ## 1. G12: paměť × hrubé váhy ve světě pravidel (první losování celé)
@@ -211,16 +220,22 @@ Stroj dobíhá (pojistka po dobití kreditu posunuta na 10:38 UTC, aby se rozbě
 | koeficient podle každé vrstvy, 4 sady | 0,1153 | 75,3 | ustáleno |
 | **nastavení podle buňky paměti**, šířka 32 | 0,1184 | 80,0 | ustáleno |
 | koeficient podle první / každé vrstvy, 16 sad | 0,1271 / 0,1292 | 77,8 / 77,4 | ustáleno |
-| sady adres do společné tabulky, 16 sad | 0,1292 | 79,9 | po 2. bloku |
+| sady koeficientů míchané měkce, 16 sad | 0,1292 | 79,9 | po 2. bloku |
 | běžná, šířka 40 | 0,1614 | 95,4 | ustáleno |
-| nastavení podle buňky paměti, šířka 40 | 0,1710 | 98,1 | po 2. bloku |
+| nastavení podle buňky paměti, šířka 40 | 0,1710 | 98,9 | ustáleno |
 | koeficient podle první / každé vrstvy, 64 sad | 0,1763 / 0,1844 | 80,4 / 81,9 | po 3. bloku |
 | koeficient podle každé vrstvy, šířka 40, 16 sad | 0,1845 | 95,3 | po 2. bloku |
 | běžná, šířka 48 | 0,2214 | 99,6 | ustáleno |
 
-Čtení průběžně: megabajty utracené za sady koeficientů dají méně než stejné megabajty utracené za širší běžnou
-síť (81,9 % při 0,1844 MB proti 95,4 % při 0,1614 MB). Jediná podoba nad křivkou běžné sítě je nastavení podle
-buňky paměti: +2 až +3 body (80,0 proti asi 76,8 %; 98,1 proti asi 96,1 %), pod mezí S4 (+10 bodů).<!--/G17s-->
+Verdikty hlavních mezí (08:40 UTC, ze souborů; při šířce 32): **S1 nesplněno** (nejlepší ustálená podoba
+vybíraná dotazem je 0,2 bodu pod křivkou běžných sítí), **S2 nesplněno**, S3 splněno, **S4 nesplněno** (nastavení
+podle buňky paměti +3,2 bodu při šířce 32 a +2,8 při šířce 40; mez +10). S5 až S7 po 10:38. Vedlejší pohled bez
+mezí: při stejné šířce sítě dává koeficient +1,5 až +4,3 bodu a nastavení podle buňky paměti +6,5 a +3,5 bodu;
+u malé zkušební sítě stojí sada 0,7 % souboru, u velkého modelu setinu procenta.
+
+**Oprava (2. 1. 2027):** sady adres do jedné společné tabulky se v G17 neměřily (v kódu jsou sady jen jako
+koeficienty). V dřívější podobě tohoto balíčku byl běh s měkkým mícháním sad mylně označen jako „sady adres“.
+Sady adres půjdou do série G3c.<!--/G17s-->
 
 ## 8. G18, pátá vlna: jistota ze dvou svědků
 
