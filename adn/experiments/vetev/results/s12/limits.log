@@ -1,0 +1,18 @@
+runs at round 8: 24 (expected 24)
+T0  met: largest difference from the stored tables 0.00 points (limit 1.0)
+HARD (together 0.5, stubborn 0.5)
+  cap 0.9 : false among likely 13.70 (13.3 13.7 14.1) | wrong 12.63 | right 52.47 (52.2 52.7 52.5) | deleted   665 | round 5 to 8: 20.0 -> 13.7
+  cap 0.97: false among likely 12.53 (12.1 12.6 12.9) | wrong 13.53 | right 54.00 (53.8 54.1 54.1) | deleted   156 | round 5 to 8: 19.6 -> 12.5
+  cap 0.99: false among likely 12.53 (12.1 12.6 12.9) | wrong 13.53 | right 54.00 (53.8 54.1 54.1) | deleted   156 | round 5 to 8: 19.6 -> 12.5
+  cap 1.0 : false among likely 19.16 (19.1 18.9 19.5) | wrong 14.57 | right 54.40 (54.1 54.6 54.5) | deleted   134 | round 5 to 8: 19.4 -> 19.2
+EASY (independent evaluators)
+  cap 0.9 : false among likely  2.81 (3.0 3.0 2.5) | wrong 10.20 | right 54.57 (54.3 54.6 54.8) | deleted   239 | round 5 to 8: 12.0 -> 2.8
+  cap 0.97: false among likely  2.74 (2.9 2.9 2.4) | wrong 10.57 | right 55.23 (54.9 55.3 55.5) | deleted    29 | round 5 to 8: 12.0 -> 2.7
+  cap 0.99: false among likely  2.74 (2.9 2.9 2.4) | wrong 10.57 | right 55.23 (54.9 55.3 55.5) | deleted    29 | round 5 to 8: 12.0 -> 2.7
+  cap 1.0 : false among likely 10.42 (11.1 10.0 10.2) | wrong 11.77 | right 55.37 (55.0 55.5 55.6) | deleted    28 | round 5 to 8: 12.0 -> 10.4
+T1  met: best cap 0.97: no cap minus best, false among likely +6.63 points (+7.0 +6.2 +6.7) (limit: lower in all three draws and at least 5 on average)
+T2  NOT met: no value of 0.90 / 0.97 / 0.99 beats both others in all three draws -> 'this world did not decide between 90 and 99 %; 97 % stays a chosen value'
+    easy, cap 0.9: right -0.80, false among likely -7.61 against no cap
+    easy, cap 0.97: right -0.13, false among likely -7.68 against no cap
+    easy, cap 0.99: right -0.13, false among likely -7.68 against no cap
+T3  met (limit: right at most 1 point lower, false among likely at most 0.5 point higher)

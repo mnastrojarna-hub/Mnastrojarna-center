@@ -160,6 +160,24 @@ Seznam: [dokument 18](../docs/18-soupis-pokusu-a-rozhodnuti.md). Předpis učen�
 - **Strop jistoty záznamu (S12), meze T0 až T3 zapsané před během** (deník, kap. 32): 90 / 97 / 99 % / bez stropu,
   dvě nastavení hodnotitelů, tři losování. Běží; princip je převzatý, naše je jen výběr hodnoty.
 
+## 8d. Doplněno ve 12:35 UTC: strop jistoty (S12) a upřesnění majitele k růstu
+
+**Strop jistoty (deník 15, kap. 32 a 32.1; tabulky `results/s12/`, výpočet `s12_limits.py`).** 24 běhů, jedna
+síť, tři losování hodnotitelů. Meze T0, T1, T3 splněny, T2 ne. Bez stropu 19,2 % mylných mezi záznamy „nejspíš
+pravda“, se stropem 97 nebo 99 % 12,5 %, se stropem 90 % 13,7 % a 665 smazaných pravdivých záznamů proti 156.
+97 a 99 % dávají stejná čísla. Prosíme o kontrolu: (a) jestli je shoda 97 a 99 % vlastnost světa (hrubý krok
+opravy), nebo chyba programu; (b) jestli smí věta „90 % je moc nízko“ stát, když T2 jako celek splněna není.
+
+**Upřesnění majitele (deník 15, kap. 32.2).** Zamčení starých dílů v G14 byla naše volba, ne myšlenka majitele.
+Majitel: nezamykat, ale ztížit přepis toho, co je potvrzené, usnadnit opravu nejistého a růst až po zaplnění.
+Zařazeno jako L18 (okrajová zkouška); princip u vah je známý (UCB, EWC), naše by bylo jen spojení s jednou stupnicí
+jistoty pro paměť i váhy. Prosíme o názor, jestli je srovnání s „doučit celou síť s opakováním“ správná laťka.
+
+**G21.** Dva stroje spadly v datovém kroku na chybějícím balíčku (chyba spouštěcího skriptu, žádné měření). Opraveno
+(`adn/gpu/imports.py`), třetí start zadán ve 12:23 UTC. Meze E0 až E8 se nezměnily.
+
+**G19c, třetí model** (deník 15, kap. 31.9): hrubý model s 1,7 mld. vah 72,6 % s celými odpověďmi (70,7 % oříznuté).
+
 ## 9. Co běží a není rozhodnuté
 
 G19c (tři zbylé modely a kontrolní krok; meze D1, D3, D5, D6, D7) · G21 na novém stroji (první stroj spadl na mé

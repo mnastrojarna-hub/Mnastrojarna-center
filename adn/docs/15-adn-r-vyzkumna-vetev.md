@@ -6674,3 +6674,77 @@ Oprava (`run21.sh`, nový `imports.py`): (1) doplněn `scikit-learn`; (2) hned p
 cizí modul, který programy série a jejich moduly přibírají (dnes 10 modulů); chybí-li něco, běh skončí za vteřiny;
 (3) datový krok je před stavbou běhového prostředí. Ověřeno u nás: kontrola projde tam, kde balíčky jsou, a skončí
 chybou se jmény chybějících modulů tam, kde nejsou. Pravidlo zapsáno do `adn/gpu/README.md` pro všechny další série.
+
+### 32.1 Výsledek S12 (2. 1. 2027, 12:29 UTC; 24 běhů na procesoru; před oponentem)
+
+Surové tabulky: `adn/experiments/vetev/results/s12/s12_jp_{0,1,2}.csv`; výpočet mezí:
+`python adn/experiments/vetev/s12_limits.py adn/experiments/vetev/results/s12 adn/experiments/vetev/results`
+(výstup je v `results/s12/limits.log`). Umělý svět, jedna naučená síť (`jp`), tři losování hodnotitelů, dva
+hodnotitelé s chybou 10 %, osm kol, v každém kole se změní 10 % světa. Čísla jsou po osmém kole, průměr tří losování.
+
+| Strop jistoty | mylných mezi „nejspíš pravda“ | správných odpovědí | smazaných pravdivých záznamů |
+|---|---|---|---|
+| **těžké nastavení** (hodnotitelé se pletou společně a drží se svého) | | | |
+| bez stropu | 19,2 % (19,1 / 18,9 / 19,5) | 54,4 % | 134 |
+| 99 % | 12,5 % (12,1 / 12,6 / 12,9) | 54,0 % | 156 |
+| 97 % | 12,5 % (12,1 / 12,6 / 12,9) | 54,0 % | 156 |
+| 90 % | 13,7 % (13,3 / 13,7 / 14,1) | 52,5 % | 665 |
+| **lehké nastavení** (nezávislí hodnotitelé) | | | |
+| bez stropu | 10,4 % | 55,4 % | 28 |
+| 99 % a 97 % | 2,7 % | 55,2 % | 29 |
+| 90 % | 2,8 % | 54,6 % | 239 |
+
+Meze (psané před prvním během):
+
+- **T0 splněna:** běhy se stropem 97 % a bez stropu dávají přesně stejná čísla jako uložené tabulky z 1. 1. (rozdíl 0,00).
+- **T1 splněna:** nejlepší strop má v těžkém nastavení o 6,6 bodu méně mylných „nejspíš pravda“ než běh bez stropu
+  (+7,0 / +6,2 / +6,7 ve třech losováních; mez: ve všech třech a aspoň 5 v průměru).
+- **T2 nesplněna:** žádná z hodnot 90 / 97 / 99 % není lepší než obě ostatní. 97 a 99 % dávají **úplně stejná čísla**.
+  Podle věty psané předem: „tento svět mezi 90 a 99 % nerozhodl; 97 % zůstává zvolená hodnota“. Přesněji, a to je
+  navíc proti větě psané předem: 90 % vyšlo ve všech třech losováních hůř než 97 i 99 %.
+- **T3 splněna:** v lehkém nastavení strop nic nestojí (správných nejvýš o 0,8 bodu méně, mylných „nejspíš pravda“
+  o 7,6 bodu méně).
+
+Co to znamená lidsky. Strop říká: „co potvrdil jen hodnotitel, tomu nikdy nevěřím na sto procent“. Bez něj se
+potvrzený záznam stane nedotknutelným a po změně světa v paměti zůstane jako zastaralý omyl (pohled bez mezí: od
+pátého do osmého kola podíl omylů bez stropu neklesá, 19,4 → 19,2 %; se stropem klesá, 19,6 → 12,5 %). Strop 90 % je
+naopak moc nízko: stačí jeden společný omyl hodnotitelů a pravdivý záznam spadne pod hranici mazání (665 smazaných
+pravdivých záznamů proti 156). Proč 97 a 99 % vyjdou stejně: v tomto světě je krok jedné opravy hrubší než rozdíl
+mezi nimi, takže obě hodnoty vedou ke stejným rozhodnutím. Jemnější rozlišení by potřebovalo jemnější krok oprav nebo
+hodnotitele, kteří se pletou jinak než vzorec.
+
+**Co je naše a co převzaté:** princip stropu a pravidlo „jistotu zvedá jen nezávislý zdroj“ jsou převzaté; naše je
+jen změřená hodnota v našem umělém světě. Jedna síť, vzorcoví hodnotitelé: do stavby jde jako výchozí nastavení
+(U6: strop 97 až 99 %, ne 90 %), ne jako zákon. Dál: druhá síť a hodnotitelé, kteří jsou skutečné jazykové modely.
+
+### 32.2 Upřesnění majitele k růstu sítě (2. 1. 2027, 12:24 UTC) a co s ním
+
+Majitel: zamykání starých dílů nebyla jeho myšlenka. Jeho myšlenka: **nezamykat, ale odstupňovat.** Co je potvrzené
+(třeba nad 95 %), tomu přepis ztížit; co je nejisté, tomu přepis a opravu usnadnit; a síť má růst teprve tehdy, když
+je zaplněná. Nejdřív promyslet, potom případně okrajová zkouška.
+
+Fakta k tomu:
+
+1. **Zamčení v pokusu G14 byla moje volba** (převzatá z prací o růstu sítí), ne myšlenka majitele. Zavřená je jen
+   tato podoba (Z27), a to jako „zastaveno, nevyvráceno“ po jednom losování. Opraveno v seznamu.
+2. **U paměti je odstupňovaná ochrana už změřená a drží** (kap. 32.1): strop jistoty je přesně „ztížit přepis
+   potvrzeného, ale nechat ho opravitelný“. Bez stropu (tvrdé zamčení potvrzeného) 19,2 % zastaralých omylů, se
+   stropem 12,5 %. Příliš měkká ochrana (90 %) zase maže pravdu. To je stejný tvar, jaký majitel popisuje.
+3. **U vah je princip známý, tedy ho přebíráme:** rychlost učení každé váhy podle její nejistoty (jisté váhy se mění
+   málo, nejisté hodně; práce UCB, [1906.02425](https://arxiv.org/abs/1906.02425), ICLR 2020) a brzdění vah
+   důležitých pro staré úlohy (EWC). Nové by na tom bylo jen to naše: **jedna stupnice jistoty pro paměť i váhy**
+   (stejné číslo jistoty řídí, jak těžko se přepisuje záznam i váha) a **růst až po signálu měřidla zaplnění**.
+4. **Co z G14 zůstává platné i pro tuto podobu:** laťka. Každá ochrana starých znalostí se musí srovnat s prostým
+   „doučit celou síť a přitom opakovat staré otázky“, které v G14 vyhrálo nad zamčením (U21, U37).
+
+Zařazení: nová položka **L18** (stojí za pohled; okrajová zkouška, až po slibných směrech). Návrh s mezemi se napíše
+před během a nejdřív rešerše, co z toho už je změřené. Předpis učení U21 přepsán: chránit odstupňovaně, nezamykat.
+
+### 31.9 G19c, třetí model ze čtyř (hrubý s 1,7 mld. vah; 12:29 UTC; před oponentem)
+
+Soubor `results/g19c/w0/g19c_t17.json.gz`, přepočteno u nás stejným příkazem jako v kap. 31.6 (řádky souhlasí
+s hlášením pomocné relace). Hrubý model s 1,7 mld. vah, 819 nových úloh: 70,7 % s oříznutými odpověďmi, **72,6 %
+s celými odpověďmi**, 73,0 % s pravidlem „zeptej se znovu, když chybí řádek s výsledkem“; s pamětí postupů před
+sebou 66,5 % (tedy hůř než bez ní, stejně jako v G19). Mez D0 splněna (prvních 500 úloh: 73,8 % tady, 73,0 % v G2).
+Zisk z celých odpovědí je u tohoto modelu jen 1,9 bodu (u hrubého se 4 mld. vah 6,6 bodu): ořezávání škodilo hlavně
+většímu hrubému modelu, který píše delší postupy. Meze D5 a D6 čekají na přesný model s 1,7 mld. vah (běží od 12:08).

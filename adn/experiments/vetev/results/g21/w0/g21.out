@@ -1,2 +1,4 @@
-card: NVIDIA A40
-11:32 start build of the runtime
+card: NVIDIA RTX A6000
+python: can't open file '/workspace/code/imports.py': [Errno 2] No such file or directory
+A PACKAGE IS MISSING - nothing was started
+run21.sh ended with 1
