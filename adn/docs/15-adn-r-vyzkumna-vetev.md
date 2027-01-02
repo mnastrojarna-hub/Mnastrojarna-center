@@ -2145,6 +2145,26 @@ je podíl správně odvozených odpovědí na dvojicích, které síť v učení
     (šířka 64, 0,369 MB) má 94,1 %.
   - Šachovnice `c1` (1 bit na váhu) šířky 192: 0,209 MB, odvodí 59,4 % (křivka 42,4 → 53,1 → 59,4 %, ještě roste).
     Přesná síť podobné velikosti (šířka 48, 0,221 MB) má 71 až 85 %.
+  - **Doplněno 2. 1. 2027 01:47 UTC (losování 0, 32 milionů otázek):**
+
+    | síť | megabajty | odvodí správně (jeden krok) | dva kroky |
+    |---|---|---|---|
+    | šachovnice `c2own` (vlastní tabulka pro každou matici), šířka 64 | 0,082 | 30,8 % | 13,7 % |
+    | šachovnice `c2own`, šířka 96 | 0,136 | 41,5 % | 17,1 % |
+    | šachovnice `c2s` (součet dvou položek při 2 bitech), šířka 64 | 0,063 | 21,8 % | 14,2 % |
+    | tři hodnoty váhy `t3`, šířka 128 | 0,148 | 65,5 % | 13,5 % |
+
+    - **Mez K5 v losování 0 vyšla: jedna tabulka pro celou síť stačí.** Společná tabulka `c2` má při šířce 64
+      30,1 % proti 30,8 % u vlastních tabulek (o 0,7 bodu méně, mez dovolovala 3) a při šířce 96 46,3 % proti
+      41,5 % (o 4,8 bodu víc). Soubor je přitom o 18 až 30 % menší (0,112 proti 0,136 MB; 0,057 proti 0,082 MB).
+      Jedno losování, 32 milionů otázek, sítě neustálené: předběžně.
+    - **Mez K6 zatím nevychází:** součet dvou položek `c2s` šířky 64 má 21,8 %, jedna položka `c2` 30,1 %
+      (o 8,3 bodu méně, mez chtěla o 3 víc). Rozhodne šířka 96 (dobíhá). Podoba součtu v G3b je jiná (políčka
+      z jedné společné tabulky, učení po blocích do ustálení), takže o ní K6 nerozhoduje.
+    - **Mez K4 se v losování 0 přečíst nedá:** do šířky 128 neodvodí 80 % žádná síť `c2`, `c1` ani `t3`
+      (na `t3` šířky 192 se nečeká). K pozorování: známé tři hodnoty váhy jsou na megabajt lepší než šachovnice
+      s jednou položkou (65,5 % při 0,148 MB proti 62,5 % při 0,185 MB) a leží nad přesnou sítí podobné velikosti
+      (přesná má 44,0 % při 0,111 MB a 71 až 85 % při 0,221 MB).
   - **Co se stane se strojem:** jakmile doběhnou `c2` a `c1` šířky 192, `t3` šířky 128 a čtyři běhy `c2own`
     a `c2s`, výsledky se stáhnou a stroj se smaže; na `t3` šířky 192 se nečeká. Malý svět téže série (mez K7:
     bere šachovnice víc síti bez paměti?) se nepouští: stejnou otázku měří série G12 s běžnými hrubými vahami,
@@ -3561,10 +3581,13 @@ Stav 2. 1. 2027 00:05 UTC: kód a skript jsou hotové; zkouška v malém na proc
 dovolí kredit.
 
 **Na kartě od 2. 1. 2027 01:28 UTC** (stroj `adn-g12w0`, commit `caf8d7ec`, pojistka 06:28): zkouška na kartě
-prošla, běhy prvního losování jedou. První čtyři běhy jsou sítě, které se učí jen fakta (kontrola Q0, že se fakta
-do sítě vejdou i s hrubými vahami): 5 000 věcí, fakta umí na 100 % při 1 bitu na váhu (0,032 MB), při 2 bitech
-(0,055 MB), při 4 bitech (0,100 MB) i přesná síť (0,369 MB). Hrubé váhy tedy samy o sobě uložení faktů nebrání;
-o odvozování to zatím nic neříká. Druhé losování je zařazené za prvním.
+prošla, běhy prvního losování jedou. První čtyři běhy jsou rozjezd větve **s pamětí** (5 000 věcí): sítě s 1, 2
+a 4 bity na váhu i přesná síť čtou fakta z paměti na 100 % (soubory 0,032 / 0,055 / 0,100 / 0,369 MB). O ukládání
+faktů do hrubých vah to neříká nic. *Oprava 01:50 UTC:* původně jsem ty čtyři běhy mylně zapsal jako fakta
+uložená ve vahách; v těchto bězích je paměť zapnutá. První běh větve **bez paměti** (01:45 UTC): přesná síť si
+5 000 faktů uložila do vah jen na 87 % v rozpočtu 10 milionů otázek (pro započítání do mezí musí umět 99 %;
+rozhodne až číslo po učení pravidel). Druhé losování je zařazené za prvním; zatím se nezaložilo, protože nebyla
+volná karta pod cenovým stropem 0,45 USD za hodinu.
 
 ### Druhý stupeň: jazykový model na skutečném textu (návrh, 2. 1. 2027 01:48 UTC; meze až před prvním během)
 

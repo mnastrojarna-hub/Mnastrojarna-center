@@ -15,7 +15,7 @@ nenašla, že by to někdo změřil. „Neupravený“ = cizí veřejný model t
 | 2 | Pyramida s naučeným „vím / nevím“ (G13), patro se 14 mld. vah | konečné | kap. 15 |
 | 3 | Pyramida s naučeným „vím / nevím“ (G13), patra 0,5 až 7 mld. vah | průběžné | kap. 15 |
 | 4 | Paměť minulých výsledků jako rozhodovač předání; předání podle potvrzení pamětí (díra E-20) | pohled bez meze; meze E1 až E3 | kap. 15 a 10 |
-| 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | průběžné, 13 běhů ze 44 | kap. 11 |
+| 5 | Šachovnice s jedním políčkem (G3a): oprava výkladu podle křivky učení | jedno losování, 18 běhů ze 44 | kap. 11 |
 | 6 | Součet políček (G3b): první srovnání, dodatek mezí, učení po blocích | průběžné | kap. 11, oddíl G3b |
 | 7 | Fakta, nebo odvozování? (G1c): čtyřikrát větší síť, tři losování, křivky | průběžné, 95 běhů ze 114 | kap. 13 |
 | 8 | Provoz do paměti, nebo do vah (G4t): oba studenti konečně | konečné | kap. 10 |
@@ -103,8 +103,16 @@ V balíčku části 2 stálo, že mez K2 nevyšla. Z křivek učení je vidět, 
 50,3 → 68,3 → 74,6 %). Přesná síť stejné šířky po 96 milionech otázek odvodí 99,9 %. Výrok „K1 až K3 nevyšly“
 proto platí jen pro rozpočet 32 milionů otázek; ustálená síť se šachovnicí změřená není.
 
+Další běhy losování 0 (32 milionů otázek; megabajty / odvodí): vlastní tabulka pro každou matici `c2own`
+šířky 64 a 96: 0,082 MB / 30,8 % a 0,136 MB / 41,5 %; společná tabulka `c2` týchž šířek: 0,057 MB / 30,1 % a
+0,112 MB / 46,3 %. **Mez K5 (jedna tabulka pro celou síť stačí) v tomto losování vyšla.** Součet dvou položek
+`c2s` šířky 64: 0,063 MB / 21,8 % (jedna položka 30,1 %); K6 zatím nevychází, šířka 96 dobíhá. Známé tři hodnoty
+váhy `t3` šířky 96 a 128: 0,090 MB / 43,6 % a 0,148 MB / 65,5 %; šachovnice `c2` šířky 128: 0,185 MB / 62,5 %.
+K4 se přečíst nedá (80 % neodvodí žádná hrubá síť do šířky 128).
+
 **Co tvrdím:** hrubé tabulkové váhy se učí několikrát pomaleji než přesné; každé srovnání musí být po ustálení.
-**Slabé místo:** jedno losování, 13 běhů ze 44.
+Známé tři hodnoty váhy jsou v tomto světě na megabajt lepší než šachovnice s jednou položkou.
+**Slabé místo:** jedno losování, 18 běhů ze 44, sítě neustálené.
 
 ## 6. Součet políček (G3b, průběžné)
 
