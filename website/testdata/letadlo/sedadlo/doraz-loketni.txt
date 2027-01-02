@@ -1,0 +1,9 @@
+nový díl "Dorazový kolík loketní opěrky"
+číslo "LS-073"
+materiál 30CrNiMo8
+válec 8 40 v -20 0 0 osa X
+stav
+výkres auto
+výkres tolerance Ø8 m6
+výkres stav
+export step

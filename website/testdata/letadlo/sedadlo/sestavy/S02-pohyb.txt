@@ -1,0 +1,14 @@
+sestava vazba ukotvit #28
+sestava vazba ukotvit "Náboj západky"
+sestava vazba závěs "Stolek" Ø6.4 #28 Ø6.4 název "STOLEK"
+sestava vazba závěs "Západka stolku" Ø5.5 "Náboj západky" Ø5.5 název "ZÁPADKA"
+sestava volnosti
+pohyb motor rotační "Západka stolku" 0..90 okno 0..1
+pohyb motor rotační "Stolek" 0..-90 okno 1..4
+pohyb kroky 32 čas 4
+pohyb spustit
+pohyb krok 32
+pohyb kritérium "Stolek" natočení 90 ±0,1
+pohyb kritérium "Západka stolku" natočení 90 ±0,1
+pohyb kolize
+pohyb ověřit

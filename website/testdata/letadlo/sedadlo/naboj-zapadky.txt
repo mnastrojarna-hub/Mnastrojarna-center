@@ -1,0 +1,8 @@
+nový díl "Náboj západky"
+číslo "LS-083"
+materiál EN AW-6061-T6
+trubka 14 5.5 24.8 osa Y v 0 0 0
+stav
+výkres auto
+výkres stav
+export step

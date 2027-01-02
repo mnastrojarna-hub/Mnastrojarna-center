@@ -1,0 +1,15 @@
+nový díl "Loketní opěrka"
+číslo "LS-070"
+materiál EN AW-6061-T6
+kvádr 40 390 34 v -20 -190 600
+kvádr 12.6 74 36 v -6.3 128 599 odebrat
+kvádr 30 280 27 v -15 -175 599 odebrat
+válec 10 42 v -21 185 618 osa X odebrat
+válec 8 42 v -21 150 610 osa X odebrat
+válec 4.5 10 v 0 -120 625 osa Z odebrat
+válec 4.5 10 v 0 60 625 osa Z odebrat
+stav
+výkres auto
+výkres tolerance Ø10 H7
+výkres stav
+export step

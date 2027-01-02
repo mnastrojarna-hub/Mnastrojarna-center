@@ -38,6 +38,7 @@ import { featureNames } from "./dim-brep";
 import { slantCorners } from "./w27vykres/slant-dims";
 import { acrossCorners } from "./w27vykres/hexagon";
 import { primHoles } from "./drawing-prim";
+import { openBoreCentres } from "./w28sedadlo/open-bores";
 import { placementOf } from "./placements";
 import { classInText, defaultThreadClass, threadsOfFeatures, withThreadClass, type ThreadView } from "./thread-spec";
 import { cadLocale, getLang, tr } from "./i18n";
@@ -540,6 +541,13 @@ export function planSmartDims(g: PartGeom, doc: CadDoc, d: Pick<DrawingResult, "
   if (!turned) extrudeDims(c);
   if (!turned) boxDims(c);
   if (!turned) shaftThreadDims(c);
+  // LT28-29: řada děr prořízlých drážkou – rozteč jednou kótou (w28sedadlo/open-bores.ts)
+  if (!turned)
+    for (const f of doc.features) {
+      const pl = f.type === "cylinder" && f.mode === "cut" && !f.suppressed ? placementOf(f) : null;
+      const v = pl && f.type === "cylinder" ? viewAlong(c, pl.dir).sort(byOrder).find((x) => openBoreCentres(x.ents ?? [], f.radius).length) : undefined;
+      if (v && f.type === "cylinder") positionDims(c, v, openBoreCentres(v.ents ?? [], f.radius), null);
+    }
   // doplňky výkresu, bod 2: kde šikmá plocha začíná – v řadě s ostatními kótami; její úhel doplní w27vykres/slant-dims.ts
   if (!turned)
     for (const s of slantCorners(g, doc, views)) for (const axis of [0, 1] as const) {
@@ -1353,6 +1361,7 @@ function holeDims(c: Ctx, mainAx: GAxis | null, out: GAxis[], positions: boolean
       const text = want.length ? tr("{0}: chybí pohled ve směru osy díry – zapněte pohled {1}", label[0], want.join(" / ")) : tr("{0}: šikmá díra – osa není ve směru žádného pohledu; kótujte ji v pomocném pohledu kolmém na osu (výkres pohled pomocný směr {1}) ručně", label[0], toViewer);
       c.skipped.push(text);
       if (!want.length) (c.angSkipped ??= []).push({ kind: "hole", dir: grp.dir, text });
+      else (c.featSkipped ??= []).push(text); // okótuje-li ji řez a kontrola nic nepostrádá, poznámka odpadne (LT28-29)
       continue;
     }
     // kruhové pole: středy na kružnici kolem společného středu

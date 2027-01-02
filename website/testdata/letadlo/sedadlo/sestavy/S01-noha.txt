@@ -1,0 +1,45 @@
+otevřít "Kování do kolejnice.mcad"
+otevřít "Zajišťovací trn kování.mcad"
+otevřít "Šroub M5×12 ISO 4762.mcad"
+otevřít "Noha přední.mcad"
+otevřít "Noha zadní.mcad"
+otevřít "Víčko objímky nosníku.mcad"
+otevřít "Šroub M8×35 ISO 4762.mcad"
+otevřít "Vzpěra nohy.mcad"
+otevřít "Čep nohy Ø12.mcad"
+otevřít "Pojistný kroužek 12 DIN 471.mcad"
+nová sestava "Noha sedadla"
+číslo "LS-100S"
+vložit "Kování do kolejnice" v 0 -275 0 ukotvit
+vložit "Zajišťovací trn kování" v 0 -212.5 0
+vložit "Šroub M5×12 ISO 4762" v 0 -230.5 30
+vložit "Šroub M5×12 ISO 4762" v 0 -194.5 30
+vložit "Kování do kolejnice" v 0 125 0
+vložit "Zajišťovací trn kování" v 0 187.5 0
+vložit "Šroub M5×12 ISO 4762" v 0 169.5 30
+vložit "Šroub M5×12 ISO 4762" v 0 205.5 30
+vložit "Noha přední" v 0 0 0
+vložit "Noha zadní" v 0 0 0
+vložit "Víčko objímky nosníku" v 0 -170 330
+vložit "Šroub M8×35 ISO 4762" v 0 -210 345
+vložit "Šroub M8×35 ISO 4762" v 0 -130 345
+vložit "Víčko objímky nosníku" v 0 130 330
+vložit "Šroub M8×35 ISO 4762" v 0 90 345
+vložit "Šroub M8×35 ISO 4762" v 0 170 345
+vložit "Vzpěra nohy" v 0 145 45 otočení 145.437 0 0
+vložit "Čep nohy Ø12" v 0 -170 45
+vložit "Pojistný kroužek 12 DIN 471" v 14.4 -170 45 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -14.4 -170 45 otočení 0 -90 0
+vložit "Čep nohy Ø12" v 0 230 45
+vložit "Pojistný kroužek 12 DIN 471" v 14.4 230 45 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -14.4 230 45 otočení 0 -90 0
+vložit "Čep nohy Ø12" v 0 145 45
+vložit "Pojistný kroužek 12 DIN 471" v 14.4 145 45 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -14.4 145 45 otočení 0 -90 0
+vložit "Čep nohy Ø12" v 0 -170 262
+vložit "Pojistný kroužek 12 DIN 471" v 14.4 -170 262 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -14.4 -170 262 otočení 0 -90 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

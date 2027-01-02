@@ -1,0 +1,17 @@
+nový díl "Vzpěra nohy"
+číslo "LS-013"
+materiál EN AW-7075-T6
+kvádr 12 45 34 v -6 0 -17
+válec 34 12 v -6 0 0 osa X přidat
+kvádr 28.4 337.51 34 v -14.2 45 -17 přidat
+válec 34 28.4 v -14.2 382.51 0 osa X přidat
+kvádr 12.4 70 36 v -6.2 337.51 -18 odebrat
+kvádr 8.2 260 22 v 6 62 -11 odebrat
+kvádr 8.2 260 22 v -14.2 62 -11 odebrat
+válec 12 30 v -15 0 0 osa X odebrat
+válec 12 30 v -15 382.51 0 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres stav
+export step

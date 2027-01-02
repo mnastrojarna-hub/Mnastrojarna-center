@@ -1,0 +1,15 @@
+nový díl "Stolek"
+číslo "LS-081"
+materiál ABS
+kvádr 380 14 227 v -190 209 703
+skica YZ odsazení 156.2: čára 209 706 209 678; čára 209 678 216 675.7; čára 216 675.7 223 675.7; čára 223 675.7 223 706; čára 223 706 209 706
+vysunout 6 symetricky
+skica YZ odsazení -156.2: čára 209 706 209 678; čára 209 678 216 675.7; čára 216 675.7 223 675.7; čára 223 675.7 223 706; čára 223 706 209 706
+vysunout 6 symetricky
+válec 6.4 8 v 152.2 216 690 osa X odebrat
+válec 6.4 8 v -160.2 216 690 osa X odebrat
+kvádr 360 4 190 v -180 209 725 odebrat
+stav
+výkres auto
+výkres stav
+export step

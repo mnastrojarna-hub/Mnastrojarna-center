@@ -6,6 +6,8 @@
 
 > **2. 1. 2027 ráno – kde navázat:** **vydání 26** je sloučené do výchozí větve (PR #225, `b7bddcf89`): audit AU28, omezené sdílení SO28, řemeny RE28, podvozek. Server MCP `0.1.0-910efc34` běží a dohled prochází. Po ověření webu: PR do `main`, uzavřít 303 + 65 hlášení, poslat majiteli balíček pluginu pro GPT 1.1.0.
 > **Vydání 27** = `claude/w28-vydani-27`: výpočty uložené s modelem (`w28ulohy/`), hlášení hotového souboru za běhu (`w28behy/`), přesná zpětná vazba ZV28 (`w28vazba/`: průběh, zbývající čas, místo a míra chyby, `ukázat chybu`), výpočet řemenového pohonu RE28-04 (`w28remen/`, nástroj `calculate_belt_drive`, server má pak 25 nástrojů), výkresové nálezy AU28 ověřené textem, pluginem i oknem. Po zelené bráně: PR do výchozí větve, web a server MCP, kontrola naživo, PR do `main`; majitel znovu načte seznam nástrojů v ChatGPT.
+> **Sedadlo (LT28-29)** = `claude/w28-sedadlo`: trojsedadlo z textů (`website/testdata/letadlo/sedadlo/sestavit.sh`), opravy výkresu úchylek, knihovních matic a nýtů. Čeká na sloučení do vydání 28; zbývá celek klikáním, únava a vložení do letadla.
+>
 > Běží: `claude/w28-vykres-rychlost` (zbytky výkresů a rychlost prvního listu MO28-105), `claude/w28-podvozek` (zbytek podvozku LT28-19). Zkoušky, které ověřují hlášky, musí počítat s řádky `featurefix` a `jam=` ze ZV28.
 > Poučení: místní sestavení s použitou mezipamětí `.next/cache` může projít, a přesto se okno neotevře – před zkouškou ji smazat.
 

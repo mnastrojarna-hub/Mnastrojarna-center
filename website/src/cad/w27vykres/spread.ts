@@ -220,6 +220,15 @@ export function dimsOverIso(d: Sheet): boolean {
   });
 }
 
+/**
+ * LT28-29: vede čára kóty pohledu `view` přes jiný pohled? Stejné pravidlo jako překryv „kóta × jiný pohled“ v kontrole listu;
+ * hledání volné polohy ho dřív neznalo a polička popisu prodloužená úchylkami zůstala zajetá do sousedního pohledu.
+ */
+export function dimsOverViews(d: Sheet): (view: string, segs: readonly (readonly [Vec2, Vec2])[]) => boolean {
+  const s = shapes(d);
+  return (view, segs) => view !== "sheet" && s.some((x) => x.key !== view && segs.some(([a, b]) => cuts(a, b, x.hull)));
+}
+
 /** překryvy, které kontrola textů a kót nevidí (pohledy přes sebe, značky přes cokoli) */
 export function spreadHits(d: Sheet, known: readonly OverlapHit[] = []): OverlapHit[] {
   const c = context(d);

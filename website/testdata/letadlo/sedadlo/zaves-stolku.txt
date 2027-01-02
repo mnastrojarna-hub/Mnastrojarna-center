@@ -1,0 +1,16 @@
+nový díl "Závěs stolku"
+číslo "LS-080"
+materiál EN AW-7075-T6
+kvádr 36 3 50 v -18 0 -25
+kvádr 6 14.3 16 v -3 3 -8 přidat
+válec 16 6 v -3 17.3 0 osa X přidat
+válec 6.4 8 v -4 17.3 0 osa X odebrat
+válec 4.1 4 v -10 -0.5 -19 osa Y odebrat
+válec 4.1 4 v -10 -0.5 19 osa Y odebrat
+válec 4.1 4 v 10 -0.5 -19 osa Y odebrat
+válec 4.1 4 v 10 -0.5 19 osa Y odebrat
+stav
+výkres auto
+výkres tolerance Ø6.4 F8
+výkres stav
+export step

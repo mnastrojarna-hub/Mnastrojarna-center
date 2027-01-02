@@ -881,7 +881,17 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
   const envAx: { k: number; c: number }[] = [];
   for (const id of new Set(reqs.map((q) => q.coax).filter((x): x is string => !!x)))
     for (const c of reqs.find((x) => x.id === id && x.status === "ok")?.brepGeom?.cyls ?? []) for (const k of [0, 1, 2]) if (Math.abs(c.dir[k]) < 1e-3) envAx.push({ k, c: c.p[k] });
+  // střed okótovaného oblouku, který končí na kraji dílu (oko na konci táhla), je od kraje právě o R – jako by tam byla kóta
+  const arcs = reqs.filter((q) => q.status === "ok" && q.kind === "size" && (q.dim === "rad" || q.dim === "dia")).flatMap((q) => q.brepGeom?.cyls ?? []);
+  if (bbox)
+    for (const c of arcs)
+      for (const k of [0, 1, 2] as const)
+        for (const end of [bbox[0][k], bbox[1][k]]) if (Math.abs(c.dir[k]) < 1e-6 && eq(Math.abs(c.p[k] - end), c.r)) L.join(k, c.p[k], end);
   const base = (k: number, c: number) => (bbox ? L.same(k, c, bbox[0][k]) || L.same(k, c, bbox[1][k]) : false) || o.datums.some((d) => d.k === k && L.same(k, c, d.c)) || !!o.free?.some((d) => d.k === k && (L.same(k, c, d.lo) && L.same(k, c, d.hi))) || envAx.some((d) => d.k === k && L.same(k, c, d.c));
+  // LT28-29: roh šikmé plochy ležící na okótovaném oblouku (táhlo zužující se k oku R17) určuje poloměr a poloha jeho středu;
+  // dřív musela zůstat i kóta šířky 34 = 2 × R17, ta vylučovala kótu R jako duplicitu a list nešlo vydat
+  const onArc = (a: { k: number; c: number }, b: { k: number; c: number } | undefined): boolean =>
+    !!b && a.k !== b.k && arcs.some((c) => Math.abs(c.dir[a.k]) + Math.abs(c.dir[b.k]) < 1e-6 && eq(Math.hypot(a.c - c.p[a.k], b.c - c.p[b.k]), c.r) && base(a.k, c.p[a.k]) && base(b.k, c.p[b.k]) && (eq(a.c, c.p[a.k]) || eq(b.c, c.p[b.k]) || base(b.k, b.c)));
   // šířka / délka kapsy, výřezu, obrysu skici (položka z historie s `chain`, RES6-VD2-KAPSA): bez kóty přes obě hrany ji určí
   // i řetěz kót, který obě hrany spojí – navzájem, nebo každou se základnou / krajem dílu (souřadnicové kótování, ISO 129-1)
   if (!o.baked)
@@ -908,7 +918,7 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
     }
     // šikmá rovina (M1-18): stačí jeden roh stopy spojený se základnou / krajem dílu
     if (q.oblPos) {
-      q.status = q.oblPos.some((a) => base(a.k, a.c)) ? "ok" : "missing";
+      q.status = q.oblPos.some((a) => base(a.k, a.c) || onArc(a, a.o)) ? "ok" : "missing";
       continue;
     }
     // chybí = souřadnice roviny není řetězem kót spojena se základnou ani s krajem dílu (vysvětlení v detailu kontroly)
@@ -946,7 +956,8 @@ export function brepMatch(reqs: DimReq[], f: Facts, views: readonly CheckView[],
           r.status = "ok";
           r.why = tr("určeno úhlem kužele a polohou druhého konce");
         }
-    const alt = q.angAlt.some((s) => s.coords.every((x) => base(x.k, x.c)) && (s.reqs ?? []).every(okId));
+    // souřadnice jdou po dvojicích (roh stopy), `i ^ 1` je druhá souřadnice téhož rohu
+    const alt = q.angAlt.some((s) => s.coords.every((x, i) => base(x.k, x.c) || onArc(x, s.coords[i ^ 1])) && (s.reqs ?? []).every(okId));
     if (!alt) continue;
     q.byLengths = true;
     if (q.status === "ok") continue;

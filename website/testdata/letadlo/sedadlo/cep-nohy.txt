@@ -1,0 +1,13 @@
+nový díl "Čep nohy Ø12"
+číslo "LS-014"
+materiál 30CrNiMo8
+válec 12 33.6 v -16.8 0 0 osa X
+trubka 14 11.5 1,1 v -15.45 0 0 osa X odebrat
+trubka 14 11.5 1,1 v 14.35 0 0 osa X odebrat
+srazit 0,4 hrany +X
+srazit 0,4 hrany -X
+stav
+výkres auto
+výkres tolerance Ø12 f7
+výkres stav
+export step

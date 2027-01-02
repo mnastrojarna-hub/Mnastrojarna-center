@@ -1,0 +1,14 @@
+nový díl "Víčko objímky nosníku"
+číslo "LS-012"
+materiál EN AW-7075-T6
+kvádr 20 100 14.5 v -10 -50 0.5
+válec 70 20 v -10 0 0 osa X přidat
+kvádr 24 110 40.5 v -12 -55 -40 odebrat
+válec 50 24 v -12 0 0 osa X odebrat
+válec 9 15 v 0 40 0 osa Z odebrat
+válec 9 15 v 0 -40 0 osa Z odebrat
+stav
+výkres auto
+výkres tolerance R25 H8
+výkres stav
+export step

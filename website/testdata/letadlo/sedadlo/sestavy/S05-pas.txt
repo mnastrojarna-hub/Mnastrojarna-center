@@ -1,0 +1,18 @@
+otevřít "Přezka pásu.mcad"
+otevřít "Jazyk přezky.mcad"
+otevřít "Tlačítko přezky.mcad"
+otevřít "Popruh pásu.mcad"
+otevřít "Třmen pásu.mcad"
+nová sestava "Břišní pás"
+číslo "LS-500S"
+vložit "Přezka pásu" v 0 0 0 ukotvit
+vložit "Jazyk přezky" v 0 0 0
+vložit "Tlačítko přezky" v 0 0 0
+vložit "Popruh pásu" v 0 0 0
+vložit "Popruh pásu" v 0 160 0 otočení 0 0 180
+vložit "Třmen pásu" v 234.5 0 0
+vložit "Třmen pásu" v -234.5 0 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

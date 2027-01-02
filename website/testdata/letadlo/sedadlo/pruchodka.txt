@@ -1,0 +1,9 @@
+nový díl "Kabelová průchodka"
+číslo "LS-100"
+materiál EPDM
+trubka 28 11 17 osa X v -8.5 0 0
+trubka 30 22 12 osa X v -6 0 0 odebrat
+stav
+výkres auto
+výkres stav
+export step

@@ -398,6 +398,8 @@ function measureText(e: Entry, full = false): string {
   return [`= ${loc} ${measureKind(e.code)} ${payload}`, ...cont].join("\n");
 }
 
+/** hmotnost [kg]: lehké díly (pojistný kroužek 0,46 g) s více místy – dřív „m=0kg“ (LT28-29) */
+export const kgNum = (kg: number): string => fmtNum(kg, Math.abs(kg) < 5e-4 ? 6 : 3);
 const volCm3 = (mm3: number | undefined) => (mm3 === undefined || !Number.isFinite(mm3) ? "-" : `${fmtNum(mm3 / 1000, 2)}cm3`);
 function bboxSize(b: DocSummary["bbox"]): string {
   if (!b || b.length !== 2) return "-";
@@ -435,7 +437,7 @@ export function docKv(d: DocSummary): string {
   } else if (d.kind === "part") {
     if (d.features) kv.push(`feat=${d.features.ok}/${d.features.warn}/${d.features.error}`);
     kv.push(`V=${volCm3(d.volume_mm3)}`);
-    if (d.mass_kg !== undefined) kv.push(`m=${fmtNum(d.mass_kg, 3)}kg`);
+    if (d.mass_kg !== undefined) kv.push(`m=${kgNum(d.mass_kg)}kg`);
     else if (d.mass_unknown) kv.push("m=?");
     else if (d.solids === 0) kv.push("m=-"); // bez tělesa hmotnost není (22c)
     kv.push(`bbox=${bboxSize(d.bbox)}`);
@@ -536,7 +538,7 @@ export function sigmaLine(r: RunReport): string {
     if (m.springs?.lost) kv.push(`springs.lost=${m.springs.lost}`); // ztracená dosedací plocha pružiny (vlna 22, bod 20)
   } else if (m?.kind === "part") {
     kv.push(`V=${volCm3(m.volume_mm3)}`);
-    if (m.mass_kg !== undefined) kv.push(`m=${fmtNum(m.mass_kg, 3)}kg`);
+    if (m.mass_kg !== undefined) kv.push(`m=${kgNum(m.mass_kg)}kg`);
     else if (m.solids === 0) kv.push("m=-");
   }
   kv.push(`files=${r.files.length}`);

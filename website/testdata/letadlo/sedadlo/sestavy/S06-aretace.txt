@@ -1,0 +1,10 @@
+otevřít "Válec aretace.mcad"
+otevřít "Víko válce aretace.mcad"
+nová sestava "Válec aretace s víkem"
+číslo "LS-600S"
+vložit "Válec aretace" v 0 0 0 ukotvit
+vložit "Víko válce aretace" v 0 0 0
+stav
+kolize limit 900
+výkres auto
+výkres stav

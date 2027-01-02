@@ -1,0 +1,8 @@
+nový díl "Tlačítko přezky"
+číslo "LS-095"
+materiál ABS
+kvádr 29.6 23.6 4 v -9.8 68.2 463.2
+stav
+výkres auto
+výkres stav
+export step

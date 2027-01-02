@@ -1,0 +1,82 @@
+otevřít "Rám opěradla.mcad"
+otevřít "Patka opěradla levá.mcad"
+otevřít "Patka opěradla pravá.mcad"
+otevřít "Šroub M5×35 ISO 7380.mcad"
+otevřít "Pojistná matice M5.mcad"
+otevřít "Panel opěradla.mcad"
+otevřít "Zadní panel opěradla.mcad"
+otevřít "Trhací nýt Ø4×8.mcad"
+otevřít "Suchý zip opěradla.mcad"
+otevřít "Polstr opěradla.mcad"
+otevřít "Závěs stolku.mcad"
+otevřít "Trhací nýt Ø4×10.mcad"
+otevřít "Stolek.mcad"
+otevřít "Šroub M6×20 ISO 7380.mcad"
+otevřít "Pojistná matice M6.mcad"
+otevřít "Náboj západky.mcad"
+otevřít "Západka stolku.mcad"
+otevřít "Šroub M5×40 ISO 7380.mcad"
+otevřít "Kapsa na dokumenty.mcad"
+otevřít "Šroub M8×30 ISO 4014.mcad"
+otevřít "Pojistná matice M8.mcad"
+nová sestava "Opěradlo sedadla"
+číslo "LS-200S"
+vložit "Rám opěradla" v 0 0 0 ukotvit
+vložit "Patka opěradla levá" v 0 0 0
+vložit "Patka opěradla pravá" v 0 0 0
+vložit "Šroub M5×35 ISO 7380" v 207.5 185 458 otočení 0 90 0
+vložit "Pojistná matice M5" v 182.5 185 458 otočení 0 -90 0
+vložit "Šroub M5×35 ISO 7380" v -207.5 185 458 otočení 0 -90 0
+vložit "Pojistná matice M5" v -182.5 185 458 otočení 0 90 0
+vložit "Panel opěradla" v 0 172.5 0 otočení 90 0 0
+vložit "Zadní panel opěradla" v 0 198.7 0 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v -195 171.3 500 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v -195 198.7 500 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v -195 171.3 680 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v -195 198.7 680 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v -195 171.3 860 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v -195 198.7 860 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v -195 171.3 1040 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v -195 198.7 1040 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 195 171.3 500 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v 195 198.7 500 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 195 171.3 680 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v 195 198.7 680 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 195 171.3 860 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v 195 198.7 860 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 195 171.3 1040 otočení 90 0 0
+vložit "Trhací nýt Ø4×8" v 195 198.7 1040 otočení -90 0 0
+vložit "Suchý zip opěradla" v 0 0 0
+vložit "Polstr opěradla" v 0 0 0
+vložit "Závěs stolku" v -150 198.7 690
+vložit "Trhací nýt Ø4×10" v -160 201.7 671 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v -160 201.7 709 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v -140 201.7 671 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v -140 201.7 709 otočení -90 0 0
+vložit "Závěs stolku" v 150 198.7 690
+vložit "Trhací nýt Ø4×10" v 140 201.7 671 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v 140 201.7 709 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v 160 201.7 671 otočení -90 0 0
+vložit "Trhací nýt Ø4×10" v 160 201.7 709 otočení -90 0 0
+vložit "Stolek" v 0 0 0
+vložit "Šroub M6×20 ISO 7380" v 147 216 690 otočení 0 -90 0
+vložit "Pojistná matice M6" v 159.4 216 690 otočení 0 90 0
+vložit "Šroub M6×20 ISO 7380" v -147 216 690 otočení 0 90 0
+vložit "Pojistná matice M6" v -159.4 216 690 otočení 0 -90 0
+vložit "Náboj západky" v 0 198.7 945
+vložit "Západka stolku" v 0 223.5 945
+vložit "Šroub M5×40 ISO 7380" v 0 227.5 945 otočení -90 0 0
+vložit "Pojistná matice M5" v 0 197.5 945 otočení 90 0 0
+vložit "Kapsa na dokumenty" v 0 198.7 0
+vložit "Trhací nýt Ø4×8" v -140 200.2 530 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v -140 200.2 640 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 140 200.2 530 otočení -90 0 0
+vložit "Trhací nýt Ø4×8" v 140 200.2 640 otočení -90 0 0
+vložit "Šroub M8×30 ISO 4014" v 204 240 315 otočení 0 -90 0
+vložit "Pojistná matice M8" v 224 240 315 otočení 0 90 0
+stav
+kolize limit 900
+výkres auto
+výkres pohledy zadní,horní,levý,izometrie
+výkres řez YZ odsazení 200
+výkres stav

@@ -1,0 +1,14 @@
+nový díl "Patka opěradla levá"
+číslo "LS-051"
+materiál EN AW-7075-T6
+válec 20.9 50 v -195 185 428 osa Z
+kvádr 26 26 14 v -208 172 426 přidat
+kvádr 11 26 28 v -208 172 412 přidat
+válec 32 41.5 v -238.5 185 415 osa X přidat
+válec 12 44 v -240 185 415 osa X odebrat
+válec 5.5 30 v -210 185 458 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres stav
+export step

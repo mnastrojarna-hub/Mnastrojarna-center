@@ -1,0 +1,11 @@
+nový díl "Víko válce aretace"
+číslo "LS-061"
+materiál EN AW-7075-T6
+válec 26 5 v 0 200 0 osa Y
+válec 20 15 v 0 185 0 osa Y přidat
+válec 10 22 v 0 184 0 osa Y odebrat
+stav
+výkres auto
+výkres tolerance Ø10 H8
+výkres stav
+export step

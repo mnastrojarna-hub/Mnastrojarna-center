@@ -1,0 +1,18 @@
+nový díl "Patka opěradla pravá"
+číslo "LS-052"
+materiál EN AW-7075-T6
+válec 20.9 50 v 195 185 428 osa Z
+kvádr 26 26 14 v 182 172 426 přidat
+kvádr 11 26 28 v 197 172 412 přidat
+válec 32 41.5 v 197 185 415 osa X přidat
+skica YZ odsazení 214: čára 200 410 175 402; čára 175 402 230.5 312; čára 230.5 312 249.5 318; čára 249.5 318 200 410
+vysunout 8 symetricky
+válec 20 8 v 210 240 315 osa X přidat
+válec 8.4 10 v 209 240 315 osa X odebrat
+válec 12 44 v 196 185 415 osa X odebrat
+válec 5.5 30 v 180 185 458 osa X odebrat
+stav
+výkres auto
+výkres tolerance Ø12 H7
+výkres stav
+export step

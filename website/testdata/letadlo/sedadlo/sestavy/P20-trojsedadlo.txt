@@ -1,0 +1,132 @@
+otevřít "Kolejnice sedadel.mcad"
+otevřít "Noha sedadla.mcad"
+otevřít "Příčný nosník.mcad"
+otevřít "Bočnice sedadla.mcad"
+otevřít "Šroub M5×16 ISO 4762.mcad"
+otevřít "Kabelová průchodka.mcad"
+otevřít "Sestava loketní opěrky.mcad"
+otevřít "Čep opěradla krajní.mcad"
+otevřít "Pojistný kroužek 12 DIN 471.mcad"
+otevřít "Šroub M8×30 ISO 4014.mcad"
+otevřít "Podložka 8 ISO 7089.mcad"
+otevřít "Pojistná matice M8.mcad"
+otevřít "Čep opěradla střední.mcad"
+otevřít "Šroub M8×40 ISO 4014.mcad"
+otevřít "Sedák.mcad"
+otevřít "Opěradlo sedadla.mcad"
+otevřít "Břišní pás.mcad"
+otevřít "Rozpěrka třmenu.mcad"
+otevřít "Šroub M5×16 ISO 10642.mcad"
+otevřít "Pojistná matice M5.mcad"
+otevřít "Válec aretace s víkem.mcad"
+otevřít "Pístnice aretace.mcad"
+otevřít "Rozpěrka aretace.mcad"
+otevřít "Šroub M8×55 ISO 4014.mcad"
+otevřít "Kabelový svazek.mcad"
+nová sestava "Trojsedadlo cestovní třídy"
+číslo "LS-000"
+vložit "Kolejnice sedadel" v -330 0 0 ukotvit
+vložit "Kolejnice sedadel" v 330 0 0 ukotvit
+vložit "Noha sedadla" v -330 0 0 jako "Noha levá"
+vložit "Noha sedadla" v 330 0 0 jako "Noha pravá"
+vložit "Příčný nosník" v 0 -170 330
+vložit "Příčný nosník" v 0 130 330
+vložit "Bočnice sedadla" v -735 0 0 jako "Bočnice 1"
+vložit "Šroub M5×16 ISO 4762" v -735 -170 295 otočení 180 0 0
+vložit "Šroub M5×16 ISO 4762" v -735 130 295 otočení 180 0 0
+vložit "Kabelová průchodka" v -735 -20 320
+vložit "Sestava loketní opěrky" v -735 0 0 jako "Opěrka 1"
+vložit "Čep opěradla krajní" v -735 185 415 otočení 0 0 180
+vložit "Pojistný kroužek 12 DIN 471" v -686.8 185 415 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -741.4 185 415 otočení 0 -90 0
+vložit "Šroub M8×30 ISO 4014" v -741 80 405 otočení 0 -90 0
+vložit "Podložka 8 ISO 7089" v -723 80 405 otočení 0 90 0
+vložit "Pojistná matice M8" v -721.4 80 405 otočení 0 90 0
+vložit "Bočnice sedadla" v -245 0 0 jako "Bočnice 2"
+vložit "Šroub M5×16 ISO 4762" v -245 -170 295 otočení 180 0 0
+vložit "Šroub M5×16 ISO 4762" v -245 130 295 otočení 180 0 0
+vložit "Kabelová průchodka" v -245 -20 320
+vložit "Sestava loketní opěrky" v -245 0 0 jako "Opěrka 2"
+vložit "Čep opěradla střední" v -245 185 415
+vložit "Pojistný kroužek 12 DIN 471" v -196.8 185 415 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v -293.2 185 415 otočení 0 -90 0
+vložit "Šroub M8×40 ISO 4014" v -257 80 405 otočení 0 -90 0
+vložit "Podložka 8 ISO 7089" v -233 80 405 otočení 0 90 0
+vložit "Pojistná matice M8" v -231.4 80 405 otočení 0 90 0
+vložit "Bočnice sedadla" v 245 0 0 jako "Bočnice 3"
+vložit "Šroub M5×16 ISO 4762" v 245 -170 295 otočení 180 0 0
+vložit "Šroub M5×16 ISO 4762" v 245 130 295 otočení 180 0 0
+vložit "Kabelová průchodka" v 245 -20 320
+vložit "Sestava loketní opěrky" v 245 0 0 jako "Opěrka 3"
+vložit "Čep opěradla střední" v 245 185 415
+vložit "Pojistný kroužek 12 DIN 471" v 293.2 185 415 otočení 0 90 0
+vložit "Pojistný kroužek 12 DIN 471" v 196.8 185 415 otočení 0 -90 0
+vložit "Šroub M8×40 ISO 4014" v 233 80 405 otočení 0 -90 0
+vložit "Podložka 8 ISO 7089" v 257 80 405 otočení 0 90 0
+vložit "Pojistná matice M8" v 258.6 80 405 otočení 0 90 0
+vložit "Bočnice sedadla" v 735 0 0 jako "Bočnice 4"
+vložit "Šroub M5×16 ISO 4762" v 735 -170 295 otočení 180 0 0
+vložit "Šroub M5×16 ISO 4762" v 735 130 295 otočení 180 0 0
+vložit "Kabelová průchodka" v 735 -20 320
+vložit "Sestava loketní opěrky" v 735 0 0 jako "Opěrka 4"
+vložit "Čep opěradla krajní" v 735 185 415
+vložit "Pojistný kroužek 12 DIN 471" v 686.8 185 415 otočení 0 -90 0
+vložit "Pojistný kroužek 12 DIN 471" v 741.4 185 415 otočení 0 90 0
+vložit "Šroub M8×30 ISO 4014" v 741 80 405 otočení 0 90 0
+vložit "Podložka 8 ISO 7089" v 723 80 405 otočení 0 -90 0
+vložit "Pojistná matice M8" v 721.4 80 405 otočení 0 -90 0
+vložit "Sedák" v -490 0 0 jako "Sedák 1"
+vložit "Opěradlo sedadla" v -490 0 0 jako "Opěradlo 1"
+vložit "Břišní pás" v -490 0 0 jako "Pás 1"
+vložit "Rozpěrka třmenu" v -727.5 80 405
+vložit "Šroub M5×16 ISO 10642" v -717 -100 373
+vložit "Pojistná matice M5" v -717 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v -717 60 373
+vložit "Pojistná matice M5" v -717 60 365 otočení 180 0 0
+vložit "Rozpěrka třmenu" v -252.5 80 405
+vložit "Šroub M5×16 ISO 10642" v -263 -100 373
+vložit "Pojistná matice M5" v -263 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v -263 60 373
+vložit "Pojistná matice M5" v -263 60 365 otočení 180 0 0
+vložit "Válec aretace s víkem" v -276 -40 240 otočení 14.995 0 0 jako "Válec 1"
+vložit "Pístnice aretace" v -276 240 315 otočení 14.995 0 0 jako "Pístnice 1"
+vložit "Rozpěrka aretace" v -261.5 -40 240 jako "Rozpěrka aretace 1"
+vložit "Šroub M8×55 ISO 4014" v -280 -40 240 otočení 0 -90 0
+vložit "Pojistná matice M8" v -239 -40 240 otočení 0 90 0
+vložit "Sedák" v 0 0 0 jako "Sedák 2"
+vložit "Opěradlo sedadla" v 0 0 0 jako "Opěradlo 2"
+vložit "Břišní pás" v 0 0 0 jako "Pás 2"
+vložit "Rozpěrka třmenu" v -237.5 80 405
+vložit "Šroub M5×16 ISO 10642" v -227 -100 373
+vložit "Pojistná matice M5" v -227 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v -227 60 373
+vložit "Pojistná matice M5" v -227 60 365 otočení 180 0 0
+vložit "Rozpěrka třmenu" v 237.5 80 405
+vložit "Šroub M5×16 ISO 10642" v 227 -100 373
+vložit "Pojistná matice M5" v 227 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v 227 60 373
+vložit "Pojistná matice M5" v 227 60 365 otočení 180 0 0
+vložit "Válec aretace s víkem" v 214 -40 240 otočení 14.995 0 0 jako "Válec 2"
+vložit "Pístnice aretace" v 214 240 315 otočení 14.995 0 0 jako "Pístnice 2"
+vložit "Rozpěrka aretace" v 228.5 -40 240 jako "Rozpěrka aretace 2"
+vložit "Šroub M8×55 ISO 4014" v 210 -40 240 otočení 0 -90 0
+vložit "Pojistná matice M8" v 251 -40 240 otočení 0 90 0
+vložit "Sedák" v 490 0 0 jako "Sedák 3"
+vložit "Opěradlo sedadla" v 490 0 0 jako "Opěradlo 3"
+vložit "Břišní pás" v 490 0 0 jako "Pás 3"
+vložit "Rozpěrka třmenu" v 252.5 80 405
+vložit "Šroub M5×16 ISO 10642" v 263 -100 373
+vložit "Pojistná matice M5" v 263 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v 263 60 373
+vložit "Pojistná matice M5" v 263 60 365 otočení 180 0 0
+vložit "Rozpěrka třmenu" v 727.5 80 405
+vložit "Šroub M5×16 ISO 10642" v 717 -100 373
+vložit "Pojistná matice M5" v 717 -100 365 otočení 180 0 0
+vložit "Šroub M5×16 ISO 10642" v 717 60 373
+vložit "Pojistná matice M5" v 717 60 365 otočení 180 0 0
+vložit "Válec aretace s víkem" v 704 -40 240 otočení 14.995 0 0 jako "Válec 3"
+vložit "Pístnice aretace" v 704 240 315 otočení 14.995 0 0 jako "Pístnice 3"
+vložit "Rozpěrka aretace" v 718.5 -40 240 jako "Rozpěrka aretace 3"
+vložit "Šroub M8×55 ISO 4014" v 700 -40 240 otočení 0 -90 0
+vložit "Pojistná matice M8" v 741 -40 240 otočení 0 90 0
+vložit "Kabelový svazek" v 0 0 0

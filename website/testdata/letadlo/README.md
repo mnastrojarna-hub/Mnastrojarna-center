@@ -185,3 +185,120 @@ mezi polohami prokázáno 69,7 % úseků. Pohyb odhalil žebro ok kladky v dráz
 | zatah-viko.txt – Víko zatahovacího válce příďového | 258,22 cm³ | 2,03 kg |
 
 Zatím chybí: pohon řízení, dveře šachty, zdvih tlumiče jako pohyb, síly při přistání, napětí a únava, vložení do letadla.
+
+## sedadlo (LT28-29)
+
+Trojsedadlo cestovní třídy do posledního šroubu. Vlastní návrh, rozměry i názvy smyšlené; vývojová a výuková simulace, ne podklad
+k výrobě ani provozu. Souřadnice v mm: X napříč, let ve směru −Y, z = 0 horní plocha kolejnice. Místa na x −490 / 0 / 490,
+bočnice ±245 a ±735, kolejnice a nohy ±330, rozteč řad 800.
+
+`bash testdata/letadlo/sedadlo/sestavit.sh <mcad.mjs> <výstup> [pohyb] [pevnost]` postaví 43 dílů s výkresy, normálie, šest podsestav,
+celek s kusovníkem a výkresem, STEP a tři řady za sebou.
+
+Výsledek 2. 1. 2027: **372 kusů, 62 druhů, 51,27 kg (bez kolejnic 48,1 kg), 0 skutečných průniků, 61 závitových spojů**, 50 listů PDF,
+STEP po znovunačtení 372 těles, rozdíl objemu 0,0000 %. Tři řady jako sdílený díl: 1 116 kusů, 153,82 kg, 0 skutečných průniků,
+622 170 dvojic ověřených za 24 s. Dotyky (5) jsou čepy ve stejném průměru s přesahem do 0,002 mm.
+
+| Číslo | Díl | Materiál | Objem cm³ | Hmotnost g |
+| --- | --- | --- | --- | --- |
+| LS-001 | Kolejnice sedadel (`kolejnice.txt`) | EN AW-7075-T6 | 566,28 | 1591 |
+| LS-002 | Kování do kolejnice (`kovani.txt`) | 30CrNiMo8 | 141,61 | 1112 |
+| LS-003 | Zajišťovací trn kování (`trn-kovani.txt`) | 30CrNiMo8 | 15,38 | 121 |
+| LS-010 | Noha přední (`noha-predni.txt`) | EN AW-7075-T6 | 193,57 | 544 |
+| LS-011 | Noha zadní (`noha-zadni.txt`) | EN AW-7075-T6 | 188,5 | 530 |
+| LS-012 | Víčko objímky nosníku (`vicko.txt`) | EN AW-7075-T6 | 26,17 | 74 |
+| LS-013 | Vzpěra nohy (`vzpera.txt`) | EN AW-7075-T6 | 241,02 | 677 |
+| LS-014 | Čep nohy Ø12 (`cep-nohy.txt`) | 30CrNiMo8 | 3,77 | 30 |
+| LS-020 | Příčný nosník (`nosnik.txt`) | EN AW-7075-T6 | 664,19 | 1866 |
+| LS-030 | Bočnice sedadla (`bocnice.txt`) | EN AW-7075-T6 | 536,71 | 1508 |
+| LS-040 | Deska sedáku (`deska-sedaku.txt`) | EN AW-2024-T3 | 478,72 | 1331 |
+| LS-041 | Suchý zip sedáku (`suchy-zip-sedaku.txt`) | PA 6 | 224 | 134 |
+| LS-042 | Polstr sedáku (`polstr-sedaku.txt`) | PUR pěna těžko hořlavá | 11239,95 | 674 |
+| LS-050 | Rám opěradla (`ram-operadla.txt`) | EN AW-6061-T6 | 244,84 | 661 |
+| LS-051 | Patka opěradla levá (`patka-leva.txt`) | EN AW-7075-T6 | 49,83 | 140 |
+| LS-052 | Patka opěradla pravá (`patka-prava.txt`) | EN AW-7075-T6 | 68,64 | 193 |
+| LS-053 | Čep opěradla střední (`cep-operadla-dlouhy.txt`) | 30CrNiMo8 | 11,42 | 90 |
+| LS-054 | Čep opěradla krajní (`cep-operadla-kratky.txt`) | 30CrNiMo8 | 6,69 | 53 |
+| LS-055 | Panel opěradla (`panel-operadla.txt`) | EN AW-2024-T3 | 307,89 | 856 |
+| LS-056 | Zadní panel opěradla (`panel-zadni.txt`) | EN AW-2024-T3 | 307,67 | 855 |
+| LS-057 | Suchý zip opěradla (`suchy-zip-operadla.txt`) | PA 6 | 336 | 202 |
+| LS-058 | Polstr opěradla (`polstr-operadla.txt`) | PUR pěna těžko hořlavá | 15136,86 | 908 |
+| LS-060 | Válec aretace (`aretace-valec.txt`) | EN AW-7075-T6 | 46,17 | 130 |
+| LS-061 | Víko válce aretace (`aretace-viko.txt`) | EN AW-7075-T6 | 5,8 | 16 |
+| LS-062 | Pístnice aretace (`aretace-pistnice.txt`) | 30CrNiMo8 | 19,8 | 155 |
+| LS-063 | Rozpěrka aretace (`rozpera-aretace.txt`) | EN AW-6061-T6 | 2,07 | 6 |
+| LS-070 | Loketní opěrka (`loketni-operka.txt`) | EN AW-6061-T6 | 277,37 | 749 |
+| LS-071 | Polstr loketní opěrky (`polstr-loketni.txt`) | PUR integrální | 304,36 | 137 |
+| LS-072 | Čep loketní opěrky (`cep-loketni.txt`) | 30CrNiMo8 | 3,53 | 28 |
+| LS-073 | Dorazový kolík loketní opěrky (`doraz-loketni.txt`) | 30CrNiMo8 | 2,01 | 16 |
+| LS-080 | Závěs stolku (`zaves-stolku.txt`) | EN AW-7075-T6 | 7,02 | 20 |
+| LS-081 | Stolek (`stolek.txt`) | ABS | 938,14 | 985 |
+| LS-082 | Západka stolku (`zapadka-stolku.txt`) | ABS | 2,37 | 2 |
+| LS-083 | Náboj západky (`naboj-zapadky.txt`) | EN AW-6061-T6 | 3,23 | 9 |
+| LS-084 | Kapsa na dokumenty (`kapsa.txt`) | PC | 178,16 | 214 |
+| LS-090 | Třmen pásu (`trmen-pasu.txt`) | 30CrNiMo8 | 6,91 | 54 |
+| LS-091 | Rozpěrka třmenu (`rozpera-pasu.txt`) | EN AW-6061-T6 | 0,44 | 1 |
+| LS-092 | Popruh pásu (`popruh.txt`) | polyester popruh | 13,3 | 15 |
+| LS-093 | Přezka pásu (`prezka.txt`) | 30CrNiMo8 | 49,68 | 390 |
+| LS-094 | Jazyk přezky (`jazyk-prezky.txt`) | 30CrNiMo8 | 6,29 | 49 |
+| LS-095 | Tlačítko přezky (`tlacitko-prezky.txt`) | ABS | 2,79 | 3 |
+| LS-100 | Kabelová průchodka (`pruchodka.txt`) | EPDM | 6,02 | 7 |
+| LS-101 | Kabelový svazek (`kabel.txt`) | PVC | 119,38 | 298 |
+
+Normálie: šrouby ISO 4762, ISO 7380, ISO 10642, ISO 4014 (10.9), podložky ISO 7089, pojistné matice DIN 985, pojistné kroužky DIN 471,
+trhací nýty podle ISO 15977 (tabulka 1 ověřená z ukázky normy). Požadavky předpisů na sedadla nejsou doložené zdrojem: **NEOVĚŘENO**.
+
+### Pohyb
+
+`sestavy/P21-pohyb.txt`: opěradlo 0 → 12° s aretačním válcem jen přes vazby, pak loketní opěrka o 95°; 25 poloh, **0 průniků**.
+`sestavy/S02-pohyb.txt`: západka o 90°, pak stolek o 90°; 33 poloh, **0 průniků**. Obojí ověřené kritériem. Mezi polohami je
+prokázáno 82,7 % a 99,8 % úseků (podle vytížení počítače, dřívější běh 92,4 % a 98,3 %), zbytek jsou čepy a díly, které po sobě kloužou v dotyku.
+
+### Pevnost při 9 g dopředu (77 kg na místo)
+
+Ruční odhad: cestující 77 · 9 · 9,81 = 6 798 N, na každý závěs pásu 3 399 N; sedadlo 48 kg dá 4 240 N. Rám s jednou nohou nese
+12,3 kN dopředu, vzpěra 17,3 kN tahem, zadní kování 13,9 kN vzhůru. Výpočet `sestavy/P40-pevnost.txt` po dílech (síly z odhadu),
+mez kluzu podle materiálu v MCADu (7075-T6 460 MPa, 30CrNiMo8 900 MPa).
+
+| Díl | Ručně | Výpočet | Bezpečnost ke kluzu |
+| --- | --- | --- | --- |
+| Noha přední (ohyb nad vzpěrou 740 N·m) | 173 MPa | 290 MPa u díry čepu, 95 MPa mimo ni | **1,59** |
+| Šroub pásu M8 10.9 (ohyb 15,3 N·m v závitu) | 577 MPa | jen ručně | 1,63 |
+| Třmen pásu (příčka 12×3) | 185–277 MPa | 451 MPa v rohu otvoru, neustálené o 10 % | 2,0 |
+| Příčný nosník (převis 405 mm, 999 N·m) | 203 MPa | 223 MPa u vetknutí, 192 MPa mimo ně | 2,06 |
+| Kolejnice (příruby drážky) | 97–145 MPa | 119 MPa, hrubá síť, orientačně | 3,9 |
+| Vzpěra nohy (tah 17,3 kN) | 66 MPa v oku | 116 MPa | 3,97 |
+| Kování do kolejnice | – | 191 MPa, neustálené o 14 %, orientačně | 4,7 |
+| Bočnice (bez ohybu od sousedních dílů) | 67 MPa otlačení | 40 MPa | 11,6 |
+
+Nejmenší bezpečnost má přední noha u díry vzpěry. Díra je ve výpočtu držená pevně po celém obvodu, čep ji ve skutečnosti opře jen
+z jedné strany. Únava, vzpěr, rázový průběh, předpětí šroubů a pevnost celého rámu najednou: **NEOVĚŘENO**.
+První návrh nevyhověl ve dvou místech: příčka třmenu 6×3 (ručně 740–1 100 MPa) a šrouby pásu 8.8 (bezpečnost 1,1); obojí změněno.
+
+### Klikáním a přes místní MCP
+
+Klikáním v okně (PC, `e2e/cad-w28-sedadlo.e2e.cjs`, 11 kontrol): vzpěra nohy 241,02 cm³ / 0,677 kg, kabelová průchodka 6,02 cm³ /
+0,007 kg, válec aretace 46,17 cm³ / 0,130 kg, víko 5,80 cm³ / 0,016 kg a podsestava „Válec aretace s víkem“ 51,97 cm³, 0 kolizí.
+Rozdíl proti textu 0,00 cm³. Trhací nýt a samojistná matice vložené z okna Normálie. Klikáním není postavený celek.
+
+Místní MCP (`mcad mcp`, nástroj `run`): závěs stolku má stejnou revizi tvaru `r·2c7c1e` jako z příkazové řádky, 7,02 cm³, 20 g,
+bez chyby i varování.
+
+### Nalezené chyby MCADu
+
+1. Nýt DIN 660 byl neplatné těleso. Opraveno, `library/rivets-nuts.ts`; všechny rodiny knihovny hlídá `platnost.kernel.test.ts`.
+2. Matice „ISO 7040“ a „ISO 10511“ se tiše vložila jako DIN 985 s jinou výškou. Opraveno.
+3. „Trhací nýt“ se tiše vložil jako plný. Doplněna rodina ISO 15977; její velikosti šly v okně 3, 4, 5, 6, 2,4 – seřazeno.
+4. Šroub v samojistné, přírubové, křídlové a T-matici hlásil „kolizi nelze vyhodnotit“. Nyní závitový záběr.
+5. Automatický výkres vynechal poloměr oblouku po obvodu hrany (4× R12) a list nešel vydat. Opraveno, `drawing.ts`.
+6. Oko zúženého táhla: R17 zamítnuto jako totéž co šířka 34. Opraveno, `dim-brep.ts`.
+7. Řada děr proříznutá drážkou dostala 32 samostatných kót polohy. Nyní jedna rozteč, `w28sedadlo/open-bores.ts`.
+8. List se hlásil jako úplný, i když poloha příčných děr v trubce chyběla. Opraveno, `drawing-centers.ts`.
+9. Díl pod 0,5 g měl ve výpisu `m=0kg`. Opraveno, `engine/protocol.ts`.
+10. Úchylky uložení ležely přes izometrický pohled a list hlásil překryv popisku s vlastními úchylkami. Opraveno, `w28sedadlo/dev-geometry.ts`.
+11. U krátkého čepu zůstal popisek přes obrys a polička popisu zajela do sousedního pohledu. Opraveno, `drawing-dims-clear.ts`.
+12. „materiál PUR pěna hustota 0,06“ padlo celé do označení a hmotnost zůstala neznámá. Opraveno, `agent.ts`.
+
+Otevřené: knihovna nemá pryžovou průchodku (je jako vlastní díl); výpočet pevnosti je po dílech, ne celý rám; výpočet bočnice trvá
+přes pět minut a ukazatel průběhu přitom stojí na 50 %; u dlouhé tenké trubky je nutné počítat polovinu se souměrností; razítka
+nemají vyplněné „kreslil“, proto výstupy nesou stav PRACOVNÍ.

@@ -1,0 +1,8 @@
+nový díl "Rozpěrka aretace"
+číslo "LS-063"
+materiál EN AW-6061-T6
+trubka 14 8.4 21 osa X v -10.5 0 0
+stav
+výkres auto
+výkres stav
+export step

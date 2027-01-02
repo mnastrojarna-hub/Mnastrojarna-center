@@ -1,0 +1,9 @@
+otevřít "Trojsedadlo cestovní třídy.mcad"
+nová sestava "Sedadla – tři řady"
+číslo "LS-900"
+vložit "Trojsedadlo cestovní třídy" v 0 0 0 jako "Řada 1" ukotvit
+vložit "Trojsedadlo cestovní třídy" v 0 800 0 jako "Řada 2"
+vložit "Trojsedadlo cestovní třídy" v 0 1600 0 jako "Řada 3"
+stav
+kolize limit 900
+export step
