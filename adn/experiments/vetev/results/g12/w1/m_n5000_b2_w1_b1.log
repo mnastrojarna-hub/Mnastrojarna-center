@@ -75,3 +75,27 @@ step 14200 of 62500 loss 0.8859 right 0.441 seconds 1901
 step 14400 of 62500 loss 0.8883 right 0.404 seconds 1928
 step 14600 of 62500 loss 0.8813 right 0.402 seconds 1954
 step 14800 of 62500 loss 0.8653 right 0.410 seconds 1981
+step 15000 of 62500 loss 0.9032 right 0.391 seconds 2008
+step 15200 of 62500 loss 0.8586 right 0.396 seconds 2035
+step 15400 of 62500 loss 0.8931 right 0.400 seconds 2062
+step 15600 of 62500 loss 0.8386 right 0.438 seconds 2089
+{"share": 0.25, "questions_million": 8.0, "fact": 1.0, "one_seen": 0.2513, "one_apart": 0.2363, "two_seen": 0.1127, "two_apart": 0.1123, "fact_bare": 0.06, "fact_wrong": 0.0, "one_apart_bare": 0.0563, "one_apart_wrong": 0.0723, "given_one_seen": 0.2513, "given_one_apart": 0.2363, "given_two_seen": 0.1127, "step2_two_seen": 0.203, "given_two_apart": 0.1123, "step2_two_apart": 0.1893, "given_one_apart_bare": 0.19, "given_one_apart_wrong": 0.184, "facts_one_apart": 1.0}
+step 15800 of 62500 loss 0.8551 right 0.455 seconds 2121
+step 16000 of 62500 loss 0.8488 right 0.432 seconds 2148
+step 16200 of 62500 loss 0.9177 right 0.391 seconds 2175
+step 16400 of 62500 loss 0.8679 right 0.436 seconds 2202
+step 16600 of 62500 loss 0.8450 right 0.441 seconds 2229
+step 16800 of 62500 loss 0.8623 right 0.422 seconds 2256
+step 17000 of 62500 loss 0.9119 right 0.402 seconds 2283
+step 17200 of 62500 loss 0.8667 right 0.416 seconds 2310
+step 17400 of 62500 loss 0.8133 right 0.469 seconds 2337
+step 17600 of 62500 loss 0.8587 right 0.438 seconds 2363
+step 17800 of 62500 loss 0.8549 right 0.416 seconds 2390
+step 18000 of 62500 loss 0.8294 right 0.420 seconds 2417
+step 18200 of 62500 loss 0.8549 right 0.428 seconds 2444
+step 18400 of 62500 loss 0.8608 right 0.455 seconds 2471
+step 18600 of 62500 loss 0.8624 right 0.438 seconds 2498
+step 18800 of 62500 loss 0.8795 right 0.414 seconds 2525
+step 19000 of 62500 loss 0.8345 right 0.428 seconds 2552
+step 19200 of 62500 loss 0.8161 right 0.486 seconds 2577
+step 19400 of 62500 loss 0.7847 right 0.494 seconds 2604

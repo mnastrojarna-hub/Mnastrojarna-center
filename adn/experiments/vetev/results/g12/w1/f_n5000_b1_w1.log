@@ -79,3 +79,25 @@ step 14600 of 19531 loss 1.4762 right 0.504 seconds 2027
 {"share": 0.75, "questions_million": 7.5, "fact": 0.5157, "one_seen": 0.068, "one_apart": 0.062, "two_seen": 0.06, "two_apart": 0.0653, "fact_bare": 0.5157, "fact_wrong": 0.5157, "one_apart_bare": 0.062, "one_apart_wrong": 0.062, "given_one_seen": 0.0703, "given_one_apart": 0.0523, "given_two_seen": 0.064, "step2_two_seen": 0.062, "given_two_apart": 0.0577, "step2_two_apart": 0.0697, "given_one_apart_bare": 0.0523, "given_one_apart_wrong": 0.0523, "facts_one_apart": 0.0143}
 step 14800 of 19531 loss 1.4415 right 0.525 seconds 2061
 step 15000 of 19531 loss 1.5472 right 0.492 seconds 2089
+step 15200 of 19531 loss 1.4484 right 0.557 seconds 2116
+step 15400 of 19531 loss 1.7963 right 0.494 seconds 2145
+step 15600 of 19531 loss 1.5012 right 0.508 seconds 2173
+step 15800 of 19531 loss 1.3747 right 0.551 seconds 2201
+step 16000 of 19531 loss 1.3584 right 0.531 seconds 2230
+step 16200 of 19531 loss 1.5025 right 0.486 seconds 2258
+step 16400 of 19531 loss 1.5238 right 0.520 seconds 2286
+step 16600 of 19531 loss 1.5202 right 0.506 seconds 2315
+step 16800 of 19531 loss 1.4918 right 0.500 seconds 2343
+step 17000 of 19531 loss 1.4699 right 0.529 seconds 2372
+step 17200 of 19531 loss 1.2980 right 0.607 seconds 2400
+step 17400 of 19531 loss 1.4021 right 0.562 seconds 2428
+step 17600 of 19531 loss 1.2876 right 0.582 seconds 2457
+step 17800 of 19531 loss 1.5343 right 0.531 seconds 2485
+step 18000 of 19531 loss 1.4340 right 0.545 seconds 2514
+step 18200 of 19531 loss 1.4365 right 0.533 seconds 2542
+step 18400 of 19531 loss 1.5031 right 0.512 seconds 2570
+step 18600 of 19531 loss 1.3510 right 0.574 seconds 2599
+step 18800 of 19531 loss 1.2486 right 0.590 seconds 2628
+step 19000 of 19531 loss 1.2560 right 0.615 seconds 2656
+step 19200 of 19531 loss 1.4045 right 0.533 seconds 2683
+step 19400 of 19531 loss 1.3584 right 0.553 seconds 2712
