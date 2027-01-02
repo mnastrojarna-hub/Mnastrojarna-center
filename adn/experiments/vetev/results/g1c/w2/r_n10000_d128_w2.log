@@ -450,3 +450,27 @@ step 88600 of 93750 loss 0.7830 right 0.457 seconds 4755
 step 88800 of 93750 loss 0.7793 right 0.461 seconds 4766
 step 89000 of 93750 loss 0.8101 right 0.428 seconds 4777
 step 89200 of 93750 loss 0.7783 right 0.463 seconds 4787
+step 89400 of 93750 loss 0.7554 right 0.477 seconds 4798
+step 89600 of 93750 loss 0.7396 right 0.496 seconds 4809
+step 89800 of 93750 loss 0.7534 right 0.477 seconds 4820
+step 90000 of 93750 loss 0.7653 right 0.467 seconds 4831
+step 90200 of 93750 loss 0.7419 right 0.477 seconds 4841
+step 90400 of 93750 loss 0.7631 right 0.488 seconds 4852
+step 90600 of 93750 loss 0.7588 right 0.488 seconds 4863
+step 90800 of 93750 loss 0.7241 right 0.484 seconds 4874
+step 91000 of 93750 loss 0.7701 right 0.473 seconds 4884
+step 91200 of 93750 loss 0.7773 right 0.467 seconds 4895
+step 91400 of 93750 loss 0.7599 right 0.484 seconds 4906
+step 91600 of 93750 loss 0.7145 right 0.518 seconds 4917
+step 91800 of 93750 loss 0.7733 right 0.459 seconds 4928
+step 92000 of 93750 loss 0.7448 right 0.475 seconds 4939
+step 92200 of 93750 loss 0.7301 right 0.525 seconds 4950
+step 92400 of 93750 loss 0.7526 right 0.490 seconds 4961
+step 92600 of 93750 loss 0.7596 right 0.490 seconds 4972
+step 92800 of 93750 loss 0.7461 right 0.488 seconds 4983
+step 93000 of 93750 loss 0.7255 right 0.504 seconds 4994
+step 93200 of 93750 loss 0.7398 right 0.477 seconds 5004
+step 93400 of 93750 loss 0.7342 right 0.521 seconds 5015
+step 93600 of 93750 loss 0.7678 right 0.467 seconds 5026
+step 93749 of 93750 loss 0.6921 right 0.525 seconds 5034
+{"share": 1.0, "questions_million": 48.0, "fact": 1.0, "one_seen": 0.4503, "one_apart": 0.4243, "two_seen": 0.0613, "two_apart": 0.0613, "fact_bare": 1.0, "fact_wrong": 1.0, "one_apart_bare": 0.4243, "one_apart_wrong": 0.4243, "given_one_seen": 0.4503, "given_one_apart": 0.4243, "given_two_seen": 0.0613, "step2_two_seen": 0.069, "given_two_apart": 0.0613, "step2_two_apart": 0.064, "given_one_apart_bare": 0.4243, "given_one_apart_wrong": 0.4243, "facts_one_apart": 1.0}
