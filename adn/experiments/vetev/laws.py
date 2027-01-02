@@ -45,6 +45,12 @@ laws as well.  A question is answered in steps, and each step is one reading of 
            43 of the 216 combinations of three marks never appear in a two-step training question.
            Extra test sets: sure_one, sure_two (combinations seen in training), sure_two_held (never seen).
 
+  sure=2   (fifth wave) as sure=1, and the record of the thing is shown TWICE, by two witnesses, each with its own
+           mark and each wrong independently.  The network follows the witness with the higher mark (the first when
+           the marks are equal).  43 of the 216 combinations (mark of the first witness, of the second, of the law)
+           never appear in a training question with a law.  Extra test sets: wit_seen, wit_held (one step),
+           wit_two_held (two steps); measured by cells: combination of marks x the witnesses agree / differ.
+
 The finding of the address is not learned (as for the facts).  What is learned: how to read.
 Kept apart: the share `new` of the rules (the last ones) is NEVER asked in training: they are laws written into the
 memory after the training.  Of the other rules, 20 % of the pairs (thing, rule) and 20 % of the pairs (rule, rule after
@@ -99,8 +105,9 @@ def layout(shown, form=0, sure=0):
     row = 3 if form else V if shown == 1 else V + 2
     span = shown * row
     if sure:  # each recipe is followed by its mark; after each derived value comes the place of "right" / "wrong"
-        first, second = ROW1 + 4, ROW1 + 4 + 5 + 4
-        return 4, 4, (9, 10, *range(first, first + 5), *range(second, second + 5)), first + 5, second + 5
+        s = 3 if sure == 2 else 0  # sure=2: the second witness's record of the thing and its mark stand before the answer
+        first, second = ROW1 + s + 4, ROW1 + s + 4 + 5 + 4
+        return 4, 4, (9 + s, 10 + s, *range(first, first + 5), *range(second, second + 5)), first + 5, second + 5
     if form == 2:  # after each recipe the network writes three steps and then the derived value
         first, second = ROW1 + span, ROW1 + 2 * span + 4
         return row, span, (9, 10, *range(first, first + 4), *range(second, second + 4)), first + 4, second + 4
@@ -115,6 +122,7 @@ class World:
         self.d1 = 5 if self.form == 2 else 2  # which of the written places holds the first derived value
         self.v1, self.at2, self.v2 = (6, 7, 11) if self.sure else (-1, 6, -1)  # "right / wrong" after each derived value; where the steps of the second law begin
         self.d2 = len(self.out) - (2 if self.sure else 1)  # which of the written places holds the second derived value
+        self.row1 = ROW1 + (3 if self.sure == 2 else 0)  # where the first row of laws begins
         self.mark0 = PRIM + c["prims"]  # the six marks, then the pieces "right" and "wrong"
         self.right = self.mark0 + len(LEVELS)
         assert self.shown == 1 or c["rules"] <= w2.MAXRULES, "candidate rows carry the name of their rule: at most 256 rules"
@@ -173,12 +181,19 @@ class World:
         """sure=1: the three records as the memory shows them; a record with the mark `level` is wrong with the probability 1 - LEVELS[level]"""
         P, rec = len(self.prim), self.rec_other if rewritten else self.rec
         fact, rec1, rec2 = self.w.fact[e].copy(), rec[r1].copy(), rec[r2].copy()
-        bad = rng.random((3, len(e))) >= np.array(LEVELS)[level]
+        bad = rng.random((3, len(e))) >= np.array(LEVELS)[level[:3]]
         for record, wrong, width, size in ((fact, bad[0], 2, V), (rec1, bad[1], 3, P), (rec2, bad[2], 3, P)):
             rows = np.flatnonzero(wrong)
             col = rng.integers(0, width, len(rows))
             record[rows, col] = (record[rows, col] + rng.integers(1, size, len(rows))) % size
-        return dict(fact=fact, rec1=rec1, rec2=rec2, level=level)
+        ctx = dict(fact=fact, rec1=rec1, rec2=rec2, level=level)
+        if self.sure == 2:  # the second witness, wrong by its own mark (level[3]); the record with the higher mark is followed
+            second = self.w.fact[e].copy()
+            rows = np.flatnonzero(rng.random(len(e)) >= np.array(LEVELS)[level[3]])
+            col = rng.integers(0, 2, len(rows))
+            second[rows, col] = (second[rows, col] + rng.integers(1, V, len(rows))) % V
+            ctx.update(fact1=fact, fact2=second, fact=np.where((level[3] < level[0])[:, None], second, fact), agree=(fact == second).all(1))
+        return ctx
 
     def chain(self, kind, e, r1, r2, attr, ctx, rewritten=False):
         """sure=1: what the network writes when it follows the records it is shown, with "right" / "wrong" by the world"""
@@ -204,7 +219,9 @@ class World:
         seq[:, 3], seq[:, 4] = np.where(kind == 0, ATTR + attr, RULE + r1 % w2.MAXRULES), np.where(kind == 2, RULE + r2 % w2.MAXRULES, PAD)
         seq[:, 5:7], seq[:, 7], seq[:, 8] = self.w.fact[e], TIER + 1, ANS
         if ctx is not None:  # the record as the memory shows it, and its mark
-            seq[:, 5:7], seq[:, 7] = ctx["fact"], self.mark0 + ctx["level"][0]
+            seq[:, 5:7], seq[:, 7] = ctx["fact1" if self.sure == 2 else "fact"], self.mark0 + ctx["level"][0]
+            if self.sure == 2:
+                seq[:, 8:10], seq[:, 10], seq[:, 11] = ctx["fact2"], self.mark0 + ctx["level"][3], ANS
         return seq
 
     def row(self, rule, value, laws, table=None, rng=None, shown=None, mark=None):
@@ -235,12 +252,12 @@ class World:
         """training rows: the readings are made with the right values (the network is shown what it should have written)"""
         one, two, ctx, level = kind > 0, kind == 2, None, None
         if self.sure:
-            level = rng.integers(0, len(LEVELS), (3, len(e)))
-            for _ in range(40):  # a held combination of marks never appears in a two-step training question
-                again = two & held(*level)
+            level = rng.integers(0, len(LEVELS), (4 if self.sure == 2 else 3, len(e)))
+            for _ in range(40):  # a held combination of marks never appears in a two-step training question (sure=2: in one with a law)
+                again = one & held(level[0], level[3], level[1]) if self.sure == 2 else two & held(*level)
                 if not again.any():
                     break
-                level[:, again] = rng.integers(0, len(LEVELS), (3, int(again.sum())))
+                level[:, again] = rng.integers(0, len(LEVELS), (len(level), int(again.sum())))
             ctx = self.context(rng, e, r1, r2, level)
             seq, want = self.head(kind, e, r1, r2, attr, ctx), self.chain(kind, e, r1, r2, attr, ctx)
         else:
@@ -248,7 +265,7 @@ class World:
         for place, column in zip(self.out, want.T):
             seq[:, place] = column
         more = lambda which, rows: dict(shown=ctx["rec%d" % which][rows], mark=level[which][rows]) if self.sure else {}
-        seq[one, ROW1 : ROW1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng, **more(1, one))
+        seq[one, self.row1 : self.row1 + self.span] = self.row(r1[one], want[one, 0], laws, rng=rng, **more(1, one))
         seq[two, self.row2 : self.row2 + self.span] = self.row(r2[two], want[two, self.d1], laws, rng=rng, **more(2, two))
         return seq
 
@@ -273,11 +290,19 @@ class World:
         sets["two_apart"], sets["two_new"] = pick(2, False, False, True), pick(2, True)
         if self.sure:  # the usual sets with every record marked 100 per cent; then the sets with marked, sometimes wrong records
             for s in sets.values():
-                s["ctx"] = self.context(rng, s["e"], s["r1"], s["r2"], np.zeros((3, n), int), bool(s.get("rewritten")))
-            L, per = len(LEVELS), 400
+                s["ctx"] = self.context(rng, s["e"], s["r1"], s["r2"], np.zeros((4 if self.sure == 2 else 3, n), int), bool(s.get("rewritten")))
+            L, per = len(LEVELS), 800 if self.sure == 2 else 400
             triples = np.array([(a, b, c) for a in range(L) for b in range(L) for c in range(L)])
             pairs, out = triples[triples[:, 2] == 0], held(*triples.T)
-            for key, kind, combos in (("sure_one", 1, pairs), ("sure_two", 2, triples[~out][rng.choice(int((~out).sum()), int(out.sum()), replace=False)]), ("sure_two_held", 2, triples[out])):
+            seen = triples[~out][rng.choice(int((~out).sum()), int(out.sum()), replace=False)]
+            if self.sure == 2:  # the triples are (first witness, second witness, first law); the second law has one mark for each combination
+                for key, kind, combos in (("wit_seen", 1, seen), ("wit_held", 1, triples[out]), ("wit_two_held", 2, triples[out])):
+                    s = pick(2, False, False, True, n=per * len(combos)) if kind == 2 else pick(1, False, n=per * len(combos))
+                    f1, f2, l1 = np.repeat(combos, per, 0).T
+                    l2 = np.repeat(rng.integers(0, L, len(combos)), per) if kind == 2 else np.zeros_like(l1)
+                    sets[key] = dict(s, sure=kind, wit=True, ctx=self.context(rng, s["e"], s["r1"], s["r2"], np.stack([f1, l1, l2, f2])))
+                return sets
+            for key, kind, combos in (("sure_one", 1, pairs), ("sure_two", 2, seen), ("sure_two_held", 2, triples[out])):
                 s = pick(2, False, False, True, n=per * len(combos)) if kind == 2 else pick(1, False, n=per * len(combos))
                 sets[key] = dict(s, sure=kind, ctx=self.context(rng, s["e"], s["r1"], s["r2"], np.repeat(combos, per, 0).T))
         return sets
@@ -308,7 +333,7 @@ def answer(model, world, s, laws, device):
             if step == world.v1:
                 seq[two, place] = PAD  # nothing is written there in a two-step question
         if step == 1:
-            seq[one, ROW1 : ROW1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng, **more(1, one))
+            seq[one, world.row1 : world.row1 + world.span] = world.row(s["r1"][one], got[0][one], laws, table, rng, **more(1, one))
         if step == world.d1:
             seq[two, world.row2 : world.row2 + world.span] = world.row(s["r2"][two], got[world.d1][two], laws, table, rng, **more(2, two))
     return np.stack(got, 1), sure
@@ -351,7 +376,39 @@ def train(out, name, args):
             want, last = world.truth(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], world.other if s.get("rewritten") else None)
             rows = np.arange(len(ans))
             got[key] = float((ans[rows, last] == want[rows, last]).mean())
-            if s.get("sure"):  # marked records: the network's confidence against how often its answer is right, by combination of marks
+            if s.get("wit"):  # two witnesses: the confidence against how often the answer is right, by cell (combination of marks x agree / differ)
+                ctx, P = s["ctx"], np.array(LEVELS)
+                lv, agree = ctx["level"], ctx["agree"]
+                right = ans[rows, last] == want[rows, last]
+                follow = ans[rows, last] == world.chain(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], ctx)[rows, last]
+                conf = said[world.v2 if s["sure"] == 2 else world.v1]
+                laws_ = P[lv[1]] * (P[lv[2]] if s["sure"] == 2 else 1.0)
+                pf, po = P[np.minimum(lv[0], lv[3])], P[np.maximum(lv[0], lv[3])]  # the followed witness has the higher mark
+                exact = np.where(agree, pf * po / np.maximum(pf * po + (1 - pf) * (1 - po) / 30, 1e-9),
+                                 pf * (1 - po) / np.maximum(pf * (1 - po) + (1 - pf) * po + (1 - pf) * (1 - po) * 29 / 30, 1e-9))
+                base = dict(followed=pf * laws_, total=np.minimum(1.0, pf + po) * laws_, exact=exact * laws_)
+                cell = ((lv[0] * 6 + lv[3]) * 6 + lv[1]) * 2 + agree
+                groups = [cell == g for g in np.unique(cell) if (cell == g).sum() >= 40]
+                mean = lambda x: np.array([x[g].mean() for g in groups])
+                gap = lambda x: float(np.abs(mean(x) - mean(right)).mean())
+                got[key + "_gap"], got[key + "_follow"] = gap(conf), float(follow.mean())
+                if detail is not None:
+                    low = [g for g in groups if agree[g][0] and po[g][0] <= 0.7 and pf[g][0] <= 0.7]  # both marks at most 70 per cent, the witnesses agree
+                    apart = [g for g in groups if not agree[g][0]]
+                    over = lambda cells, x: round(100 * float(np.mean([x[g].mean() - base["followed"][g].mean() for g in cells])), 1) if cells else None
+                    both = [g for g in groups if right[g].any() and not right[g].all()]
+                    keep = conf >= 0.5
+                    detail[key] = dict(cells=len(groups), questions=len(ans), right=round(100 * float(right.mean()), 1), follows_the_records=round(100 * float(follow.mean()), 1),
+                                       agree=round(100 * float(agree.mean()), 1), gap_network=round(100 * gap(conf), 1), gap_followed_mark=round(100 * gap(base["followed"]), 1),
+                                       gap_sum_of_marks=round(100 * gap(base["total"]), 1), gap_exact_count=round(100 * gap(base["exact"]), 1),
+                                       agree_low_cells=len(low), network_over_followed_when_agree_low=over(low, conf), real_over_followed_when_agree_low=over(low, right.astype(float)),
+                                       differ_cells=len(apart), network_over_followed_when_differ=over(apart, conf), real_over_followed_when_differ=over(apart, right.astype(float)),
+                                       more_sure_when_right_inside_a_cell=round(100 * float(np.mean([conf[g][right[g]].mean() - conf[g][~right[g]].mean() for g in both])), 1) if both else 0.0,
+                                       kept_at_half=round(100 * float(keep.mean()), 1), right_of_kept=round(100 * float(right[keep].mean()), 1) if keep.any() else None,
+                                       right_of_passed_up=round(100 * float(right[~keep].mean()), 1) if (~keep).any() else None,
+                                       by_cell=[[[int(100 * P[lv[j][g][0]]) for j in ((0, 3, 1, 2) if s["sure"] == 2 else (0, 3, 1))], bool(agree[g][0]), int(g.sum()), round(100 * float(conf[g].mean()), 1),
+                                                 round(100 * float(right[g].mean()), 1)] for g in groups])
+            elif s.get("sure"):  # marked records: the network's confidence against how often its answer is right, by combination of marks
                 right, used = ans[rows, last] == want[rows, last], s["ctx"]["level"][: s["sure"] + 1]
                 follow = ans[rows, last] == world.chain(s["kind"], s["e"], s["r1"], s["r2"], s["attr"], s["ctx"])[rows, last]
                 conf, rate = said[world.v2 if s["sure"] == 2 else world.v1], np.array(LEVELS)[used]
@@ -440,6 +497,12 @@ def table(out, names):
             print(f"  {r['name']:24s} " + " ".join(f"{100 * p[key]:5.1f}" for p in r["curve"]))
     for r in rows:
         for key, d in r.get("sure_sets", {}).items():
+            if "gap_followed_mark" in d:
+                print(f"two witnesses {r['name']:12s} {key:13s} right {d['right']:5.1f} follows {d['follows_the_records']:5.1f} agree {d['agree']:5.1f} | gap to the real share of right answers over {d['cells']} cells, points: "
+                      f"network {d['gap_network']:4.1f}  followed mark {d['gap_followed_mark']:4.1f}  sum of marks {d['gap_sum_of_marks']:4.1f}  exact count {d['gap_exact_count']:4.1f} | over the followed mark: "
+                      f"agree, both marks <= 70: network {d['network_over_followed_when_agree_low']} real {d['real_over_followed_when_agree_low']}; differ: network {d['network_over_followed_when_differ']} real {d['real_over_followed_when_differ']} | "
+                      f"kept at 50 % {d['kept_at_half']:5.1f}, of them right {d['right_of_kept']}, of the passed up right {d['right_of_passed_up']}")
+                continue
             print(f"marked records {r['name']:12s} {key:14s} right {d['right']:5.1f} follows the records {d['follows_the_records']:5.1f} | gap to the real share of right answers, points: "
                   f"network {d['gap_network']:4.1f}  product {d['gap_product']:4.1f}  smallest {d['gap_smallest']:4.1f}  mean {d['gap_mean']:4.1f} | by tenths {d['gap_by_tenths_of_confidence']:4.1f} | more sure when right, inside one combination {d.get('more_sure_when_right_inside_a_combination', 0):4.1f} | "
                   f"kept at 50 % {d['kept_at_half']:5.1f}, of them right {d['right_of_kept']}, of the passed up right {d['right_of_passed_up']}")

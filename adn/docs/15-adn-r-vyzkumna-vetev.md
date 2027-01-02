@@ -4971,6 +4971,24 @@ Nevyjde K5: síť jen opisuje značku a druhého svědka nečte; zapíše se sle
 svědků jsou nezávislé a náhodné; skuteční svědci opisují jeden od druhého. (3) Umělý svět, jedno losování.
 (4) Buňky s málo otázkami jsou hlučné (asi ±3 body), proto meze o bod volnější než u čtvrté vlny.
 
+**Kontrola světa bez sítě a pomůcka ke čtení (06:37 UTC, před prvním během; meze se nemění).** Program
+(`sure=2`) hotov; řádek má 32 míst (29 u čtvrté vlny). Se všemi značkami 100 % se řetěz shoduje se světem na
+každém psaném místě; z 15 941 učicích otázek se zákonem nemá žádná kombinaci mimo učení; podíl verdiktu „vyšlo“
+v učení: jeden krok 0,632, dva kroky 0,473. Jak daleko jsou jednoduché počty od skutečnosti (průměr přes buňky,
+v bodech; „dokonalý čtenář“, bez sítě):
+
+| Sada | otázek / buněk | správně | značka svědka, podle kterého se jde | součet značek | přesný počet | šum |
+|---|---:|---:|---:|---:|---:|---:|
+| jeden krok, kombinace z učení | 34 400 / 85 | 66,8 % | 9,9 | 10,1 | 2,8 | asi 1,8 |
+| jeden krok, mimo učení | 34 400 / 84 | 62,9 % | 9,2 | 9,3 | 2,4 | asi 1,8 |
+| dva kroky, mimo učení | 34 400 / 85 | 45,7 % | 8,4 | 8,4 | 3,9 | asi 1,9 |
+
+Kde svědci souhlasí a oba mají značku nejvýš 70 %, je skutečnost o 27 až 31 bodů **nad** značkou svědka
+(souhlas dvou slabých svědků je silný důkaz); kde nesouhlasí, je o 5 až 6 bodů **pod** ní.
+Co z toho plyne pro čtení mezí: K4 chce síť mimo učení pod 4,6 bodu (polovina z 9,2). **K3 sama je slabá**
+(prostý počet má 9,2 a mez je 9); to je chyba v mém odhadu před kontrolou, mez se nemění a rozhoduje K4 a K5.
+K5 chce u souhlasu slabých svědků aspoň +10 bodů (skutečnost +27) a u nesouhlasu míň než značka.
+
 ## 22. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (návrh a meze 2. 1. 2027, 04:36 UTC)
 
 ### Proč
@@ -5101,6 +5119,42 @@ se 4 mld. vah, neupravený, 8 044,9 MB: úloha sama **91,2 %** (sedí s G2), čt
 (24 úloh pokazil, 20 přidal; 12 opsaných odpovědí), čtyři nejpodobnější **90,0 %** (27 pokazil, 21 přidal;
 28 opsaných). Zadání 97 → 738 až 765 kousků. Čtení: větší přesný model paměť postupů unese, ale nepomáhá mu
 (−1,2 bodu, v šumu), stejně jako menšímu přesnému. Hrubý model se 4 mld. vah (`t4`) běží.
+
+### G19 je celá: konečné verdikty V0 až V3 (06:38 UTC; stroj smazán 06:36; před oponentem)
+
+Všechna čísla čtena přímo ze souborů (`results/g19/w0/`, odpovědi po úlohách zabalené gzip). Veřejné modely,
+nic naše, nic se neučilo. 500 slovních úloh, správně v %; v závorce 95% interval.
+
+| Model | MB | úloha sama | čtyři náhodné řešené úlohy | čtyři nejpodobnější | pokazil / přidal (nejpodobnější proti úloze samotné) |
+|---|---:|---:|---:|---:|---|
+| přesný, 1,7 mld. vah (`q17`) | 3 441 | 79,6 (76,0–82,8) | 79,6 | 78,4 | 48 / 42 |
+| **hrubý**, 1,7 mld. vah (`t17`) | 457 | 73,0 (69,0–76,8) | 72,4 | **68,2** (64,2–72,2) | 67 / 43 |
+| přesný, 4 mld. vah (`q4`) | 8 045 | 91,2 (88,6–93,8) | 90,4 | 90,0 | 27 / 21 |
+| **hrubý**, 4 mld. vah (`t4`) | 1 068 | 84,2 (81,0–87,2) | **86,8** (84,0–89,6) | 85,6 (82,4–88,4) | 22 / 29 |
+
+Verdikty (program `g19.py limits`, meze zapsané 04:36 před během):
+- **V0 splněna** u všech čtyř modelů (úloha sama dává přesně čísla G2).
+- **V1 nesplněna** u obou velikostí: hrubý s pamětí je 11,4 bodu (1,7 mld.) a 5,6 bodu (4 mld.) pod přesným bez
+  paměti; mez byla nejvýš 1 bod.
+- **V2 nesplněna** u obou: ztráta hrubého proti přesnému se s pamětí u 1,7 mld. zvětšila (6,6 → 10,2 bodu),
+  u 4 mld. zmenšila (7,0 → 4,4 bodu, zbývá 63 %; mez byla nejvýš polovina).
+- **V3 nesplněna** u obou: podobné úlohy nejsou lepší než náhodné, u hrubých modelů jsou horší
+  (−4,2 bodu u 1,7 mld., interval −8,2 až −0,4; −1,2 u 4 mld., v šumu).
+
+Čtení rovně:
+1. **Paměť řešených úloh jen přiložená k hotovému hrubému modelu jeho ztrátu úvahy nevrátí.** U menšího mu
+   škodí (−4,8 bodu), u většího mírně pomáhá (+1,4 s podobnými, +2,6 s náhodnými; obojí na hraně šumu: 13 úloh
+   pokazil a 26 přidal u náhodných, to je asi 1 ku 18, že jde o náhodu).
+2. **Záleží na velikosti:** hrubý model se 4 mld. vah ukázky číst umí, s 1,7 mld. ne. To je nová otázka, ne závěr
+   (dvě velikosti, jedna sada).
+3. **Podobné ukázky jsou pro hrubý model horší než náhodné.** Opsaných čísel je málo (1 až 7 mezi špatnými),
+   takže nejde o opsání výsledku; spíš ho podobná úloha svádí k cizímu postupu. Přesným modelům je to jedno.
+4. Přesným modelům paměť postupů nepomáhá ani neškodí (−1,2 bodu u obou, v šumu): co umějí, umějí i bez ní.
+
+Důsledky: slepá cesta s konfigurací (plán, kap. 7), pokyn U41 (paměť postupů se hrubému modelu bez doučení
+nepodává; u ukázek pro hrubý model se nespoléhat na podobnost), a učená podoba G19t (kap. 23), která je teď
+na řadě. Slabá místa: jedna sada úloh, jedno losování náhodných ukázek, čtyři ukázky (jiný počet neměřen),
+jeden vyhledávač, 500 úloh.
 
 ## 23. Série G19t: hrubý veřejný model doučený číst paměť postupů (návrh a meze 2. 1. 2027, 05:59 UTC, před prvním během)
 

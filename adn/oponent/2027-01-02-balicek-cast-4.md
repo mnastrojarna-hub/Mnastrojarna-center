@@ -1,4 +1,4 @@
-# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:27 UTC)
+# Balíček pro oponenta, část 4: rozpracováno (stav 2. 1. 2027, 06:39 UTC)
 
 > **Ještě ne k předání celé.** Série G1d, G12, G17 a G3b běží; jejich čísla jsou průběžná a verdikty mezí tu
 > nejsou. **Část 1 (návrh pokusu G12b) je ale k posouzení hned**: na kartě ještě neběžel a připomínky k návrhu
@@ -331,7 +331,7 @@ značka o 9,5 až 9,9, průměr o 30 až 31; šum měření asi 2 body.
 může pravdivé záznamy zapamatovat a chybu poznat sama; měříme to vedle (jistota uvnitř jedné kombinace značek).
 Stačí to k oddělení „počítá se značkami“ od „zná pravdu“?
 
-## 8. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (běží na kartě; průběžné, stav 05:45 UTC)
+## 8. Série G19: vrátí paměť řešených postupů hrubému modelu úvahu? (CELÁ, 06:39 UTC; verdikty V0 až V3 níže)
 
 Předzkouška bez učení na veřejných modelech (nic naše): přesný Qwen3 (1,7 a 4 mld. vah) a jeho hrubé dvojče se
 třemi hodnotami váhy (Ternary-Bonsai), stejných 500 slovních úloh a stejné zadání jako v G2. Paměť: 7 473
@@ -345,7 +345,7 @@ polovinu; V3 podobné aspoň o 2 body nad náhodnými.
 | přesný, 1,7 mld. vah (`q17`) | 3 441 | 79,6 (G2: 79,6) | 79,6 | 78,4 |
 | hrubý, tři hodnoty váhy, 1,7 mld. vah (`t17`) | 457 | 73,0 (G2: 73,0) | 72,4 | **68,2** |
 | přesný, 4 mld. vah (`q4`) | 8 045 | 91,2 (G2: 91,2) | 90,4 | 90,0 |
-| hrubý, tři hodnoty váhy, 4 mld. vah (`t4`) | | běží | | |
+| hrubý, tři hodnoty váhy, 4 mld. vah (`t4`) | 1 068 | 84,2 (G2: 84,2) | **86,8** | 85,6 |
 
 Přesnému modelu paměť postupů nepomáhá (−1,2 bodu; šum asi ±1,8): 48 úloh, které sám vyřešil, s pamětí pokazil,
 42 přidal. Opsaná ukázaná odpověď: 14 a 27 odpovědí z 500 (správné číslo je mezi ukázanými u 2,2 a 6,0 % úloh).
@@ -356,6 +356,17 @@ pod náhodnými). Série jako celek už vyjít nemůže; větší dvojice se dom
 Náš výklad: podoba „jen přiložit paměť postupů k hotovému hrubému modelu“ nefunguje; čtení postupů se hrubý
 model musí učit (v G18 se to síť na 1 bit naučila, ale za 4× delší učení).
 Přesný model se 4 mld. vah (06:27): paměť unese a nepomáhá mu (91,2 → 90,0 %; 27 úloh pokazil, 21 přidal; 28 opsaných odpovědí).
+**Konečné verdikty (06:39; `g19.py limits`, meze zapsané před během):** V0 splněna u všech čtyř modelů.
+V1 nesplněna (hrubý s pamětí 11,4 a 5,6 bodu pod přesným bez paměti; mez 1 bod). V2 nesplněna (ztráta hrubého
+proti přesnému: 6,6 → 10,2 bodu u 1,7 mld. vah; 7,0 → 4,4 u 4 mld. vah, zbývá 63 %, mez polovina). V3 nesplněna
+(podobné ukázky minus náhodné: −4,2 bodu [−8,2; −0,4] a −1,2 [−4,0; 1,4] u hrubých modelů).
+Hrubý model se 4 mld. vah: s nejpodobnějšími ukázkami 22 úloh pokazil a 29 přidal; s náhodnými 13 pokazil
+a 26 přidal. **Zapsáno jako slepá cesta s konfigurací** (plán, kap. 7): „paměť řešených úloh jen přiložená
+k hotovému hrubému modelu, bez učení“. Zavřené není: učená podoba (G19t, část 10), větší hrubé modely, jiné
+úlohy, jiný výběr ukázek. Nový pokyn U41 (předběžně).
+Další dvě otázky: (4) Podobné ukázky jsou u hrubých modelů horší než náhodné; je to dost na pokyn „nespoléhat
+na podobnost“, nebo jen šum jednoho losování náhodných ukázek? (5) Smíme z rozdílu velikostí (1,7 mld. škodí,
+4 mld. neškodí) něco vyvozovat, nebo je to jen jedna dvojice bodů?
 **Otázky pro oponenta:** (1) Je pokles 4,8 bodu (67 proti 43 úlohám) dost na tvrzení „škodí“, nebo jen „nepomáhá“?
 (2) Může za pokles délka zadání (738 kousků místo 97), ne obsah? Náhodné ukázky jsou stejně dlouhé a neškodí.
 (3) Jaká nejmenší učená podoba by otázku rozhodla poctivě (stejné doučení pro přesný i hrubý model, s pamětí

@@ -1,0 +1,46 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+runs here: q17 t17 q4 t4 
+05:15 start data   [0 min since the start]
+problems 500 | solved problems in the memory 7473 (taken out as asked: 0) | the right number stands among the shown answers: near 6.0 % random 2.2 %
+05:16:13 plain 6 right 50.0 | pieces read 96.3 | pieces per second 114.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16:21 rand4 6 right 66.7 | pieces read 747.8 | pieces per second 128.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16:30 near4 6 right 50.0 | pieces read 731.8 | pieces per second 109.3 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
+05:16 trial passed
+05:16 start run_q17   [1 min since the start]
+05:19:34 plain 500 right 79.6 | pieces read 97.2 | pieces per second 648.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+05:23:08 rand4 500 right 79.6 | pieces read 765.3 | pieces per second 373.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:27:03 near4 500 right 78.4 | pieces read 737.7 | pieces per second 340.7 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:27 start run_t17   [12 min since the start]
+05:30:15 plain 500 right 73.0 | pieces read 97.2 | pieces per second 610.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+05:34:18 rand4 500 right 72.4 | pieces read 765.3 | pieces per second 369.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:38:23 near4 500 right 68.2 | pieces read 737.7 | pieces per second 369.2 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+05:38 start run_q4   [23 min since the start]
+05:48:00 plain 500 right 91.2 | pieces read 97.2 | pieces per second 203.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+05:55:02 rand4 500 right 90.4 | pieces read 765.3 | pieces per second 160.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+06:02:39 near4 500 right 90.0 | pieces read 737.7 | pieces per second 148.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+06:02 start run_t4   [47 min since the start]
+06:13:18 plain 500 right 84.2 | pieces read 97.2 | pieces per second 186.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A 
+06:24:04 rand4 500 right 86.8 | pieces read 765.3 | pieces per second 157.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A
+06:35:09 near4 500 right 85.6 | pieces read 737.7 | pieces per second 159.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "20.17", "18"], 
+=== G19 RESULTS BEGIN ===
+run  megabytes  plain  plain_low  plain_high  plain_read  rand4  rand4_low  rand4_high  rand4_read  near4  near4_low  near4_high  near4_read  near4_copied_wrong
+q17     3441.1   79.6       76.0        82.8        97.2   79.6       76.0        83.0       765.3   78.4       74.8        82.0       737.7                 0.6
+t17      456.9   73.0       69.0        76.8        97.2   72.4       68.6        76.2       765.3   68.2       64.2        72.2       737.7                 1.4
+ q4     8044.9   91.2       88.6        93.8        97.2   90.4       87.8        92.8       765.3   90.0       87.4        92.6       737.7                 0.2
+ t4     1068.3   84.2       81.0        87.2        97.2   86.8       84.0        89.6       765.3   85.6       82.4        88.4       737.7                 0.2
+V0  met              q17 without the memory: 79.6 % here, 79.6 % in series G2 (limit: within 2 points)
+V0  met              t17 without the memory: 73.0 % here, 73.0 % in series G2 (limit: within 2 points)
+V0  met              q4 without the memory: 91.2 % here, 91.2 % in series G2 (limit: within 2 points)
+V0  met              t4 without the memory: 84.2 % here, 84.2 % in series G2 (limit: within 2 points)
+V1  NOT met          t17 with the memory of solved problems (457 MB) minus q17 without it (3441 MB): -11.4 points [-15.2, -7.6] (limit: at least -1)
+V2  NOT met          q17 minus t17: loss without the memory 6.6 points [3.0, 10.4], with it 10.2 [6.2, 14.0]; 155 % of the loss is left (limit: at most half)
+V3  NOT met          t17: similar solved problems minus random ones -4.2 points [-8.2, -0.4] (limit: at least 2); q17: -1.2 [-4.8, 2.2]
+V1  NOT met          t4 with the memory of solved problems (1068 MB) minus q4 without it (8045 MB): -5.6 points [-8.6, -2.6] (limit: at least -1)
+V2  NOT met          q4 minus t4: loss without the memory 7.0 points [4.0, 10.2], with it 4.4 [1.4, 7.6]; 63 % of the loss is left (limit: at most half)
+V3  NOT met          t4: similar solved problems minus random ones -1.2 points [-4.0, 1.4] (limit: at least 2); q4: -0.4 [-2.8, 2.2]
+V1  not run          q8 and t8
+V2  not run          q8 and t8
+V3  not run          q8 and t8
+=== G19 RESULTS END ===
+06:35 all done in 80 min. Results: /workspace/g19/g19.csv
+run19.sh ended with 0
