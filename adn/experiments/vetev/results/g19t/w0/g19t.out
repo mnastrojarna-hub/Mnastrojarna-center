@@ -1,0 +1,5 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA A40
+runs here: t17m t17p q17m q17p 
+07:16 skip data (done)
+07:16 skip near (done)
+07:16 start train_t17m   [0 min since the start]

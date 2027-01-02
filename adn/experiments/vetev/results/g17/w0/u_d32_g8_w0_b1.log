@@ -1,0 +1,26 @@
+step 0 of 62500 loss 6.2802 right 0.000 seconds 4
+step 200 of 62500 loss 1.5387 right 0.186 seconds 54
+step 400 of 62500 loss 1.0387 right 0.316 seconds 105
+step 600 of 62500 loss 1.0121 right 0.318 seconds 157
+step 800 of 62500 loss 1.0048 right 0.344 seconds 206
+step 1000 of 62500 loss 0.9969 right 0.342 seconds 256
+step 1200 of 62500 loss 0.9869 right 0.371 seconds 306
+step 1400 of 62500 loss 0.9906 right 0.383 seconds 354
+step 1600 of 62500 loss 0.9893 right 0.379 seconds 404
+step 1800 of 62500 loss 0.9416 right 0.416 seconds 453
+step 2000 of 62500 loss 0.9835 right 0.383 seconds 501
+step 2200 of 62500 loss 0.9679 right 0.402 seconds 549
+step 2400 of 62500 loss 0.9439 right 0.441 seconds 598
+step 2600 of 62500 loss 0.9451 right 0.406 seconds 646
+step 2800 of 62500 loss 0.8836 right 0.469 seconds 694
+step 3000 of 62500 loss 0.9424 right 0.426 seconds 743
+step 3200 of 62500 loss 0.9086 right 0.477 seconds 791
+step 3400 of 62500 loss 0.8517 right 0.486 seconds 839
+step 3600 of 62500 loss 0.8818 right 0.436 seconds 888
+step 3800 of 62500 loss 0.8594 right 0.494 seconds 937
+{"share": 0.0625, "questions_million": 2.0, "fact": 1.0, "one_seen": 0.4267, "one_apart": 0.429, "two_seen": 0.0867, "two_apart": 0.0783, "fact_bare": 0.0643, "fact_wrong": 0.0, "one_apart_bare": 0.07, "one_apart_wrong": 0.066, "given_one_seen": 0.4267, "given_one_apart": 0.429, "given_two_seen": 0.0867, "step2_two_seen": 0.0963, "given_two_apart": 0.0783, "step2_two_apart": 0.0863, "given_one_apart_bare": 0.0803, "given_one_apart_wrong": 0.1123, "facts_one_apart": 1.0}
+step 4000 of 62500 loss 0.8782 right 0.467 seconds 990
+step 4200 of 62500 loss 0.7890 right 0.555 seconds 1037
+step 4400 of 62500 loss 0.8065 right 0.518 seconds 1085
+step 4600 of 62500 loss 0.8505 right 0.486 seconds 1132
+step 4800 of 62500 loss 0.8891 right 0.459 seconds 1179
