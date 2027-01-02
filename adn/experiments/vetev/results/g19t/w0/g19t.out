@@ -80,3 +80,8 @@ memory of verified solutions: {"teacher": "own_t17", "model": "prism-ml/Ternary-
 10:49:03 rand4 500 right 70.0 | pieces read 1150.8 | pieces per second 349.6 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
 10:54:14 near4 500 right 67.0 | pieces read 1149.4 | pieces per second 350.8 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
 10:54 start train_q17m   [151 min since the start]
+model Qwen/Qwen3-1.7B | own weights 1720574976 (frozen) | added part 17432576 numbers on 196 layers | megabytes 3476.0
+11:24:53 asked near4 500 right 64.6 | pieces per second 245.4 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", " $2 per egg, so she makes 12 * 2 = $24 every day.\nAnswer: 24", "18"]
+11:55:31 asked near4 500 right 68.0 | pieces per second 247.9 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "es 25 * 2 = $50 every day at the farmers' market.\nAnswer: 50", "18"]
+11:58:07 asked plain 500 right 67.2 | pieces per second 304.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", ".\nShe makes 25 * 2 = $50 every day at the market.\nAnswer: 50", "18"
+11:58 start train_q17p   [215 min since the start]
