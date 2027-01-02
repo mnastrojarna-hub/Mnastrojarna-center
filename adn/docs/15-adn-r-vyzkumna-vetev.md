@@ -6111,3 +6111,12 @@ a meze prošel; výpočet mezí ověřen na napodobených výsledcích čtyř mo
 (`test_deploy.py`) prošla. Na kartě běží před dlouhým během zkouška 8 úloh na malém hrubém modelu.
 
 **Odhad.** Jedna karta se 48 GB, 3 až 5 hodin, asi 2 USD; automatické vypnutí po 6 hodinách.
+
+### Dodatek ke kapitole 16 (G14), 2. 1. 2027, 10:13 UTC: oprava běhu se 64 obory
+
+Běh `b_a64_w0` (64 oborů, 384 pravidel) spadl hned na začátku: svět měl místo jen pro 256 pravidel, takže čísla
+pravidel 257 až 384 padla mimo slovník (chyba kódu, ne výsledek). Oprava: svět dostane na požádání větší slovník
+(`WORLD_MAXRULES=512`; běhy do 256 pravidel mají rozložení beze změny, takže hotové běhy zůstávají srovnatelné)
+a příliš mnoho pravidel teď skončí jasnou hláškou. Zkouška v malém (64 oborů, 384 pravidel, šířka 32) doběhla.
+Meze R0 až R10 se nemění. Mez R7 (šíře) se přečte, až běh se 64 obory doběhne; jeho slovník je o 256 řádků větší
+než u ostatních běhů a megabajty se proto hlásí zvlášť.

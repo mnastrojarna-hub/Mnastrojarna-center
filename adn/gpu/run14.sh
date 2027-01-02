@@ -37,7 +37,8 @@ say "start runs"
 for w in $WORLDS; do
   # 1. breadth: 4, 16 and 64 areas, one part an area, a part of the same size; six rules an area on average
   for a in $WIDE; do
-    slot; one b_a${a}_w${w} train $W b_a${a}_w${w} $BASE areas=$a rules=$((6 * a)) groups=$a questions=$Q world=$w &
+    # more than 256 rules need a bigger vocabulary (WORLD_MAXRULES); the runs with fewer keep the layout they always had
+    slot; WORLD_MAXRULES=$(( 6 * a > 256 ? 512 : 256 )) one b_a${a}_w${w} train $W b_a${a}_w${w} $BASE areas=$a rules=$((6 * a)) groups=$a questions=$Q world=$w &
   done
   # 2. growth when the network is too small for its world: $A areas, a quarter of the parts, then as many parts again
   #    in three ways with all the old locked; beside them: no growth, growth with nothing locked, the final size from the start

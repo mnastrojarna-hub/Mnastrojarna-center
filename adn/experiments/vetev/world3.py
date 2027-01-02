@@ -46,6 +46,7 @@ DEFAULT = dict(world2.DEFAULT, things=20_000, rules=96, areas=8, alike=0.5, fres
 
 class Areas(World):
     def __init__(self, c):
+        assert c["rules"] <= world2.MAXRULES, f"{c['rules']} rules do not fit the vocabulary of {world2.MAXRULES}: start with WORLD_MAXRULES=512"
         super().__init__(c)
         n = c["areas"]
         if not c.get("split"):  # with split=1 the world of world2.py has made the areas itself
