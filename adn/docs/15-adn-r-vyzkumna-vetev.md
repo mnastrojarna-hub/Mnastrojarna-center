@@ -2362,6 +2362,56 @@ skupina 8 vah = součet 2 políček, 1 bit na váhu.
   Co je tu známé a co naše (rešerše 2. 1. 2027, plán stavby E28 a díra E-21): měřit využití tabulky je běžné;
   použít ho jako spouštěč růstu tabulky vah u sítě učené od začátku hledání nenašlo.
 
+**Konec série G3b (2. 1. 2027, 03:58 UTC; stroj smazán kvůli zůstatku, všechno zkopírováno do
+`experiments/vetev/results/g3b/w0`, nedoběhlé křivky v `partial_curves_at_stop.txt`).** Losování 0, šířka 96,
+svět 60 000 věcí a 200 pravidel s pamětí, skupiny po 8 vahách, seznamy po 16 políčkách, bloky po 32 milionech
+otázek. Hlavní číslo je podíl správně odvozených odpovědí.
+
+| podoba | bity na váhu | megabajty | první blok | druhý blok (kam došel) |
+|---|---|---|---|---|
+| součet 2 políček (`s2`) | 1 | 0,062 | 22,0 % | 23,1 % (ve třech čtvrtinách) |
+| součet 4 políček (`s4`) | 2 | 0,111 | 34,9 % | 34,6 % (v polovině; 30,7 → 30,5 → 33,8 → 34,6) |
+| součet 6 políček (`s6`) | 3 | 0,159 | 32,1 % | 28,3 % (ve čtvrtině) |
+| součet 8 políček (`s8`) | 4 | 0,207 | 11,3 % | jen první bod |
+| součet 12 políček (`s12`) | 6 | | 15,0 % (ve třech čtvrtinách, nedoběhl) | |
+| součet 20 políček (`s20`) | 10 | | 16,1 % (v polovině, nedoběhl) | |
+| 8 políček ze seznamů po 4 (`m8`) / 16 ze seznamů po 2 (`m16`) | 2 | | 12,6 % / 9,4 % (ve čtvrtině) | |
+| tabulka zapnutá v polovině učení, 4 políčka (`s4h`) | 2 | 0,111 | **30,7 %** (přesná síť před zapnutím 87,0 %; po zapnutí 27,8 → 30,7) | |
+| tabulka zapnutá v polovině učení, 8 políček (`s8h`) | 4 | 0,207 | 51,3 % ve třech čtvrtinách (před zapnutím 87,0 %), nedoběhl | |
+| **soupeř, známý postup:** hotová přesná síť převedená na 4 bity a doučená 5 % | 4 | 0,205 | 87,4 % | **90,6 %** (v polovině) |
+| **soupeř:** totéž na 2 bity | 2 | 0,110 | 27,3 % | **53,3 %** (v polovině; 23,7 → 33,0 → 43,9 → 53,3, roste) |
+
+Čtení proti mezím (P7: verdikt jen u ustálené podoby; série skončila dřív, formálně je tedy všude „nedoučeno“.
+Čísla ale ukazují jedním směrem a píšeme je rovně):
+
+- **P1 (škála 2 až 20 políček neklesá a končí u přesné sítě): nevychází.** 22,0 / 34,9 / 32,1 / 11,3 % a delší
+  součty (12, 20 políček) se držely u 15 až 16 %. Čím delší součet, tím hůř se podoba od prvního kroku učí.
+- **P2 a P3 (lepší než přesná síť při stejných megabajtech; 80 % při polovině megabajtů): nevychází.** Nejlepší
+  vlastní podoba má 34,9 %; přesná síť stejné velikosti 44,0 %.
+- **P4 (při 2 bitech rozhoduje počet políček): nečte se**, `m8` a `m16` nedoběhly; co doběhlo, je proti
+  (součet 4 políček 34,9 % proti jednomu políčku z 256 v G3a 46,3 %).
+- **P5 (od začátku proti převodu bez doučení): vychází** po prvním bloku (34,9 proti 11,6 %).
+- **P5b (proti převodu s doučením, dodatek oponenta): nevychází.** Po prvním bloku +7,6 bodu (mez +10), a ve druhém
+  bloku soupeř vyrostl na 53,3 % a roste, vlastní podoba stojí na 34,6 %.
+- **P6 (tabulka zapnutá v polovině učení): nerozhodnuto, spíš ne.** U 8 políček to vypadá líp než od prvního
+  kroku (51,3 % ve třech čtvrtinách proti 11,3 %), u 4 políček hůř (30,7 proti 34,9 %). Zapnutí tabulky shodí
+  hotovou síť z 87 % na 28 % a návrat je pomalý.
+
+**Závěr (platí až po oponentovi).** Váha jako součet políček **učená se sítí od prvního kroku nebo zapnutá
+v polovině učení** je v této konfiguraci slepá cesta: neškáluje a při stejných megabajtech je hluboko pod známým
+postupem „nejdřív doučit přesnou síť, potom zhrubit a doučit“ (90,6 % proti 11 až 51 % při 4 bitech; 53 % a roste
+proti 35 % při 2 bitech). Zavřená konfigurace: šířka 96, tři vrstvy, skupiny po 8 vahách, seznamy po 16 políčkách
+(i po 4 a po 2), jedna společná tabulka, součet 2 až 20 políček, 1 až 2 bloky po 32 milionech otázek, jedno
+losování, učení od prvního kroku nebo od poloviny.
+
+**Co z majitelovy myšlenky zůstává a jde do stavby.** Váha jako součet několika políček tabulky u velkých
+modelů funguje, když se do té podoby **převede hotový model** (převzato, plán stavby B14: jedna až čtyři tabulky,
+2 až 4 bity na váhu, každé další políčko opravuje chybu předchozích). Do finálního modelu proto šachovnice jde
+touhle cestou: nejdřív učení, potom převod na součet políček a krátké doučení (předpis U32). Měřidlo zaplnění
+tabulky zůstává jako signál růstu (U33). Otevřené a neměřené: převod hotové sítě právě na součet políček v našem
+světě (soupeř tu byl převod na 16 a 4 hodnoty váhy) a šachovnice uvnitř dílů pyramidy (G16, rovněž cestou
+„doučit, potom převést“).
+
 
 ## 12. Série G7b: žebřík při nejistotě (návrh majitele)
 

@@ -16,7 +16,7 @@ nenašla, že by to někdo změřil. Závěry platí až po kontrole.
 | 2 | G12: paměť × hrubé váhy ve světě pravidel | průběžné | kap. 20 |
 | 3 | G1d: proč síť bez paměti hůř odvozuje | průběžné | kap. 19 |
 | 4 | G17: váha s koeficientem směru | průběžné | kap. 18 |
-| 5 | G3b: šachovnice jako součet políček | průběžné | kap. 11 |
+| 5 | G3b: šachovnice jako součet políček | **skončeno** (jedno losování, neustáleno) | kap. 11 |
 | 6 | Nově převzaté cizí výsledky | zapsáno | dok. 16 |
 | 7 | G18: zákony v paměti (procesor, bez karty) | **návrh tří vln k posouzení hned**; první výsledky | kap. 21 |
 
@@ -164,6 +164,16 @@ megabajty jako soupeř na 4 bity): 11,3 %** (křivka 10,4 → 14,1 → 11,7 → 
 po prvním bloku láme (22,0 / 34,9 / 32,1 / 11,3 %). Stroj se kvůli zůstatku vypíná dřív; verdikt mezí P1 až P7
 z jednoho bloku neděláme, ale doklad pro součet políček učený od prvního kroku zatím není žádný (jediný bod
 vpředu: 4 políčka 34,9 % proti převodu na 2 bity 27,3 % při 0,11 MB).
+
+**Konec série (03:58 UTC, stroj smazán; jedno losování, nic neustáleno; úplná tabulka v deníku 15, kap. 11).**
+Druhé bloky: součet 2 políček 23,1 %, 4 políčka 34,6 %, 6 políček 28,3 % (žádné zlepšení); 12 a 20 políček v prvním
+bloku 15,0 a 16,1 % (nedoběhly). Tabulka zapnutá v polovině učení: přesná síť měla před zapnutím 87,0 %, po zapnutí
+4 políček 27,8 → 30,7 % (konec), 8 políček 51,3 % ve třech čtvrtinách (nedoběhl). Soupeř ve druhém bloku: převod
+na 4 bity 90,6 %, na 2 bity 53,3 % a roste. **Náš závěr: součet políček učený od prvního kroku nebo od poloviny
+učení je v této konfiguraci slepá cesta (meze P1, P2, P3, P5b nevychází; P5 vychází; P4 a P6 nerozhodnuto; podle
+P7 formálně „nedoučeno“). Do stavby jde šachovnice jen jako převod hotové sítě (převzato, B14).** Otázka na
+oponenta: smíme sérii zavřít, když žádná podoba nebyla ustálená a běželo jedno losování? Náš důvod: křivky
+vlastních podob stojí (34,6 po 34,9 %), soupeřovy rostou, a rozdíl je 40 až 80 bodů.
 
 ## 6. Nově převzaté cizí výsledky (z abstraktů, práce nečteny celé)
 
