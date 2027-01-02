@@ -748,3 +748,4 @@ step 148200 of 156250 loss 0.0512 right 0.980 seconds 7715
 step 148400 of 156250 loss 0.0206 right 0.996 seconds 7725
 step 148600 of 156250 loss 0.0199 right 0.994 seconds 7736
 step 148800 of 156250 loss 0.0763 right 0.969 seconds 7747
+{"share": 0.9536, "questions_million": 76.288, "fact": 0.9913, "one_seen": 0.0647, "one_apart": 0.0613, "two_seen": 0.0673, "two_apart": 0.064, "fact_bare": 0.9913, "fact_wrong": 0.9913, "one_apart_bare": 0.0613, "one_apart_wrong": 0.0613, "given_one_seen": 0.0557, "given_one_apart": 0.0583, "given_two_seen": 0.066, "step2_two_seen": 0.0673, "given_two_apart": 0.057, "step2_two_apart": 0.055, "given_one_apart_bare": 0.0583, "given_one_apart_wrong": 0.0583, "facts_one_apart": 0.0327}
