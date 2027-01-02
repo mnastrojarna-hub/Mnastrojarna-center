@@ -3898,6 +3898,20 @@ ale ve dvou krocích, tedy tam, kde jde o úvahu do hloubky, ji tahle čísla po
 předem (další losování G1d a G12; návrh meze D6: sítě s náhodnými fakty ve vahách zůstanou ve dvou krocích pod
 12,5 % ve všech bězích, síť s pamětí na 4 bity bude nad 30 %):** fakta ve vahách brání naučit se skládat kroky.
 
+**Rešerše k tomu (05:06 UTC; dvě hledání, jen souhrny a abstrakty): jev je známý, přebíráme ho jako fakt a mez
+D6 se nezavádí.** Velké modely doučené na fakta „A → B“ a „B → C“ v oddělených dokumentech neodpoví na „A → C“
+bez psaných mezikroků (úroveň hádání); když je jedno z fakt v zadání, nebo když smějí psát mezikroky, odpoví
+([2411.16353](https://arxiv.org/abs/2411.16353), „prokletí dvou kroků“). Příčina podle
+[2509.24653](https://arxiv.org/abs/2509.24653): učení uloží oba jednotlivé kroky do oddělených rysů, které se
+nepotkají. Skládání uvnitř vah se objeví až po velmi dlouhém učení daleko za bodem, kdy síť umí učicí příklady,
+a jen pro kombinace podobné učeným ([2405.15071](https://arxiv.org/abs/2405.15071)). Naše čísla jsou s tím
+v souladu (17 běhů ze 17 u hádání; síť, která fakta drží v paměti nebo je držet nemusí, skládá). Podle pravidla
+„ověřené se neměří znovu“ tedy žádná nová série ani mez: zapsáno jako převzatý díl **A22** (dokument 16), řádek
+v README (kap. 6 A a F) a pokyn **U40**. **Co je na našich číslech nové (rešerše nenašla):** megabajty a hrubé
+váhy. Síť na 4 bity s pamětí (0,10 MB) skládá dva kroky na 43 a 40 %, přesná síť bez paměti v souboru 3,7× větším
+(0,37 MB) je u hádání. To se dál čte z běžících sérií G12 a G1d jako vedlejší výsledek (bez meze, dokud ji před
+třetím losováním nezapíšeme).
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |

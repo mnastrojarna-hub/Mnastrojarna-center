@@ -148,10 +148,13 @@ věcí, neustáleno); návrat po přemazání 94,0 % (neustáleno).
 kroky: 17 běhů ze 17 (G1d a G12, obě losování, až 192 milionů otázek) má 5,8 až 9,1 % (hádání 6,25 %), přitom
 devět z nich dělá jeden krok na 90 až 99 %. Síť s pamětí: přesná 86,3 a 48,7 % v losování 0, ale 15,9 a 9,1 %
 v losování 1; na 4 bity 42,8 a 40,2 %; na 2 bity 18,0 a 17,5 %. Síť bez paměti, která nemá co držet: 59,3 a 93,9 %.
-**Otázka pro oponenta:** je to podklad pro domněnku „fakta ve vahách brání naučit se skládat kroky“, nebo jen
-pomalejší učení a křehkost skládání (přesná síť s pamětí v losování 1 také neskládá)? Navrhujeme mez D6 zapsanou
-před dalším losováním: sítě s náhodnými fakty ve vahách zůstanou ve dvou krocích pod 12,5 %, síť s pamětí na
-4 bity bude nad 30 %.
+Rešerše (05:06 UTC, jen souhrny): jev je známý jako „prokletí dvou kroků“
+([2411.16353](https://arxiv.org/abs/2411.16353), [2509.24653](https://arxiv.org/abs/2509.24653),
+[2405.15071](https://arxiv.org/abs/2405.15071)); přebíráme ho jako díl A22 a pokyn U40 a znovu ho neměříme.
+**Otázka pro oponenta:** je převzetí oprávněné (cizí měření jsou na velkých doučených modelech a na malých sítích
+od nuly, naše na sítích tří vrstev s pamětí)? A dá se z našich čísel číst to, co jinde změřené není: že síť na
+4 bity s pamětí (0,10 MB) skládá dva kroky na 43 a 40 %, kdežto přesná síť bez paměti v souboru 3,7× větším je
+u hádání? Výhrada, kterou vidíme sami: přesná síť s pamětí v losování 1 také neskládá (9 až 16 %).
 
 ## 4. G17: váha s koeficientem směru (průběžné, první blok, jedno losování)
 
