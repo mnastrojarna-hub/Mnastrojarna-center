@@ -4,6 +4,7 @@
  * prohlížení; když majitel právo přidá, výstup se pustí bez načtení stránky. Kdo umí vývojářské nástroje prohlížeče, obejde i to.
  */
 import { allowed, onGate, permit, rightForFile } from "./gate";
+import { quiet } from "../w28hlaseni/quiet";
 
 let write: ((t: string) => Promise<void>) | null = null;
 /** zkopíruje sdílený odkaz (právo „sdílet dál“) – jediný text, který smí do schránky bez práva uložit kopii */
@@ -12,8 +13,8 @@ export async function copySharedLink(url: string): Promise<boolean> {
   try {
     await (write ?? ((t: string) => navigator.clipboard.writeText(t)))(url);
     return true;
-  } catch {
-    return false; // prohlížeč schránku nedovolil
+  } catch (e) {
+    return quiet(e, "share.copy", false); // prohlížeč schránku nedovolil
   }
 }
 

@@ -236,6 +236,8 @@ export function textBeyond(res: DrawingResult, anns0: DrawingAnnotation[]): Draw
 
 /** pozice dílů, které v žádném pohledu nejsou vidět */
 const buried = (e: Eval) => e.res.balloonInfo?.hidden?.length ?? 0;
+/** co sadě pohledů chybí: kóty a obrysy kapes, které žádný její pohled neukazuje (kóty váží víc) */
+const lack = (e: Eval): number => e.missing * 100 + (e.res.smart?.report.noView ?? 0);
 const bad = (e: Eval) => (e.lost ? 1000 : 0) + rowsLost(e.res) * 100 + e.missing * 20 + e.overlaps * 5 + e.skipped * 5;
 
 export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomený řez přes všechny druhy děr místo rovného */ step?: boolean; /** největší měřítko (druhý průchod, když se vedle pohledů nevejde 3D náhled) */ cap?: number; /** přerušení dlouhého dílu (druhý průchod) */ breaks?: ViewBreakOpt[] } = {}): Promise<AutoSheetResult> {
@@ -294,11 +296,12 @@ export async function autoSheet(c: AutoCtx, want: { sheet?: SheetName; /** lomen
       e = await evalSheet(c, s0, optsOf(p, { sheet: trial }), own);
       log.push(tr("  řez A–A je samostatný pohled: bez dílů před rovinou řezu je obrys sestavy menší, celkové rozměry udává nárys"));
     }
-    if (!top || e.missing < top.missing) {
+    // kapsa zespodu desky: rozměry list „má“, ale v pohledu, kde její obrys není vidět – přednost má sada, která ji ukáže
+    if (!top || lack(e) < lack(top)) {
       top = e;
       plan = p;
     }
-    if (!e.missing) break;
+    if (!lack(e)) break;
   }
   // tabulku si zvolily až Chytré kóty – další formáty ji mají rovnou
   if (!many && autoHoles && !asm && (top!.res.holes?.length ?? 0) >= HOLE_MANY && Object.values(top!.res.smart?.report.holeMode ?? {}).includes("table")) {

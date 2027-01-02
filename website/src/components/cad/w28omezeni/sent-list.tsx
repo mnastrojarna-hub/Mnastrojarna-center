@@ -5,6 +5,7 @@ import { cadLocale, tr } from "@/cad/i18n";
 import { groupShareCode } from "@/cad/share";
 import { LIVE_RIGHTS, rightsText, type Right } from "@/cad/w28omezeni/rights";
 import { changeRights, onSentLinks, revokeSent, sentLinks, type SentLink } from "@/cad/w28omezeni/sent-links";
+import { reportGuiError } from "../gui-error-report";
 import { RightChecks } from "./limit-choice";
 
 const day = (t: number) => new Date(t).toLocaleDateString(cadLocale());
@@ -35,7 +36,10 @@ function Row({ l, onFlash }: { l: SentLink; onFlash: (m: string) => void }) {
   const act = (f: () => Promise<string>) => {
     setBusy(true);
     void f()
-      .then(onFlash, (e: Error) => onFlash(e.message))
+      .then(onFlash, (e: Error) => {
+        reportGuiError("share.rights", e);
+        onFlash(e.message);
+      })
       .finally(() => setBusy(false));
   };
   const set = (r: Right[]) =>

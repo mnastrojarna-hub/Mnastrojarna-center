@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import { clearInterferenceCache } from "../asm-clash";
 import { memoryFileSink, memoryFileSource, type EngineHost } from "../engine/host";
 import { MemoryWorkspace } from "../engine/memory-workspace";
-import { formatConsole, formatShort } from "../engine/protocol";
+import { formatConsole, formatFull, formatShort } from "../engine/protocol";
 import { runReport } from "../engine/run-protocol";
 import { clearPairGapCache } from "../pair-gap";
 import { asmDrawingOpenPointsOf } from "../w25asm17/drawing-open";
@@ -46,5 +46,5 @@ it("částečná kontrola → výpis párů → pokračování jen ve zbytku", a
   whole.commit(tool(6));
   const c = await go(whole, "kolize");
   const D = (s: string) => /^D .*$/m.exec(s)![0];
-  expect(D(b.short)).toBe(D(c.short));
+  expect(D(formatFull(b.r))).toBe(D(formatFull(c.r))); // stručný protokol smí řádek D kvůli délce vynechat
 }, 400_000);
