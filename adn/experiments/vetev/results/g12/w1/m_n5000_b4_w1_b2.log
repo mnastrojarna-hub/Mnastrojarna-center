@@ -83,3 +83,25 @@ step 15000 of 62500 loss 0.4385 right 0.670 seconds 1905
 step 15200 of 62500 loss 0.4485 right 0.668 seconds 1930
 step 15400 of 62500 loss 0.4401 right 0.672 seconds 1956
 step 15600 of 62500 loss 0.4162 right 0.689 seconds 1982
+{"share": 0.25, "questions_million": 8.0, "fact": 1.0, "one_seen": 0.6557, "one_apart": 0.6283, "two_seen": 0.412, "two_apart": 0.401, "fact_bare": 0.064, "fact_wrong": 0.0, "one_apart_bare": 0.0687, "one_apart_wrong": 0.071, "given_one_seen": 0.6557, "given_one_apart": 0.6283, "given_two_seen": 0.412, "step2_two_seen": 0.5813, "given_two_apart": 0.401, "step2_two_apart": 0.576, "given_one_apart_bare": 0.2247, "given_one_apart_wrong": 0.1433, "facts_one_apart": 1.0}
+step 15800 of 62500 loss 0.4097 right 0.686 seconds 2011
+step 16000 of 62500 loss 0.4204 right 0.664 seconds 2037
+step 16200 of 62500 loss 0.4114 right 0.693 seconds 2063
+step 16400 of 62500 loss 0.4411 right 0.672 seconds 2088
+step 16600 of 62500 loss 0.4244 right 0.672 seconds 2114
+step 16800 of 62500 loss 0.4189 right 0.672 seconds 2139
+step 17000 of 62500 loss 0.4180 right 0.689 seconds 2165
+step 17200 of 62500 loss 0.4190 right 0.674 seconds 2190
+step 17400 of 62500 loss 0.3574 right 0.758 seconds 2216
+step 17600 of 62500 loss 0.3872 right 0.703 seconds 2242
+step 17800 of 62500 loss 0.3821 right 0.715 seconds 2267
+step 18000 of 62500 loss 0.3973 right 0.697 seconds 2292
+step 18200 of 62500 loss 0.4345 right 0.662 seconds 2318
+step 18400 of 62500 loss 0.4512 right 0.662 seconds 2344
+step 18600 of 62500 loss 0.4103 right 0.693 seconds 2369
+step 18800 of 62500 loss 0.4034 right 0.686 seconds 2395
+step 19000 of 62500 loss 0.3576 right 0.729 seconds 2420
+step 19200 of 62500 loss 0.3811 right 0.691 seconds 2445
+step 19400 of 62500 loss 0.3719 right 0.736 seconds 2471
+step 19600 of 62500 loss 0.4183 right 0.693 seconds 2496
+step 19800 of 62500 loss 0.4073 right 0.693 seconds 2522
