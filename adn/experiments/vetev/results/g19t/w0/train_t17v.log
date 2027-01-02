@@ -1,0 +1,29 @@
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<00:35,  8.83it/s]Loading weights:  18%|█▊        | 56/310 [00:00<00:01, 216.49it/s]Loading weights:  24%|██▍       | 75/310 [00:00<00:01, 202.19it/s]Loading weights:  30%|███       | 94/310 [00:00<00:01, 150.60it/s]Loading weights:  35%|███▌      | 109/310 [00:00<00:01, 149.86it/s]Loading weights:  40%|████      | 124/310 [00:00<00:01, 119.21it/s]Loading weights:  44%|████▍     | 137/310 [00:00<00:01, 119.39it/s]Loading weights:  48%|████▊     | 150/310 [00:01<00:01, 98.92it/s] Loading weights:  54%|█████▍    | 168/310 [00:01<00:01, 116.38it/s]Loading weights:  58%|█████▊    | 181/310 [00:01<00:01, 117.22it/s]Loading weights:  64%|██████▍   | 198/310 [00:01<00:01, 107.28it/s]Loading weights:  68%|██████▊   | 210/310 [00:01<00:00, 109.17it/s]Loading weights:  72%|███████▏  | 223/310 [00:01<00:00, 112.98it/s]Loading weights:  77%|███████▋  | 240/310 [00:01<00:00, 124.99it/s]Loading weights:  82%|████████▏ | 253/310 [00:02<00:00, 103.10it/s]Loading weights:  85%|████████▌ | 265/310 [00:02<00:00, 106.87it/s]Loading weights:  89%|████████▉ | 277/310 [00:02<00:00, 109.37it/s]Loading weights:  93%|█████████▎| 289/310 [00:02<00:00, 111.96it/s]Loading weights:  97%|█████████▋| 301/310 [00:02<00:00, 89.98it/s] Loading weights: 100%|██████████| 310/310 [00:02<00:00, 119.44it/s]
+model prism-ml/Ternary-Bonsai-1.7B-unpacked | own weights 1720028160 (frozen) | added part 17432576 numbers on 196 layers | megabytes 491.7
+08:55:52 round 1 step 25 of 778 loss 0.2256 seconds 19
+08:56:10 round 1 step 50 of 778 loss 0.1534 seconds 37
+08:56:28 round 1 step 75 of 778 loss 0.1416 seconds 56
+08:56:47 round 1 step 100 of 778 loss 0.1337 seconds 75
+08:57:05 round 1 step 125 of 778 loss 0.1390 seconds 92
+08:57:22 round 1 step 150 of 778 loss 0.1283 seconds 110
+08:57:40 round 1 step 175 of 778 loss 0.1309 seconds 128
+08:57:59 round 1 step 200 of 778 loss 0.1353 seconds 146
+08:58:16 round 1 step 225 of 778 loss 0.1235 seconds 164
+08:58:33 round 1 step 250 of 778 loss 0.1299 seconds 180
+08:58:52 round 1 step 275 of 778 loss 0.1277 seconds 199
+08:59:10 round 1 step 300 of 778 loss 0.1400 seconds 218
+08:59:28 round 1 step 325 of 778 loss 0.1315 seconds 236
+08:59:46 round 1 step 350 of 778 loss 0.1228 seconds 253
+09:00:04 round 1 step 375 of 778 loss 0.1334 seconds 272
+09:00:23 round 1 step 400 of 778 loss 0.1282 seconds 290
+09:00:41 round 1 step 425 of 778 loss 0.1214 seconds 308
+09:00:59 round 1 step 450 of 778 loss 0.1297 seconds 326
+09:01:17 round 1 step 475 of 778 loss 0.1176 seconds 344
+09:01:35 round 1 step 500 of 778 loss 0.1294 seconds 362
+09:01:54 round 1 step 525 of 778 loss 0.1274 seconds 381
+09:02:11 round 1 step 550 of 778 loss 0.1230 seconds 398
+09:02:29 round 1 step 575 of 778 loss 0.1195 seconds 417
+09:02:48 round 1 step 600 of 778 loss 0.1216 seconds 435
+09:03:06 round 1 step 625 of 778 loss 0.1249 seconds 453
+09:03:23 round 1 step 650 of 778 loss 0.1178 seconds 471
+09:03:42 round 1 step 675 of 778 loss 0.1243 seconds 489

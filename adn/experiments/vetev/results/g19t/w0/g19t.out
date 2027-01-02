@@ -30,3 +30,7 @@ teacher q17 problems 7473 right 84.9 | e.g. "ay, she sold half as many clips, wh
 08:41 start store_q17   [18 min since the start]
 memory of verified solutions: {"teacher": "q17", "model": "Qwen/Qwen3-1.7B", "problems": 7473, "right": 84.9, "ended": 95.0, "kept": 6217, "left_out_as_too_long": 17, "characters_of_a_kept_solution": 
 08:41 start u_t17   [18 min since the start]
+08:44:53 plain 500 right 73.0 | pieces read 97.2 | pieces per second 606.5 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and hal
+08:50:03 rand4 500 right 70.0 | pieces read 1180.5 | pieces per second 353.1 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and h
+08:55:23 near4 500 right 68.6 | pieces read 1159.5 | pieces per second 343.2 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "1.50", "18"], ["A robe takes 2 bolts of blue fiber and
+08:55 start train_t17v   [32 min since the start]
