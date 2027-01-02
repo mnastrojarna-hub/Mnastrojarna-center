@@ -3520,6 +3520,12 @@ Doplněno 03:30 UTC, druhý blok běžných sítí: šířka 64 100,0 % (ustále
 k doplnění majitele, že nastavení vah má určit rozsvícená oblast paměti (E-19). Jestli se výběr časem naučí, ukážou
 další bloky.
 
+Doplněno 03:55 UTC, druhý blok (neustáleno, meze až po ustálení): síť s koeficientem podle políčka paměti
+(šířka 32, 0,1184 MB) 74,3 → 79,7 %, dva kroky 42,5 %. Běžné sítě: šířka 24 (0,0692 MB) 61,4 % a ustálená,
+šířka 32 (0,1107 MB) 73,0 %, šířka 40 (0,1614 MB) 89,2 → 94,0 %. Proti běžné síti stejné šířky je to +6,7 bodu za
+7 % megabajtů navíc. Při stejných megabajtech (běžná síť mezi šířkou 32 a 40 by při 0,1184 MB měla asi 76 %)
+vychází asi +3,5 bodu; mez S je +10 bodů. Zatím tedy malý kladný rozdíl, který roste pomaleji než sama šířka.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -3738,6 +3744,13 @@ s pamětí 99,9 %, rozdíl 1 bod), polovina náhodně 95,4 → 97,5 %, 5 000 vě
 paměti síť s pamětí po 144 milionech otázek skoro dohnala; u větších množství křivky ještě rostou. Zatím tedy
 **pomalejší učení, ne trvalá mez**; rozdíl je v tom, kolik učení to stojí (s pamětí 99,4 % po 48 milionech otázek).
 
+Doplněno 03:55 UTC. Losování 0, třetí blok: 10 000 náhodných faktů 24,4 → 72,1 → 85,2 % (roste). Losování 1,
+druhý blok: síť s pamětí 99,8 % (ustáleno; dva kroky 15,9 %), nic k zapamatování 99,8 % (ustáleno; dva kroky
+93,9 %), 2 000 věcí 94,1 → 97,8 %, polovina náhodně 77,0 → 88,3 %, 5 000 věcí 28,2 → 73,9 %; návrat odvozování po
+přemazání (běh „y“) po prvním bloku 66,9 %. Obě losování tedy říkají totéž: sítě bez paměti se k síti s pamětí
+blíží, jen potřebují dvakrát až třikrát víc učení. Skládání dvou kroků zůstává mezi losováními nevyzpytatelné
+(síť s pamětí 86 % v jednom a 16 % ve druhém; síť bez čehokoli k zapamatování 59 % a 94 %).
+
 ### Rozdělení dalšího rozpočtu na pokusy (doporučení oponenta, přebíráme)
 
 | Větev | Podíl |
@@ -3871,6 +3884,8 @@ tabulky, které musí ležet ve vahách.
 16,4; dva kroky 7,5 %). Při 4 bitech je tedy po prvním bloku síť s pamětí o 46 bodů výš (62,8 proti 16,4 %);
 u přesných sítí to bylo 98,5 proti 13,4 %. Paměť pomáhá i hrubé síti, jen ji nedostane na úroveň přesné. Druhé
 losování: přesná síť s pamětí 95,4 → 99,6 % po druhém bloku.
+
+**Doplněno 03:55 UTC:** druhé losování, přesná síť bez paměti: 17,4 → 51,4 → 72,7 % (roste; s pamětí 99,9 % a ustáleno).
 
 **Doplněno 03:30 UTC, zbylé hrubé sítě bez paměti (první blok):** 1 bit: fakta 58,2 %, odvodí 6,2 %; 2 bity: fakta
 94,9 %, odvodí 5,7 % (křivky ploché kolem 6 %, tedy hádání). Celé srovnání po prvním bloku při stejných megabajtech:
