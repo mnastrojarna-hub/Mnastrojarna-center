@@ -2827,7 +2827,7 @@ ověřuje jen, že skript doběhne celý. Série čeká na místo na kartě a na
 - „Dolů“ a „do strany“ se tu liší tím, odkud nový díl začíná a čí provoz přebírá. Stromová stavba s vlastním
   ukazatelem v každém rodiči je další krok, když tahle podoba vyjde.
 
-### Druhá vlna: „vím / nevím“ z paměti (návrh, 2. 1. 2027 01:00 UTC; meze až před prvním během)
+### Druhá vlna: „vím / nevím“ z paměti (návrh, 2. 1. 2027 00:55 UTC; meze až před prvním během)
 
 **Co už víme a neměří se znovu:**
 
