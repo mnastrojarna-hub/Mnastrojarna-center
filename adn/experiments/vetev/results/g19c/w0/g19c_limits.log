@@ -1,0 +1,10 @@
+D0  not run          q17
+D0  not run          t17
+D0  not run          q4
+D0  met              t4, the first 500 problems under the old cap: 84.2 % here, 84.2 % in series G2 (limit: within 2 points)
+D1  not run          q4 and t4
+D2  not run          q4 and t4
+D3  not run          all four runs
+D4  reported         t4 fresh: plain_cut 81.7 % at 324 pieces | plain 88.3 % at 361 pieces | near_cut 82.5 % at 931 pieces | near 87.1 % at 966 pieces | rule_cut 85.1 % at 461 pieces | rule 89.1 % at 416 pieces | asked again: old cap 12.6 %, whole replies 3.8 %
+D5  not run          q17 and t4
+D6  not run          q17 and t17

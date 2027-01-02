@@ -6,3 +6,6 @@ problems 1319 | solved problems in the memory 7473 (taken out as asked: 0) | the
 10:40:22 near4 8 right 37.5 | right under the old cap 37.5 | written again 1 | ended 100.0 | ended under the old cap 87.5 | seconds 23 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber and half that m", "3", "3"]]
 10:40 trial passed
 10:40 start run_t4   [2 min since the start]
+10:55:33 plain 1319 right 88.8 | right under the old cap 82.6 | written again 167 | ended 96.4 | ended under the old cap 88.2 | seconds 886 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "18", "18"], ["A robe takes 2 bolts of blue fiber an
+11:17:57 near4 1319 right 88.0 | right under the old cap 83.9 | written again 136 | ended 97.1 | ended under the old cap 90.3 | seconds 1342 | e.g. [["Janet\u2019s ducks lay 16 eggs per day. She eats three ", "20.17", "18"], ["A robe takes 2 bolts of blue fibe
+11:17 start run_q4   [39 min since the start]
