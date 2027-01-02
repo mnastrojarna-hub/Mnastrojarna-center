@@ -5136,3 +5136,15 @@ model, který má 7× větší soubor?**
   právě uzavřeného nápadu (pravidlo 12) na skutečném modelu a míří přímo na první metu; čekat na dobití by
   smyčku zastavilo. Stroj se zakládá až po smazání stroje G19.
 
+### Jak se bude číst T1 po přečtení abstraktů (06:30 UTC, před prvním během; meze se nemění)
+
+Dva abstrakty z rešerše jsem si nechal přečíst celé (dosud jen souhrny z hledání) a oba díly šly rovnou do plánu
+stavby (B18, B19). [BitNet Distillation](https://arxiv.org/abs/2510.13998) říká, že přesný Qwen doučený do tří
+hodnot váhy **pro konkrétní úlohu** je srovnatelný s přesným modelem (až 10× méně paměti). Z toho plyne rovně:
+kdyby T1 vyšla jen díky doučení, **není to nový poznatek**, jen potvrzení známého v naší konfiguraci.
+Nové v G19t je (a) **T2**: přidá paměť postupů něco nad samotné doučení u hrubého modelu, a (b) jestli hrubý
+čtenář zůstane hrubý a malý (váhy se nemění, přídavek 35 MB, který podle
+[LoTA-QAF](https://arxiv.org/abs/2505.18724) jde po doučení vložit do hrubých vah beze ztráty).
+Hlavní nová otázka, ke které G19t vede, je až další série: totéž **napříč obory** s pamětí faktů i postupů
+(první hromada na skutečném modelu), protože „pro jednu úlohu“ už je známé.
+

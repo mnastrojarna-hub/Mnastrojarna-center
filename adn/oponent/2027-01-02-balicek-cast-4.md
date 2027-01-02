@@ -217,6 +217,13 @@ vlastních podob stojí (34,6 po 34,9 %), soupeřovy rostou, a rozdíl je 40 až
 - A20, [2607.27919](https://arxiv.org/abs/2607.27919) a [2508.01832](https://arxiv.org/abs/2508.01832): paměť jako
   samostatná naučená síť; malý model s ní dorovná model s více vahami (39 % méně vah celkem).
 
+- **Doplněno 06:30 (dva díly z rešerše ke G19t, z abstraktů; plán stavby B18 a B19):**
+  [LoTA-QAF](https://arxiv.org/abs/2505.18724): doučený přídavek se třemi hodnotami se do hrubých vah vloží beze
+  ztráty (Llama 3.1/3.3, Qwen 2.5; u doučení na jednu úlohu je podle autorů běžný 16bitový přídavek lepší).
+  [BitNet Distillation](https://arxiv.org/abs/2510.13998): přesný Qwen doučený do tří hodnot váhy pro konkrétní
+  úlohu je srovnatelný s přesným modelem, až 10× méně paměti, 2,65× rychlejší na procesoru. Důsledek pro nás:
+  „hrubý model stejně dobrý na jedné úloze“ je známé; nové je totéž napříč obory s pamětí.
+
 ## Otázky na oponenta (doplní se s konečnými čísly)
 
 Zatím jen čtyři otázky k návrhu G12b v části 1.
