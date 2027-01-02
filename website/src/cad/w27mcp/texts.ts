@@ -37,6 +37,7 @@ type T = {
   openRefused: string;
   stWaiting: string;
   stRunning: string;
+  stReady: string;
   stFailed: string;
   stDone: string;
   stUnverified: string;
@@ -113,6 +114,7 @@ export const TX: Record<RLang, T> = {
     openRefused: "Odkaz nevydám: skript má chyby v zápisu.",
     stWaiting: "Odkaz ještě nikdo neotevřel. Model NENÍ přepočítaný.",
     stRunning: "MCAD skript právě počítá (nebo byla stránka zavřena před koncem). Výsledek zatím není.",
+    stReady: "Hotové soubory (uloží je člověk tlačítkem v MCADu; běh ještě neskončil a neprošel závěrečnou kontrolou):",
     stFailed: "Přepočet v MCADu NEPROŠEL.",
     stDone: "MCAD v prohlížeči skript přepočítal.",
     stUnverified: "Výsledek poslal prohlížeč toho, kdo odkaz otevřel; tento server ho neověřil a HOTOVO nepotvrzuje.",
@@ -187,6 +189,7 @@ export const TX: Record<RLang, T> = {
     openRefused: "No link issued: the script has syntax errors.",
     stWaiting: "Nobody has opened the link yet. The model is NOT computed.",
     stRunning: "MCAD is running the script (or the page was closed before it finished). There is no result yet.",
+    stReady: "Finished files (the person saves them with a button in MCAD; the run has not ended and has not passed its final check):",
     stFailed: "The computation in MCAD did NOT pass.",
     stDone: "MCAD in the browser has computed the script.",
     stUnverified: "The result was sent by the browser of whoever opened the link; this server has not verified it and does not confirm DONE.",
@@ -261,6 +264,7 @@ export const TX: Record<RLang, T> = {
     openRefused: "Kein Link: das Skript hat Schreibfehler.",
     stWaiting: "Der Link wurde noch nicht geöffnet. Das Modell ist NICHT berechnet.",
     stRunning: "MCAD führt das Skript aus (oder die Seite wurde vorher geschlossen). Noch kein Ergebnis.",
+    stReady: "Fertige Dateien (der Mensch speichert sie in MCAD per Schaltfläche; der Lauf ist noch nicht beendet und nicht abschließend geprüft):",
     stFailed: "Die Berechnung in MCAD ist NICHT gelungen.",
     stDone: "MCAD im Browser hat das Skript berechnet.",
     stUnverified: "Das Ergebnis hat der Browser dessen gesendet, der den Link geöffnet hat; dieser Server hat es nicht geprüft und bestätigt FERTIG nicht.",

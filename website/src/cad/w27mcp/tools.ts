@@ -368,7 +368,7 @@ function statusOut(r: JobResult, lang: RLang): ToolOut {
     r.state === "waiting"
       ? [t.stWaiting]
       : r.state === "running"
-        ? [t.stRunning]
+        ? [t.stRunning, ...(r.ready?.length ? [t.stReady, quoteLines(r.ready.join("\n"))] : [])]
         : [
             bad ? `✗ ${t.stFailed}` : `✓ ${t.stDone}`,
             ...(r.counts ? [`✓ ${r.counts.ok} · ⚠ ${r.counts.warnings} · ✗ ${r.counts.errors}`] : []),
@@ -377,7 +377,7 @@ function statusOut(r: JobResult, lang: RLang): ToolOut {
           ];
   return {
     text: lines.join("\n"),
-    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" ? { browser_reports: r as unknown as Json } : {}) },
+    structured: { ok: r.state === "done" && !bad, verified: false, next, state: r.state === "done" && bad ? "failed" : r.state, ...(r.state === "done" || r.state === "failed" || r.ready?.length ? { browser_reports: r as unknown as Json } : {}) },
     ...(r.state === "waiting" || r.state === "running" ? { pending: { running: r.state === "running", at: r.at } } : {}),
     head: { cmd: bad ? "fail" : "ok", open: bad ? Math.max(1, r.counts?.errors ?? 1) : r.state === "done" ? (r.counts?.warnings ?? 0) : 1, link: true, next },
   };

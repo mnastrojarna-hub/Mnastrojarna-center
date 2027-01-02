@@ -21838,6 +21838,7 @@ export const EN: Record<string, string> = {
  "úzké": "condensed",
  "úzké listy, Re a náběh v rozsahu změřeného profilu": "narrow blades, Re and angle of attack within the measured aerofoil range",
  "uzly {0}": "nodes {0}",
+ "Už hotovo, výpočet ještě pokračuje:": "Already finished, the calculation is still running:",
  "Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole).": "You are already in a live session – end it first (live session panel at the bottom).",
  "Už se načítá jiný soubor ({0}) – počkejte nebo ho zrušte.": "Another file is already loading ({0}) – wait or cancel it.",
  "Už se neptat": "Do not ask again",

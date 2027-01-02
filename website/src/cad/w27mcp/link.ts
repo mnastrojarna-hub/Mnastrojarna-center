@@ -32,6 +32,8 @@ export type JobResult = {
   v: 1;
   state: "waiting" | "running" | "done" | "failed";
   at: number;
+  /** AU28-11, jen state=running: soubory a odkazy, které už hotové jsou */
+  ready?: string[];
   /** jen state=done / failed */
   ok?: boolean;
   counts?: { ok: number; warnings: number; errors: number };
@@ -135,6 +137,7 @@ export function checkResult(v: unknown): JobResult | null {
     v: 1,
     state: o.state!,
     at: n(o.at),
+    ...(o.state === "running" && Array.isArray(o.ready) && o.ready.length ? { ready: o.ready.slice(0, 20).filter((x) => typeof x === "string").map((x) => str(x, 300).replace(/\s+/g, " ")) } : {}),
     ...(typeof o.ok === "boolean" ? { ok: o.ok } : {}),
     ...(o.counts && typeof o.counts === "object" ? { counts: { ok: n(o.counts.ok), warnings: n(o.counts.warnings), errors: n(o.counts.errors) } } : {}),
     ...(o.j ? { j: str(o.j, 300).replace(/\s+/g, " ") } : {}),

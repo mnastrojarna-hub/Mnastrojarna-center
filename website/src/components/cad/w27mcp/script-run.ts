@@ -35,7 +35,7 @@ export function blockedLines(script: string): string[] {
   });
 }
 
-export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; cancelKernel(): void; signal?: AbortSignal; phase?(name: string): void }): Promise<ScriptOutcome> {
+export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; cancelKernel(): void; signal?: AbortSignal; phase?(name: string): void; /** AU28-11: hotové soubory hned, běh ještě počítá */ ready?(items: string[], files: ScriptFile[]): void }): Promise<ScriptOutcome> {
   const none = { report: null, docs: [], active: 0, files: [] };
   await loadTextEngine();
   const bad = blockedLines(job.script);
@@ -52,7 +52,11 @@ export async function runLinkedScript(job: ScriptJob, o: { kernel: KernelApi; ca
     cancelKernel: o.cancelKernel,
     exec: async (signal) => {
       const { formatRun, runReport } = await loadTextEngine();
-      const r = await runReport(ws, job.script, host, { signal, strict: true });
+      const r = await runReport(ws, job.script, host, {
+        signal,
+        strict: true,
+        onReady: (items, files) => o.ready?.(items, [...sink.files.values()].filter((x) => files.some((f) => f.name === x.file.name)).map((x) => ({ name: x.file.name, mime: x.mime, data: x.data }))),
+      });
       report = r;
       cancelled = r.entries.some((e) => e.code === "run.cancelled" || e.code === "run.cancelled-partial");
       const tail = await browserAutoReport(r, job.script, "mcp").catch((bug0) => quiet(bug0, "script-run.tail", []));

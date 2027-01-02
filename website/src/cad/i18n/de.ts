@@ -21838,6 +21838,7 @@ export const DE: Record<string, string> = {
  "úzké": "schmal",
  "úzké listy, Re a náběh v rozsahu změřeného profilu": "schmale Blätter, Re und Anstellwinkel im gemessenen Profilbereich",
  "uzly {0}": "Knoten {0}",
+ "Už hotovo, výpočet ještě pokračuje:": "Bereits fertig, die Berechnung läuft noch:",
  "Už jste v živé relaci – nejdřív ji ukončete (panel živé relace dole).": "Sie sind bereits in einer Live-Sitzung – beenden Sie sie zuerst (Live-Sitzungsleiste unten).",
  "Už se načítá jiný soubor ({0}) – počkejte nebo ho zrušte.": "Es wird bereits eine andere Datei geladen ({0}) – warten oder abbrechen.",
  "Už se neptat": "Nicht mehr fragen",

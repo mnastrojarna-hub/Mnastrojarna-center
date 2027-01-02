@@ -32,3 +32,4 @@ skript NENÍ úplná kopie: chybí v něm {0} ručních kót a značek – {1}. 
 zdroj kóty	Maßquelle
 desetinná místa	Dezimalstellen
 běh skončil STOP dřív, než se provedl první řádek – relace je beze změny; oprav řádek a pošli skript znovu celý	der Lauf endete mit STOP, bevor die erste Zeile ausgeführt wurde – die Sitzung ist unverändert; Zeile korrigieren und das ganze Skript erneut senden
+Už hotovo, výpočet ještě pokračuje:	Bereits fertig, die Berechnung läuft noch:
