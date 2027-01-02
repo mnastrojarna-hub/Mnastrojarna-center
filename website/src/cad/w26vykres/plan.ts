@@ -196,6 +196,19 @@ export function planAssembly(views: readonly { key: string; x0: number; y0: numb
   return { kind: "assembly", size, list: [cut, { views: views2, rotation: 0, section: null }] };
 }
 
+/** sady pohledů s řezem středem dílu v jednom z nich – pro díl, jehož vnitřní plochy žádný pohled zvenku neukáže */
+export function cavitySections(g: PartGeom, list: readonly ViewPlan[]): ViewPlan[] {
+  const out: ViewPlan[] = [];
+  for (const p of list.slice(0, 2)) for (const key of p.views) {
+    const k = axisOf(camOf(key, p.rotation).d);
+    if (k === null || p.section) continue;
+    // jen osa, podél níž dutina někde končí: dna proti sobě uvnitř obálky
+    const f = recessFloors(g, k, 1e-3 * (g.bbox[1][k] - g.bbox[0][k]) + 1e-3);
+    if (f.up > 0 && f.down > 0) out.push({ ...p, section: sectionAt(PLANE[k], r3((g.bbox[0][k] + g.bbox[1][k]) / 2)), sectionIn: key });
+  }
+  return out;
+}
+
 /** rovina řezu kolmá na šikmou plochu uvnitř dílu, kterou žádný pohled zvenku neukáže (KT28-10) – řez nahradí pohled ve směru osy */
 export function innerSection(ang: { p: Vec3; n: Vec3 }, plan: ViewPlan): ViewPlan | null {
   const k = ang.n.findIndex((x) => Math.abs(x) < 1e-6);

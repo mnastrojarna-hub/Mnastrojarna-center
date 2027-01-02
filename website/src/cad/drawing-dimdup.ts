@@ -274,7 +274,9 @@ export function dimMeaningKeys(views: readonly PlacedView[], a: DrawingAnnotatio
     // jen pro stranu, ze které se pohled dívá; popis mimo kružnici stranu neurčuje, a proto se porovná se všemi
     const blind = BLIND_RE.test(a.lines.join(" "));
     const side = blind && v && (c || a.circle || onCircle(v, a.tip)) ? sideOf(v) : null;
-    keys.push(...(!blind ? [text] : side ? [`${text}@${side}`] : ["0+", "0-", "1+", "1-", "2+", "2-"].map((x) => `${text}@${x}`)));
+    // samotná hloubka „↧3“ patří tvaru, na který odkaz ukazuje – dvě stejně hluboké kapsy nejsou jeden rozměr dvakrát
+    const spot = v && /^↧\S+$/.test(a.lines.join(" ").trim()) ? `@${v.key}:${r3(a.tip[0])}:${r3(a.tip[1])}` : "";
+    keys.push(...(!blind ? [text] : spot ? [`${text}${spot}`] : side ? [`${text}@${side}`] : ["0+", "0-", "1+", "1-", "2+", "2-"].map((x) => `${text}@${x}`)));
     if (v && c) {
       keys.push(...circleKeys(v, c, !c.rad).flatMap((k) => (!k.startsWith("O:") ? [k] : side ? [`${k}~${side}`] : bySide(v, k))));
       if (c.rad) keys.push(...torusKeys(views, v, c));
