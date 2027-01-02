@@ -8,8 +8,8 @@
 WORK=${1:-/workspace/g21}; HERE=$(cd "$(dirname "$0")" && pwd); mkdir -p "$WORK"; BEGAN=$(date +%s)
 export HF_HOME=${HF_HOME:-$WORK/hf} TOKENIZERS_PARALLELISM=false USE_HUB_KERNELS=NO
 command -v python > /dev/null || { mkdir -p "$WORK/bin" && ln -sf "$(command -v python3)" "$WORK/bin/python" && export PATH="$WORK/bin:$PATH"; }
-NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub'
-have() { python -c "import transformers, pandas, pyarrow, huggingface_hub; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
+NEED='transformers>=5.5.1 accelerate pandas pyarrow huggingface_hub scipy'  # scipy: the word index of the memory (g1.Index)
+have() { python -c "import transformers, pandas, pyarrow, huggingface_hub, scipy; from packaging.version import Version as V; assert V(transformers.__version__) >= V('5.5.1')" 2> /dev/null; }
 have || python -m pip install -q -U $NEED 2>&1 | tail -1
 have || python -m pip install -q -U --break-system-packages $NEED 2>&1 | tail -1
 python -c "import torch; torch.zeros(1).cuda(); print('card:', torch.cuda.get_device_name(0))" 2> /dev/null || { echo "NO CARD - nothing was started"; exit 1; }

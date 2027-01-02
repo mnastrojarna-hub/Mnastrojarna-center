@@ -77,3 +77,9 @@ step 14200 of 15625 loss 0.5525 right 0.598 parts 12 seconds 4175
 step 14400 of 15625 loss 0.8358 right 0.449 parts 1 seconds 4220
 step 14600 of 15625 loss 0.5800 right 0.562 parts 12 seconds 4263
 step 14800 of 15625 loss 0.5642 right 0.609 parts 4 seconds 4306
+step 15000 of 15625 loss 0.6778 right 0.561 parts 2 seconds 4342
+step 15200 of 15625 loss 0.8834 right 0.430 parts 1 seconds 4372
+step 15400 of 15625 loss 0.5921 right 0.564 parts 4 seconds 4400
+step 15600 of 15625 loss 0.5593 right 0.604 parts 4 seconds 4425
+step 15624 of 15625 loss 0.5404 right 0.617 parts 12 seconds 4428
+{"phase": "new", "share": 1.0, "questions_million": 8.0, "fact_1": 0.9985, "fact_2": 1.0, "fact_4": 1.0, "fact_8": 1.0, "fact_12": 1.0, "one_old_1": 0.1725, "one_old_2": 0.1495, "one_old_4": 0.1245, "one_old_8": 0.098, "one_old_12": 0.0795, "two_same_1": 0.0575, "two_same_2": 0.053, "two_same_4": 0.069, "two_same_8": 0.071, "two_same_12": 0.063, "two_cross_1": 0.061, "two_cross_2": 0.0675, "two_cross_4": 0.0615, "two_cross_8": 0.0605, "two_cross_12": 0.059, "one_new_1": 0.34, "one_new_2": 0.549, "one_new_4": 0.635, "one_new_8": 0.7145, "one_new_12": 0.646}
