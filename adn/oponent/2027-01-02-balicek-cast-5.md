@@ -30,7 +30,7 @@ oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), 
 | G18, mez Z5 | Desetkrát víc zákonů, stejná síť? | 2 000 zákonů, 0,036 MB, nové zákony 100 % | **splněno** | tady, oddíl 2 |
 | G18, vlna 4 | Umí síť hlásit jistotu v procentech? | rozdíl od skutečnosti mimo učení 1,9 bodu (přesná) a 2,2 bodu (1 bit) | J0 až J5 splněny | část 4, oddíl 11 |
 | G18, vlna 5 | Jistota ze dvou svědků (souhlas, odpor)? | přesná síť: jistota 1,7 bodu od skutečnosti na kombinacích mimo učení (mez 9), souhlas svědků ji zvedne o 27,8 bodu (skutečně 27,2), odpor sníží o 5,4; síť na 1 bit: odpovídá správně (99,7 %), jistota 9,7 bodu, souhlas jen +5,8 | přesná síť K0 až K5 splněny; 1 bit K2 až K5 **nesplněny**, jedno prodloužení učení běží | tady, oddíl 8 |
-| G17 | Váha s více hodnotami podle dotazu (koeficient směru)? | <!--G17a-->průběžně (41 běhů hotových, stroj do 08:38): koeficient vybíraný dotazem megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); nastavení podle buňky paměti +2 až +3 body při stejných megabajtech<!--/G17a--> | <!--G17b-->průběžně: hlavní meze nevychází; konečné verdikty S1 až S7 se doplní<!--/G17b--> | tady, oddíl 7 |
+| G17 | Váha s více hodnotami podle dotazu (koeficient směru)? | <!--G17a-->průběžně (41 běhů hotových, stroj po dobití kreditu do 10:38): koeficient vybíraný dotazem megabajty nešetří (95,3 % při 0,1845 MB proti běžné síti 95,4 % při 0,1614 MB); nastavení podle buňky paměti +2 až +3 body při stejných megabajtech<!--/G17a--> | <!--G17b-->průběžně: hlavní meze nevychází; konečné verdikty S1 až S7 se doplní<!--/G17b--> | tady, oddíl 7 |
 | G3a, G3b | Šachovnice učená se sítí (jedna položka; součet políček)? | +2,3 bodu při stejných megabajtech (mez 15); součet 2 / 4 / 6 / 8 políček odvodí 22,0 / 34,9 / 32,1 / 11,3 % | nevyšlo, zavřeno s konfigurací | části 3 a 4 |
 | G13 | Pyramida z hotových modelů s doučeným „vím / nevím“? | úspora 1,40× proti 1,35× (strop 7,3 až 8,0×) | jen pojistka V7; zavřeno v této podobě | část 3 |
 | G4t | Provoz do paměti, nebo do vah? | čtenář s pamětí 15,0 a 30,7 %, nenaučený 13,2 a 25,7 % | žádná z mezí T1 až T5 na obou proudech | část 3 |
@@ -41,7 +41,7 @@ oddíly 4 a 5 (návrhy **před výsledkem**, tam má posudek největší cenu), 
 | G12b | Paměť × hrubé váhy u jazykového modelu na skutečném textu | připraveno, čeká na kredit | návrh a meze L0 až L6 | část 4, oddíl 1 |
 
 **Zužující se seznam.** Na žádost majitele je od 2. 1. 2027 každý směr výzkumu právě v jednom koši:
-20 rozhodnuto (jde do modelu; 10 převzatých, 10 s naším měřením), 25 zavřeno, 3 se rozhodují, 12 nehotovo. Úplné
+20 rozhodnuto (jde do modelu; 10 převzatých, 10 s naším měřením), 24 zavřeno, 3 se rozhodují, 13 nehotovo. Úplné
 znění s konfiguracemi: [dokument 18](../docs/18-soupis-pokusu-a-rozhodnuti.md). Prosíme o kontrolu hlavně toho,
 jestli něco není v koši „rozhodnuto“ předčasně a jestli je každá slepá cesta zavřená se správnou konfigurací.
 
@@ -202,7 +202,7 @@ přečteme před během G20 a stav B21 podle toho upravíme.
 
 <!--G17s-->Návrh, rešerše a meze S1 až S7: deník 15, kap. 18. Původní myšlenka majitele: váha má jednu uloženou hodnotu a dotaz
 k ní vybere koeficient (nebo jednu z několika sad). Vše učené od začátku, umělý svět, jedno losování, 44 běhů.
-Stroj dobíhá (pojistka 08:38 UTC); tabulka je průběžná, konečné verdikty se doplní.
+Stroj dobíhá (pojistka po dobití kreditu posunuta na 10:38 UTC, aby se rozběhnuté běhy ustálily); tabulka je průběžná, konečné verdikty S1 až S7 doplníme do tohoto balíčku.
 
 | Síť | Megabajty | Odvodí (%) | Stav |
 |---|---:|---:|---|

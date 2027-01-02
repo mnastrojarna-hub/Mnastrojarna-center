@@ -44,15 +44,14 @@ CLOSED = [  # what, result, configuration, what is not closed
     ("Ručně psané interprety (R17, R18) a původní návrh ADN verze 0", "nic o jazykových modelech neříkají; verze 0 nikdy netrénována", "–", "–"),
     ("Paměť plněná provozem jako náhrada většího modelu, bez učení i s naučeným čtením (G4, G4t)", "celek 2,4 bodu pod větším modelem; čtenář s pamětí 15,0 a 30,7 %, větší model 27,8 a 53,6 %", "Qwen3 1,7 mld. vah a model se třemi hodnotami 4 mld.; paměť 10 000 až 50 000 odpovědí modelu se 14,8 mld. vah", "paměť odpovědí jako pomoc s bránou (v modelu); paměť ověřených vlastních řešení (běží)"),
     ("Předání výš podle toho, jestli odpověď potvrdí paměť podobných otázek", "třídí na 0,57 až 0,58 (mez 0,80)", "data G4t", "znamení učené od začátku"),
-    ("Šachovnice s jedním políčkem na skupinu vah, učená se sítí od začátku (G3a)", "při stejných megabajtech +2,3 bodu (mez 15)", "umělý svět, tabulka 256 položek, 2 bity na váhu, šířka do 128, 32 mil. otázek, jedno losování", "převod hotové sítě (převzato); tři hodnoty váhy (převzato)"),
-    ("Šachovnice jako součet 2 až 20 políček, učená od začátku nebo zapnutá v půli učení (G3b)", "2 / 4 / 6 / 8 políček odvodí 22,0 / 34,9 / 32,1 / 11,3 %; neškáluje", "umělý svět, skupina 8 vah, jedno losování", "převod hotové sítě na součet políček a doučení (převzato: 90,6 % při 0,205 MB)"),
+    ("Šachovnice s jedním políčkem na skupinu vah, učená se sítí od začátku (G3a)", "při stejných megabajtech +2,3 bodu (mez 15)", "umělý svět, tabulka 256 položek, 2 bity na váhu, skupiny po 4 vahách, šířka do 128, 32 mil. otázek, jedno losování; síť se na konci ještě učila", "delší učení, větší síť a skutečný jazyk; šachovnice v dílech pyramidy (G16); převod hotové sítě a tři hodnoty váhy (převzato, v modelu)"),
+    ("Šachovnice jako součet 2 až 20 políček, učená od začátku nebo zapnutá v půli učení (G3b)", "2 / 4 / 6 / 8 políček odvodí 22,0 / 34,9 / 32,1 / 11,3 %; neškáluje", "umělý svět, skupina 8 vah, jedno losování, neustáleno", "převod hotové sítě na součet políček s doučením (cizí ověřený postup, u nás neměřen); známý postup „hotovou síť převést na 4 bity a doučit“ má v našem světě při stejných megabajtech 90,6 %"),
     ("Paměť faktů jako cesta k hrubým vahám beze ztráty, když pravidla leží ve vahách (G12)", "ztráta 12,2 / 59,5 / 76,5 bodu při 4 / 2 / 1 bitu", "umělý svět, 200 pravidel ve vahách, síť šířky 64, jedno celé losování", "pravidla v paměti (v modelu); při stejných megabajtech paměť pomáhá i tady (87,3 proti 55,8 %)"),
     ("Tvrzení „fakta ve vahách trvale vytlačí odvozování“ (G1c, G1d)", "síť bez paměti se odvozovat naučí, jen aspoň 2× pomaleji a nespolehlivě", "umělý svět, šířka 64, dvě losování do ustálení", "paměť šetří megabajty a učení a dovoluje přepis (v modelu)"),
     ("Zákon jako postup s odpovědí naráz, bez mezikroků (G18, 3. vlna)", "úroveň hádání (6,7 a 6,5 %)", "umělý svět, síť šířky 64, přesná i 1 bit", "s psanými mezikroky 100 % (v modelu)"),
     ("Paměť řešených úloh jen přiložená hrubému modelu, bez učení (G19)", "73,0 → 68,2 %; u 4 mld. vah 84,2 → 85,6 %", "veřejný model se třemi hodnotami váhy, 500 slovních úloh", "naučené čtení paměti vlastních ověřených řešení (běží)"),
     ("Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna)", extra["t_closed"], "veřejný model se třemi hodnotami váhy 1,7 mld. vah, malý přídavek, dvě kola", "ladění na vlastních úvahách přesné podoby (převzato; běží)"),
     ("Koeficient směru a sady hodnot vybírané dotazem (G17; původní myšlenka majitele)", extra["g17_closed"], "umělý svět, síť šířky 32 až 40, 4 až 64 sad, učeno od začátku, jedno losování", extra["g17_open"]),
-    ("Šachovnice učená od začátku uvnitř dílů pyramidy (G16 v plánované podobě)", "odpadá: G3a a G3b žádnou podobu nevybraly", "–", "díly pyramidy v převzatých třech hodnotách váhy"),
     ("Vrstvy jistoty jako zdroj přesnosti (G1, mez G1)", "správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc", "Qwen 0,5 až 7 mld. vah", "vrstvy jako pojistka důvěry (v modelu)"),
     ("Růst paměti jen z verdiktů „dobře / špatně“ bez oprav", "skoro nic", "umělý svět", "opravy (v modelu)"),
     ("Doučování faktů do vah", "50 až 59 % proti 87,5 % u dohledání", "převzato", "–"),
@@ -65,15 +64,16 @@ OPEN = [  # what, state, what decides, when
 ]
 
 TODO_READY = [
-    ("G20: první hromada dílů na skutečném modelu", "hrubý model + paměť faktů + paměť postupů, tři druhy úloh, proti přesnému modelu 7× většímu; meze H0 až H4", "program i skript hotové, zkouška v malém prošla; asi 3 USD"),
-    ("G12b: jazykový model na skutečném textu, paměť × hrubé váhy", "totéž co G12, ale na skutečném textu; meze L0 až L6", "hotové; menší velikost asi 1,5 USD, celá první vlna 6 až 9 USD"),
-    ("G14: pyramida po oborech, která roste podle zaplnění (podoba, jak ji majitel myslel)", "díly po oborech učené od začátku, otázka si bere tolik dílů, kolik potřebuje; nový díl při zaplnění; meze R0 až R8", "kód a meze hotové; pět losování; čeká na kredit"),
+    ("G20: první hromada dílů na skutečném modelu", "hrubý model + paměť faktů + paměť postupů, tři druhy úloh, proti přesnému modelu 7× většímu; meze H0 až H4", "po dobití kreditu zadáno na kartu 2. 1. 2027 v 08:29 UTC; asi 5 hodin, asi 3 USD"),
+    ("G12b: jazykový model na skutečném textu, paměť × hrubé váhy", "totéž co G12, ale na skutečném textu; meze L0 až L6", "hotové; menší velikost (asi 1,5 USD) se pouští po G20 a G14; celá první vlna 6 až 9 USD"),
+    ("G14: pyramida po oborech, která roste podle zaplnění (podoba, jak ji majitel myslel)", "díly po oborech učené od začátku, otázka si bere tolik dílů, kolik potřebuje; nový díl při zaplnění; meze R0 až R8", "po dobití kreditu zadáno na kartu první losování (2. 1. 2027 v 08:29 UTC; asi 2 až 3 USD); další čtyři losování po prvních blocích"),
     ("G19t: přesné dvojče se stejným doučením (mez T3)", "kontrola, že zisk není jen z doučení", "běží jako poslední krok druhé vlny, když zbude čas"),
     ("G7b: žebřík dohledat → zeptat se → „nevím“", "kolik předávaných otázek vyřídí dohledání; meze Z1 až Z8", "skript napsaný; před kartou zkouška v malém"),
 ]
 TODO_DESIGN = [
     ("G15: pyramida paměti v naučené podobě", "paměť v buňkách pod adresou, plná buňka se dělí"),
-    ("G5: jedna adresa pro síť i paměť", "po výsledku G14"),
+    ("G16: šachovnice uvnitř dílů pyramidy (jedna společná tabulka čísel pro všechny díly)", "samotná učená šachovnice megabajty nešetří (G3a, G3b), ale jedna tabulka pro celou síť stačí (mez K5 vyšla); změří se jako přídavné rameno G14, až první losování G14 ukáže, jestli pyramida po oborech funguje"),
+    ("G5: jedna adresa pro síť i paměť (stejná oblast pyramidy určí buňku paměti i díl nebo sadu vah)", "po výsledku G14; první kousek už změřen v G17: váhy nastavené podle čtené buňky paměti dávají +2 až +3 body"),
     ("G8: řešitel s malým učeným hodnotitelem", "proti jednomu většímu modelu při stejném výpočtu"),
     ("G9: dvojče učené na chybách prvního", "odloženo za G8"),
     ("G10: organický růst sítě (nový prstenec kolem zamčeného jádra)", "před tím rešerše; měřidlo zaplnění je změřené (G3b)"),
@@ -93,13 +93,13 @@ IDEAS = [  # idea, forms tested, result, state, what remains
     ("**Šachovnice** (váha je adresa do tabulky čísel; každé číslo jednou; váha jako součet políček)",
      "(a) převzatá podoba: hotový veřejný model se třemi hodnotami váhy (G2, G19); (b) jedno políčko učené od začátku (G3a, 19 běhů); (c) součet 2 až 20 políček učený od začátku a od půlky učení (G3b); (d) tabulka 16 hodnot na hotovém modelu (deník 14)",
      "(a) soubor 7,5× menší, znalosti s pamětí drží, počty −6,6 bodu; (b) +2,3 bodu při stejných megabajtech (mez 15); (c) neškáluje (22 / 35 / 32 / 11 %); (d) model 3,9× menší za 3 až 4 body, o málo lepší než běžné 4 bity",
-     "**v modelu v převzaté podobě (a)**; vlastní učené podoby (b), (c) zavřené",
-     "převod hotové sítě na součet políček je cizí ověřený postup a je v plánu stavby; vlastní pokus už žádný"),
+     "**v modelu v převzaté podobě (a)**; vlastní učené podoby (b), (c) zavřené v měřené konfiguraci (malý umělý svět, jedno losování)",
+     "šachovnice v dílech pyramidy (G16, po prvním losování G14); převod hotové sítě na součet políček je cizí ověřený postup a je v plánu stavby"),
     ("**Pyramida** (malá část odpoví na lehké, celek na těžké; díly po oborech; růst do tvaru diamantu)",
      "(a) hotové modely podle velikosti (deník 14; cizí záznamy 6 pater); (b) vnořená rodina s naučenou hlavičkou (G7); (c) „vím / nevím“ doučené do pater (G13); (d) **díly po oborech učené od začátku s růstem (G14): neměřeno**",
      "(a) 1,5× až 1,8×, strop 7,6× až 11× a roste s velikostí vrcholu a šíří záběru (hypotéza majitele o stropu sedí); (b) výpočet 0,78 celku; (c) 1,40× místo 1,35×",
      "podoba z hotových modelů zavřená; **podoba, jak ji majitel myslel (d), ještě změřená není**; příbuzná převzatá věc (směs odborníků) v modelu je",
-     "G14 je připravená a čeká na kredit"),
+     "G14: první losování zadáno na kartu 2. 1. 2027 v 08:29 UTC"),
     ("**Váha s více hodnotami podle dotazu, koeficient směru, sady adres**",
      "síť učená od začátku, 44 běhů (G17): koeficient podle každé vrstvy, první vrstvy, buňky paměti, sady adres do tabulky",
      extra["g17_idea"],
@@ -183,7 +183,7 @@ OPP_DECIDED = [X, X, X, A + " (G1 v části 2; G2 zčásti)", A + " (část 2)",
 OPP_CLOSED = [A + " (oponentura deníku 14)", A + " (oponentura deníku 14)", Z + " (G7 a cizí záznamy ano a opraveno; výsledek G13 ne)", A + " (oponentura deníku 14)", A + " (oponentura deníku 14)",
               A + " (titulek po posudku stažen)", A + " (titulek po posudku stažen)", NE, A + " (naše oponentura kol Codexu)", A + " (naše oponentura kol Codexu)", A + " (naše oponentura kol Codexu)",
               Z + " (G4 ano; výsledek G4t ne)", NE + " (balíček části 3)", Z + " (průběžný stav ano; konečný ne)", Z + " (návrh a meze ano; výsledek ne)", Z + " (návrh je od oponenta; výsledek ne)",
-              Z + " (G1c ano; výsledek G1d ne)", NE, NE, NE, NE, Z + " (návrh ano)", A + " (část 2)", A + " (části 1 a 2)", X]
+              Z + " (G1c ano; výsledek G1d ne)", NE, NE, NE, NE, A + " (část 2)", A + " (části 1 a 2)", X]
 assert len(OPP_DECIDED) == len(DECIDED) and len(OPP_CLOSED) == len(CLOSED)
 DECIDED = [d + (o,) for d, o in zip(DECIDED, OPP_DECIDED)]
 CLOSED = [c + (o,) for c, o in zip(CLOSED, OPP_CLOSED)]
@@ -234,7 +234,7 @@ jistoty, učí se s pamětí před sebou a ví, kdy neví.
 |---|---|---|
 | znalosti (otázky na fakta) | **vychází** | Qwen s 1,5 mld. vah, pamětí a hrubými vahami 31,3 % proti neupravenému se 7 mld. vah 27,8 % (4,7× méně vah); model se třemi hodnotami váhy s pamětí drží znalosti při souboru 7,5× menším |
 | počty a úvaha | **zatím nevychází** | hrubý model 73,0 % proti 79,6 % přesného; přiložená paměť ani doučení na vzorech nepomohly; rozhoduje druhá vlna G19t (dnes) |
-| všechno dohromady | **neměřeno** | pokus G20, připravený, čeká na kredit |
+| všechno dohromady | **neměřeno** | pokus G20 zadán na kartu 2. 1. 2027 v 08:29 UTC |
 
 ## 2. ROZHODNUTO: z čeho se velký model staví
 
@@ -321,7 +321,7 @@ z 1. 1. 2027 jsou zapracované); naše výsledky před oponentem platí předbě
 
 **Kde je to na skutečném modelu:** znalosti vychází (Qwen s 1,5 mld. vah, pamětí a hrubými vahami 31,3 % proti
 neupravenému se 7 mld. vah 27,8 %); počty a úvaha zatím ne (hrubý model 73,0 % proti 79,6 %; rozhoduje druhá vlna
-G19t); celek neměřen (G20, čeká na kredit). Řádová úspora na skutečném modelu prokázaná není.
+G19t); celek neměřen (G20 zadán na kartu 08:29 UTC). Řádová úspora na skutečném modelu prokázaná není.
 
 **Rozhodnuto: jde do modelu**
 

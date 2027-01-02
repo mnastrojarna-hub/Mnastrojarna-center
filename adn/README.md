@@ -406,7 +406,7 @@ Měření na hotových veřejných modelech jsou v [docs/14-adn-r-stavba-denik.m
 v [docs/15-adn-r-vyzkumna-vetev.md](docs/15-adn-r-vyzkumna-vetev.md). Stránka s grafy:
 [docs/adn-r-stavba.html](docs/adn-r-stavba.html).
 
-### Konsolidace 2. 1. 2027 ráno: kde jsme (na žádost majitele; stav 08:24 UTC)
+### Konsolidace 2. 1. 2027 ráno: kde jsme (na žádost majitele; stav 08:29 UTC)
 
 Jeden seznam, který se zužuje. Každá věc je právě v jednom koši. Úplné znění s čísly, konfiguracemi, myšlenkami
 majitele jednu po druhé a soupisem všech sérií: **[docs/18-soupis-pokusu-a-rozhodnuti.md](docs/18-soupis-pokusu-a-rozhodnuti.md)**
@@ -415,10 +415,10 @@ majitele jednu po druhé a soupisem všech sérií: **[docs/18-soupis-pokusu-a-r
 | Koš | Počet | Co to znamená |
 |---|---|---|
 | **Rozhodnuto: jde do modelu** | **20** | 10 dílů převzatých beze změny, 10 s naším měřením (z nich 6 prošlo oponentem, 1 zčásti, 3 čeká) |
-| **Zavřeno: slepé cesty** | **25** | vždy jen v podobě, ve které se měřilo |
+| **Zavřeno: slepé cesty** | **24** | vždy jen v podobě, ve které se měřilo |
 | **Rozhoduje se: běží pokus** | **3** | každá má jednu mez a čas, kdy padne |
 | Nehotovo: připraveno, čeká | 5 | program a meze hotové |
-| Nehotovo: jen návrh | 7 | bez programu |
+| Nehotovo: jen návrh | 8 | bez programu |
 
 **Kam trychtýř ústí:** velký model se staví jako **hrubý čtenář s pamětí**: převzatý velký model v hrubých vahách
 se směsí odborníků, který fakta, pravidla i postupy čte z paměti se třemi vrstvami a procenty jistoty, učí se
@@ -429,7 +429,7 @@ z 1. 1. 2027 jsou zapracované); naše výsledky před oponentem platí předbě
 
 **Kde je to na skutečném modelu:** znalosti vychází (Qwen s 1,5 mld. vah, pamětí a hrubými vahami 31,3 % proti
 neupravenému se 7 mld. vah 27,8 %); počty a úvaha zatím ne (hrubý model 73,0 % proti 79,6 %; rozhoduje druhá vlna
-G19t); celek neměřen (G20, čeká na kredit). Řádová úspora na skutečném modelu prokázaná není.
+G19t); celek neměřen (G20 zadán na kartu 08:29 UTC). Řádová úspora na skutečném modelu prokázaná není.
 
 **Rozhodnuto: jde do modelu**
 
@@ -481,10 +481,9 @@ G19t); celek neměřen (G20, čeká na kredit). Řádová úspora na skutečném
 | Z19 | Paměť řešených úloh jen přiložená hrubému modelu, bez učení (G19) | 73,0 → 68,2 %; u 4 mld. vah 84,2 → 85,6 % | ne |
 | Z20 | Doučení hrubého modelu na krátkých vzorových řešeních datové sady (G19t, 1. vlna) | počty 73,0 → 61,2 % bez paměti a 59,2 % s pamětí (meze T1 a T2 nesplněny) | ne |
 | Z21 | Koeficient směru a sady hodnot vybírané dotazem (G17; původní myšlenka majitele) | při stejných megabajtech nic: síť s koeficientem 95,3 % při 0,1845 MB, běžná síť 95,4 % při 0,1614 MB (průběžně; konečný verdikt S1 až S7 po 08:40) | ne |
-| Z22 | Šachovnice učená od začátku uvnitř dílů pyramidy (G16 v plánované podobě) | odpadá: G3a a G3b žádnou podobu nevybraly | zčásti (návrh ano) |
-| Z23 | Vrstvy jistoty jako zdroj přesnosti (G1, mez G1) | správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc | ano (část 2) |
-| Z24 | Růst paměti jen z verdiktů „dobře / špatně“ bez oprav | skoro nic | ano (části 1 a 2) |
-| Z25 | Doučování faktů do vah | 50 až 59 % proti 87,5 % u dohledání | – |
+| Z22 | Vrstvy jistoty jako zdroj přesnosti (G1, mez G1) | správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc | ano (část 2) |
+| Z23 | Růst paměti jen z verdiktů „dobře / špatně“ bez oprav | skoro nic | ano (části 1 a 2) |
+| Z24 | Doučování faktů do vah | 50 až 59 % proti 87,5 % u dohledání | – |
 
 **Rozhoduje se**
 
@@ -498,18 +497,19 @@ G19t); celek neměřen (G20, čeká na kredit). Řádová úspora na skutečném
 
 | č. | Pokus | Stav |
 |---|---|---|
-| N1 | G20: první hromada dílů na skutečném modelu | program i skript hotové, zkouška v malém prošla; asi 3 USD |
-| N2 | G12b: jazykový model na skutečném textu, paměť × hrubé váhy | hotové; menší velikost asi 1,5 USD, celá první vlna 6 až 9 USD |
-| N3 | G14: pyramida po oborech, která roste podle zaplnění (podoba, jak ji majitel myslel) | kód a meze hotové; pět losování; čeká na kredit |
+| N1 | G20: první hromada dílů na skutečném modelu | po dobití kreditu zadáno na kartu 2. 1. 2027 v 08:29 UTC; asi 5 hodin, asi 3 USD |
+| N2 | G12b: jazykový model na skutečném textu, paměť × hrubé váhy | hotové; menší velikost (asi 1,5 USD) se pouští po G20 a G14; celá první vlna 6 až 9 USD |
+| N3 | G14: pyramida po oborech, která roste podle zaplnění (podoba, jak ji majitel myslel) | po dobití kreditu zadáno na kartu první losování (2. 1. 2027 v 08:29 UTC; asi 2 až 3 USD); další čtyři losování po prvních blocích |
 | N4 | G19t: přesné dvojče se stejným doučením (mez T3) | běží jako poslední krok druhé vlny, když zbude čas |
 | N5 | G7b: žebřík dohledat → zeptat se → „nevím“ | skript napsaný; před kartou zkouška v malém |
 | P1 | G15: pyramida paměti v naučené podobě | paměť v buňkách pod adresou, plná buňka se dělí |
-| P2 | G5: jedna adresa pro síť i paměť | po výsledku G14 |
-| P3 | G8: řešitel s malým učeným hodnotitelem | proti jednomu většímu modelu při stejném výpočtu |
-| P4 | G9: dvojče učené na chybách prvního | odloženo za G8 |
-| P5 | G10: organický růst sítě (nový prstenec kolem zamčeného jádra) | před tím rešerše; měřidlo zaplnění je změřené (G3b) |
-| P6 | G11: kontext 4 až 10 milionů kousků textu | návrh |
-| P7 | G6: celek, všechny díly naráz; potom vždy jeden vyjmout | G20 je jeho první malá podoba |
+| P2 | G16: šachovnice uvnitř dílů pyramidy (jedna společná tabulka čísel pro všechny díly) | samotná učená šachovnice megabajty nešetří (G3a, G3b), ale jedna tabulka pro celou síť stačí (mez K5 vyšla); změří se jako přídavné rameno G14, až první losování G14 ukáže, jestli pyramida po oborech funguje |
+| P3 | G5: jedna adresa pro síť i paměť (stejná oblast pyramidy určí buňku paměti i díl nebo sadu vah) | po výsledku G14; první kousek už změřen v G17: váhy nastavené podle čtené buňky paměti dávají +2 až +3 body |
+| P4 | G8: řešitel s malým učeným hodnotitelem | proti jednomu většímu modelu při stejném výpočtu |
+| P5 | G9: dvojče učené na chybách prvního | odloženo za G8 |
+| P6 | G10: organický růst sítě (nový prstenec kolem zamčeného jádra) | před tím rešerše; měřidlo zaplnění je změřené (G3b) |
+| P7 | G11: kontext 4 až 10 milionů kousků textu | návrh |
+| P8 | G6: celek, všechny díly naráz; potom vždy jeden vyjmout | G20 je jeho první malá podoba |
 
 Nedoměřené zbytky: G2: největší hrubý model (meze M1, M2, M4, M5) se nestáhl, došel disk. G1: jeden krok u modelu se 7 mld. vah. G1b: čtyři kroky u dvou veřejných modelů. G12: druhé losování je neúplné. G18 na procesoru: další běhy ve frontě (hledání zákona mezi podobnými, nejmenší čtenář, 2 bity, delší učení). Oponent: balíčky částí 3 a 4 jsou předané, posudek zatím nepřišel; část 5 (souhrn noci) se předává dnes.
 
@@ -662,7 +662,6 @@ tisíc vah a na bajtových tabulkách; o jazykových modelech neříkají nic a 
 | Doučení hrubého modelu na **krátkých vzorových řešeních datové sady**, s pamětí těch řešení i bez ní (G19t, první vlna, 2. 1. 2027) | počty 73,0 → 61,2 % bez paměti a 59,2 % s pamětí (meze T1: 78,6 % a T2: +2 body nesplněny); čtení paměti nic nevrátilo | veřejný model se třemi hodnotami váhy 1,7 mld. vah, přídavek hodnosti 16 (asi 35 MB), dvě kola po 1 870 krocích, 500 slovních úloh GSM8K; známý jev (B21) | cíle a paměť z vlastních ověřených řešení přesné podoby (druhá vlna G19t, běží) |
 | Tvrzení „fakta ve vahách trvale vytlačí odvozování“ (G1c, G1d; 2. 1. 2027) | síť bez paměti se odvozovat naučí také, jen aspoň 2× pomaleji a nespolehlivě (po 192 mil. otázek 90 % v jednom losování, 27 % ve druhém; s pamětí 99,8 až 99,9 % po 96 mil.); hlavní mez D1 nesplněna | umělý svět pravidel, síť šířky 64, 10 000 věcí, dvě losování učená do ustálení | paměť šetří megabajty a délku učení a dovoluje přepis (v modelu); trvalé vytlačení u jiné šířky a většího světa neměřeno |
 | Vrstvy jistoty jako **zdroj přesnosti** (G1, mez G1; po oponentuře) | správných odpovědí při nejvýš 3 % chyb jen o 1,2 bodu víc | Qwen 0,5 až 7 mld. vah doučený s pamětí ve vrstvách | vrstvy jako pojistka důvěry: ověřenému záznamu model uvěří v 93,2 % (v modelu) |
-| Šachovnice učená od začátku **uvnitř dílů pyramidy** (G16 v plánované podobě) | odpadá bez pokusu: G3a a G3b žádnou učenou podobu šachovnice nevybraly | – | díly pyramidy v převzatých třech hodnotách váhy; převod hotových dílů na součet políček (převzato) |
 
 ## 8. Co pustit na grafické kartě
 
