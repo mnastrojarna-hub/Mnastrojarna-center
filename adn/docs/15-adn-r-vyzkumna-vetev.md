@@ -5674,3 +5674,18 @@ Cíle i záznamy budou vlastní ověřená řešení (napsaná přesným dvojče
 správným výsledkem), stejně jako v G19u. Meze H0 až H4 se nemění; žádný běh G20 ještě nebyl. Program `g20.py`
 je napsaný pro původní návrh a prošel tady zkouškou přípravy dat; část (c) se upraví podle výsledku G19u.
 
+### Skript pro kartu a oprava výpočtu verdiktů (07:54 UTC, před prvním během)
+
+- **Moje chyba ve výpočtu verdiktů, opravená před jakýmkoli během:** program `g20.py limits` držel hlavní podmínku
+  „počty s pamětí“ proti číslu přesného dvojčete *s pamětí krátkých vzorů* (78,4 %), takže by mez H1 pustil už
+  od 77,4 %. Zapsaná mez je 78,6 % (dvojče na úloze samotné má 79,6 %). Program teď počítá podle zapsané meze
+  (H1 i H4). H0 se čte na podmínkách série G2, jak je zapsáno; počty s novou pamětí se u neučeného modelu
+  hlásí vedle (se sérií G19 srovnatelné nejsou, paměť je jiná).
+- **Část (c) směsi bere vlastní ověřená řešení:** `g20.py` má klíč `solved=SLOŽKA` (paměť a cíle z `g19u.py`).
+  Učitel je přesné dvojče (podle převzaté práce 2608.01078 vlastní úvahy přesné podoby vyhrály nad úvahami
+  většího cizího modelu).
+- **Skript `gpu/run20.sh`** (obálka `gpu/g20.sh`, zápis v `deploy.py`): data G2 a G19 → učitel vyřeší učicí úlohy →
+  paměť ověřených řešení → směs → zkouška chodu na 64 příkladech → hrubý model s hromadou (nejdřív se jednou
+  zeptá neučený: H0) → přesné dvojče se stejnou hromadou → tabulka a verdikty po každém rameni.
+  Zkouška v malém na procesoru běží; spuštění na kartě čeká na dobití kreditu.
+
