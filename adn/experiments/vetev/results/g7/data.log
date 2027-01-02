@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+arc_easy {'train': 2251, 'dev': 570, 'test': 2376} | e.g. {"q": "Which statement best explains why photosynthesis is the foundation of most food webs?", "choices": ["Sunlight is the source of energy for nearly all ecosystems.", "Most ecosystems are found on 
+arc_challenge {'train': 1119, 'dev': 299, 'test': 1172} | e.g. {"q": "An astronomer observes that a planet rotates faster after a meteorite impact. Which is the most likely effect of this increase in rotation?", "choices": ["Planetary density will decrease.", "Pl
+sciq {'train': 11679, 'dev': 1000, 'test': 1000} | e.g. {"q": "Compounds that are capable of accepting electrons, such as o 2 or f2, are called what?", "choices": ["residues", "antioxidants", "oxidants", "Oxygen"], "answer": 2}
+openbookqa {'train': 4957, 'dev': 500, 'test': 500} | e.g. {"q": "A person wants to start saving money so that they can afford a nice vacation at the end of the year. After looking over their budget and expenses, they decide the best way to save money is to",
+commonsense_qa {'train': 8741, 'dev': 1000, 'test': 1221} | e.g. {"q": "A revolving door is convenient for two direction travel, but it also serves as a security measure at a what?", "choices": ["bank", "library", "department store", "mall", "new york"], "answer": 
+qasc {'train': 7134, 'dev': 1000, 'test': 926} | e.g. {"q": "Climate is generally described in terms of what?", "choices": ["sand", "occurs over a wide range", "forests", "Global warming", "rapid changes occur", "local weather conditions", "measure of mo
+running text validation 1120494 characters
+running text test 1200000 characters

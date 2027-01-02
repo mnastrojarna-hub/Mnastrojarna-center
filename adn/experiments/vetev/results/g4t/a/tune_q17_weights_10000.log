@@ -1,0 +1,26 @@
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  29%|██▉       | 90/311 [00:00<00:00, 873.84it/s]Loading weights:  57%|█████▋    | 178/311 [00:00<00:00, 527.32it/s]Loading weights:  79%|███████▉  | 245/311 [00:00<00:00, 545.12it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 644.52it/s]
+00:20:31 examples 20000 | mean length of a prompt in pieces 50.4 | batch 32 | trained numbers 17432576
+00:21:20 step 93 of 1875 | loss 1.5727 | minutes 1.4
+00:22:10 step 186 of 1875 | loss 1.3085 | minutes 2.2
+00:22:58 step 279 of 1875 | loss 1.2864 | minutes 3.0
+00:23:49 step 372 of 1875 | loss 1.2607 | minutes 3.8
+00:24:40 step 465 of 1875 | loss 1.2373 | minutes 4.7
+00:25:29 step 558 of 1875 | loss 1.2235 | minutes 5.5
+00:27:08 after pass 1 right on the gate questions: {'passes': 1, 'nq': 12.8, 'trivia': 29.3}
+00:27:22 step 651 of 1875 | loss 1.0913 | minutes 7.4
+00:28:11 step 744 of 1875 | loss 0.7414 | minutes 8.2
+00:29:00 step 837 of 1875 | loss 0.759 | minutes 9.0
+00:29:50 step 930 of 1875 | loss 0.7517 | minutes 9.9
+00:30:40 step 1023 of 1875 | loss 0.7552 | minutes 10.7
+00:31:29 step 1116 of 1875 | loss 0.7502 | minutes 11.5
+00:32:18 step 1209 of 1875 | loss 0.7524 | minutes 12.3
+00:33:43 after pass 2 right on the gate questions: {'passes': 2, 'nq': 14.3, 'trivia': 28.8}
+00:34:10 step 1302 of 1875 | loss 0.5601 | minutes 14.2
+00:34:58 step 1395 of 1875 | loss 0.3887 | minutes 15.0
+00:35:48 step 1488 of 1875 | loss 0.4079 | minutes 15.8
+00:36:38 step 1581 of 1875 | loss 0.3966 | minutes 16.7
+00:37:29 step 1674 of 1875 | loss 0.3963 | minutes 17.5
+00:38:18 step 1767 of 1875 | loss 0.4129 | minutes 18.3
+00:39:07 step 1860 of 1875 | loss 0.3921 | minutes 19.1
+00:46:03 nq trained (weights, size 10000), right on probe and gate questions: plain 13.9 memory 15.1
+00:46:04 trivia trained (weights, size 10000), right on probe and gate questions: plain 27.9 memory 30.8

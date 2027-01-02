@@ -1,0 +1,33 @@
+student  megabytes stream  size  training memory_shown  right   low  high  larger_model_right  gate  share_taken  right_on_taken  larger_on_taken  whole_minus_larger  diff_low  diff_high
+     t4     1068.3     nq  1000 untrained       memory  12.20 10.80 13.70                27.8  0.89          6.0            18.3             26.7               -0.50     -0.90      -0.10
+     t4     1068.3     nq  1000 untrained        plain  13.60 12.10 15.05                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq  3000 untrained       memory  13.40 11.95 14.95                27.8  0.91         10.8            19.4             28.2               -0.95     -1.45      -0.50
+     t4     1068.3     nq  3000 untrained        plain  13.60 12.10 15.10                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq 10000      read         gold  18.50 16.80 20.15                27.8  0.87         44.7            25.4             29.0               -1.60     -2.95      -0.35
+     t4     1068.3     nq 10000      read       memory  16.05 14.50 17.65                27.8  0.92         21.3            23.7             29.3               -1.20     -1.90      -0.50
+     t4     1068.3     nq 10000      read        plain  14.50 13.00 16.10                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq 10000      read       random  14.00 12.45 15.50                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq 10000 untrained         gold  21.40 19.70 23.25                27.8  0.83         79.8            24.7             29.3               -3.70     -5.60      -1.65
+     t4     1068.3     nq 10000 untrained       memory  14.75 13.15 16.20                27.8  0.91         24.6            20.7             29.6               -2.20     -2.95      -1.45
+     t4     1068.3     nq 10000 untrained        plain  13.60 12.15 15.10                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq 10000 untrained       random  13.25 11.80 14.85                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3     nq 10000   weights       memory  15.15 13.55 16.70                27.8  0.92         21.3            22.2             29.3               -1.50     -2.15      -0.90
+     t4     1068.3     nq 10000   weights        plain  15.70 14.10 17.35                27.8   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia  1000 untrained       memory  26.50 24.60 28.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia  1000 untrained        plain  24.80 22.95 26.75                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia  3000 untrained       memory  26.95 25.05 28.95                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia  3000 untrained        plain  24.80 23.00 26.70                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000      read         gold  31.80 29.75 33.80                53.6  0.92          5.2            66.7             68.6               -0.10     -0.60       0.40
+     t4     1068.3 trivia 10000      read       memory  31.25 29.25 33.25                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000      read        plain  27.30 25.40 29.10                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000      read       random  27.50 25.65 29.60                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000 untrained         gold  30.45 28.50 32.50                53.6  0.89         12.3            63.2             62.3                0.10     -0.75       0.95
+     t4     1068.3 trivia 10000 untrained       memory  28.95 27.00 31.00                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000 untrained        plain  24.80 22.95 26.70                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000 untrained       random  25.90 23.95 27.75                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000   weights       memory  30.35 28.35 32.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+     t4     1068.3 trivia 10000   weights        plain  28.40 26.50 30.45                53.6   NaN          0.0             NaN              NaN                0.00      0.00       0.00
+
+learning curves (right on the gate questions after each pass over the traffic):
+  t4 read {'nq': 10000, 'trivia': 10000} | examples 20000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 17.2, 'trivia': 33.5}, {'passes': 2, 'nq': 16.8, 'trivia': 34.1}, {'passes': 3.0, 'nq': 17.1, 'trivia': 32.0}] | minutes 124.9
+  t4 weights {'nq': 10000, 'trivia': 10000} | examples 20000 | passes 3.0 of 3.0 | [{'passes': 1, 'nq': 13.8, 'trivia': 28.8}, {'passes': 2, 'nq': 16.0, 'trivia': 30.3}, {'passes': 3.0, 'nq': 16.0, 'trivia': 29.4}] | minutes 50.5

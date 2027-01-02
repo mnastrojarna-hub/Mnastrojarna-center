@@ -1,0 +1,47 @@
+torch 2.8.0+cu128 | transformers 5.27.1 | card: NVIDIA RTX A6000
+levels here: 0.5B 1.8B 4B 7B 
+23:57 start data   [0 min since the start]
+questions: {'test': 14042, 'validation': 1531, 'dev': 285} | halves of the test: [7032, 7010] | subjects: 57
+questions: {'test': 64, 'validation': 16, 'dev': 16} | halves of the test: [51, 13] | subjects: 45
+0.5B unmodified: right 37.5 % of the test (18.75 % of the validation) | how well the certainty sorts right from wrong: margin 0.6948, head on the frozen state 0.7292 | 116.1 tokens a question | 0.0 min
+0.5B tuned on half 0: right 23.08 % (unmodified 23.08 %) | how well the certainty sorts right from wrong: taught sign 0.2, margin of the tuned model 0.7333, taught sign on the unmodified answers 0.2667 | training 0.0 min
+0.5B tuned on half 1: right 41.18 % (unmodified 41.18 %) | how well the certainty sorts right from wrong: taught sign 0.3921, margin of the tuned model 0.6429, taught sign on the unmodified answers 0.3921 | training 0.0 min
+23:58 trial passed
+23:58 start base_0.5B   [1 min since the start]
+0.5B unmodified: right 38.21 % of the test (38.86 % of the validation) | how well the certainty sorts right from wrong: margin 0.6391, head on the frozen state 0.6172 | 120.7 tokens a question | 0.4 min
+23:58 start tune_0.5B_0   [1 min since the start]
+0.42 s a batch; the whole training is 972 batches = 0.11 h (without the looks at the curve)
+0.5B tuned on half 0: right 39.96 % (unmodified 38.26 %) | how well the certainty sorts right from wrong: taught sign 0.6691, margin of the tuned model 0.6098, taught sign on the unmodified answers 0.6679 | training 3.1 min
+00:02 start tune_0.5B_1   [5 min since the start]
+0.41 s a batch; the whole training is 970 batches = 0.11 h (without the looks at the curve)
+0.5B tuned on half 1: right 41.11 % (unmodified 38.15 %) | how well the certainty sorts right from wrong: taught sign 0.6653, margin of the tuned model 0.6131, taught sign on the unmodified answers 0.6853 | training 3.1 min
+disk: used 129M of 60G
+00:06 start base_1.8B   [9 min since the start]
+1.8B unmodified: right 45.11 % of the test (44.68 % of the validation) | how well the certainty sorts right from wrong: margin 0.6804, head on the frozen state 0.6829 | 120.7 tokens a question | 1.2 min
+00:08 start tune_1.8B_0   [11 min since the start]
+0.77 s a batch; the whole training is 1082 batches = 0.23 h (without the looks at the curve)
+1.8B tuned on half 0: right 47.96 % (unmodified 45.32 %) | how well the certainty sorts right from wrong: taught sign 0.7174, margin of the tuned model 0.6987, taught sign on the unmodified answers 0.7324 | training 6.0 min
+00:16 start tune_1.8B_1   [19 min since the start]
+0.77 s a batch; the whole training is 1068 batches = 0.23 h (without the looks at the curve)
+1.8B tuned on half 1: right 47.13 % (unmodified 44.91 %) | how well the certainty sorts right from wrong: taught sign 0.7155, margin of the tuned model 0.6916, taught sign on the unmodified answers 0.7263 | training 5.9 min
+disk: used 3.6G of 60G
+00:24 start base_4B   [27 min since the start]
+4B unmodified: right 54.17 % of the test (54.67 % of the validation) | how well the certainty sorts right from wrong: margin 0.743, head on the frozen state 0.7392 | 120.7 tokens a question | 2.7 min
+00:27 start tune_4B_0   [30 min since the start]
+1.61 s a batch; the whole training is 1240 batches = 0.56 h (without the looks at the curve)
+4B tuned on half 0: right 56.16 % (unmodified 54.07 %) | how well the certainty sorts right from wrong: taught sign 0.7501, margin of the tuned model 0.7432, taught sign on the unmodified answers 0.7696 | training 12.9 min
+00:44 start tune_4B_1   [47 min since the start]
+1.63 s a batch; the whole training is 1231 batches = 0.56 h (without the looks at the curve)
+4B tuned on half 1: right 57.66 % (unmodified 54.28 %) | how well the certainty sorts right from wrong: taught sign 0.7572, margin of the tuned model 0.7476, taught sign on the unmodified answers 0.7877 | training 12.8 min
+disk: used 132M of 60G
+01:01 start base_7B   [64 min since the start]
+7B unmodified: right 59.71 % of the test (60.42 % of the validation) | how well the certainty sorts right from wrong: margin 0.7708, head on the frozen state 0.7677 | 120.7 tokens a question | 4.8 min
+01:07 start tune_7B_0   [70 min since the start]
+2.26 s a batch; the whole training is 1476 batches = 0.92 h (without the looks at the curve)
+7B tuned on half 0: right 62.17 % (unmodified 59.46 %) | how well the certainty sorts right from wrong: taught sign 0.7772, margin of the tuned model 0.7685, taught sign on the unmodified answers 0.8044 | training 19.7 min
+01:33 start tune_7B_1   [96 min since the start]
+2.30 s a batch; the whole training is 1455 batches = 0.93 h (without the looks at the curve)
+7B tuned on half 1: right 63.68 % (unmodified 59.97 %) | how well the certainty sorts right from wrong: taught sign 0.7757, margin of the tuned model 0.7619, taught sign on the unmodified answers 0.8097 | training 19.6 min
+disk: used 134M of 60G
+01:59 all done in 122 min. Results: /workspace/g13b/g13_*.json (the table: pyramid_trained.py)
+run13.sh ended with 0

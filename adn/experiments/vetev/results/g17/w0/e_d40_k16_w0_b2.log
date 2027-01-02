@@ -294,3 +294,27 @@ step 57400 of 62500 loss 0.2421 right 0.838 seconds 4825
 step 57600 of 62500 loss 0.2510 right 0.822 seconds 4842
 step 57800 of 62500 loss 0.2750 right 0.809 seconds 4858
 step 58000 of 62500 loss 0.2638 right 0.809 seconds 4875
+step 58200 of 62500 loss 0.2500 right 0.822 seconds 4891
+step 58400 of 62500 loss 0.2676 right 0.811 seconds 4907
+step 58600 of 62500 loss 0.2606 right 0.818 seconds 4924
+step 58800 of 62500 loss 0.2715 right 0.811 seconds 4941
+step 59000 of 62500 loss 0.2960 right 0.789 seconds 4957
+step 59200 of 62500 loss 0.2586 right 0.836 seconds 4973
+step 59400 of 62500 loss 0.2879 right 0.789 seconds 4990
+step 59600 of 62500 loss 0.2619 right 0.805 seconds 5006
+step 59800 of 62500 loss 0.2536 right 0.828 seconds 5022
+step 60000 of 62500 loss 0.2325 right 0.838 seconds 5039
+step 60200 of 62500 loss 0.2517 right 0.834 seconds 5055
+step 60400 of 62500 loss 0.2879 right 0.814 seconds 5072
+step 60600 of 62500 loss 0.2730 right 0.814 seconds 5088
+step 60800 of 62500 loss 0.2942 right 0.803 seconds 5105
+step 61000 of 62500 loss 0.2580 right 0.814 seconds 5121
+step 61200 of 62500 loss 0.2748 right 0.791 seconds 5137
+step 61400 of 62500 loss 0.2798 right 0.807 seconds 5154
+step 61600 of 62500 loss 0.2779 right 0.803 seconds 5170
+step 61800 of 62500 loss 0.2591 right 0.820 seconds 5187
+step 62000 of 62500 loss 0.2751 right 0.814 seconds 5203
+step 62200 of 62500 loss 0.2666 right 0.814 seconds 5219
+step 62400 of 62500 loss 0.2679 right 0.822 seconds 5236
+step 62499 of 62500 loss 0.2690 right 0.805 seconds 5244
+{"share": 1.0, "questions_million": 32.0, "fact": 1.0, "one_seen": 0.9467, "one_apart": 0.953, "two_seen": 0.4663, "two_apart": 0.473, "fact_bare": 0.0623, "fact_wrong": 0.0, "one_apart_bare": 0.0613, "one_apart_wrong": 0.059, "given_one_seen": 0.9467, "given_one_apart": 0.953, "given_two_seen": 0.4663, "step2_two_seen": 0.4867, "given_two_apart": 0.473, "step2_two_apart": 0.488, "given_one_apart_bare": 0.0713, "given_one_apart_wrong": 0.099, "facts_one_apart": 1.0}

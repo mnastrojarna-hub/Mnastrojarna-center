@@ -1,0 +1,12 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 4 files:   0%|          | 0/4 [00:00<?, ?it/s]Fetching 4 files:  25%|██▌       | 1/4 [00:49<02:28, 49.48s/it]Fetching 4 files:  50%|█████     | 2/4 [00:59<00:53, 26.54s/it]Fetching 4 files:  75%|███████▌  | 3/4 [01:00<00:14, 14.78s/it]Fetching 4 files: 100%|██████████| 4/4 [01:01<00:00,  9.19s/it]Fetching 4 files: 100%|██████████| 4/4 [01:01<00:00, 15.35s/it]
+Loading weights:   0%|          | 0/387 [00:00<?, ?it/s]Loading weights: 100%|██████████| 387/387 [00:00<00:00, 5332.74it/s]
+01:02:56 batch 0 of 364
+01:03:39 batch 50 of 364
+01:04:22 batch 100 of 364
+01:05:05 batch 150 of 364
+01:05:49 batch 200 of 364
+01:06:31 batch 250 of 364
+01:07:06 batch 300 of 364
+01:07:34 batch 350 of 364
+7B unmodified: right 59.71 % of the test (60.42 % of the validation) | how well the certainty sorts right from wrong: margin 0.7708, head on the frozen state 0.7677 | 120.7 tokens a question | 4.8 min

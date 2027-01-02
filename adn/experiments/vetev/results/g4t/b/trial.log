@@ -1,0 +1,67 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 2854.41it/s]
+21:20:34 vectors 0 of 144
+21:20:34 vectors 0 of 24
+21:20:49 vectors 0 of 144
+21:20:49 vectors 0 of 24
+nq | traffic 144 | sizes [48, 144] | probe 12 | gate questions 12 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.0, 0.0, 0.0], [0.0, 0.0, 0.083]] | the same for the questions of the traffic against those before them: [0.0, 0.0, 0.028]
+trivia | traffic 144 | sizes [48, 144] | probe 12 | gate questions 12 | share of probe questions whose nearest stored question is closer than 0.95 / 0.90 / 0.85, by size: [[0.0, 0.0, 0.083], [0.0, 0.0, 0.083]] | the same for the questions of the traffic against those before them: [0.0, 0.0, 0.007]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
+Loading weights:   0%|          | 0/311 [00:00<?, ?it/s]Loading weights:  69%|██████▉   | 214/311 [00:00<00:00, 2119.14it/s]Loading weights: 100%|██████████| 311/311 [00:00<00:00, 1994.75it/s]
+21:21:09 nq no memory: probe and gate questions 24 right 4.2 | traffic 144 right 4.9 | left unanswered 0 | pieces per second 569.2 | e.g. [["when was womens water polo added to the olympics", "2020.", "2000 Summer Olympics"], ["who sang 666 the number of the beast", "The number of the beast was sung by the ", "Iron Maiden"]]
+21:21:12 trivia no memory: probe and gate questions 24 right 8.3 | traffic 144 right 11.1 | left unanswered 0 | pieces per second 653.5 | e.g. [["Which lengthy narrative poem by Lord Byron describ", "The narrative poem by Lord Byron is \"Chi", "Childe Harold's"], ["Which Latin phrase, that translates literally as '", "\"Veni, vidi, vidi, vidi\"", "CASUS BELLI"]]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Your IP address has downloaded a large amount without being logged in over the last 30 days. To protect our platform health, once it reaches the max quota for anonymous downloads, downloads will be throttled or blocked. Log in to use your account's own allowance.
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   8%|▊         | 26/310 [00:00<00:01, 147.45it/s]Loading weights:  15%|█▌        | 47/310 [00:00<00:01, 172.92it/s]Loading weights:  21%|██▏       | 66/310 [00:00<00:01, 174.19it/s]Loading weights:  27%|██▋       | 84/310 [00:00<00:01, 134.93it/s]Loading weights:  34%|███▎      | 104/310 [00:00<00:01, 152.35it/s]Loading weights:  39%|███▉      | 121/310 [00:00<00:01, 156.90it/s]Loading weights:  45%|████▍     | 138/310 [00:00<00:01, 154.52it/s]Loading weights:  51%|█████     | 157/310 [00:01<00:01, 132.65it/s]Loading weights:  55%|█████▌    | 172/310 [00:01<00:01, 135.70it/s]Loading weights:  61%|██████    | 188/310 [00:01<00:00, 141.95it/s]Loading weights:  65%|██████▌   | 203/310 [00:01<00:00, 113.40it/s]Loading weights:  72%|███████▏  | 224/310 [00:01<00:00, 135.78it/s]Loading weights:  78%|███████▊  | 243/310 [00:01<00:00, 146.88it/s]Loading weights:  84%|████████▍ | 260/310 [00:01<00:00, 152.83it/s]Loading weights:  89%|████████▉ | 277/310 [00:01<00:00, 127.00it/s]Loading weights:  94%|█████████▍| 292/310 [00:02<00:00, 131.36it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 142.24it/s]
+21:21:40 nq untrained, right on probe and gate questions: memory|48 0.0 plain 0.0 memory|144 0.0 random|144 0.0 gold|144 0.0
+21:21:45 trivia untrained, right on probe and gate questions: memory|48 8.3 plain 12.5 memory|144 12.5 random|144 12.5 gold|144 8.3
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   0%|          | 1/310 [00:00<01:03,  4.89it/s]Loading weights:  19%|█▉        | 59/310 [00:00<00:01, 176.37it/s]Loading weights:  25%|██▌       | 78/310 [00:00<00:01, 180.41it/s]Loading weights:  31%|███▏      | 97/310 [00:00<00:01, 140.54it/s]Loading weights:  36%|███▋      | 113/310 [00:00<00:01, 144.01it/s]Loading weights:  42%|████▏     | 129/310 [00:00<00:01, 144.65it/s]Loading weights:  46%|████▋     | 144/310 [00:01<00:01, 119.02it/s]Loading weights:  51%|█████     | 157/310 [00:01<00:01, 121.09it/s]Loading weights:  55%|█████▍    | 170/310 [00:01<00:01, 121.62it/s]Loading weights:  59%|█████▉    | 183/310 [00:01<00:01, 123.62it/s]Loading weights:  64%|██████▍   | 198/310 [00:01<00:00, 129.47it/s]Loading weights:  68%|██████▊   | 212/310 [00:01<00:00, 105.64it/s]Loading weights:  73%|███████▎  | 226/310 [00:01<00:00, 113.87it/s]Loading weights:  77%|███████▋  | 239/310 [00:01<00:00, 117.73it/s]Loading weights:  81%|████████▏ | 252/310 [00:01<00:00, 120.58it/s]Loading weights:  85%|████████▌ | 265/310 [00:02<00:00, 121.82it/s]Loading weights:  90%|████████▉ | 278/310 [00:02<00:00, 97.96it/s] Loading weights:  93%|█████████▎| 289/310 [00:02<00:00, 100.32it/s]Loading weights:  97%|█████████▋| 300/310 [00:02<00:00, 102.46it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 123.78it/s]
+21:21:56 examples 288 | mean length of a prompt in pieces 158.6 | batch 32 | trained numbers 17432576
+21:21:59 step 1 of 9 | loss 1.3261 | minutes 0.2
+21:22:00 step 2 of 9 | loss 1.3145 | minutes 0.2
+21:22:01 step 3 of 9 | loss 1.3907 | minutes 0.2
+21:22:03 step 4 of 9 | loss 1.4206 | minutes 0.3
+21:22:04 step 5 of 9 | loss 1.1477 | minutes 0.3
+21:22:06 step 6 of 9 | loss 1.6359 | minutes 0.3
+21:22:08 step 7 of 9 | loss 1.5007 | minutes 0.3
+21:22:09 step 8 of 9 | loss 1.3352 | minutes 0.4
+21:22:11 step 9 of 9 | loss 1.1231 | minutes 0.4
+21:22:20 nq trained (read, size 144), right on probe and gate questions: memory 0.0 plain 0.0 random 0.0 gold 0.0
+21:22:20 trivia trained (read, size 144), right on probe and gate questions: memory 12.5 plain 12.5 random 8.3 gold 8.3
+Loading weights:   0%|          | 0/310 [00:00<?, ?it/s]Loading weights:   9%|▊         | 27/310 [00:00<00:01, 264.64it/s]Loading weights:  17%|█▋        | 54/310 [00:00<00:01, 250.98it/s]Loading weights:  26%|██▌       | 80/310 [00:00<00:01, 138.62it/s]Loading weights:  32%|███▏      | 98/310 [00:00<00:01, 119.64it/s]Loading weights:  36%|███▋      | 113/310 [00:00<00:01, 125.95it/s]Loading weights:  41%|████▏     | 128/310 [00:00<00:01, 129.25it/s]Loading weights:  47%|████▋     | 146/310 [00:01<00:01, 115.43it/s]Loading weights:  51%|█████▏    | 159/310 [00:01<00:01, 117.15it/s]Loading weights:  55%|█████▌    | 172/310 [00:01<00:01, 97.91it/s] Loading weights:  61%|██████▏   | 190/310 [00:01<00:01, 115.58it/s]Loading weights:  65%|██████▌   | 203/310 [00:01<00:00, 117.57it/s]Loading weights:  70%|██████▉   | 216/310 [00:01<00:00, 118.78it/s]Loading weights:  74%|███████▍  | 229/310 [00:01<00:00, 99.95it/s] Loading weights:  78%|███████▊  | 241/310 [00:01<00:00, 104.65it/s]Loading weights:  82%|████████▏ | 253/310 [00:02<00:00, 107.98it/s]Loading weights:  86%|████████▌ | 267/310 [00:02<00:00, 114.90it/s]Loading weights:  93%|█████████▎| 289/310 [00:02<00:00, 140.85it/s]Loading weights:  98%|█████████▊| 304/310 [00:02<00:00, 115.10it/s]Loading weights: 100%|██████████| 310/310 [00:02<00:00, 123.81it/s]
+21:22:31 examples 96 | mean length of a prompt in pieces 50.3 | batch 32 | trained numbers 17432576
+21:22:32 step 1 of 3 | loss 1.4122 | minutes 0.2
+21:22:33 step 2 of 3 | loss 1.1487 | minutes 0.2
+21:22:33 step 3 of 3 | loss 1.6497 | minutes 0.2
+21:22:39 nq trained (weights, size 48), right on probe and gate questions: plain 0.0 memory 0.0
+21:22:39 trivia trained (weights, size 48), right on probe and gate questions: plain 12.5 memory 8.3
+student  megabytes stream  size  training memory_shown  right  low  high  larger_model_right  gate  share_taken  right_on_taken  larger_on_taken  whole_minus_larger  diff_low  diff_high
+    t17      456.9     nq    48 untrained       memory   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq    48 untrained        plain   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq    48   weights       memory   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq    48   weights        plain   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144      read         gold   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144      read       memory   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144      read        plain   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144      read       random   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144 untrained         gold   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144 untrained       memory   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144 untrained        plain   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9     nq   144 untrained       random   0.00  0.0   0.0                8.33   0.7        100.0             0.0              8.3               -8.33    -25.00       0.00
+    t17      456.9 trivia    48 untrained       memory   0.00  0.0   0.0               16.67   0.7        100.0             0.0             16.7              -16.67    -41.67       0.00
+    t17      456.9 trivia    48 untrained        plain   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia    48   weights       memory   0.00  0.0   0.0               16.67   0.7        100.0             0.0             16.7              -16.67    -41.67       0.00
+    t17      456.9 trivia    48   weights        plain   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144      read         gold   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144      read       memory   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144      read        plain   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144      read       random   0.00  0.0   0.0               16.67   0.7        100.0             0.0             16.7              -16.67    -41.67       0.00
+    t17      456.9 trivia   144 untrained         gold   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144 untrained       memory   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144 untrained        plain   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -25.00       0.00
+    t17      456.9 trivia   144 untrained       random   8.33  0.0  25.0               16.67   0.7        100.0             8.3             16.7               -8.33    -33.33      16.67
+
+learning curves (right on the gate questions after each pass over the traffic):
+  t17 read {'nq': 144, 'trivia': 144} | examples 288 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 16.7}] | minutes 0.5
+  t17 weights {'nq': 48, 'trivia': 48} | examples 96 | passes 1.0 of 1.0 | [{'passes': 1.0, 'nq': 0.0, 'trivia': 16.7}] | minutes 0.3

@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/291 [00:00<?, ?it/s]Loading weights: 100%|██████████| 291/291 [00:00<00:00, 8493.80it/s]
+00:07:26 batch 0 of 274
+00:07:47 batch 50 of 274
+00:08:05 batch 100 of 274
+00:08:17 batch 150 of 274
+00:08:25 batch 200 of 274
+00:08:32 batch 250 of 274
+1.8B unmodified: right 45.11 % of the test (44.68 % of the validation) | how well the certainty sorts right from wrong: margin 0.6804, head on the frozen state 0.6829 | 120.7 tokens a question | 1.2 min
