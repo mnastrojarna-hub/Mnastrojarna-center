@@ -3621,6 +3621,13 @@ při 0,1763 MB (křivka 96,4 %; 24 sad v užívání, sledování oborů 42,7 %)
 Doplněno 05:54 UTC (přehledy pomocníka 05:45 a 05:52): výběr ze 16 sad z první vrstvy (`f_d32_k16`) po druhém
 bloku 76,6 % (73,4 → 76,6; 0,1271 MB; křivka běžných sítí 80,6 %, tedy −4,0 bodu; 13 sad v užívání).
 
+**Doplněno 06:28 UTC (z přehledů pomocníka 06:00 a 06:09; první losování, průběžné).** Koeficient směru
+vybíraný buňkou paměti při šířce 40 (`c_d40`, 0,171 MB) po 1. bloku 94,9 %; běžná síť šířky 40 měla po 1. bloku
+89,2 % a ustálená 95,4 % při 0,1614 MB, takže po ustálení se čeká rozdíl v šumu (při šířce 32 to bylo +3,2 bodu).
+Koeficient vybíraný každou vrstvou se 16 sadami (`e_d32_k16`, 0,1292 MB) po 2. bloku 76,2 % (běžná síť stejné
+velikosti by podle křivky měla asi 81 %). Obraz se nemění: koeficient směru při stejných megabajtech nepřidává
+to, co meze chtěly; verdikty S1 až S7 se zapíší po ustálení, stroj se neprodlužuje.
+
 ## 19. Posudek oponenta, část 2: co jsme ověřili a co se mění
 
 Posudek je doslova v [oponent/2027-01-01-posudek-cast-2.md](../oponent/2027-01-01-posudek-cast-2.md). Odpověď
@@ -4382,6 +4389,14 @@ cíle okna v ní nejsou, ale síť bez paměti tuhle informaci nemá odkud vzít
 **Co série neřekne:** nic o síti s miliardami vah, o psaném textu ani o otázkách s jednou správnou odpovědí; měří
 předpověď dalšího kousku textu. Zkušební i učicí text jsou z jedné encyklopedie. Odhad ceny první vlny: 6 až
 9 USD (dvě karty, několik hodin); třetí velikost asi 13 USD.
+
+**Doplněno 06:28 UTC (z přehledu pomocníka 06:09; průběžné).** První losování: přesná síť s pamětí při
+2 000 věcech po 1. bloku 96,7 % (0,3689 MB); síť na 2 bity bez paměti při 5 000 věcech po 3. bloku: fakta
+97,9 %, odvození jen 13,4 % (5,7 → 9,4 → 13,4; 0,0549 MB). Druhé losování: síť na 1 bit s pamětí při 2 000
+věcech po 1. bloku 20,7 %. **Rozhodnutí o penězích (06:14):** stroj prvního losování prodloužen o 1,5 hodiny
+(asi 0,5 USD), aby klíčová dvojice 4 bitů (s pamětí 86,7 % / bez paměti 51,4 % po 3. bloku) doběhla čtvrtý blok,
+což je strop; druhé losování se neprodlužuje (pojistka 06:51, zůstane u 2. bloku) a doměří se po dobití.
+Meze Q0 až Q4 se pro první losování přečtou po čtvrtém bloku klíčové dvojice.
 
 ## 21. Série G18: zákony v paměti (majitelova druhá vrstva paměti; návrh a meze 2. 1. 2027, 03:24 UTC)
 
