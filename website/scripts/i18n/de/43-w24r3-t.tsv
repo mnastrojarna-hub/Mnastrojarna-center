@@ -144,11 +144,7 @@ V dokumentu není uložená žádná úloha výpočtu.	Im Dokument ist keine Ber
 výpočty: čekám „výpočty“, „výpočty přepočítat u2“, „výpočty přepočítat vše“ nebo „výpočty smazat u2“	berechnungen: erwartet „berechnungen“, „berechnungen neu u2“, „berechnungen neu alle“ oder „berechnungen löschen u2“
 výpočty: úloha {0} v dokumentu není – {1}	berechnungen: Aufgabe {0} ist nicht im Dokument – {1}
 žádná uložená	keine gespeichert
-úlohy {0} byly spočítané na starším modelu – výsledek už neplatí	Aufgaben {0} wurden an einem älteren Modell berechnet – das Ergebnis gilt nicht mehr
-spočítej úlohy na současném modelu: výpočty přepočítat vše	Aufgaben am aktuellen Modell berechnen: berechnungen neu alle
 výpočty: {0} počítá s plochami {1}, které se po změně modelu přečíslovaly – zadej výpočet znovu s dnešními čísly (měřit plocha vše)	berechnungen: {0} rechnet mit den Flächen {1}, die nach der Modelländerung neu nummeriert wurden – Berechnung mit den heutigen Nummern neu eingeben (messen fläche alle)
-úloha {0} určuje otvory pořadím a model se změnil – ověř, že čísla otvorů pořád patří týmž otvorům	Aufgabe {0} bestimmt die Öffnungen nach Nummer und das Modell wurde geändert – prüfen, ob die Nummern noch zu denselben Öffnungen gehören
-porovnej vstup a výstup ve výsledku s modelem; když nesedí, zadej proudění znovu a otvory urči polohou	Einlass und Auslass im Ergebnis mit dem Modell vergleichen; stimmen sie nicht, Strömung neu eingeben und Öffnungen nach Lage bestimmen
 Uložené s modelem	Mit dem Modell gespeichert
 Platí pro současný model	Gilt für das aktuelle Modell
 Model se od výpočtu změnil	Das Modell wurde seit der Berechnung geändert
